@@ -1,0 +1,63 @@
+# social-media-management
+
+A lean AI team, run from Claude Code, that grows one Instagram account at a time. First account: OFFSTAGE (an iGaming B2B podcast).
+
+The goal is simple: **ship good posts every week, learn from the numbers, and never post without the owner's yes.**
+
+## How it works (one week)
+
+1. **Research** (Monday): trends, news, competitor outliers, hooks, keywords. One AI run.
+2. **Episode in**: the owner or editor drops a new episode in the inputs folder. A script makes the transcript (Whisper, free).
+3. **Clip Finder**: scores every moment of the episode and picks the best 5 to 8.
+4. **Writer**: writes the week's pack: 3 reels, 1 carousel, captions, keywords, alt text.
+5. **Checker** (code, no AI): compliance, hook rules, hashtag count, length. A failed post never reaches the owner.
+6. **Owner**: approves the whole pack once, from the phone.
+7. **Publisher** (code, no AI): sends only the approved version to Buffer as a draft.
+8. **Collector** (code, no AI): pulls the numbers at 24 h, 72 h and 7 days.
+9. **Analyst** (Friday) and **CUE** (Sunday): what worked, what to change, next week's plan.
+
+About 10 AI runs a week. Everything else is plain Python.
+
+## The team
+
+| Role | Type | Job |
+| --- | --- | --- |
+| CUE | AI (main session) | Talks to the owner, plans the week, asks only yes/no questions |
+| Researcher | AI agent | Trends, news, competitor outliers, hooks, keywords |
+| Clip Finder | AI agent | Best moments from an episode transcript, with scores |
+| Writer | AI agent | Scripts, carousel text, captions, keywords, alt text |
+| Analyst | AI agent | Weekly report: what worked, what to change |
+| Collector | Python | Instagram numbers through the official API |
+| Checker | Python | Compliance and format rules, before the owner sees anything |
+| Publisher | Python | Approved posts only, to Buffer as drafts |
+
+Above them sits the **IG Manager**, who appoints these agents, checks everything they make and reports to CUE. Community (comments, DMs) and Auditor (new accounts) are part of the team; a designer is added only when the account needs one. See `docs/ARCHITECTURE.md`.
+
+## Folders
+
+```
+CLAUDE.md            Instructions every Claude Code session reads first
+.claude/agents/      One file per AI role (Claude Code subagents)
+rules/               The constitution (never-break rules) and the growth playbook
+docs/                Architecture, roadmap, research sources
+accounts/_template/  The form to fill for a new account (real accounts stay out of git)
+src/smm/             Python: checker, approval ledger, publisher, collector
+tests/               Tests for every rule that code enforces
+```
+
+## Install (new account)
+
+1. Get the code: `git clone https://github.com/offstage555-lang/social-media-management.git` and open the folder.
+2. Python 3.10 or newer: `pip install -e ".[dev]"`, then `pytest` (all tests should pass).
+3. Copy `accounts/_template/` to `accounts/<your-account>/` and fill `PROFILE.md`, or link your Input Master sheet (`docs/INPUT_SHEET.md`).
+4. Open the folder in Claude Code. CUE (the main manager) walks you through the rest: Meta app, Drive folders, publishing tool, editor folder, schedule. Tokens go only into your own machine's `.env`, never into chat.
+
+Nothing account-specific is ever stored in this repository, so the same repo installs for any account.
+
+## Status
+
+Version 0.2: structure, rules, IG Manager and team, checks in code. Not yet wired to a live account. See `docs/ROADMAP.md`.
+
+## Safety
+
+This repository is **public**. Never commit tokens, `.env` files, account data, DMs, comments or leads. `.gitignore` blocks the usual paths, and secrets live only in the owner's machine or the cloud task's secret store.
