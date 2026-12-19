@@ -4,8 +4,8 @@ One master repository for the AI social media team. Each folder is one team, on 
 
 | Folder | What it is | Status |
 | --- | --- | --- |
-| `01_Main_Manager/` | CUE, the main manager: the only one who talks to the owner, manages every platform team | planned (CUE's instructions are in `03_Instagram/CLAUDE.md` for now) |
-| `02_Common_Teams/` | Teams shared by all platforms (video editing, design, research) | planned |
+| `01_Main_Manager/` | CUE, the main manager: the only one who talks to the owner, manages every platform team | setup scripts, Input Master and CUE skills ported; CUE's instructions still in `03_Instagram/CLAUDE.md` |
+| `02_Common_Teams/` | Teams shared by all platforms (video editing, design, research) and the core rules every team follows | core rules ported; teams planned |
 | `03_Instagram/` | Instagram team: IG Manager, 6 agents, 33 skills, rules, Python checks | v0.3.1, being built |
 | `04_YouTube/` | YouTube team | planned |
 | `05_Facebook/` | Facebook team | planned |
@@ -13,6 +13,7 @@ One master repository for the AI social media team. Each folder is one team, on 
 | `07_X_Twitter/` | X (Twitter) team | planned |
 | `08_Others/` | Other platforms and tools | planned |
 | `INPUT/` | Description of the input folders; real inputs stay on Drive | reference only |
+| `accounts/` | Real account data on the owner's machine (git-ignored) | README only |
 
 ## Install
 

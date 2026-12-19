@@ -1,0 +1,137 @@
+#!/usr/bin/env python3
+"""compliance_check.py — the gate every post passes before it goes to the owner for approval (no AI, no network).
+
+Checks a post file (caption / post pack .md or .txt) and optionally the video:
+  - hashtags: at most 5 (PLATFORM_FACTS F4, R23)
+  - regulated niche (e.g. iGaming, from PROFILE.md "Regulated:" line or --niche): blocked hashtags and phrases
+    (bonus codes, free spins, win claims ...) and an 18+ / industry-talk disclaimer when gambling words appear (F22, R26)
+  - reel length: at most 180 s if --video is given or "Duration:" is in the file (F14)
+  - AI media: if the file says "AI media: yes", it must also say "AI label: yes" (F15, R24)
+  - engagement bait ("tag 3 friends", "comment YES") is a warning (Meta lowers distribution of engagement bait)
+  - self-promotional links planned as comments (YouTube etc. under "Comment:") fail (R73)
+
+Usage:
+  python3 03_Instagram/tools/compliance_check.py --file <post.md> [--video clip.mp4] [--account <a>] [--niche igaming] [--json]
+Exit code 0 = PASS (warnings allowed), 1 = FAIL. hive.py runs this automatically on every item sent to OWNER for approval.
+Standard library only (ffprobe used for --video if installed).
+"""
+import argparse, json, os, re, shutil, subprocess, sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+TEAM = HERE.parent                             # 03_Instagram
+DEFAULT_LIST = TEAM / "rules" / "COMPLIANCE_BLOCKLIST.json"
+HASHTAG = re.compile(r"(?<![\w&])#([A-Za-z0-9_]+)")
+
+
+def load_rules(root, account):
+    rules = json.loads(DEFAULT_LIST.read_text(encoding="utf-8"))
+    if root and account:
+        extra = Path(root) / "accounts" / account / "instagram" / "compliance.json"
+        if extra.exists():
+            e = json.loads(extra.read_text(encoding="utf-8"))
+            for k, v in e.items():
+                if isinstance(v, dict) and isinstance(rules.get(k), dict):
+                    rules[k].update(v)
+                else:
+                    rules[k] = v
+    return rules
+
+
+def niches_for(root, account, forced):
+    if forced:
+        return [n.strip().lower() for n in forced.split(",") if n.strip()]
+    if root and account:
+        prof = Path(root) / "accounts" / account / "PROFILE.md"
+        if prof.exists():
+            t = prof.read_text(encoding="utf-8", errors="ignore").lower()
+            found = []
+            if re.search(r"igaming|gambling|casino|betting|sportsbook", t):
+                found.append("igaming")
+            return found
+    return []
+
+
+def video_seconds(path):
+    fp = shutil.which("ffprobe")
+    if not fp or not Path(path).exists():
+        return None
+    try:
+        out = subprocess.run([fp, "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(path)],
+                             capture_output=True, text=True, timeout=60).stdout.strip()
+        return float(out)
+    except Exception:
+        return None
+
+
+def check(text, rules, niches, video=None):
+    fails, warns = [], []
+    low = text.lower()
+    tags = [t.lower() for t in HASHTAG.findall(text)]
+    uniq = list(dict.fromkeys(tags))
+    if len(uniq) > rules["max_hashtags"]:
+        fails.append(f"{len(uniq)} hashtags; max {rules['max_hashtags']} (F4)")
+    for n in niches:
+        cfg = rules.get("regulated_niches", {}).get(n)
+        if not cfg:
+            continue
+        bad = [t for t in uniq if t in cfg["blocked_hashtags"]]
+        if bad:
+            fails.append(f"blocked {n} hashtags: {', '.join('#' + b for b in bad)} (F22)")
+        ph = [p for p in cfg["blocked_phrases"] if re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", low)]
+        if ph:
+            fails.append(f"blocked {n} phrases: {', '.join(ph)} (F22, R26)")
+        if any(re.search(r"(?<!\w)" + re.escape(w), low) for w in cfg["needs_disclaimer_if"]):
+            if not any(d.lower() in low for d in cfg["disclaimer_patterns"]):
+                fails.append("gambling words used without a disclaimer (add '18+ | industry discussion, not gambling advice') (R26)")
+    dur = None
+    m = re.search(r"^\s*duration\s*:\s*(\d+(?:\.\d+)?)\s*(s|sec|seconds)?\s*$", text, re.I | re.M)
+    if m:
+        dur = float(m.group(1))
+    if video:
+        v = video_seconds(video)
+        if v is not None:
+            dur = v
+        else:
+            warns.append("could not read video length (ffprobe missing or file not found)")
+    if dur is not None and dur > rules["max_reel_seconds"]:
+        fails.append(f"reel is {dur:.0f} s; reels over {rules['max_reel_seconds']} s are not recommended (F14)")
+    if re.search(r"^\s*ai media\s*:\s*yes", text, re.I | re.M) and not re.search(r"^\s*ai label\s*:\s*yes", text, re.I | re.M):
+        fails.append("AI media without 'AI label: yes' (F15, R24)")
+    comment_block = "\n".join(l for l in text.splitlines() if re.match(r"^\s*(first )?comment\s*:", l, re.I))
+    if any(p in comment_block.lower() for p in rules["self_promo_comment_patterns"]):
+        fails.append("own link planned as a comment; put it in the bio link instead (R73)")
+    bait = [p for p in rules["engagement_bait_phrases"] if p in low]
+    if bait:
+        warns.append(f"engagement-bait wording: {', '.join(bait)} (lowered distribution risk)")
+    return fails, warns, {"hashtags": uniq, "duration_s": dur, "niches": niches}
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--file", required=True)
+    ap.add_argument("--video")
+    ap.add_argument("--account", default=os.environ.get("HIVE_ACCOUNT", ""))
+    ap.add_argument("--root", default=os.environ.get("HIVE_ROOT", ""))
+    ap.add_argument("--niche", default="")
+    ap.add_argument("--json", action="store_true")
+    a = ap.parse_args()
+    p = Path(a.file)
+    if not p.is_file():
+        sys.exit(f"compliance_check: file not found: {p}")
+    rules = load_rules(a.root, a.account)
+    fails, warns, info = check(p.read_text(encoding="utf-8", errors="ignore"), rules, niches_for(a.root, a.account, a.niche), a.video)
+    res = {"result": "FAIL" if fails else "PASS", "fails": fails, "warnings": warns, **info}
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False))
+    else:
+        print(f"COMPLIANCE {res['result']}: {p.name}")
+        for f in fails:
+            print(f"  FAIL  {f}")
+        for w in warns:
+            print(f"  WARN  {w}")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,17 @@
+{
+ "version": "1.0 (2026-12-13)",
+ "note": "Used by install/scripts/compliance_check.py. Team default; an account can add or relax terms in accounts/<account>/instagram/compliance.json (same keys). Source: PLATFORM_FACTS F4, F14, F15, F18, F22; TEAM_RULES R22-R26, R73-R82.",
+ "max_hashtags": 5,
+ "max_reel_seconds": 180,
+ "regulated_niches": {
+  "igaming": {
+   "blocked_hashtags": ["casino", "casinos", "onlinecasino", "casinoonline", "betting", "bet", "bets", "bettingtips", "sportsbetting", "sportsbet", "slots", "slot", "slotmachine", "gambling", "gamble", "poker", "roulette", "blackjack", "jackpot", "freespins", "bonus", "casinobonus", "baccarat", "lottery"],
+   "blocked_phrases": ["bonus code", "promo code", "free spins", "deposit bonus", "sign up bonus", "signup bonus", "welcome bonus", "guaranteed win", "guaranteed wins", "sure win", "100% win", "win big", "bet now", "play now", "place your bet", "jackpot", "risk free bet", "risk-free bet", "cash out now", "best casino", "top casinos", "join now and win"],
+   "needs_disclaimer_if": ["casino", "betting", "gambling", "sportsbook", "wager"],
+   "disclaimer_patterns": ["18+", "not gambling advice", "industry discussion"]
+  }
+ },
+ "self_promo_comment_patterns": ["youtube.com", "youtu.be", "spotify.com", "linktr.ee"],
+ "engagement_bait_phrases": ["comment yes", "tag 3 friends", "tag your friends", "like if you", "share if you", "follow for follow", "f4f", "l4l"],
+ "ai_markers": ["ai-generated", "ai generated", "generated with ai", "made with ai"]
+}

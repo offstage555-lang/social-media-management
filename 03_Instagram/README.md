@@ -42,7 +42,10 @@ skills/              33 skills, one per old IG agent job; see skills/README.md
 rules/               The constitution (never-break rules) and the growth playbook
 docs/                Architecture, roadmap, research sources
 accounts/_template/  The form to fill for a new account (real accounts stay out of git)
-src/smm/             Python: checker, approval ledger, publisher, collector
+src/smm/             Python: checker, approval ledger, publisher, queue, registry, install
+tools/               Ported scripts: collector, metrics, compliance and research/script checkers, Buffer
+examples/            Good and bad example outputs per agent
+workflows/           Daily, weekly, first 30 days, incident, post lifecycle
 tests/               Tests for every rule that code enforces
 ```
 

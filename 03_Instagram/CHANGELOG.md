@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (19 December 2026)
+
+- Ported from the old kit (approved): collector, metrics, analytics, compliance, research and script checkers, Buffer publisher, NEED registry, collectors, agent examples, metrics dictionary, platform facts, growth stages, workflows, knowledge templates; core rules into `02_Common_Teams/core_rules/`; setup scripts, Input Master and CUE skills into `01_Main_Manager/`. See `docs/PORTING.md`.
+- Account data moves to the repo root: `accounts/<account>/instagram/` (git-ignored).
+- 32 ported tests run with the 28 existing ones (60 total).
+
 ## 0.3.1 (19 December 2026)
 
 - Master repo layout: everything Instagram moved into `03_Instagram/`; other platform and team folders added at the root.
