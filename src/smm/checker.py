@@ -1,6 +1,6 @@
 """Post checker: every rule here runs before a post reaches the owner (constitution C5, C7).
 
-Reads one post file written by the Writer agent (see .claude/agents/writer.md for the format)
+Reads one post file written by the Writer agent (see agents/writer.md for the format)
 and returns a list of problems. An empty list means the post passes.
 
     python -m smm.checker accounts/<account>/pack/<week>/post_1.md
