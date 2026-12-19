@@ -34,4 +34,4 @@ Owner (records video, approves)
 
 ## Repository hygiene
 
-This repository is public. Never write tokens, keys, account data, DMs, comments or leads into tracked files. Real account files go in `accounts/<name>/`, which git ignores.
+This repository is public. Never write tokens, keys, account data, DMs, comments or leads into tracked files. Real account files go in `accounts/<name>/` at the repo root (Instagram data in `accounts/<name>/instagram/`), which git ignores.
