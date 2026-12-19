@@ -1,0 +1,31 @@
+# Changelog
+
+## 0.3.1 (19 December 2026)
+
+- Master repo layout: everything Instagram moved into `03_Instagram/`; other platform and team folders added at the root.
+- `smm.install` writes `.claude/` at the repo root when run inside the master repo.
+
+## 0.3.0 (19 December 2026)
+
+- 33 skills in `skills/` (one file each), one per job of the old IG-00 to IG-32 team, each with who uses it, when, inputs, steps, output, quality checks, limits and hand-off. Index and agent-to-skill map in `skills/README.md`.
+- Agents moved to `agents/`; `python -m smm.install` copies agents and skills into `.claude/` for Claude Code.
+- README install steps.
+
+## 0.2.0 (19 December 2026)
+
+- IG Manager (IG-00): appoints agents, audits new accounts, writes tailored workflow, milestones and roadmap, quality-checks every output (captions included), keeps lessons per agent, handles errors and loops, weekly upskill, reports to CUE.
+- New agents: community (comments, DMs, follow suggestions; drafts only), auditor (new-account audit).
+- Python: error and loop registry (retry, blocked, loop, escalate); job queue with priorities 1-6, capacity limit, skip-unchanged and pause.
+- docs/OPERATING_MODEL.md: owner's job, update rhythm, open decisions.
+- Owner decisions D-01 to D-13 (docs/DECISIONS.md); Input Master sheet spec with Live Status, Activity Log, Owner To-do, Brand Kit, Milestones tabs; tools list.
+- Capacity 4 agents; P1 auto-pause; approvals expire after 48 h; constitution C11-C15 carried from the old rulebook.
+
+## 0.1.0 (19 December 2026)
+
+First structure of the lean rebuild.
+
+- Constitution C1-C10 and the growth playbook (research and creator videos, December 2026).
+- Four AI roles as Claude Code subagents: researcher, clip-finder, writer, analyst. CUE runs as the main session.
+- Python: post checker (hooks, on-screen text, hashtags, caption, alt text, iGaming blocks), approval ledger (sha256 of the approved version), publisher guards (Buffer call not wired yet), collector snapshot timing.
+- Account template; real account folders are ignored by git.
+- Tests for the checker, approval guard and .gitignore.
