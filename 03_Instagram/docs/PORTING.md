@@ -24,7 +24,11 @@ Approved by the owner on 19 December 2026. Files are brought over only when they
 
 Account data now lives at the repo root in `accounts/<account>/instagram/` (git-ignored), as the old scripts expect.
 
-## Next (step 2: the runner cluster)
+## Step 2 (done in 0.6.0): the runner
+
+`smm.runner` replaces the old `hive.py` tick, engine, watchdog and fake-model run; the sheet's activity log goes through `input_master.py activity`. Still from the old kit and not rewired: `mm.py` (CUE's evidence toolbox), `setup_wizard.py` (CUE uses `smm.runner start` and DEPLOY.md instead), `slots.py`/`post_pack.py` (the IG Manager's pack job covers them).
+
+## Originally planned for step 2
 
 Rewritten, not copied, because the old router was built for 33 agents with fixed routes (honeycomb), and we run 7 agents (Option 2):
 

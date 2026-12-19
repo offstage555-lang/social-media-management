@@ -26,7 +26,7 @@ pip install -e ".[dev]" && pytest
 python -m smm.install
 ```
 
-Then open the `social-media-management/` folder in Claude Code.
+Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE sets up the rest with you and the team starts working. Full checklist: `01_Main_Manager/setup/DEPLOY.md`.
 
 ## Safety
 

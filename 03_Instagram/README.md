@@ -62,7 +62,7 @@ Nothing account-specific is ever stored in this repository, so the same repo ins
 
 ## Status
 
-Version 0.3: structure, rules, IG Manager and team, 33 skills, checks in code. Not yet wired to a live account. See `docs/ROADMAP.md`.
+Version 0.6: rules, IG Manager and team, 33 job specs, checks, collector, publisher (Buffer queue), runner with dry run. Not yet run on a live account: follow `01_Main_Manager/setup/DEPLOY.md`.
 
 ## Safety
 

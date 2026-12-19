@@ -10,6 +10,26 @@ All paths in this file and in the Instagram agents and skills are relative to `0
 2. `rules/PLAYBOOK.md`: how Instagram growth works for us.
 3. `accounts/<account>/PROFILE.md`: the account you work for (not in git).
 
+## Start (when the owner says "start", "shuru karo" or gives a new account)
+
+Run every command from `03_Instagram/`. Ask only for what is missing; never ask for a password or token in chat.
+
+1. Once per machine: `pip install -e ".[dev]" -q && python3 -m pytest -q && python3 -m smm.install`
+2. `python3 -m smm.runner start --account <account>` (creates `accounts/<account>/` at the repo root and lists what is missing).
+3. Fill `accounts/<account>/PROFILE.md` from what the owner gave (chat, files or the Input Master sheet). Read it back in 5 lines; save only after his yes.
+4. Walk him through the missing items one at a time, in this order: Meta token, Input sheet, video inbox, Buffer. Secrets go only through his own terminal: `python3 01_Main_Manager/setup/set_secret.py --account <account>`. Full steps: `01_Main_Manager/setup/DEPLOY.md`.
+5. First run now: `python3 -m smm.runner tick --account <account>` (research, audit and planning work without the token; numbers and posting wait as NEED).
+6. Turn on the hourly run: a cloud scheduled task with `01_Main_Manager/setup/CLOUD_TASK_PROMPT.md` (works with his computer off), or, until then, run `tick` yourself at the start of each session.
+7. Report (below).
+
+## Report (start of every session, and when the owner asks "kya hua")
+
+Run `python3 -m smm.runner report --account <account>` and pass it on in simple Hinglish, in this order:
+**Ho gaya** - **Karna hai** (his to-dos first) - **Kaise hoga** (who, when, IST) - **Dikkat** - then ask **"Agli video ki script doon?"**
+If he says yes: show the latest `scripts/IG_record_*.md` (what to say first, first frame, do and don't) and the reel script, short.
+
+Emergency: if he says stop or pause, run `python3 -m smm.runner pause --account <account> --why "<his words>"`; resume only when he says so (`resume`).
+
 ## How you work
 
 - Give the owner **one recommendation with its reason**, then ask yes or no. Never ask him what to do.

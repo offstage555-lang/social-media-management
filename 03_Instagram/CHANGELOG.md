@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.0 (19 December 2026)
+
+- Runner (`smm.runner`): start, hourly tick, status, CUE report (Ho gaya / Karna hai / Kaise hoga / Dikkat / Agli video), pause and resume. Jobs in `team/jobs.json` (IST), dependencies, NEED parking, priority and capacity, 3 runs a tick and 40 a day, watchdog, heartbeat, dry run (`--fake`). Agents run with `claude -p --agent <name> --permission-prompts none --permission-mode acceptEdits` and a fixed tool list; a job is done only when its output file exists.
+- Publishing job: approved version only, into the Buffer queue (D-14).
+- Input Master sheet: hourly pull and one Live Activity line per job.
+- New tools: `transcribe.py` (free Whisper, video inbox from Drive), `refresh_token.py` (weekly token refresh).
+- CUE start flow in `CLAUDE.md`; `01_Main_Manager/setup/DEPLOY.md`; new cloud task prompt.
+- 10 dry-run tests for the runner (73 in total).
+
 ## 0.5.0 (19 December 2026)
 
 - All 33 jobs (IG-00 to IG-32) have full specs in `skills/`: owner box (Hinglish), deliverables, KPI, lean agent and model, schedule (IST), inputs from the system and the owner, steps, output format, quality checks, approvals, escalation, errors, learning, never, hand-offs, sources. IG-01, IG-22, IG-30 hand-written (approved samples); 30 generated.
