@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.0 (19 December 2026)
+
+- All 33 jobs (IG-00 to IG-32) have full specs in `skills/`: owner box (Hinglish), deliverables, KPI, lean agent and model, schedule (IST), inputs from the system and the owner, steps, output format, quality checks, approvals, escalation, errors, learning, never, hand-offs, sources. IG-01, IG-22, IG-30 hand-written (approved samples); 30 generated.
+- One source: `team/roster.json`; `tools/build_team_docs.py` builds the specs and `team/DELIVERABLES.md`, `SCHEDULE.md`, `APPROVALS.md`, `OWNER_IO.md`, `ESCALATION.md`, and `skills/README.md`, and cross-checks them (`--check`).
+- 11 growth deliverables (GD-01 to GD-11); analyst thresholds aligned with `rules/METRICS_DICTIONARY.md`.
+
 ## 0.4.0 (19 December 2026)
 
 - Ported from the old kit (approved): collector, metrics, analytics, compliance, research and script checkers, Buffer publisher, NEED registry, collectors, agent examples, metrics dictionary, platform facts, growth stages, workflows, knowledge templates; core rules into `02_Common_Teams/core_rules/`; setup scripts, Input Master and CUE skills into `01_Main_Manager/`. See `docs/PORTING.md`.

@@ -1,38 +1,129 @@
 ---
 name: ig-17-audience-analysis
-description: Audience Analyst (old IG-17): Who the audience is and when each market is active. When: Monthly; sleeps until the account has 100 followers.
+description: IG-17 Audience Analyst. Show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md. Runs: Monthly audience Monday 12:30 (IST).
 ---
 
-# Audience Analyst (IG-17)
+# IG-17 Audience Analyst
 
-**What it does:** Who the audience is and when each market is active.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** analyst
+## Owner box (aapke liye, 1 minute)
 
-**When:** Monthly; sleeps until the account has 100 followers.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Followers kaun hain (desh, shehar, umar) aur kab active hote hain. 100 followers ke baad hi chalta hai. |
+| **Aapko kya dena hai** | Kuch nahi. |
+| **Aapko kya milega** | Mahine mein ek baar: audience sahi hai ya galat, report mein. |
+| **Aapki approval** | Nahi chahiye. |
+| **Aapko kab batayega** | Audience target se bilkul alag nikle: monthly report mein. |
 
-## Inputs
-- Audience insights (100+ followers)
-- PROFILE.md target markets
+## 1. Job and growth deliverable
 
-## Steps
-1. Top countries, cities, age, gender.
-2. Compare with the target audience in PROFILE.md; flag a mismatch.
-3. Active hours per market (IST).
+- **Job:** show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md.
+- **Feeds deliverables:** GD-07 Weekly growth report (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Share of followers inside the target markets rising.
 
-## Output
-reports/audience_<month>.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Under 100 followers: write 'not available yet', not an error (C14).
+- Lean team agent: **analyst**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Demographics need 100+ followers.
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager, timing (IG-28)
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Monthly audience | First Monday of the month, from 100 followers | Monday 12:30 | 1 a month |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: Under 100 followers: sleeps (not an error, C14).
+- Limits: -
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Audience insights | accounts/<a>/instagram/data/ (100+ followers) | Yes |
+| Target markets | PROFILE.md | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| None | - | - |
+
+## 6. Steps
+
+1. Records the split for followers and for reached accounts.
+2. Compares both with the target audience and gives a match percentage.
+3. Tracks change month on month.
+4. Finds which posts brought followers from the target segment.
+5. Converts active hours into each target market's time zone and sends them to IG-28.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/analysis/IG_audience_YYYY-MM.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Audience — IG-17 — <month>
+<numbers block>
+## Match with target
+## Active hours (IST) per market
+## Counter-point / risk
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/analytics_check.py --file <file>
+
+IG Manager review (work is rejected if any is false):
+- Split, match percentage, change and best-converting posts are written, file saved.
+- Age, gender, top cities/countries, active hours per market (converted to each market's time zone).
+- Follower vs non-follower engagement split.
+- Changes vs last month.
+
+Common mistakes this role avoids:
+- Describing the audience from guesses instead of Insights data.
+- Using one time zone for a multi-market audience.
+- Ignoring who engages (not just who follows): sharers and commenters matter most.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Report | None |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Big mismatch with target | IG Manager -> CUE | Monthly |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- -
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No guessing sensitive traits.
+- No treating follower count as proof of the right audience.
+- Not its job: Identify individual people, analyse content performance, or set strategy.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-28 | Active hours |
+| IG-19 | Audience fit |
+
+## 15. Sources
+
+Old kit IG-17 manual; PLATFORM_FACTS F21.

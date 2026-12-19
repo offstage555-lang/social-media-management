@@ -1,41 +1,133 @@
 ---
 name: ig-26-caption-writing
-description: Caption Writer (old IG-26): The caption with one CTA and the keyword in the first line. When: With every post.
+description: IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption Wednesday 18:00 (IST).
 ---
 
-# Caption Writer (IG-26)
+# IG-26 Caption Writer
 
-**What it does:** The caption with one CTA and the keyword in the first line.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** writer
+## Owner box (aapke liye, 1 minute)
 
-**When:** With every post.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Har post ka caption: pehli line mein search keyword + hook, ek CTA, aur end mein ek sawaal. |
+| **Aapko kya dena hai** | Ek baar: brand voice ke 3 shabd, kabhi na use hone wale shabd (Account Brief). |
+| **Aapko kya milega** | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
+| **Aapki approval** | Caption final post ke saath approve hota hai; ek shabd bhi badla to nayi haan. |
+| **Aapko kab batayega** | Pack mein (Thursday). |
 
-## Inputs
-- Script
-- research/keywords.md
-- PROFILE.md voice
+## 1. Job and growth deliverable
 
-## Steps
-1. First line: searchable keyword + hook, in plain words.
-2. 2-5 short lines of value or context; guest credit and Collab note.
-3. One CTA; end with a question that is easy to answer.
+- **Job:** write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear.
+- **Feeds deliverables:** GD-03 Weekly post pack (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Captions passing the IG Manager's caption check first time (target 90%+); comments per reach.
 
-## Output
-Caption section of post_<n>.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Ends with a question (checker).
-- 0-2 hashtags (checker).
-- No banned words or claims without source.
+- Lean team agent: **writer**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Instagram caption limit 2,200 characters.
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager (caption quality check)
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Caption | Script or design ready | Wednesday 18:00 | per post |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: -
+- Limits: 2 rewrites.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Script | accounts/<a>/instagram/scripts/ | Yes |
+| Keyword | accounts/<a>/instagram/research/IG_keywords_*.md | Yes |
+| Voice and banned words | PROFILE.md | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Voice words, banned words | Account Brief | Once |
+
+## 6. Steps
+
+1. Writes a first line that works on its own before the 'more' cut (about 125 characters).
+2. Puts the main keyword naturally in the first or second line for search.
+3. Adds context or value the video or slides do not already show.
+4. Ends with one clear CTA (save, share, comment a word, follow, visit link).
+5. Matches length to format: short for reels, longer for carousels that teach.
+6. Checks every name and term against the glossary.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/captions/IG_caption_<date>_<slug>.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)
+Collab: @guest (if guest)
+Hashtags: 0-2 (from IG-27)
+```
+
+## 8. Quality checks
+
+Code: python -m smm.checker (caption ends with a question, 0-2 hashtags, iGaming blocks) and tools/compliance_check.py
+
+IG Manager review (work is rejected if any is false):
+- Caption, alternative first line and CTA are saved and checked against the glossary.
+- Line 1 readable before '…more' and includes the topic.
+- One CTA matching the brief's goal.
+- Voice checked against PROFILE.md; banned words absent.
+- Facts match the script and their sources.
+
+Common mistakes this role avoids:
+- First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).
+- Several CTAs: one CTA that fits the post's goal.
+- Voice drift from PROFILE.md.
+- Hashtag walls (max 5 total, chosen by IG-27).
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Caption | With the final post |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Claim without a source | Removed, IG Manager told | In the run |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Owner caption edits go to OWNER_TASTE.md and are read every run.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No claims that are not in the content.
+- No emoji spam.
+- No copying competitors' captions.
+- No asking for likes in a spammy way.
+- Not its job: Add hashtags, alt text or location (IG-27), write scripts, or reply to comments.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-27 | Caption for SEO |
+| Post pack | Final caption |
+
+## 15. Sources
+
+Old kit IG-26 manual; PLAYBOOK section 4.

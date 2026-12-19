@@ -38,7 +38,8 @@ Above them sits the **IG Manager**, who appoints these agents, checks everything
 ```
 CLAUDE.md            Instagram instructions (the root CLAUDE.md points here)
 agents/              One file per AI role (installed as Claude Code subagents)
-skills/              33 skills, one per old IG agent job; see skills/README.md
+skills/              33 job specs (IG-00 to IG-32); see skills/README.md
+team/                roster.json (one source) + deliverables, schedule, approvals, owner I/O, escalation
 rules/               The constitution (never-break rules) and the growth playbook
 docs/                Architecture, roadmap, research sources
 accounts/_template/  The form to fill for a new account (real accounts stay out of git)

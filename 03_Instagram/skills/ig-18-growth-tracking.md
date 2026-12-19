@@ -1,38 +1,134 @@
 ---
 name: ig-18-growth-tracking
-description: Growth Tracker (old IG-18): Goal versus actual, the gap, and the pace needed. When: Friday and Sunday.
+description: IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end Last day of the month 12:00 (IST).
 ---
 
-# Growth Tracker (IG-18)
+# IG-18 Growth Tracker
 
-**What it does:** Goal versus actual, the gap, and the pace needed.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** analyst, ig-manager
+## Owner box (aapke liye, 1 minute)
 
-**When:** Friday and Sunday.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Goal vs asli number: kitna peeche/aage hain, aur goal tak pahunchne ke liye kis speed se chalna hoga. |
+| **Aapko kya dena hai** | **90 din ka goal** (ek number: followers ya leads). Sheet ke Account Brief mein, ya CUE poochhega. |
+| **Aapko kya milega** | Friday report ka pehla hissa: on track / at risk / missed, aur sabse bada lever. |
+| **Aapki approval** | Nahi. Goal badalna ho to aap batao. |
+| **Aapko kab batayega** | Milestone 'at risk' hote hi Friday report mein; 'missed' par CUE seedha batayega. |
 
-## Inputs
-- MILESTONES.md (90-day goal from the sheet)
-- account.csv
+## 1. Job and growth deliverable
 
-## Steps
-1. Current number vs milestone; weekly growth rate.
-2. Weeks left and the rate needed to hit the goal.
-3. Mark on track / at risk / missed and name the biggest lever.
+- **Job:** compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping.
+- **Feeds deliverables:** GD-07 Weekly growth report (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Milestones marked honestly every week; at-risk flagged before they are missed.
 
-## Output
-MILESTONES.md status lines; reports/<week>.md section 'Growth'
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Goal must exist; if empty, ask CUE once (D-11).
+- Lean team agent: **analyst; ig-manager reads it**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Small accounts grow about 8% a month on average; flag unrealistic goals with data.
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager, CUE
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Weekly growth | Schedule | Friday 12:00 | 1 a week |
+| Month end | Schedule | Last day of the month 12:00 | 1 a month |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No new account data = 0 tokens.
+- Limits: -
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Account numbers | accounts/<a>/instagram/data/IG_account.csv | Yes |
+| Milestones | accounts/<a>/instagram/MILESTONES.md | Yes |
+| Other analyst sections | accounts/<a>/instagram/analysis/ | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| 90-day goal | Sheet Account Brief (Target for the next 3 months) | Once |
+
+## 6. Steps
+
+1. For each goal metric (followers, reach, engagement rate, saves, profile visits, leads) records actual to date, target and percentage achieved.
+2. Calculates the pace needed per day for the rest of the month and compares it with the current pace.
+3. Gives each goal a status: on track, at risk or off track.
+4. Projects the month-end result at the current pace.
+5. Lists the top 3 drivers and top 3 drags from the analysts' reports.
+6. Writes a one-line verdict for IG-00.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/reports/IG_growth_YYYY-WW.md (start of the Friday report)`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Growth — IG-18 — <week>
+<numbers block>
+| Milestone | Target | Now | Pace needed | Status |
+## Biggest lever
+## Counter-point / risk
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/analytics_check.py --file <file>
+
+IG Manager review (work is rejected if any is false):
+- Every goal has actual, pace, projection and status, and the verdict is written.
+- Goal vs actual for every monthly goal in PROFILE.md.
+- Pace needed per day/week to hit the goal, and whether it is realistic.
+- Decisions from decisions-log reviewed monthly (right/wrong/unclear).
+
+Common mistakes this role avoids:
+- Hiding a missed goal behind vanity numbers.
+- Reporting the gap without the pace needed and what that means in posts per week.
+- Not reviewing past decisions against results.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Report | None |
+| Changing the goal | Owner |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Goal missing | CUE asks once (D-11) | At setup |
+| Milestone missed | CUE -> owner | Friday |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Unrealistic goals are flagged with data (small accounts grow about 8% a month on average).
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No hiding off-track goals.
+- No swapping a missed goal for a nicer vanity number.
+- Not its job: Change targets, explain individual posts, or set strategy.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG Manager / CUE | Milestone status |
+| IG-19 | What to change |
+
+## 15. Sources
+
+Old kit IG-18 manual; PLAYBOOK section 8.

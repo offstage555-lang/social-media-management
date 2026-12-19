@@ -1,64 +1,69 @@
 # Skills: the 33 Instagram jobs
 
-Every job of the old 33-agent team (IG-00 to IG-32) is kept here as a **skill**. The lean team has fewer agents, and each agent loads the skills of the jobs it covers. So nothing from the 33 agents is lost; the jobs are just carried by fewer workers, and the IG Manager can add a dedicated agent for any skill when the work grows (see `agents/ig-manager.md`, section 2).
+<!-- Generated from team/roster.json. -->
 
-Each skill is one file here (`skills/<name>.md`). Install turns each into `.claude/skills/<name>/SKILL.md`, the folder format Claude Code loads (`python -m smm.install`).
+Every job of the 33-agent design (IG-00 to IG-32) has a full spec here: who runs it, when (IST), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
+
+Team documents built from the same roster: `team/DELIVERABLES.md`, `team/SCHEDULE.md`, `team/APPROVALS.md`, `team/OWNER_IO.md`, `team/ESCALATION.md`.
+
+Install turns each `skills/<name>.md` into `.claude/skills/<name>/SKILL.md` (`python -m smm.install`).
 
 ## How an agent uses a skill
 
-1. The IG Manager puts a job in the queue with the skill name, e.g. `ig-22-script-writing`.
-2. The agent that owns that skill (column "Used by") is started for the job.
-3. The agent reads the skill file, its lessons file and the inputs the skill lists, and nothing else.
-4. It follows the steps, writes the output where the skill says, and runs the quality checks itself.
-5. The IG Manager checks the output against the same quality checks (plus the Python checker for posts). Rejections become lessons; a mistake repeated twice becomes a checker rule.
+1. The IG Manager queues a job with the skill name, e.g. `ig-22-script-writing`.
+2. The lean agent that owns the skill is started for the job.
+3. It reads the skill, its lessons file and only the inputs the skill lists.
+4. It follows the steps, writes the output where the skill says and runs the quality checks.
+5. The IG Manager checks the output again; rejections become lessons, and a mistake repeated twice becomes a checker rule.
 
 ## Map
 
-| Old ID | Skill | Job | Used by | When |
-| --- | --- | --- | --- | --- |
-| IG-00 | `ig-00-team-management` | IG Manager - team management | ig-manager | Every cloud run (hourly) and whenever CUE hands over Instagram work. |
-| IG-01 | `ig-01-trend-scout` | Trend Scout | researcher | Monday 09:00 IST, weekly scan. |
-| IG-02 | `ig-02-news-scout` | Trending News Scout | researcher | News rounds 08:00, 12:00, 16:00 IST (new items only); 20:00 daily brief; Monday 11:00 platform check. |
-| IG-03 | `ig-03-hook-research` | Hook Researcher | researcher, clip-finder, writer | Monday 09:00 IST; also loaded by clip-finder and writer for every script. |
-| IG-04 | `ig-04-audio-scout` | Audio Scout | researcher | Monday 09:30 IST. |
-| IG-05 | `ig-05-keyword-hashtag` | Keyword and Hashtag Researcher | researcher, writer | Monday 10:30 IST (full refresh first Monday of the month). |
-| IG-06 | `ig-06-competitor-research` | Competitor Content Researcher | researcher | Monday 09:30 IST. |
-| IG-07 | `ig-07-own-content-audit` | Own Content Quality Auditor | auditor | Monday 10:00 IST if we posted that week; full audit for every new account and every 90 days. |
-| IG-08 | `ig-08-audience-questions` | Audience Question Researcher | researcher, community | Monday 10:00 IST. |
-| IG-09 | `ig-09-metrics-collector` | Metrics Collector (Python) | collector (Python); analyst reads its output | Every 6 hours for facts; post snapshots at 24 h, 72 h, 7 days. |
-| IG-10 | `ig-10-reels-performance` | Own Reels Performance Analyst | analyst | Friday, only if new numbers exist. |
-| IG-11 | `ig-11-retention` | Retention Analyst | analyst | Friday. |
-| IG-12 | `ig-12-spike-analysis` | Spike Analyst | analyst | Daily check, runs only when a post is 2x above or below its expected reach. |
-| IG-13 | `ig-13-posts-carousels` | Own Posts and Carousel Analyst | analyst | Friday. |
-| IG-14 | `ig-14-stories` | Own Stories Analyst | analyst | Weekly, only if stories were posted. |
-| IG-15 | `ig-15-competitor-reels` | Competitor Reels Analyst | analyst, researcher | Weekly after IG-06. |
-| IG-16 | `ig-16-competitor-posts` | Competitor Posts Analyst | analyst, researcher | Weekly after IG-06. |
-| IG-17 | `ig-17-audience-analysis` | Audience Analyst | analyst | Monthly; sleeps until the account has 100 followers. |
-| IG-18 | `ig-18-growth-tracking` | Growth Tracker | analyst, ig-manager | Friday and Sunday. |
-| IG-19 | `ig-19-content-strategy` | Content Strategist | ig-manager | After the first audit; monthly pillars; Sunday weekly plan. |
-| IG-20 | `ig-20-differentiation` | Differentiation Strategist | ig-manager | With every weekly plan. |
-| IG-21 | `ig-21-content-planning` | Content Planner | ig-manager | After the plan is approved; Sunday 18:00 IST safety run if no calendar exists. |
-| IG-22 | `ig-22-script-writing` | Script Writer | writer | After clip-finder, or for a planned post. |
-| IG-23 | `ig-23-post-design` | Post and Carousel Designer | designer (added when a brand kit exists); until then writer writes a design brief | For each planned carousel or image post. |
-| IG-24 | `ig-24-reel-cover` | Reel Cover Designer | designer, or writer as a brief | For each reel. |
-| IG-25 | `ig-25-story-design` | Story Designer | designer, or writer as a brief | When the plan includes stories; highlight covers once per account. |
-| IG-26 | `ig-26-caption-writing` | Caption Writer | writer | With every post. |
-| IG-27 | `ig-27-seo-optimization` | SEO Optimizer | writer | With every post, after the caption. |
-| IG-28 | `ig-28-timing` | Timing Analyst | analyst | Monthly; sleeps until the account has 100 followers. |
-| IG-29 | `ig-29-publishing` | Publisher (Python) | publisher (Python); ig-manager runs it | After the owner approves a post. |
-| IG-30 | `ig-30-comment-response` | Comment Responder | community | Daily, when new comments exist. |
-| IG-31 | `ig-31-dm-response` | DM Responder | community | Several times a day when new DMs exist; the 24-hour window comes first. |
-| IG-32 | `ig-32-lead-tagging` | Lead Tagger | community | When a comment or DM looks like a lead. |
+| ID | Skill | Job | Run by | When (IST) | Deliverables |
+| --- | --- | --- | --- | --- | --- |
+| IG-00 | `ig-00-team-management` | Instagram Manager | ig-manager | Router tick: Every hour (:00); Daily update: 20:00; Research brief (GD-01): Monday 14:00; Upskill: Monday 15:00; Audit + workflow: on event | GD-01, GD-02, GD-10 |
+| IG-01 | `ig-01-trend-scout` | Trend Scout | researcher | Full scan: Monday 09:00; Refresh: Thursday 09:00 | GD-01, GD-02, GD-03 |
+| IG-02 | `ig-02-news-scout` | Trending News Scout | researcher | News round: 08:00, 12:00, 16:00; Daily brief: 20:00; Platform check: Monday 11:00 | GD-01, GD-02 |
+| IG-03 | `ig-03-hook-research` | Hook Researcher | researcher (bank); clip-finder and writer read it | Hook bank update: Monday 09:00; On request: any | GD-01, GD-03 |
+| IG-04 | `ig-04-audio-scout` | Audio Scout | researcher | Audio watch: Monday 09:30; Recheck: Thursday 09:30 | GD-01 |
+| IG-05 | `ig-05-keyword-hashtag` | Keyword and Hashtag Researcher | researcher; writer reads it | Weekly update: Monday 10:30; Full refresh: First Monday of the month 10:30 | GD-01, GD-03, GD-09 |
+| IG-06 | `ig-06-competitor-research` | Competitor Content Researcher | researcher | Competitor log: Monday 09:30 | GD-01, GD-02 |
+| IG-07 | `ig-07-own-content-audit` | Own Content Quality Auditor | auditor | Weekly post audit: Monday 10:00; Full account audit: on event | GD-09, GD-07 |
+| IG-08 | `ig-08-audience-questions` | Audience Question Researcher | researcher (with community input) | Question scan: Monday 10:00 | GD-01, GD-02 |
+| IG-09 | `ig-09-metrics-collector` | Metrics Collector (Python) | collector (Python, no AI) | Facts: Every 6 hours; Post snapshots: as due; Account daily: Daily 06:00; Competitors: Monday 07:00 | GD-11 |
+| IG-10 | `ig-10-reels-performance` | Own Reels Performance Analyst | analyst | Quick check: as due; Weekly section: Friday 10:00 | GD-07, GD-08 |
+| IG-11 | `ig-11-retention` | Retention Analyst | analyst | Per reel: as due; Weekly section: Friday 10:00 | GD-07 |
+| IG-12 | `ig-12-spike-analysis` | Spike Analyst | analyst | Spike check: 09:00 | GD-07 |
+| IG-13 | `ig-13-posts-carousels` | Own Posts and Carousel Analyst | analyst | Weekly section: Friday 10:00 | GD-07 |
+| IG-14 | `ig-14-stories` | Own Stories Analyst | analyst | Weekly section: Friday 10:00 | GD-07 |
+| IG-15 | `ig-15-competitor-reels` | Competitor Reels Analyst | analyst (or researcher) | Outlier analysis: Monday 12:00 | GD-01 |
+| IG-16 | `ig-16-competitor-posts` | Competitor Posts Analyst | analyst (or researcher) | Outlier analysis: Monday 12:00 | GD-01 |
+| IG-17 | `ig-17-audience-analysis` | Audience Analyst | analyst | Monthly audience: Monday 12:30 | GD-07 |
+| IG-18 | `ig-18-growth-tracking` | Growth Tracker | analyst; ig-manager reads it | Weekly growth: Friday 12:00; Month end: Last day of the month 12:00 | GD-07 |
+| IG-19 | `ig-19-content-strategy` | Content Strategist | ig-manager | Weekly plan: Sunday 10:00; Monthly pillars: Last Sunday of the month; First strategy: on event | GD-02, GD-08 |
+| IG-20 | `ig-20-differentiation` | Differentiation Strategist | ig-manager | Angle check: Sunday 11:00; New series check: on event | GD-02 |
+| IG-21 | `ig-21-content-planning` | Content Planner | ig-manager (slot ledger in Python) | Calendar: Sunday 12:00 (safety run 18:00 if missing); Re-plan: on event | GD-02, GD-05 |
+| IG-22 | `ig-22-script-writing` | Script Writer | writer | Clip scripts: Tuesday 18:00; Carousel text: Tuesday 18:00; Recording brief: Tuesday 18:00 | GD-03, GD-04 |
+| IG-23 | `ig-23-post-design` | Post and Carousel Designer | designer (until it exists: writer writes a design brief, owner or Canva makes it) | Carousel design: Wednesday 18:00 | GD-03 |
+| IG-24 | `ig-24-reel-cover` | Reel Cover Designer | designer (or writer brief) | Covers: Wednesday 18:00 | GD-03 |
+| IG-25 | `ig-25-story-design` | Story Designer | designer (or writer brief) | Stories: Day before, 18:00; Highlight covers: on event | GD-03, GD-09 |
+| IG-26 | `ig-26-caption-writing` | Caption Writer | writer | Caption: Wednesday 18:00 | GD-03 |
+| IG-27 | `ig-27-seo-optimization` | SEO Optimizer | writer | SEO: Wednesday 18:00 | GD-03, GD-09 |
+| IG-28 | `ig-28-timing` | Timing Analyst | analyst | Timing review: Monday 12:30 | GD-05 |
+| IG-29 | `ig-29-publishing` | Publisher (Python) | publisher (Python); ig-manager starts it | Publish: At the calendar slot | GD-05 |
+| IG-30 | `ig-30-comment-response` | Comment Responder | community | Daily round: 10:00 and 18:00; New post round: as due | GD-06 |
+| IG-31 | `ig-31-dm-response` | DM Responder | community | DM round: 10:00, 14:00, 18:00, 22:00 | GD-06 |
+| IG-32 | `ig-32-lead-tagging` | Lead Tagger | community | Lead pass: as due | GD-06 |
 
-## Agents and their skills
+## Lean agents and their jobs
 
-| Agent | Skills |
+| Agent | Jobs |
 | --- | --- |
-| ig-manager | 00, 18, 19, 20, 21 (and runs 29) |
-| researcher | 01, 02, 03, 04, 05, 06, 08, 15, 16 |
-| clip-finder | 03 |
-| writer | 03, 05, 22, 26, 27 (and briefs for 23, 24, 25 until a designer exists) |
-| analyst | 09 (reads), 10, 11, 12, 13, 14, 15, 16, 17, 18, 28 |
-| community | 08, 30, 31, 32 |
-| auditor | 07 |
-| Python | 09 collector, 29 publisher |
+| analyst | IG-10, IG-11, IG-12, IG-13, IG-14, IG-15, IG-16, IG-17, IG-18, IG-28 |
+| auditor | IG-07 |
+| collector | IG-09 |
+| community | IG-30, IG-31, IG-32 |
+| designer | IG-23, IG-24, IG-25 |
+| ig-manager | IG-00, IG-19, IG-20, IG-21 |
+| publisher | IG-29 |
+| researcher | IG-01, IG-02, IG-03, IG-04, IG-05, IG-06, IG-08 |
+| writer | IG-22, IG-26, IG-27 |

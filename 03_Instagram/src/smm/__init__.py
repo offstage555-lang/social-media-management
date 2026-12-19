@@ -3,4 +3,4 @@
 Checker, Publisher, Collector and Router live here. AI agents are defined in agents/ (installed into .claude/agents/).
 """
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

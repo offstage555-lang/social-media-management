@@ -1,39 +1,132 @@
 ---
 name: ig-12-spike-analysis
-description: Spike Analyst (old IG-12): Find the real reason a post spiked or dropped. When: Daily check, runs only when a post is 2x above or below its expected reach.
+description: IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast. Runs: Spike check 09:00 (IST).
 ---
 
-# Spike Analyst (IG-12)
+# IG-12 Spike Analyst
 
-**What it does:** Find the real reason a post spiked or dropped.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** analyst
+## Owner box (aapke liye, 1 minute)
 
-**When:** Daily check, runs only when a post is 2x above or below its expected reach.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Koi post achanak 2 guna upar ya aadhe se neeche jaaye to asli wajah dhoondhta hai. |
+| **Aapko kya dena hai** | Kuch nahi. Agar aapne us post ko kahin share kiya tha (WhatsApp group, LinkedIn), CUE ko bata dena. |
+| **Aapko kya milega** | Spike hone par ek chhota note (daily update mein). |
+| **Aapki approval** | Nahi chahiye. |
+| **Aapko kab batayega** | Saari posts ek saath gir jaayein (shayad account par restriction): same day (P2). |
 
-## Inputs
-- posts.csv
-- Post files (hook, topic, time)
-- board/platform_watch.md
+## 1. Job and growth deliverable
 
-## Steps
-1. Flag posts at 2x or 0.5x the baseline at the same snapshot age.
-2. Check source of reach (followers vs non-followers), shares, posting time, topic, outside events.
-3. Write one likely cause and how to test it.
+- **Job:** catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast.
+- **Feeds deliverables:** GD-07 Weekly growth report (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Every 2x spike or 0.5x drop explained within 24 h.
 
-## Output
-reports/spikes/<date>.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Cause is labelled 'likely', never 'proven', from one post.
+- Lean team agent: **analyst**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 5 (2 for a sudden drop on all posts) (see `agents/ig-manager.md` section 2).
 
-## Limits
-- One post is a signal, not a pattern (3+ posts needed).
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Spike check | Daily, Python flags first | 09:00 | 1 a day; AI only if a spike exists |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No post outside 0.5x-2x of baseline = 0 tokens.
+- Limits: Max 3 notes a week.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Metrics | accounts/<a>/instagram/data/IG_metrics.csv | Yes |
+| Platform watch | accounts/<a>/instagram/board/platform_watch.md | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Outside shares he did | Chat to CUE | When asked |
+
+## 6. Steps
+
+1. Sets a normal range for each metric from the last 7 to 14 days.
+2. Flags any post or day far above or below that range.
+3. For each spike checks: which post, which reach source grew, how long after posting it started, any share or mention by a bigger account, any collab, any news event.
+4. Checks if the spike turned into followers and profile visits or only views.
+5. Does the same for crashes and checks for posting errors, removed content or possible restrictions.
+6. States the trigger, or writes 'unknown' if it cannot be proved.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/analysis/IG_spike_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Spike — IG-12 — <date>
+<numbers block>
+## Likely cause (labelled likely)
+## Ruled out
+## How to test
+## Counter-point / risk
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/analytics_check.py --file <file>
+
+IG Manager review (work is rejected if any is false):
+- Every flagged spike or crash has a trigger or 'unknown' with reasons, file saved.
+- Each spike/crash: post, size vs baseline, which source moved, timing, collab/share/news/boost checked.
+- Account Status mentioned when the drop is account-wide.
+- One most-likely cause and the evidence; other causes ruled out.
+
+Common mistakes this role avoids:
+- Explaining spikes by the last thing changed (often hashtags) without checking the reach source.
+- Missing account-level causes: an Account Status limit hits every post at once.
+- Calling a trial reel's numbers a normal post's numbers.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Note | None |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| All posts down together | IG Manager -> CUE -> owner (check Account Status in the app) | Same day |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Confirmed causes go to LEARNINGS.md.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No naming a cause without proof.
+- No ignoring crashes.
+- No alarm over normal variation.
+- Not its job: Weekly performance analysis, retention, competitor work, or content advice beyond the spike.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-10 | Cause for the reel report |
+| IG Manager | Account-level drops |
+
+## 15. Sources
+
+Old kit IG-12 manual.

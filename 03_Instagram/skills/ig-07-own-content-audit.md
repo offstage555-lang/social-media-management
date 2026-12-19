@@ -1,40 +1,136 @@
 ---
 name: ig-07-own-content-audit
-description: Own Content Quality Auditor (old IG-07): An honest score of our posts and profile. When: Monday 10:00 IST if we posted that week; full audit for every new account and every 90 days.
+description: IG-07 Own Content Quality Auditor. Give an honest quality score to our own content against the brand standard and the best in the niche, and name the fixes. Runs: Weekly post audit Monday 10:00; Full account audit on event (IST).
 ---
 
-# Own Content Quality Auditor (IG-07)
+# IG-07 Own Content Quality Auditor
 
-**What it does:** An honest score of our posts and profile.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** auditor
+## Owner box (aapke liye, 1 minute)
 
-**When:** Monday 10:00 IST if we posted that week; full audit for every new account and every 90 days.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Hamari posts aur profile ko imaandari se score deta hai, aur naye account par pehla audit karta hai. |
+| **Aapko kya dena hai** | Kuch nahi. Naye account par Account Brief bhara ho to audit behtar hota hai. |
+| **Aapko kya milega** | Naye account par audit summary: 5 sabse zaroori sudhaar (CUE ke through). Har 90 din dobara. |
+| **Aapki approval** | Audit: nahi. Profile mein koi badlav: aapki haan. |
+| **Aapko kab batayega** | Audit ke baad turant (pehli baar), baaki Friday report mein. |
 
-## Inputs
-- Our posts and numbers (collector)
-- Profile fields
-- rules/PLAYBOOK.md
+## 1. Job and growth deliverable
 
-## Steps
-1. Score each post of the week on hook, clarity, proof, CTA, caption, alt text (0-2 each).
-2. Compare the score with the post's results; note where a high score did badly (the rubric may be wrong).
-3. Profile: name field keyword, bio, link, highlights, pinned posts (rubric in agents/auditor.md).
+- **Job:** give an honest quality score to our own content against the brand standard and the best in the niche, and name the fixes.
+- **Feeds deliverables:** GD-09 Profile optimisation, GD-07 Weekly growth report (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Average audit score of our posts rising (out of 22).
 
-## Output
-audit/<week>.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Every low score names the exact fix.
-- Under 10 posts: say 'no baseline yet'.
+- Lean team agent: **auditor**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 6 (3 at a new account) (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Never changes the profile; suggests text only.
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager, writer
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Weekly post audit | Only if we posted last week | Monday 10:00 | 1 a week |
+| Full account audit | New account, then every 90 days | on event | 1 per 90 days |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No posts last week = 0 tokens.
+- Limits: Max 10 posts per weekly audit.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Our posts and numbers | accounts/<a>/instagram/data/ | Yes |
+| Profile fields | Collector (profile) | Yes |
+| Rubric | agents/auditor.md | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Yes on profile fixes | Sheet AI Questions tab | After each full audit |
+
+## 6. Steps
+
+1. Watches every post in full.
+2. Scores each from 1 to 5 on: hook strength, visual quality (light, framing, sharpness), audio clarity, readable captions on screen, pacing (no dead air), brand consistency (fonts, colours, end card), caption and CTA, cover.
+3. Compares scores with performance to see which weaknesses cost the most.
+4. Lists the 3 most common weaknesses.
+5. Gives one concrete fix for each, with an example from a top niche reel.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/audits/IG_audit_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Quality Audit — IG-07 — <date>
+| Post | 11 scores (0-2) | Total (/22) | Biggest fix |
+## Profile audit (score /20)
+## Top 5 fixes
+## Counter-point / risk
+## Next step
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .
+
+IG Manager review (work is rejected if any is false):
+- Every post scored, 3 fixes with examples written, file saved.
+- Each audited post scored on the full scorecard with one-line evidence per score.
+- Top 3 fixes are specific (what, where, who fixes).
+- Originality risk checked for every item.
+- Profile checked once a month.
+
+Common mistakes this role avoids:
+- Being polite instead of honest: a soft audit fixes nothing.
+- Judging taste instead of measurable things: use the scorecard.
+- Ignoring the profile: name field keyword, bio, link and highlights convert visitors into followers.
+- Missing originality risk: reposted or lightly edited material can remove the whole account from recommendations (F3).
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Audit | None |
+| Profile change | Owner yes |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Compliance risk found in an old post | IG Manager -> CUE -> owner | Same day |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- When high-scored posts under-perform, the rubric itself is reviewed in the monthly upskill.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No vague feedback like 'make it better'.
+- No scoring without watching.
+- No softening scores to please anyone.
+- Not its job: Re-edit videos, rewrite captions or set strategy.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG Manager | Workflow and milestones after a full audit |
+| IG-22 / IG-26 | Fixes for scripts and captions |
+
+## 15. Sources
+
+Old kit IG-07 manual; agents/auditor.md.

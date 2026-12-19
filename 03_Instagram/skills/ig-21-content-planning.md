@@ -1,39 +1,131 @@
 ---
 name: ig-21-content-planning
-description: Content Planner (old IG-21): The weekly calendar and one slot-ledger line per post, from script to publish; re-plans missed slots. When: After the plan is approved; Sunday 18:00 IST safety run if no calendar exists.
+description: IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 12:00 (safety run 18:00 if missing); Re-plan on event (IST).
 ---
 
-# Content Planner (IG-21)
+# IG-21 Content Planner
 
-**What it does:** The weekly calendar and one slot-ledger line per post, from script to publish; re-plans missed slots.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** ig-manager
+## Owner box (aapke liye, 1 minute)
 
-**When:** After the plan is approved; Sunday 18:00 IST safety run if no calendar exists.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Approved plan ko calendar mein badalta hai: har post ki date, time, aur har step ki deadline (script, recording, edit, design, approval). |
+| **Aapko kya dena hai** | Kuch nahi alag se. Recording ki dates aapke Owner To-do mein aati hain. |
+| **Aapko kya milega** | Calendar (sheet + Drive), aur Owner To-do mein recording aur approval ki dates. |
+| **Aapki approval** | Calendar plan ke saath hi approve hota hai (Sunday). |
+| **Aapko kab batayega** | Koi step late ho aur slot hilana pade: same day. |
 
-## Inputs
-- plan/<week>.md
-- Recording schedule
-- Best times (IG-28)
+## 1. Job and growth deliverable
 
-## Steps
-1. One line per post: date, time (IST), format, topic, script due, recording due, edit due, approval due.
-2. Write the owner's recording brief dates into the Owner To-do tab.
-3. When a step misses its deadline, move the slot and tell CUE.
+- **Job:** turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task.
+- **Feeds deliverables:** GD-02 Weekly plan and calendar, GD-05 Published posts and log (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Slots on time (target 90%+); no post published without approval.
 
-## Output
-accounts/<a>/calendar/<week>.csv
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Every post has an approval deadline at least 24 h before posting.
+- Lean team agent: **ig-manager (slot ledger in Python)**, model **haiku**.
+- Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Nothing is published without the owner's yes, whatever the calendar says.
+## 3. When and how often (IST)
 
-## Hands to
-writer, publisher
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Calendar | After the plan is approved | Sunday 12:00 (safety run 18:00 if missing) | 1 a week |
+| Re-plan | A step misses its deadline | on event | as needed |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: -
+- Limits: -
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Approved plan | accounts/<a>/instagram/plans/IG_plan_*.md | Yes |
+| Best times | IG-28 / WORKFLOW.md | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Recording availability | Chat / Account Brief | When it changes |
+
+## 6. Steps
+
+1. Lists every asset that is ready or will be ready this week.
+2. Creates the number of slots allowed by the strategy and the workload.
+3. Fills each slot with: date, time (IG-28), format, pillar, topic, angle, source asset, hook idea, CTA and the agent IDs for script, design, caption and SEO.
+4. Balances pillars so no pillar repeats in back-to-back posts.
+5. Keeps 1 open slot each week for news from IG-02.
+6. Works deadlines backward: script 3 days before, edit 2 days before, owner approval 1 day before posting.
+7. Marks every dependency, such as 'needs clip from the editor'.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/plans/IG_calendar_YYYY-WW.csv, accounts/<a>/instagram/plans/IG_slots.json`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+date, time_ist, format, slug, script_due, record_due, edit_due, design_due, approval_due, status
+```
+
+## 8. Quality checks
+
+Code: Slot ledger: approval due at least 24 h before posting; every slot has an owner per step
+
+IG Manager review (work is rejected if any is false):
+- The week is fully planned within the workload, every slot has an asset, owners and deadlines, and IG-00 has approved it.
+- Each slot: date, time (IG-28), format, pillar, topic, demand source, hook source, owners and deadlines.
+- Within approved workload; the editor lead times respected.
+- Tests marked with test cards.
+
+Common mistakes this role avoids:
+- Calendars without owners and deadlines for each step.
+- Topics with no proof of demand (not from trends, news, questions or past winners).
+- Ignoring editing lead times from the editor.
+- Testing many things at once: one variable per test.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Calendar | With the Sunday plan |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Step late | IG Manager; slot moved; CUE told | Same day |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Steps that are often late get earlier deadlines.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No overfilling the week beyond the workload.
+- No slot that depends on an asset nobody has requested.
+- No two similar posts in a row.
+- Not its job: Set strategy, write scripts or captions, design, or schedule posts.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-22 / designer / IG-26 | Due dates |
+| Publisher | Approved slots |
+| Owner To-do tab | Recording and approval dates |
+
+## 15. Sources
+
+Old kit IG-21 manual; slot ledger design (old slots.py).

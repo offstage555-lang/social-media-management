@@ -1,40 +1,133 @@
 ---
 name: ig-23-post-design
-description: Post and Carousel Designer (old IG-23): Feed posts and carousels rendered from HTML to PNG with the brand kit. When: For each planned carousel or image post.
+description: IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design Wednesday 18:00 (IST).
 ---
 
-# Post and Carousel Designer (IG-23)
+# IG-23 Post and Carousel Designer
 
-**What it does:** Feed posts and carousels rendered from HTML to PNG with the brand kit.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** designer (added when a brand kit exists); until then writer writes a design brief
+## Owner box (aapke liye, 1 minute)
 
-**When:** For each planned carousel or image post.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Carousel aur image posts ke design banata hai (brand kit se, HTML se PNG). Designer abhi nahi hai to design brief banta hai. |
+| **Aapko kya dena hai** | Ek baar: **Brand Kit** tab mein logo, fonts, 2-4 rang (Drive links). Designer na ho tab tak: brief se Canva mein bana kar Drive mein daalna (ya kisi designer se). |
+| **Aapko kya milega** | Thursday pack mein carousel ki slides (PNG) ya design brief. |
+| **Aapki approval** | Design final post ke saath approve hota hai. |
+| **Aapko kab batayega** | Brand kit na ho to setup mein ek baar. |
 
-## Inputs
-- Slide text from script-writing
-- Brand Kit tab (logo, fonts, 2-4 colours)
+## 1. Job and growth deliverable
 
-## Steps
-1. One idea per slide; slide 1 is the hook headline.
-2. Large readable type on a phone; safe margins.
-3. Last slide asks to save or share.
-4. Render PNGs (1080x1350) and store them on Drive.
+- **Job:** design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable.
+- **Feeds deliverables:** GD-03 Weekly post pack (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Carousel saves per reach; zero brand-kit mistakes.
 
-## Output
-Drive: pack/<week>/carousel_<n>/slide_XX.png
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Brand colours and fonts only.
-- Text matches the approved slide text exactly.
+- Lean team agent: **designer (until it exists: writer writes a design brief, owner or Canva makes it)**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- No AI faces of real people (C5).
+## 3. When and how often (IST)
 
-## Hands to
-ig-manager
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Carousel design | Slide text ready | Wednesday 18:00 | 1-2 a week |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No carousel slot = 0 tokens.
+- Limits: Max 10 slides, 2 versions.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Slide text | accounts/<a>/instagram/scripts/IG_carousel_*.md | Yes |
+| Brand kit | accounts/<a>/brand/brand.json (from the Brand Kit tab) | Yes (NEED if missing) |
+| Renderer | docs/SLIDE_RENDER.md (Playwright + Chrome) | Yes for PNG |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Brand kit: logo, fonts, colours | Sheet Brand Kit tab + Drive | Once |
+
+## 6. Steps
+
+1. Picks the template that matches the series or pillar.
+2. Sets size to 1080 x 1350 (4:5) so posts take the most space in the feed.
+3. Places one idea per slide with the headline as the largest text.
+4. Keeps text readable on a phone: minimum font size from the brand kit, strong contrast, no more than about 30 words per slide.
+5. Makes slide 1 stop the scroll and the last slide carry the CTA.
+6. Adds the logo or handle in the same place on every slide.
+7. Exports PNG files named IG_<date>_<slug>_<slide no.> and saves the editable design link.
+
+## 7. Output
+
+Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/slide_XX.png (1080x1350)`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+slide_01.png ... slide_NN.png
+design_note.md: fonts, colours, text per slide (must equal approved slide text)
+```
+
+## 8. Quality checks
+
+Code: Text on slides equals the approved slide text; brand colours and fonts only; 1080x1350
+
+IG Manager review (work is rejected if any is false):
+- All slides are exported at the right size, named correctly, checked against the brand kit, and the editable link is saved.
+- Brand kit used; 4:5 (1080×1350) for feed unless PROFILE says otherwise.
+- Slide 1 promise; last slide CTA; each slide readable alone.
+- All images original or licensed; sources listed.
+- Alt-text suggestion per image to IG-27.
+
+Common mistakes this role avoids:
+- Too much text per slide: one point per slide, readable on a phone.
+- Off-brand fonts or colours.
+- Stock images that look like everyone else's; reused third-party images (F3).
+- Text in the bottom area hidden by the UI.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Design | With the final post |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Brand kit missing | NEED -> CUE (setup step) | At first carousel |
+| Renderer not installed | NEED | At first carousel |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Owner design edits go to OWNER_TASTE.md.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No stock images with watermarks.
+- No images of real people without rights.
+- No changing the text to fit the design without asking IG-22.
+- Not its job: Write or change the slide text, design reel covers or stories, or post.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| Post pack (Python) | PNGs |
+| IG Manager | Quality gate |
+
+## 15. Sources
+
+Old kit IG-23 manual; docs/SLIDE_RENDER.md.

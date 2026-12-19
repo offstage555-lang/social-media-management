@@ -1,39 +1,139 @@
 ---
 name: ig-09-metrics-collector
-description: Metrics Collector (Python) (old IG-09): Fetch numbers through the official Graph API. No AI. When: Every 6 hours for facts; post snapshots at 24 h, 72 h, 7 days.
+description: IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts Every 6 hours; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 07:00 (IST).
 ---
 
-# Metrics Collector (Python) (IG-09)
+# IG-09 Metrics Collector (Python)
 
-**What it does:** Fetch numbers through the official Graph API. No AI.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** collector (Python); analyst reads its output
+## Owner box (aapke liye, 1 minute)
 
-**When:** Every 6 hours for facts; post snapshots at 24 h, 72 h, 7 days.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Instagram ki official API se numbers laata hai: followers, reach, views, shares, saves, watch time. Ye AI nahi, sirf Python hai. |
+| **Aapko kya dena hai** | Setup ke waqt ek baar: Meta app ka token apne terminal mein (set_secret.py). Har 60 din token refresh (system yaad dilayega). |
+| **Aapko kya milega** | Kuch alag se nahi; saare reports inhi numbers se bante hain. Sheet par 'data gaps' dikhte hain agar koi number nahi aaya. |
+| **Aapki approval** | Nahi chahiye (sirf padhta hai). |
+| **Aapko kab batayega** | Token khatam hone se 7 din pehle, aur token/permission fail hote hi (P1 for collection). |
 
-## Inputs
-- IG_USER_ID and token from accounts/<a>/.env
+## 1. Job and growth deliverable
 
-## Steps
-1. Run `python -m smm.collector` (phase 2).
-2. Write account.csv (followers, reach, profile views) and posts.csv (reach, views, saves, shares, follows, watch time, skip rate).
-3. Record a reason for every missing number (permission, too few followers, API delay).
+- **Job:** pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets.
+- **Feeds deliverables:** GD-11 Data (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Snapshots on time (target 95%+); every missing number has a reason.
 
-## Output
-accounts/<a>/data/*.csv
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Numbers are never edited by an AI.
-- Every snapshot has its timestamp (IST).
+- Lean team agent: **collector (Python, no AI)**, model **none (0 tokens)**.
+- Appointed by: IG Manager, through the queue, priority 5 (2 when a post snapshot is due) (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Audience data needs 100+ followers.
-- Some metrics arrive with a delay of up to 48 h.
+## 3. When and how often (IST)
 
-## Hands to
-analyst
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Facts | Runner tick | Every 6 hours | 4 a day |
+| Post snapshots | Each post at 1 h, 24 h, 72 h, 7 d, 28 d | as due | as due |
+| Account daily | Schedule | Daily 06:00 | 1 a day |
+| Competitors | Schedule | Monday 07:00 | 1 a week |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: Nothing due = no call.
+- Limits: Within Graph API rate limits; competitors max 10.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| IG_USER_ID, IG_ACCESS_TOKEN, host, version | accounts/<a>/.env | Yes |
+| Published posts list | accounts/<a>/instagram/logs/IG_publish-log.csv | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Meta token (hidden input, own terminal) | python3 01_Main_Manager/setup/set_secret.py --account <a> | Setup, then every ~60 days |
+| Weekly Account Status check and retention-graph screenshots of best and worst reel (no API) | Instagram app -> Drive INPUT/03_PHOTO | Friday |
+
+## 6. Steps
+
+1. Read the token and IDs from accounts/<a>/.env (never print them).
+2. Every 6 hours: write facts (followers, posts, stories, new comments) used to wake or skip jobs.
+3. For each published post: take snapshots at 1 h, 24 h, 72 h, 7 days and 28 days.
+4. Daily 06:00 IST: account numbers for yesterday; stories within their 24 h window.
+5. Monday 07:00 IST: competitors through Business Discovery (public Business/Creator accounts only).
+6. Write every missing number with its reason to gaps.csv; never write 0 for missing.
+7. Check the live publish limit when the publisher asks.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/data/IG_metrics.csv, IG_account.csv, IG_stories.csv, IG_competitors.csv, accounts/<a>/instagram/hive/facts.json, accounts/<a>/instagram/data/gaps.csv`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+IG_metrics.csv: post_id, format, published_at, snapshot (S1/S24/S72/S7/S28), reach, views, likes, comments, shares, saves, follows, avg_watch_s, skip_rate, collected_at
+gaps.csv: date, what, reason
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/ig_collect.py --account <a> --due (tests: tests/tools/test_collect.py)
+
+IG Manager review (work is rejected if any is false):
+- Every live post has its due snapshot, no unexplained blanks, file saved.
+- Every row has date-time (account tz), post ID, format, snapshot, source.
+- All METRICS_DICTIONARY columns present; missing marked 'not available'.
+- Boosted posts flagged; crossposted views split.
+- No analysis or opinions in the file.
+
+Common mistakes this role avoids:
+- Mixing snapshots: a 1-day and a 7-day number in one column ruins every analysis after it.
+- Filling missing values with 0: write 'not available'.
+- Using deprecated metric names (impressions, plays).
+- Mixing organic and boosted numbers.
+- Printing or saving the access token in logs.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Collection | None (read-only) |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Token or permission error | IG Manager -> CUE -> owner (setup step) | Same hour |
+| Token expires in 7 days | CUE reminder | 7 days before |
+| Same gap 3 days running | IG Manager | Once |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- No AI learning; gaps are reviewed in the weekly upskill.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No rounding or editing numbers.
+- No estimating missing data.
+- No deleting old rows.
+- No changing metric definitions without IG-00's approval.
+- Not its job: Analyse, comment on, rank or recommend anything.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| Analyst (IG-10 to IG-18, IG-28) | CSV files |
+| IG Manager | facts.json (followers, posts, comments) to wake or skip jobs |
+
+## 15. Sources
+
+tools/ig_collect.py; METRICS_DICTIONARY; PLATFORM_FACTS F19-F21.

@@ -1,38 +1,130 @@
 ---
 name: ig-15-competitor-reels
-description: Competitor Reels Analyst (old IG-15): Competitor reels that did 2x their own median, and why. When: Weekly after IG-06.
+description: IG-15 Competitor Reels Analyst. Find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying. Runs: Outlier analysis Monday 12:00 (IST).
 ---
 
-# Competitor Reels Analyst (IG-15)
+# IG-15 Competitor Reels Analyst
 
-**What it does:** Competitor reels that did 2x their own median, and why.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** analyst, researcher
+## Owner box (aapke liye, 1 minute)
 
-**When:** Weekly after IG-06.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Competitors ke woh reels jo unke apne normal se 2 guna chale, aur kyun chale. |
+| **Aapko kya dena hai** | Kuch nahi. |
+| **Aapko kya milega** | Monday brief mein 2-3 'unka chala, hum aise banayenge' ideas. |
+| **Aapki approval** | Nahi chahiye. |
+| **Aapko kab batayega** | Monday brief mein. |
 
-## Inputs
-- research/competitors/<week>.md
-- Business Discovery data
+## 1. Job and growth deliverable
 
-## Steps
-1. List reels at 2x+ the account's median.
-2. Break each down: hook, format, length, topic, share trigger.
-3. Write what we could make in our own way, and what we must not copy.
+- **Job:** find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying.
+- **Feeds deliverables:** GD-01 Weekly research brief (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Outlier ideas turned into our own versions that beat baseline.
 
-## Output
-research/competitors/<week>.md section 'Reel outliers'
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Median from at least 10 of their posts.
+- Lean team agent: **analyst (or researcher)**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- No copying; study only (C6, C11).
+## 3. When and how often (IST)
 
-## Hands to
-writer, ig-manager
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Outlier analysis | After IG-06 | Monday 12:00 | 1 a week |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No competitor post at 2x+ = 0 tokens.
+- Limits: Max 5 outliers.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Competitor log | accounts/<a>/instagram/research/competitors/ | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| None | - | - |
+
+## 6. Steps
+
+1. Works out each competitor's median views over their last 20 reels (METRICS_DICTIONARY).
+2. Marks reels at 2x or more of that median as breakouts and 0.5x or less as flops.
+3. For each breakout notes hook, length, format, topic, audio, cover, caption style, posting time and the main themes in the comments.
+4. Compares breakouts with flops from the same account to isolate what made the difference.
+5. Lists 3 to 5 repeatable patterns with links.
+6. Writes one 'do not copy' note: what worked for them only because of who they are.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/analysis/IG_competitor-reels_YYYY-WW.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Competitor Reels — IG-15 — <week>
+| Account | Reel link | Views vs median | Hook | Format | Length | Share trigger | Our version |
+## Must not copy
+## Counter-point / risk
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/analytics_check.py --file <file>
+
+IG Manager review (work is rejected if any is false):
+- Every competitor covered, patterns proven with links, counter-point written, file saved.
+- Each competitor's reels indexed against that competitor's own median.
+- Outliers (2x+) broken down: hook, format, topic, length, CTA, collab/paid.
+- One lesson per outlier that we can use without copying.
+
+Common mistakes this role avoids:
+- Comparing raw views across accounts of different sizes: use each competitor's own baseline.
+- Copying a winning reel instead of learning the mechanism (hook, format, topic, length).
+- Treating paid or collab reels like organic ones.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Report | None |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Fewer than 10 posts for a competitor's median | Marked; no outlier claimed | Monday |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Our versions' results are compared with the original pattern.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No guessing views.
+- No judging by likes alone.
+- No 'copy this reel' advice.
+- No interacting with competitor accounts from the brand account.
+- Not its job: Analyse our reels, competitor carousels (IG-16), write scripts or set strategy.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-22 | Patterns for scripts |
+| IG-19 | Ideas for the plan |
+
+## 15. Sources
+
+Old kit IG-15 manual; constitution C6, C11.

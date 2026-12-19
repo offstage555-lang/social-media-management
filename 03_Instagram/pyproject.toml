@@ -1,6 +1,6 @@
 [project]
 name = "smm"
-version = "0.4.0"
+version = "0.5.0"
 description = "Lean AI team that grows one Instagram account: few agents, rules in code, owner approves every post."
 requires-python = ">=3.10"
 dependencies = []

@@ -1,43 +1,138 @@
 ---
 name: ig-03-hook-research
-description: Hook Researcher (old IG-03): Keep a bank of proven first-3-second hooks for the niche and score our hooks. When: Monday 09:00 IST; also loaded by clip-finder and writer for every script.
+description: IG-03 Hook Researcher. Build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds. Runs: Hook bank update Monday 09:00; On request any (IST).
 ---
 
-# Hook Researcher (IG-03)
+# IG-03 Hook Researcher
 
-**What it does:** Keep a bank of proven first-3-second hooks for the niche and score our hooks.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** researcher, clip-finder, writer
+## Owner box (aapke liye, 1 minute)
 
-**When:** Monday 09:00 IST; also loaded by clip-finder and writer for every script.
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Pehle 3 second ke saabit (proven) hooks ki bank banata hai aur hamare hooks ko score deta hai. |
+| **Aapko kya dena hai** | Kuch nahi. Aapko koi hook pasand aaye to chat mein CUE ko bhej do. |
+| **Aapko kya milega** | Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai. |
+| **Aapki approval** | Nahi chahiye. |
+| **Aapko kab batayega** | Kabhi alag se nahi, sirf Monday brief mein ek line. |
 
-## Inputs
-- Our reels' numbers (collector: 3-second hold, skip rate)
-- Competitor outliers (Business Discovery)
-- rules/PLAYBOOK.md section 2
+## 1. Job and growth deliverable
 
-## Steps
-1. Pull the top 10 reels of the niche (ours and competitors') by views versus that account's median.
-2. For each, write down the spoken hook, the text hook and the first frame, and the hook type (contrast, number, mistake, insider, question, result-first).
-3. Score our last 10 hooks on the four mistakes: delay, confusion, irrelevance, disinterest.
-4. Write 10 new hooks for this week's topics using proven types, in our voice, never copied.
+- **Job:** build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds.
+- **Feeds deliverables:** GD-01 Weekly research brief, GD-03 Weekly post pack (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Median skip rate of reels using bank hooks vs new hooks (target: bank hooks lower).
 
-## Output
-research/hooks.md (bank, grows weekly) and hooks section of research/<week>.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- Each bank hook has its source link and the numbers that prove it.
-- Spoken hook 5-8 words; text hook max 2 lines, no punctuation.
-- Spoken, text and visual hook say the same thing.
+- Lean team agent: **researcher (bank); clip-finder and writer read it**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Never copy a competitor's line or catchphrase (C11).
-- Retention numbers exist only for our own reels.
+## 3. When and how often (IST)
 
-## Hands to
-writer, clip-finder
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Hook bank update | Schedule | Monday 09:00 | 1 a week |
+| On request | New series planned | any | 1 extra a week |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No new reels from us or competitors since last Monday = 0 tokens.
+- Limits: Max 30 reels reviewed, 10 new hooks a week.
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Our reels with 3-second hold and skip rate | accounts/<a>/instagram/data/IG_metrics.csv | Yes (after first posts) |
+| Competitor outlier reels | accounts/<a>/instagram/research/competitors/ | Yes |
+| Hook results | accounts/<a>/instagram/knowledge/hook_results.csv | Optional |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| A hook or reel he liked | Chat to CUE or All Inputs tab | Any time |
+
+## 6. Steps
+
+1. Collects the top 30 reels and notes views, date and account size.
+2. Writes down the exact spoken line and on-screen text of the first 3 seconds.
+3. Tags each hook by type: question, bold claim, number, curiosity gap, pattern break, story.
+4. Notes the visual opener: face close-up, text only, action shot, unusual setting.
+5. Removes duplicates and hooks older than 60 days.
+6. Writes 10 adapted hooks for the account's niche and voice, one per proven pattern.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/research/IG_hooks_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Hook Bank — IG-03 — <date>
+| # | Hook (<=12 words) | Type (archetype) | Source link | Proof (views vs median, skip rate) | Our version |
+## Our last 10 hooks scored (delay, confusion, irrelevance, disinterest)
+## For IG-22
+## Counter-point / risk
+## Next step
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .
+
+IG Manager review (work is rejected if any is false):
+- At least 20 hooks logged, all 6 types covered, 10 adapted hooks written, file saved.
+- 20+ hooks logged with source link, views and creator baseline.
+- All 6 hook types covered; each has a visual opener noted.
+- 10 adapted hooks in our voice, each ≤ 12 words.
+- Last week's own hooks scored with IG-11 skip rate; bank updated (keep / retire).
+
+Common mistakes this role avoids:
+- Collecting hooks without the visual opener: the first frame matters as much as the words.
+- Hooks that promise more than the content delivers: viewers leave, watch time drops, and trust falls.
+- Copying a hook word for word: adapt the pattern, not the sentence.
+- Never closing the loop: hooks must be scored with IG-11's skip-rate data and retired when they stop working.
+- Long hooks: more than 12 words cannot be read or said in 3 seconds.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Hook bank | None |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Fewer than 5 proven hooks found | IG Manager (Monday brief) | Monday |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Reads hook_results.csv; archetypes with the lowest median skip rate move to the top of the bank after 3+ posts each.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No copying a hook word for word into the adapted version.
+- No hooks without a source.
+- No guessed view numbers.
+- No hooks that promise what the content cannot deliver.
+- Not its job: Write full scripts, pick topics, design covers, choose audio or post.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-22 | Hook bank and our hook scores |
+| Clip Finder | Hook types to look for in transcripts |
+
+## 15. Sources
+
+Old kit IG-03 manual; Kallaway hook training; PLAYBOOK section 2.

@@ -1,43 +1,139 @@
 ---
 name: ig-05-keyword-hashtag
-description: Keyword and Hashtag Researcher (old IG-05): A keyword bank for search (name field, captions, on-screen text) and small hashtag sets. When: Monday 10:30 IST (full refresh first Monday of the month).
+description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 10:30; Full refresh First Monday of the month 10:30 (IST).
 ---
 
-# Keyword and Hashtag Researcher (IG-05)
+# IG-05 Keyword and Hashtag Researcher
 
-**What it does:** A keyword bank for search (name field, captions, on-screen text) and small hashtag sets.
+<!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-**Who uses it in the lean team:** researcher, writer
+## Owner box (aapke liye, 1 minute)
 
-**When:** Monday 10:30 IST (full refresh first Monday of the month).
+| | |
+| --- | --- |
+| **Ye kya karta hai** | Woh shabd dhoondhta hai jo aapke audience Instagram/Google search mein likhte hain, aur chhote hashtag sets banata hai (0-2 per post). |
+| **Aapko kya dena hai** | Kuch nahi. |
+| **Aapko kya milega** | Mahine mein ek baar profile ke 'name' field aur bio ke liye keyword suggestion (aap haan bologe). |
+| **Aapki approval** | Keyword bank: nahi. Profile name/bio badalna: aapki haan. |
+| **Aapko kab batayega** | Mahine ke pehle Monday ke brief mein. |
 
-## Inputs
-- Audience questions (IG-08)
-- Google Trends, Instagram search suggestions
-- hashtag search API (max 30 unique tags per 7 days)
+## 1. Job and growth deliverable
 
-## Steps
-1. List 20 phrases the audience types into search; group by topic.
-2. Pick the main keyword per content pillar; check it reads naturally in a sentence.
-3. Build hashtag sets of 0-2 tags per pillar (niche-specific, not giant generic tags).
-4. Log which tags were looked up this week to stay under the API limit.
+- **Job:** build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance.
+- **Feeds deliverables:** GD-01 Weekly research brief, GD-03 Weekly post pack, GD-09 Profile optimisation (see `team/DELIVERABLES.md`).
+- **Number it owns (KPI):** Profile visits and search-driven reach rising month on month; keyword in 100% of captions' first line.
 
-## Output
-research/keywords.md
+## 2. Who runs it
 
-## Quality checks (the IG Manager rejects work that fails these)
-- 0-2 hashtags per set (our rule; Instagram allows 5).
-- No betting or casino tags (C7).
-- Keywords appear in natural sentences, never stuffed.
+- Lean team agent: **researcher; writer reads it**, model **sonnet**.
+- Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## Limits
-- Hashtag search API: 30 unique hashtags per rolling 7 days.
-- Hashtags are for categorising, not reach.
+## 3. When and how often (IST)
 
-## Hands to
-writer (captions, alt text), ig-manager (profile name field)
+| Run | Trigger | Time (IST) | Max |
+| --- | --- | --- | --- |
+| Weekly update | Schedule | Monday 10:30 | 1 a week |
+| Full refresh | Schedule | First Monday of the month 10:30 | 1 a month |
 
-## Always
-- Read `rules/CONSTITUTION.md`, `board/lessons/<your agent>.md` and the account's `PROFILE.md` first.
-- Every claim has a source and a date; missing numbers are written "not available" with the reason.
-- If stuck after 2 tries, stop and log it with `smm.registry` (C9).
+- Skip rule: No new questions or topics since last week = light update only.
+- Limits: Hashtag API: max 30 unique hashtags per 7 days (logged).
+
+## 4. Inputs from the system
+
+| Input | Where | Needed? |
+| --- | --- | --- |
+| Audience questions | IG-08 file | Yes |
+| Topics of the week | Plan draft | Optional |
+| Hashtag lookup log | accounts/<a>/instagram/research/hashtags/lookup_log.csv | Yes |
+
+Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
+
+## 5. Inputs from the owner
+
+| What | Where | When |
+| --- | --- | --- |
+| Yes or no on a profile keyword change | Sheet AI Questions tab | Monthly |
+
+## 6. Steps
+
+1. Lists seed keywords from the profile.
+2. Expands them with Instagram search suggestions in each market and language.
+3. Records the post count of each hashtag and groups them: broad, mid-size, niche and branded.
+4. Opens each hashtag page to check it is active and not banned or broken.
+5. Maps each keyword to a content pillar.
+6. Marks the hashtags that actually brought reach last month.
+
+## 7. Output
+
+Files: `accounts/<a>/instagram/research/IG_keywords_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+
+```
+# Keyword and Hashtag Bank — IG-05 — <date>
+| # | Keyword (as people search) | Pillar | Evidence (source) | Use in |
+| Set | Hashtags (0-2) | Pillar |
+## For IG-26 / IG-27
+## Counter-point / risk
+## Next step
+```
+
+## 8. Quality checks
+
+Code: python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .
+
+IG Manager review (work is rejected if any is false):
+- The bank is updated, checked and mapped to pillars.
+- Every keyword maps to a pillar and has a search-intent note (what the person wants).
+- Hashtag sets: max 5 tags, mix of niche + topic + branded where relevant, all checked live.
+- Tags with no reach in the last 30 days moved to 'retired'.
+- Profile keyword suggestion for name field and bio (to IG-00).
+
+Common mistakes this role avoids:
+- Building 20–30 tag lists: the platform allows only 5 (F4).
+- Treating hashtags as the main discovery tool: keywords in the caption, on-screen text, alt text and name field now matter as much (F5).
+- Using huge broad tags: content gets buried in minutes.
+- Never checking whether a tag still brings reach: drop tags with no reach in 30 days.
+- Spending the API's 30 weekly hashtag lookups on low-value tags.
+
+## 9. Approvals
+
+| Item | Approval |
+| --- | --- |
+| Keyword bank | None |
+| Profile name field or bio change | Owner yes |
+
+## 10. Reporting and escalation
+
+| Situation | Who is told | When |
+| --- | --- | --- |
+| Hashtag API limit reached | IG Manager (waits for the 7-day window) | In the run |
+
+## 11. Errors and recovery
+
+- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- A platform limit is not an error: stop, report, change the plan (C14).
+- Missing data is written "not available" with the reason, never as 0 or a guess.
+
+## 12. Learning
+
+- Keywords that brought search reach (from insights) move up; unused ones drop after 8 weeks.
+- Rejections are logged in `board/lessons/<agent>.md` and read before every job; the same mistake twice becomes a checker rule.
+
+## 13. Never
+
+- No banned or spam hashtags.
+- No padding with huge irrelevant tags.
+- No copying a competitor's tag set without checking.
+- Not its job: Pick tags for a single post (IG-27) or write captions.
+- Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
+
+## 14. Hand-offs
+
+| To | What |
+| --- | --- |
+| IG-26 | Main keyword per post |
+| IG-27 | Hashtag sets, alt-text words |
+| IG-07 | Profile keyword check |
+
+## 15. Sources
+
+Old kit IG-05 manual; PLATFORM_FACTS F21, F23; Metricool hashtag study.
