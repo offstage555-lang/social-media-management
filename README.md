@@ -37,7 +37,8 @@ Above them sits the **IG Manager**, who appoints these agents, checks everything
 
 ```
 CLAUDE.md            Instructions every Claude Code session reads first
-.claude/agents/      One file per AI role (Claude Code subagents)
+agents/              One file per AI role (installed as Claude Code subagents)
+skills/              33 skills, one per old IG agent job; see skills/README.md
 rules/               The constitution (never-break rules) and the growth playbook
 docs/                Architecture, roadmap, research sources
 accounts/_template/  The form to fill for a new account (real accounts stay out of git)
@@ -49,14 +50,15 @@ tests/               Tests for every rule that code enforces
 
 1. Get the code: `git clone https://github.com/offstage555-lang/social-media-management.git` and open the folder.
 2. Python 3.10 or newer: `pip install -e ".[dev]"`, then `pytest` (all tests should pass).
-3. Copy `accounts/_template/` to `accounts/<your-account>/` and fill `PROFILE.md`, or link your Input Master sheet (`docs/INPUT_SHEET.md`).
-4. Open the folder in Claude Code. CUE (the main manager) walks you through the rest: Meta app, Drive folders, publishing tool, editor folder, schedule. Tokens go only into your own machine's `.env`, never into chat.
+3. Install the team into Claude Code: `python -m smm.install` (run again after every `git pull`).
+4. Copy `accounts/_template/` to `accounts/<your-account>/` and fill `PROFILE.md`, or link your Input Master sheet (`docs/INPUT_SHEET.md`).
+5. Open the folder in Claude Code. CUE (the main manager) walks you through the rest: Meta app, Drive folders, publishing tool, editor folder, schedule. Tokens go only into your own machine's `.env`, never into chat.
 
 Nothing account-specific is ever stored in this repository, so the same repo installs for any account.
 
 ## Status
 
-Version 0.2: structure, rules, IG Manager and team, checks in code. Not yet wired to a live account. See `docs/ROADMAP.md`.
+Version 0.3: structure, rules, IG Manager and team, 33 skills, checks in code. Not yet wired to a live account. See `docs/ROADMAP.md`.
 
 ## Safety
 
