@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Owner (Harsh) | records videos from the recording brief, approves posts and templates, answers CUE's questions | anything else |
 | CUE | talks to the owner, passes on updates and escalations, Sunday plan | Instagram work itself |
-| IG Manager | everything on Instagram, headless (see `.claude/agents/ig-manager.md`) | talks to the owner directly, breaks the constitution |
+| IG Manager | everything on Instagram, headless (see `agents/ig-manager.md`) | talks to the owner directly, breaks the constitution |
 | Agents | one job each, appointed by the IG Manager | send or publish |
 | Python | checks, approvals, sending, numbers, errors, queue | judgement |
 
