@@ -1,0 +1,99 @@
+"""Post checker: every rule here runs before a post reaches the owner (constitution C5, C7).
+
+Reads one post file written by the Writer agent (see agents/writer.md for the format)
+and returns a list of problems. An empty list means the post passes.
+
+    python -m smm.checker accounts/<account>/pack/<week>/post_1.md
+"""
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+REQUIRED_SECTIONS = ["Hooks", "On-screen text", "First frame", "Script", "Caption", "Hashtags", "Alt text", "Share trigger"]
+MAX_HASHTAGS = 2            # playbook §4: 0-2 (Instagram allows 5)
+MAX_ONSCREEN_LINES = 2      # playbook §2
+HOOK_WORDS = (3, 12)        # playbook §2: aim 5-8, hard limits 3-12
+MAX_CAPTION_CHARS = 2200    # Instagram limit
+GREETINGS = re.compile(r"^\s*(hi|hey|hello|welcome|namaste|what'?s up)\b", re.I)
+
+# Constitution C7 (iGaming). Matched as whole words, case-insensitive.
+IGAMING_BLOCKED = [
+    "bonus code", "promo code", "free spins", "play now", "bet now", "deposit now", "guaranteed win",
+    "sure win", "jackpot", "odds boost", "sign up bonus", "welcome bonus",
+]
+IGAMING_BLOCKED_TAGS = re.compile(r"#\w*(casino|betting|bet|gamble|gambling|slots|poker|jackpot)\w*", re.I)
+
+
+def sections(text: str) -> dict[str, str]:
+    """Split a post file into '## Section' -> body."""
+    parts = re.split(r"^##\s+(.+?)\s*$", text, flags=re.M)
+    return {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
+
+
+def check(text: str, regulated: str | None = "igaming") -> list[str]:
+    s = sections(text)
+    problems: list[str] = []
+
+    for name in REQUIRED_SECTIONS:
+        if name not in s:
+            problems.append(f"missing section: ## {name}")
+
+    hooks = [re.sub(r"^\d+[.)]\s*", "", l).strip() for l in s.get("Hooks", "").splitlines() if l.strip()]
+    if s.get("Hooks") is not None and len(hooks) < 3:
+        problems.append(f"needs 3 hook options, found {len(hooks)}")
+    for h in hooks:
+        n = len(h.split())
+        if not HOOK_WORDS[0] <= n <= HOOK_WORDS[1]:
+            problems.append(f"hook has {n} words (keep {HOOK_WORDS[0]}-{HOOK_WORDS[1]}): {h[:60]}")
+        if GREETINGS.search(h):
+            problems.append(f"hook starts with a greeting: {h[:60]}")
+
+    onscreen = [l for l in s.get("On-screen text", "").splitlines() if l.strip()]
+    if len(onscreen) > MAX_ONSCREEN_LINES:
+        problems.append(f"on-screen text has {len(onscreen)} lines (max {MAX_ONSCREEN_LINES})")
+    if any(re.search(r"[.,;:!?]", l) for l in onscreen):
+        problems.append("on-screen text has punctuation")
+
+    tags = re.findall(r"#\w+", s.get("Hashtags", "") + " " + s.get("Caption", ""))
+    if len(set(t.lower() for t in tags)) > MAX_HASHTAGS:
+        problems.append(f"{len(set(tags))} hashtags (max {MAX_HASHTAGS})")
+
+    caption = s.get("Caption", "")
+    if len(caption) > MAX_CAPTION_CHARS:
+        problems.append(f"caption is {len(caption)} characters (max {MAX_CAPTION_CHARS})")
+    if caption and not caption.rstrip().endswith("?"):
+        problems.append("caption should end with one question")
+
+    alt = s.get("Alt text", "")
+    if alt.count(",") >= 6:
+        problems.append("alt text looks like a keyword list; describe the post instead")
+
+    if regulated == "igaming":
+        body = text.lower()
+        for phrase in IGAMING_BLOCKED:
+            if re.search(r"\b" + re.escape(phrase) + r"\b", body):
+                problems.append(f"blocked phrase (C7): '{phrase}'")
+        for tag in IGAMING_BLOCKED_TAGS.findall(text):
+            problems.append(f"blocked hashtag family (C7): '{tag}'")
+
+    return problems
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) != 2:
+        print(__doc__)
+        return 2
+    problems = check(Path(argv[1]).read_text(encoding="utf-8"))
+    if problems:
+        print("FAIL")
+        for p in problems:
+            print(f"- {p}")
+        return 1
+    print("PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
