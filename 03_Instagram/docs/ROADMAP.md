@@ -5,7 +5,7 @@ The only goal of phase 1 is the first real post that the system made and the own
 | Phase | What ships | Done when |
 | --- | --- | --- |
 | 0. Setup (this commit) | Structure, constitution, playbook, roles | Repo is clean and documented |
-| 1. First post (weeks 1-2) | Checker, Publisher (Buffer draft), Writer, Clip Finder, transcript script | One episode becomes a pack; owner approves; drafts land in Buffer |
+| 1. First post (weeks 1-2) | Checker, Publisher (Buffer queue), Writer, Clip Finder, transcript script | One episode becomes a pack; owner approves; posts go out from the Buffer queue |
 | 2. Numbers (weeks 3-4) | Collector (Graph API), Analyst, weekly report | Friday report from real numbers |
 | 3. Research and plan (weeks 5-6) | Researcher, CUE weekly plan, Input Master sheet | Monday research and Sunday plan run on their own |
 | 4. Cloud (weeks 7-8) | Hourly cloud task, private state store | Runs with the owner's computer off |

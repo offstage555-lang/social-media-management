@@ -4,7 +4,8 @@ Guards, in order:
   1. the post passes the checker;
   2. the exact file version is in the approval ledger;
   3. it has not been sent before (published.csv);
-  4. default mode is a Buffer *draft*; the owner presses publish in Buffer.
+  4. default mode is the Buffer *queue*: Buffer posts it at the calendar slot (owner decision D-14:
+     the owner approves; the system schedules and posts; the owner never presses publish).
 
 Phase 1 status: guards are real; the Buffer call is a stub that returns what it would send.
 Wire the real call after checking Buffer's current API docs.
@@ -47,10 +48,10 @@ def prepare(account: Path, post: Path) -> Result:
     if already_sent(account, digest):
         return Result(False, "already sent")
     s = checker.sections(text)
-    return Result(True, "ready", {"mode": "draft", "caption": s.get("Caption", ""), "sha256": digest})
+    return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest})
 
 
-def send_to_buffer_draft(payload: dict) -> Result:  # pragma: no cover - network
+def send_to_buffer_queue(payload: dict) -> Result:  # pragma: no cover - network
     raise NotImplementedError("Buffer call not wired yet (roadmap phase 1)")
 
 
@@ -66,7 +67,7 @@ def main(argv: list[str]) -> int:
     if "--dry-run" in argv:
         print(r.payload)
         return 0
-    send_to_buffer_draft(r.payload)
+    send_to_buffer_queue(r.payload)
     return 0
 
 

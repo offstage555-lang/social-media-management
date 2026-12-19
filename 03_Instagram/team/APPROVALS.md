@@ -61,7 +61,7 @@ Any change after approval (even one word) needs a new approval: the publisher ch
 | IG-26 | Caption Writer | Caption | With the final post |
 | IG-27 | SEO Optimizer | SEO block | With the final post |
 | IG-28 | Timing Analyst | Times | None |
-| IG-29 | Publisher (Python) | Each post | Owner yes for the exact file version |
+| IG-29 | Publisher (Python) | Each post | Owner yes for the exact file version; then the system schedules and posts (D-14) |
 | IG-30 | Comment Responder | Every reply | Owner yes each time (optional auto per category via Strategy tab) |
 | IG-30 | Comment Responder | Hide spam | Owner yes |
 | IG-31 | DM Responder | Every DM reply | Owner yes each time |

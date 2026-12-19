@@ -16,4 +16,5 @@ Answers the owner gave on 19 December 2026. Agents follow these. A new decision 
 | D-10 | Guest permission | IG Manager asks CUE; CUE asks the owner. | A guest clip or Collab tag waits until the owner confirms the guest said yes. |
 | D-11 | 90-day goal | The user gives it in chat or in the sheet. | If the sheet's "Target for the next 3 months" is empty, CUE asks once, proposes a number, and writes the answer to the sheet. |
 | D-12 | Updates | All updates go to the Input Master sheet. | Live Status and Activity Log tabs; CUE also sends the daily summary through the bot when connected. |
+| D-14 | Posting | The owner only approves. Buffer schedules and posts; the owner never presses publish (19 Dec 2026, confirms old rule C-43). | Publisher puts the approved version in the Buffer queue; at setup the Buffer queue times are set to the calendar slots (IST). Live, highlights and bio stay manual (no API). |
 | D-13 | Time zone | IST everywhere. | All schedules, logs and reports in Asia/Kolkata. |

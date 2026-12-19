@@ -24,7 +24,7 @@ Lean by design: **few AI agents, most work in plain Python, one fixed weekly loo
 | Analyst | Friday, only if new numbers exist | Haiku | collector tables (numbers locked by Python) | `reports/<week>.md` |
 | Collector | Daily; snapshots at 24 h, 72 h, 7 d | Python | Instagram Graph API (read only) | `data/*.csv` |
 | Checker | On every file a writer produces | Python | the post file | pass, or a list of fixes |
-| Publisher | After the owner's yes | Python | approved post, sha256 match | Buffer draft, `board/published.csv` |
+| Publisher | After the owner's yes | Python | approved post, sha256 match | Buffer queue (posts at the slot), `board/published.csv` |
 | Router | Hourly (cloud) or every 15 min (local) | Python | queue, facts | runs the next due job |
 
 ## The weekly loop
@@ -32,7 +32,7 @@ Lean by design: **few AI agents, most work in plain Python, one fixed weekly loo
 ```
 Mon  Researcher -> research/<week>.md
      (episode arrives) transcript -> Clip Finder -> Writer -> Checker -> owner (one approval for the pack)
-     Publisher -> Buffer drafts -> owner presses publish (or queue)
+     Publisher -> Buffer queue -> posted at the calendar slot (no button for the owner)
 Daily Collector -> numbers at 24 h / 72 h / 7 d
 Fri  Analyst -> reports/<week>.md
 Sun  CUE -> next week's plan -> owner yes/no

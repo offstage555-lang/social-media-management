@@ -11,10 +11,10 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Sirf aapke approve kiye post ko schedule/publish karta hai (Buffer draft ya API), aur log rakhta hai. Ye Python hai, AI nahi. |
-| **Aapko kya dena hai** | Setup par ek baar: Buffer API key apne terminal mein (ya Meta publish permission). Har post par: aapki haan. |
+| **Ye kya karta hai** | Aapke approve kiye post ko Buffer mein schedule karta hai, aur Buffer calendar ke time par khud post kar deta hai. Log rakhta hai. Ye Python hai, AI nahi. |
+| **Aapko kya dena hai** | Setup par ek baar: Buffer API key apne terminal mein, aur Buffer ki queue ke time calendar ke time (IST) par set. Har post par: sirf aapki haan. |
 | **Aapko kya milega** | Post live hone ka link sheet ke Activity Log mein. |
-| **Aapki approval** | **Har post par aapki haan** (exact version). Default: Buffer mein draft, aap publish dabao. |
+| **Aapki approval** | **Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14). |
 | **Aapko kab batayega** | Publish fail ho: same hour. Approval 48 ghante purani: expire. |
 
 ## 1. Job and growth deliverable
@@ -60,7 +60,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 2. Check file specs: ratio, length (reel 180 s or less), size, cover attached.
 3. Check caption, hashtags, alt text, tags and location match the approved file exactly.
 4. Check board/PAUSE does not exist and the live publish limit has room.
-5. Send to Buffer as a draft by default (or publish through the Graph API if the owner chose it), at the calendar slot.
+5. Add the approved version to the Buffer queue (default, D-14); Buffer posts it at the calendar slot. The owner does not press publish.
 6. Record the live link and time in the publish log and start IG-09's snapshots.
 
 ## 7. Output
@@ -92,7 +92,7 @@ Common mistakes this role avoids:
 
 | Item | Approval |
 | --- | --- |
-| Each post | Owner yes for the exact file version |
+| Each post | Owner yes for the exact file version; then the system schedules and posts (D-14) |
 
 ## 10. Reporting and escalation
 

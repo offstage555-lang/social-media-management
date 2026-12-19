@@ -3,10 +3,11 @@
 The key lives only in accounts/<A>/.env as BUFFER_API_KEY (set with 01_Main_Manager/setup/set_secret.py); it is never printed.
 
   python3 buffer_publish.py --account A channels
-  python3 buffer_publish.py --account A draft --file <post.md> --channel <id> [--image-url URL | --video-url URL] [--queue]
+  python3 buffer_publish.py --account A draft --file <post.md> --channel <id> [--image-url URL | --video-url URL] [--draft]
 
 Safety: refused unless board/approvals.md has APPROVED for this exact file version (sha256 match). Default is a Buffer
-DRAFT (the owner presses publish in Buffer); --queue adds it to the Buffer queue instead. Media must be a public URL.
+added to the Buffer QUEUE: Buffer publishes it at the next queue time (set the queue times to the calendar slots, IST). Owner decision D-14:
+after the owner's yes, the system schedules and posts; the owner never presses publish. --draft keeps it as a Buffer draft instead (tests). Media must be a public URL.
 """
 import argparse, csv, hashlib, json, os, re, sys, urllib.request
 from datetime import datetime
@@ -52,10 +53,10 @@ def main():
     p.add_argument("--account", required=True); s = p.add_subparsers(dest="cmd", required=True)
     s.add_parser("channels")
     x = s.add_parser("draft"); x.add_argument("--file", required=True); x.add_argument("--channel", required=True)
-    x.add_argument("--image-url"); x.add_argument("--video-url"); x.add_argument("--queue", action="store_true")
+    x.add_argument("--image-url"); x.add_argument("--video-url"); x.add_argument("--draft", action="store_true")
     a = p.parse_args()
-    if os.environ.get("HIVE_AGENT_RUN") and a.cmd == "draft" and a.queue:
-        sys.exit("REFUSED: only the owner (or the approved IG-29 step) may queue a post (C-43).")
+    if os.environ.get("HIVE_AGENT_RUN") and a.cmd == "draft" and not a.draft:
+        sys.exit("REFUSED: only the publisher step (IG-29, after the owner's yes) may queue a post (C-43, D-14).")
     root = Path(os.environ.get("HIVE_ROOT") or os.getcwd())
     key = env(root, a.account).get("BUFFER_API_KEY")
     if not key: sys.exit("NEED BUFFER_KEY: Buffer is not connected (setup step S06).")
@@ -76,7 +77,7 @@ def main():
     assets = ""
     if a.image_url: assets = f", assets: {{ images: [{{ url: {json.dumps(a.image_url)} }}] }}"
     if a.video_url: assets = f", assets: {{ videos: [{{ url: {json.dumps(a.video_url)} }}] }}"
-    mode = "" if a.queue else ", saveToDraft: true"
+    mode = ", saveToDraft: true" if a.draft else ""
     q = (f"mutation {{ createPost(input: {{ text: {json.dumps(text)}, channelId: {json.dumps(a.channel)}, schedulingType: automatic, "
          f"mode: addToQueue{mode}{assets} }}) {{ ... on PostActionSuccess {{ post {{ id }} }} ... on MutationError {{ message }} }} }}")
     r = gql(key, q)
@@ -89,8 +90,8 @@ def main():
     with open(log, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new: w.writerow(["time", "file", "channel", "buffer_post_id", "mode"])
-        w.writerow([datetime.now().isoformat(timespec="minutes"), rel, a.channel, pid, "queue" if a.queue else "draft"])
-    print(f"{'QUEUED' if a.queue else 'DRAFT'} in Buffer: post {pid}")
+        w.writerow([datetime.now().isoformat(timespec="minutes"), rel, a.channel, pid, "draft" if a.draft else "queue"])
+    print(f"{'DRAFT' if a.draft else 'QUEUED'} in Buffer: post {pid}")
 
 
 if __name__ == "__main__":

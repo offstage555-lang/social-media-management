@@ -80,7 +80,7 @@ STEPS = [
     ("S06", "Buffer connected (publishing)", False, lambda a: bool(env(a).get("BUFFER_API_KEY")),
      ["Create a free Buffer account and connect your Instagram there (you log in; Buffer never sees this kit).",
       "Buffer > Settings > API: create a personal API key.", f"In YOUR terminal: {PY} 01_Main_Manager/setup/set_secret.py --account <A> --set BUFFER_API_KEY",
-      "Posts still need your yes before anything is queued (C-43)."], "approved posts go to Buffer as drafts"),
+      "Posts still need your yes before anything is queued (C-43)."], "approved posts go to the Buffer queue and are posted at the slot (D-14)"),
     ("S07", "Drive output folder synced", False, lambda a: bool(json.loads((ROOT / "accounts" / a / "instagram" / "hive" / "config.json").read_text()).get("output_root", "")) if (ROOT / "accounts" / a / "instagram" / "hive" / "config.json").exists() else False,
      ["Install Google Drive for Desktop and sign in.", f"{PY} 01_Main_Manager/setup/bootstrap.py --account <A> --step 17  (points outputs at your Drive folder)"], "files in Drive with links"),
     ("S08", "Live sheet link (activity log)", False, lambda a: bool(env(a).get("OUTPUT_WEBHOOK_URL") and env(a).get("OUTPUT_WEBHOOK_TOKEN")),

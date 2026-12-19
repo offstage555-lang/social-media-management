@@ -24,7 +24,7 @@ def test_ready_after_approval(tmp_path):
     acct, post = setup(tmp_path)
     approval.record(acct / "board" / "approvals.csv", post, "owner")
     r = publisher.prepare(acct, post)
-    assert r.ok and r.payload["mode"] == "draft"
+    assert r.ok and r.payload["mode"] == "queue"
 
 
 def test_edit_after_approval_needs_new_yes(tmp_path):

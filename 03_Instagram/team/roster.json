@@ -78,7 +78,7 @@
     "IG-21",
     "IG-28"
    ],
-   "Press publish in Buffer (draft mode)",
+   "Nothing (approval on Thursday is enough; Buffer posts at the slot)",
    "Activity Log"
   ],
   [
@@ -3666,10 +3666,10 @@
    ],
    "kpi": "100% of published posts match the approved version; 0 posts without approval.",
    "box": {
-    "does": "Sirf aapke approve kiye post ko schedule/publish karta hai (Buffer draft ya API), aur log rakhta hai. Ye Python hai, AI nahi.",
-    "give": "Setup par ek baar: Buffer API key apne terminal mein (ya Meta publish permission). Har post par: aapki haan.",
+    "does": "Aapke approve kiye post ko Buffer mein schedule karta hai, aur Buffer calendar ke time par khud post kar deta hai. Log rakhta hai. Ye Python hai, AI nahi.",
+    "give": "Setup par ek baar: Buffer API key apne terminal mein, aur Buffer ki queue ke time calendar ke time (IST) par set. Har post par: sirf aapki haan.",
     "get": "Post live hone ka link sheet ke Activity Log mein.",
-    "approval": "**Har post par aapki haan** (exact version). Default: Buffer mein draft, aap publish dabao.",
+    "approval": "**Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14).",
     "tell": "Publish fail ho: same hour. Approval 48 ghante purani: expire."
    },
    "runs": [
@@ -3719,7 +3719,7 @@
    "approvals": [
     [
      "Each post",
-     "Owner yes for the exact file version"
+     "Owner yes for the exact file version; then the system schedules and posts (D-14)"
     ]
    ],
    "escal": [
@@ -3750,7 +3750,7 @@
     "Check file specs: ratio, length (reel 180 s or less), size, cover attached.",
     "Check caption, hashtags, alt text, tags and location match the approved file exactly.",
     "Check board/PAUSE does not exist and the live publish limit has room.",
-    "Send to Buffer as a draft by default (or publish through the Graph API if the owner chose it), at the calendar slot.",
+    "Add the approved version to the Buffer queue (default, D-14); Buffer posts it at the calendar slot. The owner does not press publish.",
     "Record the live link and time in the publish log and start IG-09's snapshots."
    ],
    "done": [

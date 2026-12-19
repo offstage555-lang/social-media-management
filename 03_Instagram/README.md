@@ -12,7 +12,7 @@ The goal is simple: **ship good posts every week, learn from the numbers, and ne
 4. **Writer**: writes the week's pack: 3 reels, 1 carousel, captions, keywords, alt text.
 5. **Checker** (code, no AI): compliance, hook rules, hashtag count, length. A failed post never reaches the owner.
 6. **Owner**: approves the whole pack once, from the phone.
-7. **Publisher** (code, no AI): sends only the approved version to Buffer as a draft.
+7. **Publisher** (code, no AI): schedules only the approved version in Buffer, which posts it at the calendar time. The owner never presses publish.
 8. **Collector** (code, no AI): pulls the numbers at 24 h, 72 h and 7 days.
 9. **Analyst** (Friday) and **CUE** (Sunday): what worked, what to change, next week's plan.
 
@@ -29,7 +29,7 @@ About 10 AI runs a week. Everything else is plain Python.
 | Analyst | AI agent | Weekly report: what worked, what to change |
 | Collector | Python | Instagram numbers through the official API |
 | Checker | Python | Compliance and format rules, before the owner sees anything |
-| Publisher | Python | Approved posts only, to Buffer as drafts |
+| Publisher | Python | Approved posts only; schedules and posts through Buffer |
 
 Above them sits the **IG Manager**, who appoints these agents, checks everything they make and reports to CUE. Community (comments, DMs) and Auditor (new accounts) are part of the team; a designer is added only when the account needs one. See `docs/ARCHITECTURE.md`.
 
