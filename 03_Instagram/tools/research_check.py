@@ -4,8 +4,8 @@
   python3 03_Instagram/tools/research_check.py --file accounts/<a>/instagram/research/IG_news_<date>.md [--account <a>] [--json]
 
 Exit 1 on any FAIL (smm.runner then marks the job check_failed). WARN never blocks.
-Every research file: title '# <Type> — IG-0x — <date>', a '## For <ID>' section per receiver (R49), '## Counter-point / risk',
-'## Next step', and a source on every table row that states a fact (R9). Type-specific checks:
+Every research file: title '# <Type> — IG-0x — <date>', a '## For <ID>' section per receiver (ig-00 hand-off rule), '## Counter-point / risk',
+'## Next step', and a source on every table row that states a fact (skill section 8). Type-specific checks:
   Trend Report (IG-01)      stage in early/rising/peak/late; max 3 top picks; a 'Trends rejected' section
   News Scan / Daily Brief (IG-02)  ISO date per item, not older than 7 days; 'Verified' yes/no; unverified only under Rumours
   Hook Bank (IG-03)         hook <= 12 words; type is one of the IG-22 archetypes
@@ -67,9 +67,9 @@ def check(text, account="", root=".", niche=""):
             W(f"'{m.group(1)}' is normally written by {TYPES[kind]}, not {aid}")
     for sec in ("Counter-point / risk", "Next step"):
         if not re.search(rf"^##\s*{re.escape(sec)}", text, re.M | re.I):
-            F(f"section '## {sec}' missing (R17, R38)")
+            F(f"section '## {sec}' missing (skill section 7 output format)")
     if not re.search(r"^##\s*For\s+(IG-\d\d|VE-\d\d|SD-\d\d|MM-00)", text, re.M):
-        F("no '## For <ID>' section: each receiver reads only its own part (R49)")
+        F("no '## For <ID>' section: each receiver reads only its own part (ig-00 hand-off rule)")
     T = tables(text)
     if not T:
         F("no table: findings go in the template's table")
@@ -80,7 +80,7 @@ def check(text, account="", root=".", niche=""):
             continue
         for r in rows:
             if any(x.strip() for x in r) and not SRC.search(" ".join(r)):
-                F(f"row '{r[0][:40]}' in '{head[:30]}' has no usable source (link, API or file) anywhere in the row (R9)")
+                F(f"row '{r[0][:40]}' in '{head[:30]}' has no usable source (link, API or file) anywhere in the row (skill section 8)")
 
     if kind == "trend report":
         for head, hdr, rows in T:
@@ -188,7 +188,7 @@ def check(text, account="", root=".", niche=""):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".")
+    ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".", help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
     ap.add_argument("--niche", default=""); ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     fails, warns = check(Path(a.file).read_text(encoding="utf-8"), a.account, a.root, a.niche)

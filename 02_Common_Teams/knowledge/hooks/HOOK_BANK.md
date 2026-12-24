@@ -8,7 +8,7 @@ Shared by every platform team (Instagram now; YouTube, Facebook, LinkedIn later)
 - `research/cross_platform/round3_good_bad/C7_podcast_clips.md` (clip rules 1-15)
 - `research/cross_platform/round3_good_bad/C9_b2b.md` (B2B rules 1-16)
 
-All patterns are written in our own words. Almost every source is creator opinion or a creator's own channel data; none gives per-hook-type numbers for B2B audiences (R2 open question 1). Our own `hook_library.csv` is the only way to learn which types win for OFFSTAGE (needs about 30 posts per platform).
+All patterns are written in our own words. Almost every source is creator opinion or a creator's own channel data; none gives per-hook-type numbers for B2B audiences (R2 open question 1). Our own hook results file (`accounts/<a>/<platform>/knowledge/hook_results.csv`, on Instagram `accounts/<a>/instagram/knowledge/hook_results.csv`) is the only way to learn which types win for OFFSTAGE (needs about 30 posts per platform).
 
 ## Compliance rule for every hook
 - B2B framing only: operators, payments, PSPs, licensing, compliance, regulators, affiliates, markets.
@@ -78,6 +78,25 @@ Placeholders: [market], [rail] (a payment method), [role], [number], [regulator]
 | HK-49 | Timely industry absurdity | A real, odd industry story told fast | "A regulator's own website failed its age-check test. Here's what that tells you." | LI, IG, FB | Facts not checked; mocking a named person | C9 rule 7 (Notorious B2B clip, 2.9M impressions on IG, creator-reported) |
 | HK-50 | Participation game | The viewer is asked to guess or spot something | "One of these two cashier pages converts 30% better. Which one?" | IG, YS | If the answer comes too late or the game is unclear muted | C4 V14 (participation hooks) |
 
+## Archetypes: HK-IDs mapped to the script checker's 10 hook types
+
+Scripts (Instagram `ig-22`, checked by `03_Instagram/tools/script_check.py`) name each hook option by one of 10 archetypes and put the HK-ID it came from in `Hook source:` (or `own` for a new pattern). Every HK-ID belongs to exactly one archetype:
+
+| Archetype | HK-IDs |
+|---|---|
+| MISTAKE (pain, cost, confession) | HK-01, HK-02, HK-11, HK-30 |
+| NUMBER | HK-04, HK-20, HK-25, HK-47 |
+| CONTRARIAN | HK-05, HK-23, HK-27, HK-31, HK-32, HK-34, HK-43 |
+| QUESTION | HK-07, HK-08, HK-13, HK-18, HK-28, HK-46, HK-50 |
+| INSIDER | HK-06, HK-10, HK-17, HK-19, HK-24, HK-26, HK-37 |
+| PREDICTION (incl. news) | HK-03, HK-16, HK-29 |
+| MYTH | HK-14, HK-41, HK-42 |
+| CALLOUT | HK-15, HK-33, HK-39, HK-40 (LI only) |
+| STORY | HK-09, HK-35, HK-36, HK-38, HK-44, HK-45, HK-49 |
+| PROOF | HK-12, HK-21, HK-22, HK-48 |
+
+Note: "payout" and "payouts" are B2B payments words (HK-01, HK-20) and are allowed in hooks; only gambling-play words are banned (see the compliance rule above).
+
 ## Hooks to never use (backfire list)
 - Logo, sting, fade from black, wide building shot, or "I'm X from Y" in the first 3 s. A B2B LinkedIn ad went from 0 leads to leads by removing only these (C4 V15, creator-reported). Also R3_B R4, R2 N23.
 - "Today I'm joined by...", "welcome to the", "my name is", "today we're going to", "like and subscribe" before 0:01 (short) or 0:10 (long) (R2 N23; R3_B R4).
@@ -116,5 +135,5 @@ Placeholders: [market], [rail] (a payment method), [role], [number], [regulator]
 4. On IG and Shorts, use one interrupt before patterns HK-04 to HK-17, but only one element, not stacked effects (R2 N1, corrected by R3_B section 5).
 5. Long-form cold open: pick HK-08, 09 or 10 by guest (unknown guest: 10; known guest with one sharp moment: 09; otherwise 08) (R2 N8).
 6. Test only the front. Font, music or caption changes are not a hook test (R2 N7). Use IG Trial Reels or YouTube A/B, changing only the hook text and first frame (R3_B R21).
-7. Log every use in `hook_library.csv`: hook, HK-ID, platform, source, 3-s hold or skip rate, views per reach, share of ideal-client engagers (R2 N6; C4 C19). A type that wins 3 times becomes a template; don't use the same interrupt type in more than 2 of the last 5 posts (R2 N1, N6).
+7. Log every use in the platform's `knowledge/hook_results.csv` (Instagram columns: `date,slug,archetype,hk_id,hook_words,length_s,skip_rate,avg_watch_s,shares_per_reach,saves_per_reach`; other platforms add their own first-gate number). Use the HK-ID, or `own` for a new pattern (R2 N6; C4 C19). A type that wins 3 times becomes a template; don't use the same interrupt type in more than 2 of the last 5 posts (R2 N1, N6).
 8. Open tests to run (unanswered by the research): positive vs negative framing for iGaming B2B (C4 section 5); 4-word vs 9-word text hook (C4 open Q1); guest credential first vs stakes line first (C4 open Q3).

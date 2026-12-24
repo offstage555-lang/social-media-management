@@ -41,6 +41,7 @@ Posts made in a week publish from Friday to the next Thursday, at the times set 
 | IG-06 | Competitor Content Researcher | researcher | Competitor log | Schedule | Monday 09:30 | 1 a week |
 | IG-07 | Own Content Quality Auditor | auditor | Weekly post audit | Only if we posted last week | Monday 10:00 | 1 a week |
 | IG-07 | Own Content Quality Auditor | auditor | Full account audit | New account, then every 90 days | on event | 1 per 90 days |
+| IG-07 | Own Content Quality Auditor | auditor | Draft review | Writer's script is ready (jobs.json draft-review, after scripts) | Wednesday 10:00 | Every script, before the IG Manager's check |
 | IG-08 | Audience Question Researcher | researcher (with community input) | Question scan | Schedule | Monday 10:00 | 1 a week |
 | IG-09 | Metrics Collector (Python) | collector (Python, no AI) | Facts | Runner tick | Every 6 hours | 4 a day |
 | IG-09 | Metrics Collector (Python) | collector (Python, no AI) | Post snapshots | Each post at 1 h, 24 h, 72 h, 7 d, 28 d | as due | as due |

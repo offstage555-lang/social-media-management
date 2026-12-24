@@ -2,7 +2,8 @@
 
 **Who reads this:**
 - The Instagram strategist (IG-19), who plans, judges and picks the experiment.
-- The IG Manager, acting as reviewer. It re-checks every verdict and plan against this file, using the same rule IDs, so it can find what the strategist missed.
+- The auditor (IG-07), who reviews every draft script (DIAGNOSIS Part A plus a PREDICTED Part C verdict) before the IG Manager sees it.
+- The IG Manager, acting as reviewer. It re-checks every verdict, draft review and plan against this file, using the same rule IDs, so it can find what the strategist or auditor missed. Nobody approves their own work (RR-146).
 
 Later platform teams (YouTube, LinkedIn, Facebook) use it too, with their own platform codes.
 
@@ -168,7 +169,7 @@ The same days every week. The IG Manager reviews before anything goes to the own
 | **Mon, part 3: medians** | Update our trailing medians: skip rate, % at 10 s, watch time by length, share rate, follows per 1k views | Updated medians table | RR-113, RR-117 to RR-119 |
 | **Tue: plan** | Fill the slots: topic (passes the §2.3 topic test), job, lane, hook types from HOOK_BANK, a GOOD/BAD example pair (§3), the predicted risk as a Part A question | Weekly plan | RR-01 to RR-13 |
 | **Tue: experiment** | Pick ONE experiment (below) | Experiment card | RR-139 to RR-142 |
-| **Wed-Fri: draft checks** | Run Part A on every script and edit before it goes to the owner; send back with question numbers | Pass/fail per draft | DIAGNOSIS_CHECKLIST Part A |
+| **Wed-Fri: draft checks** | The auditor (IG-07) runs Part A and a PREDICTED Part C verdict on every script and edit before it goes to the owner; sends back with question numbers. The strategist reads the result for the plan, the IG Manager re-checks | `checks/IG_draft_review_<date>_<slug>.md` per draft | DIAGNOSIS_CHECKLIST Part A, Part C; RR-146 |
 | **Next Mon: experiment verdict** | Judge the experiment against its card | Keep / drop / re-test | Below |
 
 **The experiment card (one per week, one variable):**

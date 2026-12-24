@@ -2,7 +2,7 @@
 
 > System errors (router, tokens, crashes, zombie runs, suspended jobs) and the ALERT rules are in `ERRORS_AND_RECOVERY.md` (E-01..E-14, v1.9). D19 (circle of 3+ agents) is now enforced in code.
 
-Every agent and every script follows this file. It sits under TEAM_RULES.md and above an agent's own files.
+Every agent and every script follows this file. It sits under each team's `rules/CONSTITUTION.md` (Instagram: `03_Instagram/rules/CONSTITUTION.md`) and above an agent's own files.
 Goal: **no agent ever waits, loops or repeats without a way out.** When stuck, an agent stops, reports,
 and the Main Manager decides. The owner is asked only when only the owner can unblock it.
 

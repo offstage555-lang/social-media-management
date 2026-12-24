@@ -3,7 +3,7 @@
 These are the owner's own rules. The INPUT MASTER SHEET "Rulebook" tab holds a one-line pointer for each
 clause (for the owner); this file holds what each clause means for agents. Both are kept in step by MM-00
 (skill mm-inputs, rule M50). Owner clauses override team defaults where they differ, except safety rules.
-Clause numbers use "C-" so they are never confused with TEAM_RULES (R1-R62).
+Clause numbers use "C-" so they are never confused with a team constitution's clauses (Instagram `rules/CONSTITUTION.md`, C1-C18).
 
 Format: **C-nn Title.** Rule. *Agents:* how to apply it. *Detail:* where the full method is.
 

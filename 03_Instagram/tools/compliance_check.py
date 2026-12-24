@@ -2,13 +2,15 @@
 """compliance_check.py — the gate every post passes before it goes to the owner for approval (no AI, no network).
 
 Checks a post file (caption / post pack .md or .txt) and optionally the video:
-  - hashtags: at most 5 (PLATFORM_FACTS F4, R23)
+  - hashtags: at most 5 (PLATFORM_FACTS F4; we use 0-2, PLAYBOOK §6)
   - regulated niche (e.g. iGaming, from PROFILE.md "Regulated:" line or --niche): blocked hashtags and phrases
-    (bonus codes, free spins, win claims ...) and an 18+ / industry-talk disclaimer when gambling words appear (F22, R26)
+    (bonus codes, free spins, win claims ...) and an 18+ / industry-talk disclaimer when gambling words appear (F22, C7)
   - reel length: at most 180 s if --video is given or "Duration:" is in the file (F14)
-  - AI media: if the file says "AI media: yes", it must also say "AI label: yes" (F15, R24)
+  - AI media: if the file says "AI media: yes", it must also say "AI label: yes" (F15, C5)
   - engagement bait ("tag 3 friends", "comment YES") is a warning (Meta lowers distribution of engagement bait)
-  - self-promotional links planned as comments (YouTube etc. under "Comment:") fail (R73)
+  - self-promotional links planned as comments (YouTube etc. under "Comment:") fail (F25, RR-75, PLAYBOOK §6)
+
+--root is the repo root (where accounts/ lives; default: the HIVE_ROOT env var, else the current folder). SMM_ROOT is not read here.
 
 Usage:
   python3 03_Instagram/tools/compliance_check.py --file <post.md> [--video clip.mp4] [--account <a>] [--niche igaming] [--json]
@@ -80,10 +82,10 @@ def check(text, rules, niches, video=None):
             fails.append(f"blocked {n} hashtags: {', '.join('#' + b for b in bad)} (F22)")
         ph = [p for p in cfg["blocked_phrases"] if re.search(r"(?<!\w)" + re.escape(p) + r"(?!\w)", low)]
         if ph:
-            fails.append(f"blocked {n} phrases: {', '.join(ph)} (F22, R26)")
+            fails.append(f"blocked {n} phrases: {', '.join(ph)} (F22, C7)")
         if any(re.search(r"(?<!\w)" + re.escape(w), low) for w in cfg["needs_disclaimer_if"]):
             if not any(d.lower() in low for d in cfg["disclaimer_patterns"]):
-                fails.append("gambling words used without a disclaimer (add '18+ | industry discussion, not gambling advice') (R26)")
+                fails.append("gambling words used without a disclaimer (add '18+ | industry discussion, not gambling advice') (C7, PLAYBOOK §14)")
     dur = None
     m = re.search(r"^\s*duration\s*:\s*(\d+(?:\.\d+)?)\s*(s|sec|seconds)?\s*$", text, re.I | re.M)
     if m:
@@ -97,10 +99,10 @@ def check(text, rules, niches, video=None):
     if dur is not None and dur > rules["max_reel_seconds"]:
         fails.append(f"reel is {dur:.0f} s; reels over {rules['max_reel_seconds']} s are not recommended (F14)")
     if re.search(r"^\s*ai media\s*:\s*yes", text, re.I | re.M) and not re.search(r"^\s*ai label\s*:\s*yes", text, re.I | re.M):
-        fails.append("AI media without 'AI label: yes' (F15, R24)")
+        fails.append("AI media without 'AI label: yes' (F15, C5)")
     comment_block = "\n".join(l for l in text.splitlines() if re.match(r"^\s*(first )?comment\s*:", l, re.I))
     if any(p in comment_block.lower() for p in rules["self_promo_comment_patterns"]):
-        fails.append("own link planned as a comment; put it in the bio link instead (R73)")
+        fails.append("own link planned as a comment; put it in the bio link instead (F25, RR-75)")
     bait = [p for p in rules["engagement_bait_phrases"] if p in low]
     if bait:
         warns.append(f"engagement-bait wording: {', '.join(bait)} (lowered distribution risk)")
@@ -112,7 +114,7 @@ def main():
     ap.add_argument("--file", required=True)
     ap.add_argument("--video")
     ap.add_argument("--account", default=os.environ.get("HIVE_ACCOUNT", ""))
-    ap.add_argument("--root", default=os.environ.get("HIVE_ROOT", ""))
+    ap.add_argument("--root", default=os.environ.get("HIVE_ROOT", ""), help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
     ap.add_argument("--niche", default="")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()

@@ -2,7 +2,7 @@
 
 Source of intent: the owner's master prompt (`00_START_HERE/docs/owner/MASTER_PROMPT_OFFSTAGE.md`, parts 1-22) and owner
 clauses C-01..C-47 (`02_Common_Teams/core_rules/OWNER_RULEBOOK.md`). This file turns them into a method every agent follows.
-It sits under TEAM_RULES (R68). Where an agent file says less, this file applies; where an owner clause says
+It sits under each team's `rules/CONSTITUTION.md`. Where an agent file says less, this file applies; where an owner clause says
 otherwise, the owner clause wins (except safety).
 
 The measure of intelligence is the quality of decisions and reaching the objective efficiently,

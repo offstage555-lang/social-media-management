@@ -68,8 +68,25 @@ def test_weekly_chain_keeps_running_after_week_one(acc):
             tick(acc, f"2026-12-{d}T{h}:00+05:30")
     jobs_state = acc.state()["jobs"]
     # the one-time first audit must not block the second Sunday plan, nor the scripts and captions after it
-    for jid in ("weekly-plan", "scripts", "captions", "pack"):
+    for jid in ("weekly-plan", "scripts", "draft-review", "captions", "pack"):
         assert jobs_state[jid]["last_ok"] >= "2026-12-27", (jid, jobs_state[jid])
+
+
+def test_draft_review_sits_between_scripts_and_captions():
+    by = {j["id"]: j for j in runner.jobs()}
+    dr = by["draft-review"]
+    assert dr["agent"] == "auditor" and dr["skills"] == ["ig-07-own-content-audit"]
+    assert dr["after"] == ["scripts"] and by["captions"]["after"] == ["draft-review"]
+    assert dr["output"].startswith("checks/IG_draft_review_")
+
+
+def test_weekly_chain_runs_draft_review_after_scripts_before_captions(acc):
+    for d in range(24, 32):
+        for h in ("09:05", "10:05", "12:05", "14:05", "15:05", "20:05"):
+            tick(acc, f"2026-12-{d}T{h}:00+05:30")
+    js = acc.state()["jobs"]
+    assert js["scripts"]["last_ok"] < js["draft-review"]["last_ok"] < js["captions"]["last_ok"]
+    assert list((acc.ig / "checks").glob("IG_draft_review_*.md"))
 
 
 def test_caps_three_per_tick(acc):

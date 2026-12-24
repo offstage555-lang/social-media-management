@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
 """script_check.py — IG-22 Script Writer checker (Master v1, owner clause C-54). Standard library only.
 
-  python3 03_Instagram/tools/script_check.py --file accounts/<a>/instagram/scripts/IG_reel_<date>_<slug>.md [--account <a>] [--json]
+  python3 tools/script_check.py --file ../accounts/<a>/instagram/scripts/IG_reel_<date>_<slug>.md --account <a> --root .. [--json]
+  (from 03_Instagram; from the repo root use --file accounts/... --root .)
 
-Checks a reel or carousel script against the IG-22 playbook. Exit 1 when any FAIL; WARN lines never block.
-smm.runner runs it on every script the writer hands off (jobs.json "check") and marks the job check_failed on FAIL.
+The one checker for scripts (scripts/IG_reel_*.md, scripts/IG_carousel_*.md), in the ig-22 section 7 format. The post pack
+(pack/<week>/post_<n>.md) is checked by src/smm/checker.py, which hands any scripts/*.md file to this tool.
+Exit 1 when any FAIL; WARN lines never block. smm.runner runs it on every script the writer hands off (jobs.json "check")
+and marks the job check_failed on FAIL. --root is the repo root (where accounts/ lives); SMM_ROOT is NOT read here.
 
-Reel checks: header fields; 3 hook options with 3 different archetypes; a HOOK beat that ends by 3 s with <= 12 spoken words,
-no greeting/intro opener, on-screen text, and the main keyword on screen or spoken in the hook; on-screen text on every
-beat (<= 7 words); a PAYOFF beat that starts before 70% of the length; length <= 180 s and near the target; speaking speed;
-one CTA; a send reason; compliance (compliance_check.py rules).
+Rule IDs: RR = 02_Common_Teams/knowledge/retention/RETENTION_RULES.md, HK = .../hooks/HOOK_BANK.md, F = rules/PLATFORM_FACTS.md,
+C = rules/CONSTITUTION.md, PLAYBOOK §n = rules/PLAYBOOK.md section n.
+Reel checks: header fields (Job, End type ...); 3 hook options with 3 different archetypes; Hook source is an HK-ID or "own";
+a HOOK beat that ends by 3 s with <= 12 spoken words, no greeting/intro opener, on-screen text, the main keyword on screen or
+spoken, no consumer-gambling words and a B2B topic word in the spoken line (RR-06); guest name + credential on screen by 0:05
+for guest clips (RR-28); on-screen text on every beat (<= 7 words); the main PAYOFF starts after 30% of the length and before
+the last 2 s (RR-68); length (default 30-60 s, target 45-60 s; RR-87, PLAYBOOK §5); speaking speed; exactly one of a loop
+line or one ask (RR-72); no "link in bio" (RR-75); a send reason; compliance (compliance_check.py rules).
 Carousel checks: header fields; 3 slide-1 hook options; 7-10 slides (5-12 warn, >20 fail); slide 1 <= 8 words; one idea per
-slide (<= 35 words warn); last slide asks for a save or send; a send reason; compliance.
+slide (<= 35 words warn); last slide asks for a save or send; one CTA; a send reason; compliance.
 """
 import argparse, json, re, sys
 from pathlib import Path
@@ -19,8 +26,14 @@ from pathlib import Path
 ARCHETYPES = {"CONTRARIAN", "NUMBER", "MISTAKE", "QUESTION", "INSIDER", "PREDICTION", "MYTH", "CALLOUT", "STORY", "PROOF"}
 GREETINGS = re.compile(r"^\s*(hi|hello|hey|namaste|namaskar|welcome|good (morning|evening)|aaj (hum|ke)|in this (video|episode)|"
                        r"so,? today|dosto|guys|is video|is episode|my name is|before we (start|begin)|quick intro)\b", re.I)
-# Round 3 research (02_Common_Teams/knowledge/retention/RETENTION_RULES.md)
-CONSUMER_HOOK = re.compile(r"\b(bet|bets|betting|jackpot|odds|casino bonus|free spins?|slots?|win big|payout)\b", re.I)
+# Archetype -> HOOK_BANK IDs (same table as 02_Common_Teams/knowledge/hooks/HOOK_BANK.md "Archetypes")
+ARCHETYPE_HK = {
+    "MISTAKE": [1, 2, 11, 30], "NUMBER": [4, 20, 25, 47], "CONTRARIAN": [5, 23, 27, 31, 32, 34, 43],
+    "QUESTION": [7, 8, 13, 18, 28, 46, 50], "INSIDER": [6, 10, 17, 19, 24, 26, 37], "PREDICTION": [3, 16, 29],
+    "MYTH": [14, 41, 42], "CALLOUT": [15, 33, 39, 40], "STORY": [9, 35, 36, 38, 44, 45, 49], "PROOF": [12, 21, 22, 48],
+}
+# Round 3 research (02_Common_Teams/knowledge/retention/RETENTION_RULES.md). Gambling-play words only: "payout" is B2B payments talk.
+CONSUMER_HOOK = re.compile(r"\b(bet|bets|betting|jackpot|odds|casino bonus|free spins?|slots?|win big)\b", re.I)
 B2B_WORDS = re.compile(r"\b(operator|operators|payment|payments|gateway|psp|licen[cs]e|licensing|regulat\w*|compliance|kyc|aml|"
                        r"affiliate|platform|b2b|market|markets|supplier|igaming|acquisition|chargeback|bank|banks)\b", re.I)
 VAGUE_CURIOSITY = re.compile(r"(you won'?t believe|craziest thing|this insane|what happened next|wait for it|watch till the end)", re.I)
@@ -30,8 +43,12 @@ AI_SLOP = [
     (re.compile(r"\b(here'?s the thing|let'?s dive in|in today'?s fast-paced|game[- ]changer|unlock (the|your)|delve)\b", re.I), "stock AI phrase"),
     (re.compile(r"\b(the result|the answer|the catch|the twist)\?\s", re.I), "asks and answers its own question"),
 ]
-HEADER = ["Hook", "Hook source", "Main keyword", "Audio", "Format", "Length target", "Language"]
-TIME = re.compile(r"^\s*(\d+):(\d{2})\s*[-–]\s*(\d+):(\d{2})\s*$")
+HEADER = ["Job", "Hook", "Hook source", "Main keyword", "Audio", "Format", "Length target", "Language"]
+LANES = ("payments", "licensing", "markets", "operators")
+# m:ss-m:ss; hyphen or en dash, spaces allowed, optional trailing " s" (0:00-0:03, 0:00 – 0:03 s, 00:00-00:03)
+TIME = re.compile(r"^\s*(\d+):(\d{2})\s*[-–—]\s*(\d+):(\d{2})\s*(?:s|sec)?\s*$", re.I)
+LINK_IN_BIO = re.compile(r"link\s+in\s+(the\s+)?bio", re.I)
+NONE = re.compile(r"^\s*(none|no|-|—|n/?a)\b", re.I)
 
 
 def words(s):
@@ -59,17 +76,39 @@ def table(text, heading):
     return rows[1:] if rows else []
 
 
+def is_set(value):
+    return bool(value) and not NONE.match(value)
+
+
 def check(text, account="", root=".", niche=""):
     fails, warns = [], []
     F = lambda m: fails.append(m)
     W = lambda m: warns.append(m)
     for h in HEADER:
         if not field(text, h):
-            F(f"header line '{h}:' missing (IG-22 skill template)")
+            F(f"header line '{h}:' missing (ig-22 section 7 template)")
     fmt = field(text, "Format").lower()
     kw = field(text, "Main keyword").lower()
     target = re.search(r"\d+", field(text, "Length target") or "")
     target = int(target.group()) if target else 0
+    igaming = (niche or "").lower() in ("", "igaming")
+
+    job = field(text, "Job").lower()
+    if job and not re.match(r"(reach|convert)\b", job):
+        F(f"'Job: {job}' must be reach or convert (RR-04, DIAGNOSIS A3)")
+    lane = field(text, "Lane").lower()
+    if not lane:
+        W("'Lane:' missing: payments, licensing, markets or operators (RR-12)")
+    elif not lane.startswith(LANES):
+        W(f"'Lane: {lane}' is not one of {', '.join(LANES)} (RR-12)")
+    src = field(text, "Hook source")
+    if src and not re.search(r"\bHK-\d{2}\b|\bown\b", src, re.I):
+        W("'Hook source:' names no HOOK_BANK ID (HK-01 to HK-50) and does not say 'own' (HOOK_BANK archetype table)")
+    score = re.search(r"(\d+)\s*/\s*20", field(text, "Self-score"))
+    if not score:
+        W("'Self-score: x/20' missing (ig-22 section 8)")
+    elif int(score.group(1)) < 16:
+        W(f"self-score {score.group(1)}/20: under 16 means rewrite once before hand-off (ig-22 section 8)")
 
     # hook options (both formats)
     opts = table(text, "Hook options")
@@ -81,7 +120,7 @@ def check(text, account="", root=".", niche=""):
             F(f"{len(opts)} hook option(s); need 3 (PLAYBOOK §3)")
         bad = [a for a in arch if a not in ARCHETYPES]
         if bad:
-            F(f"unknown hook archetype(s) {bad}; use one of {sorted(ARCHETYPES)}")
+            F(f"unknown hook archetype(s) {bad}; use one of {sorted(ARCHETYPES)} (HOOK_BANK maps each HK-ID to one of these)")
         if len(set(arch)) < min(3, len(arch)):
             F("hook options must use 3 different archetypes, so a test can tell which kind works")
     if not re.search(r"^\s*Chosen\s*:", text, re.M | re.I):
@@ -89,10 +128,15 @@ def check(text, account="", root=".", niche=""):
 
     audio = field(text, "Audio").lower()
     if re.search(r"trend|chart|bollywood|hit song|viral song", audio) and "sound collection" not in audio:
-        F("audio: business accounts use the podcast's own audio or Meta Sound Collection, never trending chart songs (F18, R79)")
+        F("audio: business accounts use the podcast's own audio or Meta Sound Collection, never trending chart songs (F18, C6)")
     send = field(text, "Send reason")
     if len(send) < 15:
-        F("'Send reason:' missing or too thin: say who would send this to whom, and why (F1, R77)")
+        F("'Send reason:' missing or too thin: say who would send this to whom, and why (F1, PLAYBOOK §2)")
+    if LINK_IN_BIO.search(text):
+        F("'link in bio' is a generic ask: name the episode instead (\"Full talk: EP05, on our profile\"); no links in captions or comments, the bio link points to the latest episode (RR-75, F25)")
+
+    loop, cta = field(text, "Loop"), field(text, "CTA")
+    end_type = field(text, "End type").lower()
 
     if fmt.startswith("reel"):
         rows = table(text, "Timed script")
@@ -105,12 +149,12 @@ def check(text, account="", root=".", niche=""):
                 continue
             m = TIME.match(r[0])
             if not m:
-                F(f"bad time '{r[0]}' (use m:ss-m:ss)")
+                F(f"bad time '{r[0]}' (use m:ss-m:ss, e.g. 0:00-0:03; an en dash and a trailing ' s' are fine)")
                 continue
             a = int(m.group(1)) * 60 + int(m.group(2)); b = int(m.group(3)) * 60 + int(m.group(4))
             if b <= a:
                 F(f"time range {r[0]} ends before it starts")
-            beats.append(dict(a=a, b=b, beat=r[1].upper(), say=r[2], screen=r[3]))
+            beats.append(dict(a=a, b=b, beat=r[1].upper().strip(), say=r[2], screen=r[3], rest=" ".join(r[4:])))
         if beats:
             beats.sort(key=lambda x: x["a"])
             length = max(x["b"] for x in beats)
@@ -121,22 +165,32 @@ def check(text, account="", root=".", niche=""):
                 F(f"hook runs to {h['b']} s; it must land by 3 s (skip rate is decided there)")
             if words(h["say"]) > 12:
                 F(f"hook has {words(h['say'])} spoken words; max 12")
+            elif words(h["say"]) > 8:
+                W(f"hook has {words(h['say'])} spoken words; aim for 5-8 (PLAYBOOK §3)")
             if GREETINGS.search(h["say"]) or GREETINGS.search(h["screen"]):
                 F("hook opens with a greeting/intro; start on the boldest line (cold open)")
             if not h["screen"] or h["screen"] in ("-", "—"):
                 F("hook has no on-screen text (most people watch muted)")
             hook_text = h["say"] + " " + h["screen"]
             if CONSUMER_HOOK.search(hook_text):
-                F("hook uses consumer-gambling words (bet/jackpot/odds/slots); open with B2B words instead (IG-D, PLAYBOOK §14)")
+                F("hook uses consumer-gambling words (bet/jackpot/odds/slots/free spins/win big); open with B2B words instead (RR-06, PLAYBOOK §14)")
+            if igaming and h["say"].strip() and not B2B_WORDS.search(h["say"]):
+                W("spoken line 1 has no B2B topic word (operator, payments, licence, bank...): say the topic plainly in the first spoken line (RR-06)")
             first5 = " ".join(x["say"] + " " + x["screen"] for x in beats if x["a"] < 5)
-            if (niche or "").lower() in ("", "igaming") and not B2B_WORDS.search(first5):
-                W("no B2B word (operator, payments, licensing, regulator...) in the first 5 s: Instagram may show it to gamblers, not industry people (IG-D)")
+            if igaming and not B2B_WORDS.search(first5):
+                W("no B2B word (operator, payments, licensing, regulator...) in the first 5 s: Instagram may show it to gamblers, not industry people (RR-06, PLAYBOOK §14)")
             if VAGUE_CURIOSITY.search(hook_text):
-                F("hook is curiosity without context ('you won't believe...'): name the topic for a stranger first (RETENTION_RULES opening)")
+                F("hook is curiosity without context ('you won't believe...'): name the topic for a stranger first (PLAYBOOK §3, HOOK_BANK backfire list)")
             if re.search(r"\bbecause\b|\bkyunki\b", h["say"], re.I):
                 W("hook says 'because': it may give the answer away before the payoff")
             if kw and kw not in (h["screen"] + " " + h["say"]).lower():
                 F(f"main keyword '{kw}' is not on screen or spoken in the hook (search, F23)")
+            guest = field(text, "Guest")
+            if is_set(guest):
+                name = re.split(r"[,(|]", guest)[0].strip().lower()
+                early = " ".join(x["say"] + " " + x["screen"] + " " + x["rest"] for x in beats if x["a"] < 5).lower()
+                if not name or name not in early:
+                    W(f"guest clip: put the guest's name and one credential on screen by 0:05 (a lower third in a beat row that starts before 0:05) (RR-28, DIAGNOSIS A14)")
             for x in beats:
                 if not x["screen"] or x["screen"] in ("-", "—"):
                     F(f"beat {x['beat']} at {x['a']} s has no on-screen text")
@@ -147,24 +201,28 @@ def check(text, account="", root=".", niche=""):
                     W(f"beat {x['beat']} at {x['a']} s runs {x['b'] - x['a']} s with one line: add a new point, question or visual change (mid-video drop)")
             last = beats[-1]
             if WEAK_END.search(last["say"] + " " + last["screen"]):
-                F("ending sounds like a sign-off ('thanks for watching', 'to recap'): viewers leave there; end on the payoff or a loop line")
+                F("ending sounds like a sign-off ('thanks for watching', 'to recap'): viewers leave there; end on the payoff or a loop line (RR-71)")
             pay = [x for x in beats if x["beat"] == "PAYOFF"]
             if len(pay) > 1 and length <= 60:
-                W(f"{len(pay)} PAYOFF beats in a {length} s reel: one payoff per short holds better; viewers leave after the first")
+                W(f"{len(pay)} PAYOFF beats in a {length} s reel: one payoff per short holds better; list points go in VALUE beats (PLAYBOOK §4)")
             if not pay:
                 F("no PAYOFF beat: the promise of the hook must be paid")
-            elif pay[0]["a"] > 0.7 * length:
-                F(f"payoff starts at {pay[0]['a']} s = {pay[0]['a'] / length:.0%} of {length} s; must start before 70%")
+            else:
+                main_pay = pay[-1]  # the main payoff is the last PAYOFF beat; list content pays progressively in VALUE beats
+                if main_pay["a"] < 0.3 * length:
+                    F(f"main payoff starts at {main_pay['a']} s = {main_pay['a'] / length:.0%} of {length} s; it must start after 30% (a reveal before 30% is a BAD flag, RR-68)")
+                elif main_pay["a"] > length - 2:
+                    F(f"main payoff starts at {main_pay['a']} s of {length} s; it must start before the last 2 s so it can land (RR-68)")
             if length > 180:
-                F(f"reel is {length} s; over 180 s is not recommended to new viewers (F14, R78)")
+                F(f"reel is {length} s; over 180 s is not recommended to new viewers (F14, PLAYBOOK §5)")
             if target and abs(length - target) > max(5, 0.2 * target):
                 W(f"length {length} s vs target {target} s")
             if length > 90:
-                W(f"{length} s: over 90 s only as a test once retention passes (IG-C); default 30-60 s, target 45-60 s")
+                W(f"{length} s: 90-180 s only as a test once retention passes; default 30-60 s, target 45-60 s (RR-87, PLAYBOOK §5)")
             elif length > 60:
-                W(f"{length} s: 60-90 s only for a strong story (IG-C); default 30-60 s, target 45-60 s")
-            if length <= 60 and not re.search(r"^\s*Loop\s*:\s*\S", text, re.M | re.I) and "loop" not in (last.get("say", "") + last.get("screen", "")).lower():
-                W("no loop planned: add 'Loop:' (how the last frame or line leads back into the first)")
+                W(f"{length} s: 60-90 s only for a strong story; default 30-60 s, target 45-60 s (RR-87, PLAYBOOK §5)")
+            elif length < 30:
+                W(f"{length} s: under the 30-60 s default (target 45-60 s); fine only if the point is complete (RR-87, PLAYBOOK §5)")
             spoken = sum(words(x["say"]) for x in beats)
             wps = spoken / length if length else 0
             if wps > 3.6:
@@ -176,6 +234,20 @@ def check(text, account="", root=".", niche=""):
             for i in range(1, len(beats)):
                 if beats[i]["a"] != beats[i - 1]["b"]:
                     W(f"gap/overlap between {beats[i-1]['b']} s and {beats[i]['a']} s")
+            if not field(text, "Last line"):
+                W("'Last line:' missing: write the final line, target emotion and loop seam first (RR-73)")
+        # ending: exactly one of a loop line or one ask (RR-72)
+        has_loop, has_ask = is_set(loop), is_set(cta)
+        if end_type not in ("loop", "ask"):
+            F("'End type: loop|ask' line missing or wrong (RR-72: a reel ends on a loop line or one specific ask)")
+        if has_loop and has_ask:
+            F("ending has both a 'Loop:' and a 'CTA:' ask; pick one: never both, never neither (RR-72, DIAGNOSIS A38)")
+        elif not has_loop and not has_ask:
+            F("ending has neither a 'Loop:' line nor a 'CTA:' ask; pick one: never both, never neither (RR-72, DIAGNOSIS A38)")
+        elif end_type == "loop" and not has_loop:
+            F("'End type: loop' but no 'Loop:' line saying how the last line runs into the first (RR-72, RR-73)")
+        elif end_type == "ask" and not has_ask:
+            F("'End type: ask' but no 'CTA:' line with the one ask (RR-72, RR-75)")
         cin, cout = field(text, "Clip in"), field(text, "Clip out")
         if field(text, "Source") and not (cin and cout):
             W("clip reel from a source: add 'Clip in:' and 'Clip out:' timestamps for the editor")
@@ -197,22 +269,23 @@ def check(text, account="", root=".", niche=""):
             last = rows[-1][1].lower() if len(rows[-1]) > 1 else ""
             if not re.search(r"save|send|share|bookmark", last):
                 F("last slide must ask for a save or a send (saves are the carousel's main number)")
+        if not is_set(cta):
+            F("'CTA:' line missing: a carousel ends on one ask (save or send) (RR-75, PLAYBOOK §5)")
     else:
         F("'Format:' must be reel or carousel")
 
     for rx, name in AI_SLOP:
         if rx.search(text):
-            W(f"reads like AI writing: {name} (G4); rewrite in the guest's or owner's own words")
+            W(f"reads like AI writing: {name} (RR-107); rewrite in the guest's or owner's own words")
     if text.count("—") > 6:
-        W("many dashes: reads like AI writing (G4)")
+        W("many dashes: reads like AI writing (RR-107)")
 
-    cta = field(text, "CTA").lower()
-    if not cta:
-        F("'CTA:' line missing (one CTA: save / follow / send / comment-keyword / none)")
-    elif "," in cta or " and " in cta:
-        F("one CTA only; two asks halve both")
-    elif cta.startswith("comment") and "approved" not in cta:
-        W("comment-keyword CTA only on posts approved for keyword-DM (R82: not on every post)")
+    if is_set(cta):
+        c = cta.lower()
+        if "," in c or " and " in c:
+            F("one CTA only; two asks halve both (RR-75)")
+        elif c.startswith("comment") and "approved" not in c:
+            W("comment-keyword CTA only on posts approved for keyword-DM (PLAYBOOK §11: not on every post)")
 
     # compliance rules shared with the post gate
     try:
@@ -232,7 +305,7 @@ def check(text, account="", root=".", niche=""):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".")
+    ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".", help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
     ap.add_argument("--json", action="store_true"); ap.add_argument("--niche", default="", help="force niche, e.g. igaming")
     a = ap.parse_args()
     text = Path(a.file).read_text(encoding="utf-8")

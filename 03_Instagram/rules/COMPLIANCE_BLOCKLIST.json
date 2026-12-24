@@ -1,6 +1,6 @@
 {
  "version": "1.0 (2026-12-13)",
- "note": "Used by install/scripts/compliance_check.py. Team default; an account can add or relax terms in accounts/<account>/instagram/compliance.json (same keys). Source: PLATFORM_FACTS F4, F14, F15, F18, F22; TEAM_RULES R22-R26, R73-R82.",
+ "note": "Used by 03_Instagram/tools/compliance_check.py (and script_check.py). Team default; an account can add or relax terms in accounts/<account>/instagram/compliance.json (same keys). Source: rules/PLATFORM_FACTS.md F4, F14, F15, F18, F22, F25; rules/CONSTITUTION.md C5, C7; rules/PLAYBOOK.md §6, §14; RETENTION_RULES RR-06, RR-75.",
  "max_hashtags": 5,
  "max_reel_seconds": 180,
  "regulated_niches": {

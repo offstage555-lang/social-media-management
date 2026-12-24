@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 (24 December 2026)
+
+Fixes from the Instagram sample test run (30 items, owner approved all).
+- One script format (ig-22 section 7) and one script checker (`tools/script_check.py`); `smm.checker` checks the post pack only and hands `scripts/*.md` files to `script_check.py`. One recording-brief format (host/owner lines only; guests get questions).
+- Rules aligned across skills, agents, PLAYBOOK and the shared knowledge: main payoff after 30% and before the last 2-3 s (RR-68, old 70% rule removed); reel length 30-60 s default, 45-60 s target (RR-87, CL-55); loop line or one ask, never both (RR-72); no links in captions/comments, no "link in bio" (RR-75, CL-69); out-point about 0.3 s after the last word (CL-27).
+- Checker: new header fields (Job, Lane, Guest, Last line, End type, Self-score), HK-ID hook source, guest lower third by 0:05, topic word in spoken line 1, "payout" allowed, en-dash times.
+- HOOK_BANK: archetype to HK-ID table; one hook results file (`knowledge/hook_results.csv`).
+- New job `draft-review` (auditor, ig-07) between scripts and captions; PREDICTED verdicts for drafts in DIAGNOSIS Part C.
+- Dead rule IDs (R77-R82, G4, TEAM_RULES, install/scripts) replaced with real ones.
+
 ## 0.6.0 (19 December 2026)
 
 - Runner (`smm.runner`): start, hourly tick, status, CUE report (Ho gaya / Karna hai / Kaise hoga / Dikkat / Agli video), pause and resume. Jobs in `team/jobs.json` (IST), dependencies, NEED parking, priority and capacity, 3 runs a tick and 40 a day, watchdog, heartbeat, dry run (`--fake`). Agents run with `claude -p --agent <name> --permission-prompts none --permission-mode acceptEdits` and a fixed tool list; a job is done only when its output file exists.

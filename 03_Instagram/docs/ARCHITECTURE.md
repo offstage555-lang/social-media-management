@@ -20,7 +20,7 @@ Lean by design: **few AI agents, most work in plain Python, one fixed weekly loo
 | Community | daily, when new comments or DMs exist | Haiku | comments, DMs, templates | drafts, leads, flags |
 | Researcher | Monday; daily news only if a new item exists | Haiku, Sonnet for the weekly scan | `rules/PLAYBOOK.md`, RSS list, collector data | `research/<week>.md` |
 | Clip Finder | When a new transcript lands | Sonnet | transcript, `research/<week>.md` | `clips/<episode>.md` (moments, scores, timestamps) |
-| Writer | After Clip Finder, or for a planned carousel | Sonnet | clips, research, `rules/PLAYBOOK.md`, owner taste | `pack/<week>/post_*.md` |
+| Writer | After Clip Finder, or for a planned carousel | Sonnet | clips, research, `rules/PLAYBOOK.md`, owner taste | `scripts/IG_reel_*.md` (ig-22, `tools/script_check.py`), then `pack/<week>/post_*.md` (`smm.checker`) |
 | Analyst | Friday, only if new numbers exist | Haiku | collector tables (numbers locked by Python) | `reports/<week>.md` |
 | Collector | Daily; snapshots at 24 h, 72 h, 7 d | Python | Instagram Graph API (read only) | `data/*.csv` |
 | Checker | On every file a writer produces | Python | the post file | pass, or a list of fixes |

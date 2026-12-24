@@ -32,6 +32,7 @@ Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aap
 | IG-05 | Keyword and Hashtag Researcher | Hashtag API limit reached | IG Manager (waits for the 7-day window) | In the run |
 | IG-06 | Competitor Content Researcher | A competitor account cannot be read (not Business/Creator) | IG Manager -> CUE asks to replace it | Monday |
 | IG-07 | Own Content Quality Auditor | Compliance risk found in an old post | IG Manager -> CUE -> owner | Same day |
+| IG-07 | Own Content Quality Auditor | Draft predicted BAD twice for the same script | IG Manager (fixes or drops it) | Same run |
 | IG-08 | Audience Question Researcher | Same complaint from many people | IG Manager -> CUE | Monday |
 | IG-09 | Metrics Collector (Python) | Token or permission error | IG Manager -> CUE -> owner (setup step) | Same hour |
 | IG-09 | Metrics Collector (Python) | Token expires in 7 days | CUE reminder | 7 days before |

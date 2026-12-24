@@ -27,7 +27,7 @@ Install turns each `skills/<name>.md` into `.claude/skills/<name>/SKILL.md` (`py
 | IG-04 | `ig-04-audio-scout` | Audio Scout | researcher | Audio watch: Monday 09:30; Recheck: Thursday 09:30 | GD-01 |
 | IG-05 | `ig-05-keyword-hashtag` | Keyword and Hashtag Researcher | researcher; writer reads it | Weekly update: Monday 10:30; Full refresh: First Monday of the month 10:30 | GD-01, GD-03, GD-09 |
 | IG-06 | `ig-06-competitor-research` | Competitor Content Researcher | researcher | Competitor log: Monday 09:30 | GD-01, GD-02 |
-| IG-07 | `ig-07-own-content-audit` | Own Content Quality Auditor | auditor | Weekly post audit: Monday 10:00; Full account audit: on event | GD-09, GD-07 |
+| IG-07 | `ig-07-own-content-audit` | Own Content Quality Auditor | auditor | Weekly post audit: Monday 10:00; Full account audit: on event; Draft review: Wednesday 10:00 | GD-09, GD-07 |
 | IG-08 | `ig-08-audience-questions` | Audience Question Researcher | researcher (with community input) | Question scan: Monday 10:00 | GD-01, GD-02 |
 | IG-09 | `ig-09-metrics-collector` | Metrics Collector (Python) | collector (Python, no AI) | Facts: Every 6 hours; Post snapshots: as due; Account daily: Daily 06:00; Competitors: Monday 07:00 | GD-11 |
 | IG-10 | `ig-10-reels-performance` | Own Reels Performance Analyst | analyst | Quick check: as due; Weekly section: Friday 10:00 | GD-07, GD-08 |

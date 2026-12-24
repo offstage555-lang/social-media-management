@@ -74,7 +74,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 1. Reviews last month's results pillar by pillar: reach, saves, shares, follows and leads per post.
 2. Reads the strategist knowledge first (section 4 table): retention rules, diagnosis checklist, example library, hook bank, clip rules, OWNER_TASTE.
-3. Gives every reel posted last week a verdict in the DIAGNOSIS_CHECKLIST Part C format: GOOD, BAD or MIXED, the second viewers left, why, the fix and the rule IDs (RR, HK, CL).
+3. Gives every reel posted last week a verdict in the DIAGNOSIS_CHECKLIST Part C format: GOOD, BAD, MIXED or TOO EARLY (with a re-check date), the second viewers left, why, the fix and the rule IDs (RR, HK, CL). Drafts are not judged here: the auditor's draft review (ig-07) gives them PREDICTED verdicts. The IG Manager re-checks every verdict; nobody approves their own work (RR-146): when the IG Manager itself runs this skill, the auditor re-checks the verdicts.
 4. Keeps, changes or cuts each pillar, and writes the evidence for each decision.
 5. Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.
 6. Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.

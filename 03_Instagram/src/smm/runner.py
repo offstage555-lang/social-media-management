@@ -241,11 +241,15 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
         shutil.copy(ex / "IG-22-script-writer" / "good_reel.md", out)
         (out.parent / f"IG_record_{now.date().isoformat()}_next.md").write_text(
             "# Recording brief — next — record by Wednesday 20:00 IST\n"
+            "For: host/owner to camera\n"
             "Say first (exactly): \"Licensed operator, and the bank still closed the account.\"\n"
+            "Also record (test hooks): \"Three checks every bank runs on operators.\" | \"Why do banks close licensed operators?\"\n"
             "First frame: close-up, you mid-sentence, no logo\n"
             "On screen (editor adds): Licensed. Still de-banked?\n"
             "Then say: the 3 checks every bank runs, one line each\n"
-            "Length: 35 s | Takes: 2 of the hook, 1 of the rest\n"
+            "To confirm on recording: none\n"
+            "B-roll: anonymised bank letter on screen, payments dashboard (no client data)\n"
+            "Length: 45 s | Takes: 2 of each hook, 1 of the rest\n"
             "Do: look at the lens; start mid-energy; one idea\n"
             "Don't: greet, introduce yourself, read from the phone\n"
             "Upload to: INPUT/01_VIDEO as next_take1.mp4\n", encoding="utf-8")
@@ -470,7 +474,7 @@ def report(acc: Account, now: datetime) -> str:
     lines += ["", "## Agli video"]
     if briefs:
         b = briefs[-1]
-        tips = [l for l in b.read_text(encoding="utf-8").splitlines() if l.startswith(("Say first", "First frame", "Length", "Do:", "Don't:"))]
+        tips = [l for l in b.read_text(encoding="utf-8").splitlines() if l.startswith(("For:", "Say first", "Ask the guest", "First frame", "Length", "Do:", "Don't:"))]
         lines += [f"Agli video ki script aur recording brief taiyaar hai: `{b.relative_to(acc.root).as_posix()}`", "Record karte waqt dhyan rakhna:"]
         lines += [f"- {t}" for t in tips]
         lines += ["", "**Agli video ki script doon?**"]

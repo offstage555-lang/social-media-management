@@ -52,7 +52,7 @@ class Gate(unittest.TestCase):
 
     def test_own_youtube_link_as_comment_fails(self):
         f, _, _ = self.run_check(GOOD + "First comment: full episode https://youtu.be/abc\n")
-        self.assertTrue(any("R73" in x for x in f))
+        self.assertTrue(any("bio link" in x and "RR-75" in x for x in f))
 
     def test_engagement_bait_is_warning_only(self):
         f, w, _ = self.run_check(GOOD + "Tag 3 friends who need this")

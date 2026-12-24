@@ -90,7 +90,7 @@ IG Manager review (work is rejected if any is false):
 - After publish: post ID and link logged; IG-09 1-hour snapshot created.
 
 Common mistakes this role avoids:
-- Scheduling a version that differs from the approved one (R6).
+- Scheduling a version that differs from the approved one (C1).
 - Missing labels (paid partnership, AI disclosure) or collab invites.
 - Hitting the publishing limit or retrying failures in a loop.
 - Publishing without checking the link in bio / story link works.

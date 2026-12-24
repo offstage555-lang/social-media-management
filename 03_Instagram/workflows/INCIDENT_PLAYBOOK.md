@@ -11,6 +11,6 @@ In every incident: stop scheduling new posts (IG-29 pauses the queue), tell IG-0
 | Negative wave or misinformation about the brand | Many angry comments or a viral critical post | IG-30 groups the comments by issue; IG-02 collects the facts; owner decides one public reply; no deleting of fair criticism |
 | Scam or impersonation account | DMs or comments mention a fake account or offer | IG-31 collects links and screenshots; owner reports the account; a story warning is drafted for approval |
 | Sudden reach crash | Reach −30% week on week (IG-18) | IG-12 checks causes (posting changes, format, topic, account status, platform news); no panic changes before the cause is known |
-| Publishing API errors | Scheduled post failed | IG-29 checks the error and the publishing limit, reports; never retries more than twice (R45) |
+| Publishing API errors | Scheduled post failed | IG-29 checks the error and the publishing limit, reports; never retries more than twice (C9, C14) |
 
 After every incident: a short note in `accounts/<a>/instagram/board/decisions.md` with what happened, what was done, and what rule or check changes so it does not happen again.

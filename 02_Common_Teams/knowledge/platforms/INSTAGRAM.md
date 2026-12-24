@@ -20,7 +20,7 @@ Source keys (under `../research/`): IG1 = `instagram/IG1_craft.md` · IG2 = `ins
 - Scheduled reels get the same distribution as manual ones. [Official, via Metricool] (IG2 §5)
 
 ## 2. Length
-- Default reel 45-75 s; one 90-170 s deep cut a month as a test; never over 180 s. Studies disagree: one large study finds 45-60 s best for engagement, others find 90 s+ reels reach more. [Data + Creator] (IG2 N6; IG1 N5)
+- Default reel 30-60 s, target 45-60 s; 60-90 s only for a strong story; 90-180 s only as a test; never over 180 s (RR-87, CL-55). Studies disagree: one large study finds 45-60 s best for engagement, others find 90 s+ reels reach more. [Data + Creator] (IG2 N6; IG1 N5)
 - Clip length rules for interviews: `../clips/CLIP_RULES.md` CL-55.
 - "Features" (long horizontal video up to 90 min, aimed at podcasts) is a small test with US and some Brazil creators since 26 Oct 2026. [Verified, V #15] The claim that up to 8 reels can link to one Feature is not documented. [V #15] (IG2 N7; RIG N26)
 

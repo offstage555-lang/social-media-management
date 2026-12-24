@@ -5,12 +5,13 @@ Every post moves through these stages. A gate is a check that must pass before t
 | Stage | Owner | Gate to pass before moving on |
 |---|---|---|
 | BRIEFED | IG-00 | Brief has: pillar, topic, angle (IG-20), audience question or trend it answers (source), format, length, hook source, CTA goal, deadline |
-| SCRIPTED | IG-22 | Hook ≤ 3 s and ≤ 12 words; promise paid off before 70% of length; one idea; on-screen text with keyword in first 2 s; every claim sourced; counter-point listed |
+| SCRIPTED | IG-22 | Hook ≤ 3 s and ≤ 12 words; main payoff after 30% of the length and before the last 2-3 s (RR-68); loop line or one ask, never both (RR-72); one idea; on-screen text with keyword in first 2 s; every claim sourced; counter-point listed |
+| DRAFT REVIEWED | Auditor (IG-07) | DIAGNOSIS Part A passed and a PREDICTED GOOD/MIXED verdict in `checks/IG_draft_review_<date>_<slug>.md`; planned-topic claims confirmed from the transcript; the IG Manager re-checks (RR-146) |
 | EDITED / DESIGNED | VE-00 / IG-23–25 | Safe zones respected (no text under the reel UI); captions burned in for sound-off viewing; brand kit used; readable on a phone at arm's length; original (F3) |
-| CAPTIONED | IG-26 | First line says what the post is and why to watch/read; voice matches PROFILE.md; one CTA that fits the goal (send, save, comment, follow, link) |
+| CAPTIONED | IG-26 | First line says what the post is and why to watch/read; voice matches PROFILE.md; one CTA that fits the goal (send, save, comment, follow); no link in the caption or comments, the episode is named and the bio link points to it (RR-75, F25) |
 | SEO DONE | IG-27 | Main keyword in caption line 1–2 and on-screen text; ≤ 5 exact-fit hashtags checked live (F4); custom alt text for images; location if relevant; tags only for people in the content with permission |
 | CHECKED | SD-01 | Brand QA PASS, policy PASS (originality, restricted goods, music rights, disclosure labels), facts PASS, legal PASS if regulated |
-| APPROVED | Owner via CUE (main manager) | Approval record for this exact version (R6) |
+| APPROVED | Owner via CUE (main manager) | Approval record for this exact version (C1) |
 | SCHEDULED | IG-29 | Time from IG-28; publishing limit OK; final file hash/version matches the approved one; labels set (paid partnership, AI) |
 | LIVE | IG-29 | Publish confirmed with post ID and link in the publish log |
 | REVIEWED | IG-10/IG-13/IG-14 | S72 and S7 results vs baseline in `analysis/` files, tagged with the slug, with one lesson or "no lesson yet" |

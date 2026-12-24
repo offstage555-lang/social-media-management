@@ -60,8 +60,11 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 ## 4. Middle and ending
 
 - Viewers leave when the **meaning** stops changing: no new point, question or decision for too long. Zooms and sound effects alone do not hold them. Open the next question before the current one closes. (Round 3)
+- **Main payoff timing (RR-68):** the main payoff starts after 30% of the length and before the last 2-3 s; list content pays progressively, one point per beat, the biggest last. (checker FAILs a main PAYOFF before 30% or after length - 2 s)
 - **One payoff per short.** A 14 s one-payoff Short held 124%; a 29 s three-payoff Short held 44%, and viewers left after the first payoff. (creator data)
-- No sign-off endings ("thanks for watching", "to recap"). End right after the payoff, or on a line that loops back into the hook. Trimming 1 s of dead air at the end took one Short from 45% to 88% (Jenny Hoyos, creator claim). (checker blocks sign-offs, warns when no loop is planned)
+- No sign-off endings ("thanks for watching", "to recap"). End about 0.3 s after the last word (RR-70, CL-27). Trimming 1 s of dead air at the end took one Short from 45% to 88% (Jenny Hoyos, creator claim).
+- **Ending: exactly one of a loop line OR one specific ask, never both, never neither (RR-72).** The script says `End type: loop` with a `Loop:` line, or `End type: ask` with one `CTA:`. (checker blocks sign-offs and FAILs both or neither)
+- **Links:** no links in captions or comments and never "link in bio" as an ask; the bio link always points to the latest episode and the caption names it (RR-75, CL-69, F25).
 - Share is worth more than save, comment or like. Test every post with "a viewer sends this to X because Y".
 
 ## 5. Formats and length

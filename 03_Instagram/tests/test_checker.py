@@ -52,3 +52,15 @@ def test_keyword_stuffed_alt_text():
         "igaming, podcast, casino industry, b2b, retention, crm, growth, marketing",
     )
     assert any("alt text" in p for p in check(bad))
+
+
+def test_scripts_file_is_handed_to_script_check(tmp_path):
+    from pathlib import Path
+    from smm import checker
+    good = Path(__file__).resolve().parents[1] / "examples" / "IG-22-script-writer" / "good_reel.md"
+    d = tmp_path / "accounts" / "demo" / "instagram" / "scripts"
+    d.mkdir(parents=True)
+    (d / "IG_reel_2027-01-05_x.md").write_text(good.read_text(encoding="utf-8"), encoding="utf-8")
+    (d / "IG_reel_2027-01-05_bad.md").write_text("Hook: Hey guys welcome back\n", encoding="utf-8")
+    assert checker.main(["x", str(d / "IG_reel_2027-01-05_x.md")]) == 0
+    assert checker.main(["x", str(d / "IG_reel_2027-01-05_bad.md")]) == 1

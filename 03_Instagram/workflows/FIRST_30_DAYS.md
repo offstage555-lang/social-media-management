@@ -3,7 +3,7 @@
 Most teams fail here: they start posting before they know the account, then call random results "wins". This plan stops that.
 
 ## Days 1–3: foundations
-1. CUE completes onboarding; PROFILE.md has every field marked required (see `accounts/_template/PROFILE.md`, copied by `smm.runner start`). No work starts before that (R2).
+1. CUE completes onboarding; PROFILE.md has every field marked required (see `accounts/_template/PROFILE.md`, copied by `smm.runner start`). No work starts before that (CLAUDE.md Start).
 2. Owner connects data access (see README_INSTALL step 5). If no API access, IG-09 works from Insights screenshots the owner exports weekly.
 3. IG-09 collects the last 90 days (or all posts if fewer) to build baselines per format.
 4. IG-07 audits the last 20 posts and the profile (name field keyword, bio, link, highlights, grid).
@@ -11,7 +11,7 @@ Most teams fail here: they start posting before they know the account, then call
 
 ## Days 4–7: diagnosis
 6. IG-10 to IG-17 write first reports, each marked "baseline period".
-7. IG-18 sets the realistic goal path with the owner's targets; challenges targets that the data says are impossible (R20).
+7. IG-18 sets the realistic goal path with the owner's targets; challenges targets that the data says are impossible (C10).
 8. IG-19 drafts pillars (3–5), IG-20 the unique angle, both approved by the owner.
 
 ## Weeks 2–4: test on purpose

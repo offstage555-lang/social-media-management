@@ -3,7 +3,7 @@
 For a brand-new account, start with `FIRST_30_DAYS.md` (onboarding, baselines, pillars); use this file when an existing account needs fixing.
 
 Owner of this workflow: CUE (main manager) with IG-00. Used for any account under ~200 followers, or one whose reach is falling.
-Source: deep research report 13 Dec 2026 (PLATFORM_FACTS F1-F24, TEAM_RULES R73-R82). Generic; the example numbers
+Source: deep research report 13 Dec 2026 (PLATFORM_FACTS F1-F24; PLAYBOOK §5-§6, §14). Generic; the example numbers
 are OFFSTAGE's (89 followers, median skip rate 68.7%, 0 saves, 1 share, 10 posts with casino/betting tags,
 15/18 comments own YouTube links, 39-character bio, name field "OFFSTAGE").
 
@@ -27,9 +27,9 @@ compliance problems (gambling tags, own-link comments), profile gaps. Say what i
 - 3 reels (30-60 s, guest's boldest line in the first 2 s, captions burned in, own audio or Sound Collection).
 - 1 save-worthy carousel from the episode.
 - Stories 1-2 a day only with something real (episode drop, poll, behind the scenes).
-- Every guest clip as a Collab (R74); guest gets a clip pack.
+- Every guest clip as a Collab (F17, PLAYBOOK §5); guest gets a clip pack.
 - ≤5 precise hashtags, keyword-first caption line, one real question at the end (not "comment X").
-- Every post pack passes `compliance_check.py` before it reaches the owner (R82).
+- Every post pack passes `compliance_check.py` before it reaches the owner (C7, PLAYBOOK §14).
 
 ## 3. Experiments (one variable at a time; LEARNING_AND_REFRESH §2)
 - Weeks 1-2, hook test: A = guest's boldest spoken line first; B = on-screen claim/number first. 3 posts each, same time slot.

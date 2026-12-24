@@ -14,8 +14,8 @@ Writes (accounts/<A>/instagram/data/):
   IG_competitors.csv      competitors' public posts (Business Discovery), latest pull per post — shared by IG-06/15/16
   IG_data_gaps.csv        every number we could not read, with the reason in plain words (§5.1)
   gap_alerts.json         repeated gaps / corrupt files for the router to alert once (E-16, E-20)
-Reads IG_USER_ID, IG_ACCESS_TOKEN, IG_GRAPH_HOST, IG_API_VERSION from accounts/<A>/.env. Never prints the token (R30).
-Missing numbers stay "not available" with a reason; nothing is guessed (R10).
+Reads IG_USER_ID, IG_ACCESS_TOKEN, IG_GRAPH_HOST, IG_API_VERSION from accounts/<A>/.env. Never prints the token (C3).
+Missing numbers stay "not available" with a reason; nothing is guessed (skill section 11).
 """
 import argparse, csv, datetime as dt, json, os, shutil, statistics, sys, urllib.parse, urllib.request, urllib.error
 from pathlib import Path

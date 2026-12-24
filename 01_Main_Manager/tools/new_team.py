@@ -74,7 +74,7 @@ Built on the TEAM FOLDER STANDARD, the same way as `03_Instagram` (the reference
 1. Copy the shared core: nothing to copy — every team reads `02_Common_Teams/core_rules/` (owner rulebook C-clauses,
    AGENT_COGNITION, DEADLOCKS_AND_ESCALATION, TOKEN_ECONOMY, LEARNING_AND_REFRESH) and `03_Instagram/templates/knowledge/`.
 2. Write the {a.platform}-specific parts: `rules/PLATFORM_FACTS.md` (dated, sourced), `rules/GROWTH_STAGES.md`
-   (this platform's thresholds and what each unlocks), `rules/TEAM_RULES.md`, a craft skill like `ig-expert-playbook`.
+   (this platform's thresholds and what each unlocks), `rules/CONSTITUTION.md`, a craft skill like `ig-expert-playbook`.
 3. Agents in `agents/{a.prefix}-NN-<name>/AGENT.md` (+ playbook skill), routes in `hive/routes.json`.
 4. Installer `install/install.py` + `install/verify.py`, tests in `install/tests/`.
 5. Set `"status": "active"` in TEAM_MANIFEST.json and add the team to `01_Main_Manager/TEAMS_REGISTRY.json`.
@@ -98,7 +98,7 @@ Not active yet. When built, this file tells the main session (MM-00) how to work
 like `teams/instagram/CLAUDE.md`. All teams follow the shared core: `02_Common_Teams/core_rules/OWNER_RULEBOOK.md`,
 `AGENT_COGNITION.md`, `DEADLOCKS_AND_ESCALATION.md`, `TOKEN_ECONOMY.md`, `LEARNING_AND_REFRESH.md`.
 """)
-    write(t / "rules" / "TEAM_RULES.md", f"""# {a.platform} team rules (draft)
+    write(t / "rules" / "CONSTITUTION.md", f"""# {a.platform} team constitution (draft)
 
 - T1. The shared core rules in `02_Common_Teams/core_rules/` apply to every {a.prefix} agent; owner C-clauses win except safety.
 - T2. Platform behaviour only from `rules/PLATFORM_FACTS.md` (dated, sourced); refreshed weekly.

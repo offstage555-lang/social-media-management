@@ -6,8 +6,8 @@ OFFSTAGE is a B2B iGaming interview podcast. Audience: industry people in EU/UK,
 
 Related files (read, don't duplicate):
 - Hook lines and hook types: `../hooks/HOOK_BANK.md` (HK-xx IDs).
-- Retention rules and graph reading: `../retention/RETENTION_RULES.md` (being written in parallel).
-- Draft and flop review steps: `../retention/DIAGNOSIS_CHECKLIST.md` (being written in parallel).
+- Retention rules and graph reading: `../retention/RETENTION_RULES.md` (RR-xx).
+- Draft and flop review steps: `../retention/DIAGNOSIS_CHECKLIST.md`.
 - Real-world good/bad cases: `../library/EXAMPLES_INDEX.md` and `../library/GOOD_BAD_EXAMPLES.csv`.
 - Per-platform specs: `../platforms/*.md`.
 
@@ -79,7 +79,7 @@ Source keys (all under `../research/`):
 | CL-24 | Cut in where the speaker's energy rises (the moment they become animated). | ALL | Creator-tested | R3D 7.2 (Podcast Growth Lab test); C7 checklist |
 | CL-25 | The host's question, or its context, is on screen within 3 s: spoken, as a title card, or as a caption. | ALL | Creator-tested | C7 rule 4; library row 373 |
 | CL-26 | Payoff timing: a punchline clip under 15 s can open on the line itself; a story or argument clip keeps a short setup and lands the payoff around 10-25 s. | ALL | Opinion (vendor) | R3D 7.3 rule 4; library row 96 |
-| CL-27 | Out-point about 2 s after the payoff, not 6. A laugh is a valid ending. Never end mid-thought. | ALL | Opinion | R3D 7.3 rule 5; C7 rule 6 |
+| CL-27 | Out-point: IG Reels and YouTube Shorts end about 0.3 s after the last word (RR-70); LI/FB clips may run about 2 s after the payoff, never 6. A laugh is a valid ending. Never end mid-thought. | ALL | Opinion | R3D 7.3 rule 5; C7 rule 6 |
 | CL-28 | In-feed clips resolve their point. Only episode trailers withhold the answer, and even then give one free answer first. | ALL | Creator-tested | C7 rule 6 and §5; R3D 7.3 rule 16 |
 | CL-29 | Loop endings are welcome when natural (the last half-line flows into the first line). Never fake a loop with a cut that changes the guest's meaning. | YS, IG | Opinion + one data point | YSE N15 |
 
@@ -141,7 +141,7 @@ Length follows the point. Never pad a clip to hit a target or a payout threshold
 
 | ID | Platform | Default | Allowed range | Evidence | Source |
 |---|---|---|---|---|---|
-| CL-55 | IG Reels | 45-75 s | up to about 90 s for discovery; one 90-170 s deep cut a month as a test; never over 180 s | Data study (Socialinsider, 9.7M Reels: 45-60 s best) + Creator-tested | IG2 N6; R3D 7.3 rule 6 |
+| CL-55 | IG Reels | 30-60 s (target 45-60 s) | 60-90 s only for a strong story; 90-180 s only as a test once retention passes; never over 180 s (RR-87, Instagram PLAYBOOK §5) | Data study (Socialinsider, 9.7M Reels: 45-60 s best) + Creator-tested | IG2 N6; R3D 7.3 rule 6 |
 | CL-56 | YouTube Shorts | 35-60 s | 90-120 s only for a full story with a payoff; hard limit 180 s | Official (limit) + Creator-tested | YSE N16; `youtube/A1_algorithm.md` F12 |
 | CL-57 | YouTube medium clips | 6-15 min | 3-10 min clips with a 15-30 s teaser up front and no tangents; published from day 4 after the episode, chosen from comments and "most replayed" | Creator-tested | A4 §4; C7 rule 12; RP A1 |
 | CL-58 | Facebook Reels | 30-60 s hook clips | also test 90 s-3 min explainer cuts and full episodes; the Reels API only takes 3-90 s | Official (API) + Creator-tested | F1 F6 and §4; V #11 |
@@ -167,7 +167,7 @@ Open: TikTok-style payouts push creators past 60 s, while clippers argue a clip 
 |---|---|---|---|---|
 | CL-67 | A title card in the first 5 s states the conflict or context when the spoken line alone can't. | ALL | Creator-tested | C7 rule 9 |
 | CL-68 | One CTA per clip, matched to the moment type (a contrarian clip promises the reasoning, a number clip promises the strategy behind it). No generic "watch the full episode". | ALL | Creator-tested | YSE N7; C7 rule 15 |
-| CL-69 | Each Short links to the matching clip or episode with YouTube's related-video link; IG/FB clips point to the episode in the caption or pinned comment. | YS, IG, FB | Official (feature) + Opinion | RP A9; YSE N2 |
+| CL-69 | Each Short links to the matching clip or episode with YouTube's related-video link; IG clips name the episode in the caption ("Full talk: EP05, on our profile") with no link in the caption or comments, and the bio link always points to the latest episode (RR-75, Instagram PLATFORM_FACTS F25); FB clips name the episode in the caption (comment links: RR-76). | YS, IG, FB | Official (feature) + Opinion | RP A9; YSE N2 |
 | CL-70 | No two platforms get the same first line and caption for the same clip. | ALL | Opinion | RP A4 |
 | CL-71 | A clip that underperformed gets one re-hook (new first line, possibly host-recorded, plus the original moment) before it is written off. | IG, YS | Creator-tested | library rows 368-369 |
 | CL-72 | Test 2-3 variants of the top moment as Instagram Trial Reels before the main post. Each variant must differ in footage (opening shot or spoken hook), not just text. | IG | Official (Mosseri) + Creator-tested | IG2 N8; RP A2; V #12 |
@@ -182,7 +182,7 @@ Open: TikTok-style payouts push creators past 60 s, while clippers argue a clip 
 5. One point only, no stitched answers, no cut qualifier? (CL-30 to CL-32)
 6. Visual change every 3-10 s, face in frame, b-roll only as proof? (CL-39 to CL-42)
 7. Captions burned in, names checked, inside the safe zone? (CL-44 to CL-47)
-8. Ends about 2 s after the payoff, one CTA? (CL-27, CL-68)
+8. Ends on time (IG/YS about 0.3 s after the last word, LI/FB about 2 s after the payoff) on a loop line or one CTA, never both? (CL-27, CL-68, RR-72)
 9. Length fits the platform and the point? (CL-55 to CL-59)
 10. Guest approval logged, B2B wording, AI label if needed, our own footage only? (CL-49 to CL-54)
 

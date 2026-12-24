@@ -5,7 +5,7 @@
 - **Part B**: posted video with data. A decision tree from impressions to the ending.
 - **Part C**: the verdict format the strategist must output for every reel or video.
 
-**Who uses it:** QA and the script writer (Part A), editor / clip finder (Part A, Q1-Q30), retention analyst (Part B), strategist (Part C, signs off every verdict).
+**Who uses it:** the script writer (Part A self-check), the auditor (draft review: Part A plus a PREDICTED Part C verdict, Instagram skill ig-07), editor / clip finder (Part A, Q1-Q30), retention analyst (Part B), strategist (Part C verdicts on posted videos, Instagram skill ig-19). The IG Manager re-checks every draft review and every verdict. Nobody approves their own work (RR-146).
 
 **Built:** 24 Dec 2026. Rule IDs (RR-xx) point to `RETENTION_RULES.md` in this folder; HK-xx and T1-T11 point to `../hooks/HOOK_BANK.md`. Thresholds are starting values; switch to OFFSTAGE's own medians after ~20 posts per platform.
 
@@ -74,7 +74,7 @@ Ask in this order. Stop at the first "no" in A1: a weak topic is not fixed by ed
 
 | # | Question | If "no": predicted drop | Fix | Rules |
 |---|---|---|---|---|
-| A34 | Where is the main question answered? Before the last ~2 s (short) / last 15% (long), or before 30% of the runtime? | Cliff right after the reveal | Move the reveal later; answer sub-questions only | RR-68 |
+| A34 | Does the main payoff start after 30% of the runtime and before the last ~2-3 s (short) / in the last ~15% (long)? List content: does each point pay as it comes, with the biggest last? | Cliff right after an early reveal, or no time to land a late one | Move the reveal into the window; answer sub-questions only before it | RR-68 |
 | A35 | Does the payoff match the hook and feel at least as big? | Low shares and rewatches; next hook trusted less | Strengthen the payoff or soften the hook | RR-69, RR-74 |
 | A36 | Any wrap-up phrase ("to wrap up", "thanks for watching", "follow for part 2") before the end? | Drop at that exact second | Delete it | RR-71 |
 | A37 | Short: is the gap after the last word 0.3 s or less? Long: does it end ~30 s after the payoff? | Drop in the last 2 s / tail | Trim to the payoff frame | RR-70, RR-77 |
@@ -87,7 +87,7 @@ Ask in this order. Stop at the first "no" in A1: a weak topic is not fixed by ed
 | # | Question | Fix | Rules |
 |---|---|---|---|
 | A41 | Stranger test: makes sense with no OFFSTAGE context, needs under 60-90 s of setup? | Re-cut or drop the clip | RR-84 |
-| A42 | Length earned by the story (30-60 s default), not padded? | Trim to the complete exchange | RR-87 |
+| A42 | Length earned by the story (30-60 s default, IG target 45-60 s; 60-90 s strong story only), not padded? | Trim to the complete exchange | RR-87 |
 | A43 | Mirror test: next to our best clip in the same format, would a stranger stop for this one? | Don't post; re-cut first | RR-144, HOOK_BANK T10 |
 | A44 | Never list clear (fake engagement, frankenbites, gambling words, logo first, fake loops, AI people)? | Fix before anything else | Never list |
 | A45 | Reviewed by someone other than the editor? | Second review | RR-146 |
@@ -159,10 +159,11 @@ For every dip deeper than ~5 points (long) / ~10 points (short) (RR-125):
 
 ## Part C: verdict format (required for every reel/video)
 
-The strategist outputs this block for every posted reel, Short, clip or episode, and for drafts after Part A (use "predicted" and leave the data lines empty). Plain words, no padding.
+The strategist outputs this block for every posted reel, Short, clip or episode. For drafts, the auditor (draft review) outputs it after Part A with a PREDICTED verdict and leaves the data lines empty (write "draft, no data"). The IG Manager re-checks both. Plain words, no padding.
 
 ```
-VERDICT: GOOD | BAD | MIXED | TOO EARLY
+VERDICT: GOOD | BAD | MIXED | TOO EARLY            (posted)
+VERDICT: PREDICTED GOOD | PREDICTED BAD | PREDICTED MIXED   (draft)
 Video: <title / ID>  Platform: <IG|YS|YL|FB|LI>  Length: <s>  Posted: <date>  Age at check: <h/days>
 Job: <reach | convert>   Lane: <payments | licensing | markets | operators>
 Compared with: <median of last N, same platform, similar length and age>
@@ -191,6 +192,7 @@ Confidence: HIGH | MEDIUM | LOW, because <sample size, age, whether the cause wa
 - **BAD:** below median on the first gate or the hold, or any cliff caused by a never-list item.
 - **MIXED:** good on one layer and bad on another (e.g. strong hold, weak shares; strong views from the wrong audience). Say which layer to fix.
 - **TOO EARLY:** under the Part B minimums. Give a re-check date.
+- **Drafts (no data yet):** **PREDICTED GOOD** = every Part A question passes, or only minor ones fail; **PREDICTED BAD** = any A1 go/no-go fails, any never-list item, or a predicted cliff in the first 3 s; **PREDICTED MIXED** = the opening passes but a later zone fails (middle, payoff, ending). Drop points are predicted seconds. Never use TOO EARLY for a draft.
 - Never judge GOOD or BAD on views alone (RR-112, R3A §W2.5).
 - **Confidence:** HIGH = enough views, replay confirmed the cause, rules at O/D/C level. MEDIUM = one of those missing. LOW = small sample, or the cause rests only on Op rules or on a threshold we haven't calibrated yet.
 - Every drop point cites at least one RR ID. If no rule fits, write "no rule: new pattern" and add it to the open list for the next research round.

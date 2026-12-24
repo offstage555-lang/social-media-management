@@ -174,6 +174,23 @@
    "check": "script_check"
   },
   {
+   "id": "draft-review",
+   "kind": "ai",
+   "agent": "auditor",
+   "skills": [
+    "ig-07-own-content-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Wed"
+   ],
+   "time": "10:00",
+   "after": [
+    "scripts"
+   ],
+   "output": "checks/IG_draft_review_{date}_next.md"
+  },
+  {
    "id": "captions",
    "kind": "ai",
    "agent": "writer",
@@ -187,7 +204,7 @@
    ],
    "time": "14:00",
    "after": [
-    "scripts"
+    "draft-review"
    ],
    "output": "captions/IG_captions_{date}.md"
   },

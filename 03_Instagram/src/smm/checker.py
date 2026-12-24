@@ -1,9 +1,14 @@
-"""Post checker: every rule here runs before a post reaches the owner (constitution C5, C7).
+"""Post-pack checker: every rule here runs before a post reaches the owner (constitution C5, C7).
 
-Reads one post file written by the Writer agent (see agents/writer.md for the format)
-and returns a list of problems. An empty list means the post passes.
+check() reads one POST PACK file, `accounts/<a>/instagram/pack/<week>/post_<n>.md` (format in agents/writer.md,
+"Post pack file"), and returns a list of problems. An empty list means the post passes. The publisher runs it too.
 
-    python -m smm.checker accounts/<account>/pack/<week>/post_1.md
+It does NOT check scripts. Scripts (`scripts/IG_reel_*.md`, `scripts/IG_carousel_*.md`, ig-22 section 7 format) have
+one checker, tools/script_check.py. Given a file under a `scripts/` folder, main() hands it to script_check.py
+(with --root taken from the path, or SMM_ROOT if the path has no accounts/ folder in it) and returns its exit code.
+
+    python -m smm.checker accounts/<account>/instagram/pack/<week>/post_1.md
+    python -m smm.checker accounts/<account>/instagram/scripts/IG_reel_<date>_<slug>.md   (delegates to script_check.py)
 """
 from __future__ import annotations
 
@@ -81,10 +86,29 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
     return problems
 
 
+def run_script_check(path: Path) -> int:
+    """Hand a scripts/*.md file to tools/script_check.py (the one script checker)."""
+    import os
+    import subprocess
+    tool = Path(__file__).resolve().parents[2] / "tools" / "script_check.py"
+    parts = path.resolve().parts
+    account, root = "", os.environ.get("SMM_ROOT", ".")
+    if "accounts" in parts:
+        i = len(parts) - 1 - parts[::-1].index("accounts")
+        root = str(Path(*parts[:i]))
+        account = parts[i + 1] if i + 1 < len(parts) else ""
+    cmd = [sys.executable, str(tool), "--file", str(path), "--root", root]
+    if account:
+        cmd += ["--account", account]
+    return subprocess.run(cmd).returncode
+
+
 def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
+    if "scripts" in Path(argv[1]).parts:
+        return run_script_check(Path(argv[1]))
     problems = check(Path(argv[1]).read_text(encoding="utf-8"))
     if problems:
         print("FAIL")

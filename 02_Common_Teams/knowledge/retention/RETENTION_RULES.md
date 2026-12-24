@@ -132,14 +132,14 @@ Example: "C5 3.2" = `C5_middle.md`, section 3, rule 2. "C4 C16" = `C4_hooks.md`,
 
 | ID | Rule | Pl | Ev | Source |
 |---|---|---|---|---|
-| RR-68 | Never pay the main promise early: not before the last ~2 s of a Short or the last ~15% of a long video. A reveal before ~30% of the runtime is a BAD flag. | All | D + C | C6 3.6; R3A R22; C3 C4 |
+| RR-68 | Main payoff timing: the main payoff starts **after ~30% of the runtime** and **before the last ~2-3 s** of a Short (so it has time to land); in a long video it comes in the last ~15%. A reveal before ~30% is a BAD flag. List content pays progressively: one point per beat, the biggest point is the main payoff. (Instagram's script checker FAILs a main PAYOFF that starts before 30% or after length - 2 s.) | All | D + C | C6 3.6; R3A R22; C3 C4 |
 | RR-69 | Pay off every promise clearly, at least as big as the hook. No tie, no anticlimax, no "part 2" in a reach clip. | All | Op | R3A R7; C1 C1-R12; R3C 3.21 |
 | RR-70 | Shorts/Reels end on the payoff frame: at most ~0.3 s after the last word. LI/FB clips may run ~2 s after the payoff with an end card of 2 s or less. | IG YS (FB LI) | C | R3C 3.14; R3D 7.3.5 |
 | RR-71 | No wrap-up words ("that's how", "to wrap up", "thanks for watching", "follow for part 2") anywhere in a Short, or before the last 30-60 s of a long video. | All | C | C6 3.1; R3C 3.15, 3.19; C8 3.11; R3A R25 |
 | RR-72 | A Short ends on either a loop line that runs into the first line, or one specific ask: never both, never neither. A loop must not change the guest's meaning. | IG YS | C | R3C 3.16; YSE N15 |
 | RR-73 | Write the last line first: final line, target emotion and loop seam go in the script header. | All | C | R3C 3.17 |
 | RR-74 | End on the emotional payoff (what it meant, what it cost) or a quotable line, laugh or answer, never mid-thought. | All | Op | C6 3.16; C7 3.6 |
-| RR-75 | One CTA, tied to the content and specific ("comment MAP for the market map"), placed after the payoff. Never generic like/comment asks, "link in bio" or "find us wherever". | All | C (claimed) | C6 3.5; C9 3.12; R3C 3.24; YSE N7; C7 3.15 |
+| RR-75 | One CTA, tied to the content and specific ("comment MAP for the market map"), placed after the payoff. Never generic like/comment asks, "link in bio" or "find us wherever". Instagram: no links in captions or comments; the bio link always points to the latest episode, and the caption names the episode ("Full talk: EP05, on our profile") (PLATFORM_FACTS F25, CL-69). | All | C (claimed) | C6 3.5; C9 3.12; R3C 3.24; YSE N7; C7 3.15 |
 | RR-76 | CTA mechanics: keyword-comment on IG; a link in the comments only on LI. On FB, comment links use up the page's link allowance. | IG LI FB | O (V #9) + Op | C6 3.15; V #9 |
 | RR-77 | Long: the last 10-15% opens a new question that one named next video answers; end ~30 s after the final payoff; no recap. [D-7] | YL | C | C6 3.2; R3D 8.3.14 |
 | RR-78 | End screen: 10 s or less, one hand-picked video or playlist, over live content, no subscribe clutter, placed before any wind-down. [D-8] | YL | C (3% to 15%) | C6 3.3, 3.4; R3C 3.20 |
@@ -156,7 +156,7 @@ Example: "C5 3.2" = `C5_middle.md`, section 3, rule 2. "C4 C16" = `C4_hooks.md`,
 | RR-84 | Stranger test: it makes sense to someone who has never heard of OFFSTAGE. If it needs earlier episode context or more than 60-90 s of setup, don't clip it. | All | Op | C7 3.7; R3D 7.3.7; YSE N6 |
 | RR-85 | One clip, one point, one payoff. Don't stitch unrelated moments. | All | C | C7 3.3; R3E 10.3.2; C9 3.9 |
 | RR-86 | Story or argument clips keep a short setup with the payoff at ~10-25 s; punchline clips under 15 s open on the line itself. | All | Op | R3D 7.3.4, §Contradicts 3 |
-| RR-87 | Length follows the point: 30-60 s by default (IG aim 45-60 s), up to 90 s for a strong story, longer only if the test passes. Never pad. [D-9] | IG YS FB | D (9.77M reels) | IG1 N5; R3D 7.3.6; C1 §5 |
+| RR-87 | Length follows the point: 30-60 s by default (IG target 45-60 s), 60-90 s only for a strong story, 90-180 s only as a test once retention passes. Never pad. [D-9] | IG YS FB | D (9.77M reels) | IG1 N5; R3D 7.3.6; C1 §5 |
 | RR-88 | Clip moments that are not in the episode's title or thumbnail, so each Short is a new way in; link each Short to the full episode. | YS | Op | R3D 7.3.20, 7.3.17 |
 | RR-89 | Volume: at least 2-5 strong clips per episode. On YouTube keep Shorts to about 25-40% of uploads (2-3 per episode); spare moments go to IG and LI. | YS IG LI | D (vidIQ) | YSE N3; C7 3.14 |
 | RR-90 | AI clippers find candidates and reframe only (expect 10-25% usable). A reviewer applies RR-83 to RR-86. No AI b-roll, fake camera angles or synthetic people. | All | C (sponsored) | YSE N8, N10 |

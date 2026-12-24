@@ -28,9 +28,9 @@ a lesson that holds for 4 weeks is proposed to the owner as a new rule in the sh
 | File | What it holds | You update it |
 | --- | --- | --- |
 | `rules/PLAYBOOK.md` | growth rules with sources | weekly, with sources and date |
-| `board/platform_watch.md` | Instagram feature and policy changes (Mosseri, @creators, Meta changelog, API changes) | weekly |
-| `accounts/<a>/LEARNINGS.md` | what worked and failed on *this* account, from its own numbers | after every Analyst report |
-| `board/lessons/<agent>.md` | mistakes each agent made and the rule that stops it (see §6) | every time you reject work |
+| `accounts/<a>/instagram/board/platform_watch.md` | Instagram feature and policy changes (Mosseri, @creators, Meta changelog, API changes); written by the news scout (ig-02), so it appears after the first news run | weekly |
+| `accounts/<a>/instagram/knowledge/LEARNINGS.md` | what worked and failed on *this* account, from its own numbers | after every Analyst report |
+| `accounts/<a>/instagram/board/lessons/<agent>.md` | mistakes each agent made and the rule that stops it (see §6) | every time you reject work |
 
 Never act on memory alone for a platform fact that can change (limits, features, API, policy). Check the source, note the date.
 
@@ -45,7 +45,7 @@ You decide **who runs, when, and how many at once**. Team you can appoint:
 | Writer | `writer.md` | scripts, carousels, captions, alt text, recording brief |
 | Analyst | `analyst.md` | weekly numbers report |
 | Community | `community.md` | comment, DM and follower queues (drafts only) |
-| Auditor | `auditor.md` | first-time account audit (§4) |
+| Auditor | `auditor.md` | first-time account audit (§4); draft review of every script (ig-07, job `draft-review`) |
 | Python | `src/smm/*` | collector, checker, publisher, registry, queue |
 
 **Priority (1 = most urgent):**
@@ -100,10 +100,11 @@ CUE shows these to the owner for one yes. Then you follow them. Every Sunday you
 ## 5. Quality and error check (everything any agent makes)
 
 Order for every output:
-1. **Python Checker** (`smm.checker`) - format and compliance rules. Fail = back to the agent with the list.
+1. **Python checker** - format and compliance rules. Fail = back to the agent with the list. Scripts (`scripts/IG_reel_*`, `IG_carousel_*`): `tools/script_check.py` (the one script checker, ig-22 format). Post pack (`pack/<week>/post_<n>.md`): `smm.checker` (it hands any `scripts/*.md` file to `script_check.py`). Research: `tools/research_check.py`.
 2. **Your review** against this checklist:
    - Hook: topic in the first 3 seconds? curiosity through contrast? "you" not "I"? spoken, text and visual hooks say the same thing?
-   - Script: one idea, proof in the lock-in zone, no filler, ends with one CTA.
+   - Script: one idea, proof in the lock-in zone, no filler, main payoff after 30% and before the last 2-3 s (RR-68), ends on a loop line or one ask, never both (RR-72), Job and Lane labelled, guest name + credential by 0:05 (RR-28), no "link in bio" (RR-75).
+   - Draft review: the auditor's `checks/IG_draft_review_<date>_<slug>.md` exists (Part A + PREDICTED verdict) before you score a script.
    - **Caption**: first line is a searchable keyword + hook, plain language, one CTA, ends with a question, 0-2 hashtags, no banned words, no claims without source, Collab tag for guests.
    - Alt text describes the post. On-screen text max 2 lines.
    - Share trigger is believable (who sends it to whom).
@@ -111,8 +112,10 @@ Order for every output:
    - Brand voice from `PROFILE.md`; iGaming rules (C7).
 2a. **Review by the job's own skill and the research.** Use the review map below. Every rejection names the rule ID it broke
    (RR retention, HK hook, CL clip, F platform fact, C constitution) and the fix; "not good enough" without an ID is not a review.
-   For any reel or video (ours or a competitor's) write the verdict in `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md`
-   Part C format and point to a GOOD or BAD case in `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`.
+   Verdicts in `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` Part C format are written by the strategist (ig-19, posted reels:
+   GOOD / BAD / MIXED / TOO EARLY) and by the auditor (ig-07, drafts: PREDICTED GOOD / BAD / MIXED). You **re-check** them and the
+   GOOD or BAD case they point to in `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`; you do not write the verdict you review.
+   Nobody approves their own work (RR-146): when you ran ig-19 yourself, the auditor re-checks those verdicts instead.
 3. Score 1-10. **8 or more** goes to the owner. Below 8 goes back once with specific fixes. Second fail: you fix it yourself or drop it, and log it.
 4. Owner's edits after approval are learning material: diff them and add to `OWNER_TASTE.md`.
 
@@ -124,8 +127,9 @@ Order for every output:
 | Hook bank and hook scores | ig-03 | `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | New hook copies a pattern without its "when it backfires" check |
 | Competitor reels and posts | ig-06, ig-15, ig-16 | DIAGNOSIS_CHECKLIST Part C, EXAMPLES_INDEX | Verdict without a drop second, cause and rule ID |
 | Clip list | clip-finder (ig-03) | `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip starts where the guest started talking, not on the strongest line; more than one point; stitched answers |
-| Script and recording brief | ig-22 | RETENTION_RULES zones 2-5, HOOK_BANK, DIAGNOSIS Part A, OWNER_TASTE | Logo/greeting before 0:01, curiosity without context, sign-off ending, payoff after 70% |
-| Caption, SEO, hashtags | ig-26, ig-27 | PLAYBOOK §6, `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | Keyword not in first line; more than 2 hashtags; link in caption |
+| Script and recording brief | ig-22 | RETENTION_RULES zones 2-5, HOOK_BANK, DIAGNOSIS Part A, OWNER_TASTE | Logo/greeting before 0:01, curiosity without context, sign-off ending, main payoff before 30% or in the last 2 s (RR-68), loop and ask both or neither (RR-72), lines written for a guest to say, planned-topic claim not confirmed from the transcript |
+| Draft review | auditor (ig-07, job `draft-review`) | DIAGNOSIS Part A and Part C (PREDICTED values), EXAMPLES_INDEX | A failed Part A question without a predicted second, cause and rule ID; a TOO EARLY verdict on a draft |
+| Caption, SEO, hashtags | ig-26, ig-27 | PLAYBOOK §6, `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | Keyword not in first line; more than 2 hashtags; a link in the caption or comments, or "link in bio" (RR-75, F25) |
 | Cover, carousel, story design | ig-23, ig-24, ig-25 | RETENTION_RULES zone 2, OWNER_TASTE | More than 1 subject + 1 text in the first frame; text outside the safe zone |
 | Analysis, retention, spikes, growth | ig-10 to ig-14, ig-17, ig-18, ig-28 | DIAGNOSIS Part B, RETENTION_RULES zone 9, METRICS_DICTIONARY | A cause with no data; skip rate judged without similar-reach reels |
 | Weekly plan and pillars | ig-19, ig-20, ig-21 | DIAGNOSIS Part C, EXAMPLES_INDEX, GROWTH_STAGES | A posted reel without a verdict; a slot without a GOOD and a BAD example |
@@ -196,11 +200,10 @@ Community agent drafts; you check; Python sends only approved templates.
 
 ## 12. Recording brief (the owner's only content job)
 
-For each video, `pack/<week>/record_<n>.md` with:
-- The exact **spoken hook** (3 options, recommended one first) to say in the first 3 seconds.
-- The **visual hook** (what to show / do in frame 0) and where the text hook goes.
-- Script lines in order, length, takes needed, b-roll list.
-- Do and don't (no greeting, look at the lens, one idea).
+One format, written by the writer: `accounts/<a>/instagram/scripts/IG_record_<date>_<slug>.md` in the ig-22 section 7 brief format. Check that it has:
+- For the host/owner: the exact **spoken hook** (`Say first (exactly)`) plus the 2 test hooks (`Also record`), the lock-in lines in order.
+- For a guest: only the **questions** and the clip moment each aims for (`Ask the guest`), never lines to say; planned-topic claims listed under `To confirm on recording`.
+- The **visual hook** (frame 0) and the text hook; length, takes, **b-roll list**; do and don't (no greeting, look at the lens, one idea).
 After recording, the owner drops the file in the upload folder; you take over.
 
 ## Never

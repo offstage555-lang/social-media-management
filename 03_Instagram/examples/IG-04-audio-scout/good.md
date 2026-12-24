@@ -8,7 +8,7 @@ Account type: business
 | 2 | Chart pop song (trending) | https://example.com/song2 | 300k | +80% | peak | no | no | — | Chart music: not for business accounts (F18) |
 
 ## For IG-22
-Use sound 1 only under podcast audio, low volume; our own audio stays first (R79).
+Use sound 1 only under podcast audio, low volume; our own audio stays first (F18).
 
 ## Counter-point / risk
 Audio adds little for talk clips; the hook matters more.

@@ -19,7 +19,7 @@ What exists already in Drive:
 | `02_Common_Teams/core_rules/OWNER_RULEBOOK.md` | `02_Common_Teams/core_rules/OWNER_RULEBOOK.md` |
 | `02_Common_Teams/core_rules/DEADLOCKS_AND_ESCALATION.md` | `02_Common_Teams/core_rules/DEADLOCKS_AND_ESCALATION.md` |
 | `GROWTH_STAGES.md` | `03_Instagram/rules/GROWTH_STAGES.md` |
-| `TEAM_RULES v1.3.md` | replaces `03_Instagram/rules/TEAM_RULES.md` (R63-R67 added) |
+| old kit team-rules file v1.3 | not used: the Instagram team's rules are `03_Instagram/rules/CONSTITUTION.md` and `rules/PLAYBOOK.md` |
 | `CLAUDE (instagram team) v1.3.md` | replaces `teams/instagram/CLAUDE.md` |
 | `InputMaster.gs` + `appsscript.json` | `apps_script/input_master/` |
 

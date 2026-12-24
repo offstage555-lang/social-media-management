@@ -102,7 +102,7 @@ Alerts: <none | P1/P2 items>
 
 ## 8. Quality checks
 
-Code: python -m smm.queue next board/ (job order); python -m smm.checker on every post; smm.registry on every failure
+Code: python -m smm.queue next board/ (job order); tools/script_check.py on every script; python -m smm.checker on every post pack (pack/ files); smm.registry on every failure
 
 IG Manager review (work is rejected if any is false):
 - The weekly calendar is approved, every task is assigned and the weekly report is sent.
@@ -119,7 +119,7 @@ Common mistakes this role avoids:
 - Passing work to the post pack check (Python) or the owner without first checking it against the brief: the owner becomes the quality checker and approvals slow down.
 - Approving more posts than the owner can review: posts pile up or go out unchecked.
 - Reporting numbers without decisions: the weekly report must end with 3 changes.
-- Letting a disagreement between agents disappear: every R21 case is decided and logged.
+- Letting a disagreement between agents disappear: every case is decided and logged (team/ESCALATION.md).
 - Forgetting the monthly checks: platform facts, Account Status, decisions review.
 
 ## 9. Approvals

@@ -11,7 +11,7 @@ Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored
 ## Audience
 - Who they are (role, industry, country) (R):
 - Their top 3 problems:
-- Language:
+- Language: English (default, C18; Spanish or Portuguese only when a guest speaks it)
 - Time zone of most of the audience:
 
 ## Goal

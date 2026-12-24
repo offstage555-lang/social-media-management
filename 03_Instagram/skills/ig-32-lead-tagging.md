@@ -80,7 +80,7 @@ IG Manager review (work is rejected if any is false):
 - No phone/email unless shared for business.
 
 Common mistakes this role avoids:
-- Storing more personal data than needed (R29).
+- Storing more personal data than needed (C8).
 - Scoring leads on feeling: use the scoring rules.
 - Letting hot leads wait a day.
 

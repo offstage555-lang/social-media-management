@@ -11,8 +11,8 @@ The owner asked for every agent to become a master, one at a time. An agent is a
 | 3 | Decision rules | How it chooses between options (scores, thresholds, tie-breaks), so two runs on the same input choose alike | Rubric in SKILL.md |
 | 4 | Fixed output format | A template that the next agent and the checker can both read | Template + example files |
 | 5 | Good and bad examples | At least one example of each, written for this account type, with the reason | `examples/` folder |
-| 6 | Code checks | Every rule that can be checked by a script IS checked by a script, and the router refuses a hand-off that fails it | `install/scripts/<checker>.py` + hive gate |
-| 7 | Golden tests | Test files with a good and a bad sample; the checker must pass the good one and fail the bad one | `install/tests/test_<checker>.py` |
+| 6 | Code checks | Every rule that can be checked by a script IS checked by a script, and the router refuses a hand-off that fails it | `03_Instagram/tools/<checker>.py` + the runner's quality gate (jobs.json "check") |
+| 7 | Golden tests | Test files with a good and a bad sample; the checker must pass the good one and fail the bad one | `03_Instagram/tests/tools/test_<checker>.py` |
 | 8 | Self-check and challenge | A scored self-check before every hand-off, and the right to push back on a weak brief (R14-R21) | AGENT.md "Self-check" |
 | 9 | Learning loop | It reads results for its own work and writes what it learns (knowledge base), with the metric it owns | "Learning" section + metric |
 | 10 | Pilot proof | It has run on the real account, and the owner or CUE has reviewed its first 5 outputs. Until then the status is "Master v1, pilot pending" | MASTER_PROGRESS.md |
@@ -27,7 +27,7 @@ The owner asked for every agent to become a master, one at a time. An agent is a
 7. After 5 real outputs, review them and mark the agent "Master v1 (proven)", or fix it.
 
 ## Rules
-- Mastery never loosens a safety rule (C-43, R82, compliance).
+- Mastery never loosens a safety rule (C-43, Instagram CONSTITUTION C7, compliance_check.py).
 - Numbers that come from vendor blogs are labelled "industry guidance, not Meta". Only PLATFORM_FACTS are treated as platform truth.
 - Each master update bumps the agent's version line, e.g. `Master v1 — 17 Dec 2026`.
 

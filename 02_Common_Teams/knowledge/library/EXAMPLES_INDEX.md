@@ -2,9 +2,9 @@
 
 The library is `GOOD_BAD_EXAMPLES.csv` (481 rows, round 3 research, Dec 2026). Each row is one real or pattern-level case of a post, clip or video that worked or failed, with the reason and the fix. This index tells agents how to read it and lists the 60 rows most useful for OFFSTAGE (B2B iGaming interview podcast; audience EU/UK, LatAm, North America).
 
-Who reads this: clip picker, script/hook writer, editor QA, strategist (draft review and flop review), and any new platform team during onboarding (see `../README.md`).
+Who reads this: clip picker, script/hook writer, editor QA, auditor (draft review), strategist (flop review), and any new platform team during onboarding (see `../README.md`).
 
-Related: rules live in `../clips/CLIP_RULES.md` (CL-xx), `../hooks/HOOK_BANK.md` (HK-xx), `../retention/RETENTION_RULES.md` and `../retention/DIAGNOSIS_CHECKLIST.md` (written in parallel). Examples show a rule in action; they never replace one.
+Related: rules live in `../clips/CLIP_RULES.md` (CL-xx), `../hooks/HOOK_BANK.md` (HK-xx), `../retention/RETENTION_RULES.md` and `../retention/DIAGNOSIS_CHECKLIST.md`. Examples show a rule in action; they never replace one.
 
 ---
 
