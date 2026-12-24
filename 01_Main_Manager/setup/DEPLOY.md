@@ -9,8 +9,9 @@ Everything below is done once. After this the owner only records videos and appr
 | Claude Code (logged in) and Python 3.10+, git | runs the team | your Claude plan |
 | Instagram professional account (Business or Creator), and the Meta app already made | numbers, comments, DMs, publishing | free |
 | Buffer account with the Instagram channel connected | scheduling and posting | free plan (check its post limits) |
-| Google Drive for Desktop | video inbox and outputs | free |
-| Input Master Google Sheet | inputs, approvals, live status | free |
+| Google Drive for Desktop (on the MacBook) | video inbox (INPUT/01_VIDEO) and edited media (INPUT/02_EDITED) | free |
+| The owner's MacBook, awake for most of the day | runs the hourly tick (D-15) | free |
+| Input Master Google Sheet | inputs and live status (approvals are in chat with CUE, D-17) | free |
 
 ## 1. Get the code and install (5 minutes)
 
@@ -41,7 +42,7 @@ python3 01_Main_Manager/setup/set_secret.py --account <name>
 | `BUFFER_API_KEY`, `BUFFER_CHANNEL_ID` | Buffer settings; channel ID: `python3 03_Instagram/tools/buffer_publish.py --account <name> channels` |
 | `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN` | step 5 |
 
-The token is refreshed every week by the runner (`tools/refresh_token.py`); CUE warns 7 days before expiry if refresh fails.
+The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Dikkat.
 
 ## 4. Buffer queue times
 
@@ -49,36 +50,79 @@ In Buffer, set the Instagram channel's posting schedule to the calendar slots (I
 
 ## 5. Input Master sheet
 
-Follow `01_Main_Manager/input_master/SETUP_INPUT_MASTER.md` (Apps Script web app), then `python3 01_Main_Manager/scripts/input_master.py --account <name> init`. Add the tabs from `03_Instagram/docs/INPUT_SHEET.md` (Live Status, Activity Log, Owner To-do, Brand Kit, Milestones, Decisions).
+Follow `01_Main_Manager/input_master/SETUP_INPUT_MASTER.md` (Apps Script web app), then `python3 01_Main_Manager/scripts/input_master.py --account <name> init`. The runner writes one Live Activity row per job (job id and status only). The sheet's Start Here "Mode" = Pause pauses the team at the next hourly sheet-pull. Approvals do not go through the sheet: the owner answers CUE in chat (D-17).
 
-## 6. Video inbox
+## 6. Video inbox, edited media and the media link (D-16)
 
-Sync the Drive folder `INPUT/01_VIDEO` with Drive for Desktop, then write its local path:
+Sync the Drive folders `INPUT/01_VIDEO` (raw recordings) and `INPUT/02_EDITED` (final reels and covers from you or the editor)
+with Drive for Desktop, then write their local paths and how Buffer gets a public link to an edited file:
 
 ```
-accounts/<name>/instagram/config.json   {"video_inbox": "/Users/<you>/Google Drive/.../INPUT/01_VIDEO"}
+accounts/<name>/instagram/config.json
+{
+  "video_inbox":  "/Users/<you>/Google Drive/.../INPUT/01_VIDEO",
+  "edited_inbox": "/Users/<you>/Google Drive/.../INPUT/02_EDITED",
+  "media_url_template": "https://<public host>/<folder>/{name}",
+  "media_urls": {"week-one.mp4": "https://drive.google.com/uc?export=download&id=<file id>"}
+}
 ```
 
-Install free Whisper once: `pip install faster-whisper`. New videos are transcribed every hour.
+Each post pack says `Media: <file name>`; the editor drops that file in `INPUT/02_EDITED`. Buffer needs a public URL: either a
+host where the file name is in the link (`media_url_template`, `{name}` is filled in), or one Drive share link per file in
+`media_urls` (Drive links use file IDs, so the template cannot build them). Without either, posts wait with a clear NEED; the
+system never uploads anything on its own. Install free Whisper once: `pip install faster-whisper`. New videos are transcribed every hour.
 
 ## 7. Read-only checks before anything is posted
 
+The dry run uses a **separate test account** so it never touches the real one's state or "already sent" logs. `--fake`
+refuses any account whose `.env` holds real secrets; test values start with `FAKE`.
+
 ```
 cd 03_Instagram
-python3 tools/ig_collect.py --account <name> --facts          # numbers arrive (read only)
-python3 -m smm.runner tick --account <name> --fake            # whole loop, nothing sent
-python3 -m smm.runner tick --account <name>                   # real agents; posting still waits for your yes
+python3 -m smm.runner start --account <name>_test             # test account; fill its .env with FAKE... values
+python3 -m smm.runner tick --account <name>_test --fake       # whole loop, nothing sent, no model call
+python3 tools/ig_collect.py --account <name> --facts          # real account: numbers arrive (read only)
+python3 tools/community_send.py --account <name> --dry-run    # what would be sent (nothing yet)
+python3 -m smm.runner tick --account <name>                   # real agents; posting and replies still wait for your yes
 python3 -m smm.runner report --account <name>
 ```
 
-## 8. Hourly run
+## 8. Hourly run on the MacBook (D-15)
 
-Cloud (works with the computer off): create a scheduled task, hourly, with `01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`. Account state lives in a private repo (`python3 01_Main_Manager/setup/state_sync.py --account <name> init --remote <private repo URL>`).
+Create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist` (replace the paths and `<name>`), then load it:
+
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>com.offstage.smm.<name></string>
+  <key>WorkingDirectory</key><string>/Users/<you>/social-media-management/03_Instagram</string>
+  <key>ProgramArguments</key><array>
+    <string>/usr/bin/python3</string><string>-m</string><string>smm.runner</string>
+    <string>tick</string><string>--account</string><string><name></string>
+  </array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>
+  <key>StartCalendarInterval</key><dict><key>Minute</key><integer>2</integer></dict>
+  <key>StandardOutPath</key><string>/Users/<you>/social-media-management/accounts/<name>/instagram/logs/tick.log</string>
+  <key>StandardErrorPath</key><string>/Users/<you>/social-media-management/accounts/<name>/instagram/logs/tick.err</string>
+</dict></plist>
+```
+
+```
+launchctl load ~/Library/LaunchAgents/com.offstage.smm.<name>.plist
+launchctl start com.offstage.smm.<name>                       # one tick now; check logs/tick.log
+```
+
+Use the python that has `smm` installed (`which python3` after `pip install -e .`) and make sure `claude` is on that PATH.
+launchd runs a missed hour when the Mac wakes; `board/tick.lock` stops two ticks overlapping. A cron line works too:
+`2 * * * * cd /Users/<you>/social-media-management/03_Instagram && python3 -m smm.runner tick --account <name> >> ../accounts/<name>/instagram/logs/tick.log 2>&1`.
+While the Mac sleeps nothing runs; CUE's report says "Runner N ghante se nahi chala". Only one runner per account: do not also
+turn on the cloud task. Optional fallback with the Mac off: `CLOUD_TASK_PROMPT.md` (read its token caveat first).
 
 ## 9. First post
 
-Thursday: approve the first post in the sheet. Check that it appears in the Buffer queue at the right time, and that the live link shows in the Activity Log after it posts.
+Thursday: CUE shows the pack; approve the first post in chat (CUE runs `python3 -m smm.approve --account <name> yes <id>`). Within the hour it appears in the Buffer queue at the right time; check it there once.
 
 ## Stop at any time
 
-Tell CUE "pause" (or run `python3 -m smm.runner pause --account <name> --why "..."`). Publishing and sending stop; research continues. Only you resume.
+Tell CUE "pause" (or run `python3 -m smm.runner pause --account <name> --why "..."`, or set the sheet's Mode to Pause). Publishing and reply sending stop; research continues. Posts already in the Buffer queue are listed in `board/buffer_to_cancel.csv`: tap "Pause Queue" in Buffer. Only you resume.

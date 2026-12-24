@@ -1,6 +1,6 @@
 ---
 name: ig-24-reel-cover
-description: IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Covers Wednesday 18:00 (IST).
+description: IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Cover brief Wednesday 16:00 (IST).
 ---
 
 # IG-24 Reel Cover Designer
@@ -32,7 +32,7 @@ description: IG-24 Reel Cover Designer. Design the cover image for each reel so 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Covers | Edit ready | Wednesday 18:00 | per reel |
+| Cover brief | Script reviewed (job designs) | Wednesday 16:00 | per reel |
 
 - Skip rule: No reel = 0 tokens.
 - Limits: 2 options per reel.
@@ -71,7 +71,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/cover_a.png, cover_b.png`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/cover_a.png, cover_b.png`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 cover_a.png, cover_b.png (1080x1920, title inside the 3:4 grid crop)
@@ -105,7 +105,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

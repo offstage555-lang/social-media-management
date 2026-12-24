@@ -16,6 +16,6 @@ The user may know nothing technical. You are their guide; the wizard checks ever
    - **Manual**: every step waits for their yes.
    - **Autopilot** (recommended): agents work alone and report live; posts, DMs and leads still need their yes; the weekly calendar is info only.
    - **Pause**: nothing runs.
-   Then they tick LET'S BEGIN in the Input sheet ("Start Here" tab), or say "let's begin" and you run `python3 01_Main_Manager/scripts/input_master.py --account <a> launch` (sheet) or `python3 03_Instagram/tools/hive.py --account <a> start --mode <mode> --by owner` after their explicit yes.
-7. After start: tell them what happens next — Account Diagnosis (7 research sections, one by one, then the Problem List for the strategist), where to watch (Live Activity tab, `board/hive_status.md`), and that they will be asked only for final approvals.
+   Then they tick LET'S BEGIN in the Input sheet ("Start Here" tab), or say "let's begin" and you run `python3 01_Main_Manager/scripts/input_master.py --account <a> launch` (sheet) or `python3 -m smm.runner start --account <a>` (from `03_Instagram/`) after their explicit yes.
+7. After start: tell them what happens next — Account Diagnosis (7 research sections, one by one, then the Problem List for the strategist), where to watch (Live Activity tab, CUE's report: `python3 -m smm.runner report --account <a>`), and that they will be asked only for final approvals, in chat (`smm.approve`).
 8. Later, when `mm.py needs` shows "Setup for <KEY>" (agents WAITING), go back to step 2 for that step. Waiting work wakes by itself once the step checks OK.

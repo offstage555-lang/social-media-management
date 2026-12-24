@@ -32,7 +32,7 @@ description: IG-28 Timing Analyst. Find the best days and times to post each for
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Timing review | First Monday of the month, from 100 followers | Monday 12:30 | 1 a month |
+| Timing review | First Monday of the month, from 100 followers (job monthly-audience) | Monday 12:30 | 1 a month |
 
 - Skip rule: Under 100 followers: default slots.
 - Limits: -
@@ -68,7 +68,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Posting times in accounts/<a>/instagram/WORKFLOW.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `Posting times in accounts/<a>/instagram/WORKFLOW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 | Format | Market | Best time (IST) | Evidence |
@@ -103,7 +103,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

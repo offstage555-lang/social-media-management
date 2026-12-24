@@ -1,6 +1,6 @@
 ---
 name: ig-23-post-design
-description: IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design Wednesday 18:00 (IST).
+description: IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design brief Wednesday 16:00 (IST).
 ---
 
 # IG-23 Post and Carousel Designer
@@ -32,7 +32,7 @@ description: IG-23 Post and Carousel Designer. Design feed posts and carousels f
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Carousel design | Slide text ready | Wednesday 18:00 | 1-2 a week |
+| Carousel design brief | Slide text reviewed (job designs) | Wednesday 16:00 | 1-2 a week |
 
 - Skip rule: No carousel slot = 0 tokens.
 - Limits: Max 10 slides, 2 versions.
@@ -72,7 +72,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/slide_XX.png (1080x1350)`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/slide_XX.png (1080x1350)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 slide_01.png ... slide_NN.png
@@ -111,7 +111,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

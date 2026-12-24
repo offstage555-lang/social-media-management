@@ -1,6 +1,6 @@
 ---
 name: ig-09-metrics-collector
-description: IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts Every 6 hours; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 07:00 (IST).
+description: IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts and snapshots 06:00, 12:00, 18:00, 23:00; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 06:00; Comments and DMs Every hour (IST).
 ---
 
 # IG-09 Metrics Collector (Python)
@@ -32,10 +32,11 @@ description: IG-09 Metrics Collector (Python). Pull the raw numbers for every po
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Facts | Runner tick | Every 6 hours | 4 a day |
-| Post snapshots | Each post at 1 h, 24 h, 72 h, 7 d, 28 d | as due | as due |
-| Account daily | Schedule | Daily 06:00 | 1 a day |
-| Competitors | Schedule | Monday 07:00 | 1 a week |
+| Facts and snapshots | Schedule (job collect-facts) | 06:00, 12:00, 18:00, 23:00 | 4 a day |
+| Post snapshots | Each post at 1 h, 24 h, 72 h, 7 d, 28 d, read in the next collect | as due | as due |
+| Account daily | First collect of the day | Daily 06:00 | 1 a day |
+| Competitors | Monday's first collect, before research | Monday 06:00 | 1 a week |
+| Comments and DMs | Hourly (job community-collect, tools/community_collect.py) | Every hour | 24 a day |
 
 - Skip rule: Nothing due = no call.
 - Limits: Within Graph API rate limits; competitors max 10.
@@ -68,7 +69,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/data/IG_metrics.csv, IG_account.csv, IG_stories.csv, IG_competitors.csv, accounts/<a>/instagram/hive/facts.json, accounts/<a>/instagram/data/gaps.csv`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/data/IG_metrics.csv, IG_account.csv, IG_stories.csv, IG_competitors.csv, accounts/<a>/instagram/hive/facts.json, accounts/<a>/instagram/data/gaps.csv`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 IG_metrics.csv: post_id, format, published_at, snapshot (S1/S24/S72/S7/S28), reach, views, likes, comments, shares, saves, follows, avg_watch_s, skip_rate, collected_at
@@ -109,7 +110,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

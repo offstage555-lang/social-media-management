@@ -1,6 +1,6 @@
 ---
 name: ig-11-retention
-description: IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel as due; Weekly section Friday 10:00 (IST).
+description: IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel 13:00; Weekly section Friday 10:00 (IST).
 ---
 
 # IG-11 Retention Analyst
@@ -32,7 +32,7 @@ description: IG-11 Retention Analyst. Find how long people watch our reels, the 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Per reel | 72 h snapshot | as due | per reel |
+| Per reel | 72 h snapshot (job reel-check) | 13:00 | 1 a day, only if a reel reached 72 h |
 | Weekly section | Schedule | Friday 10:00 | 1 a week |
 
 - Skip rule: No new reel data = 0 tokens.
@@ -74,7 +74,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_retention_YYYY-WW.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/analysis/IG_retention_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Retention — IG-11 — <week>
@@ -114,7 +114,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

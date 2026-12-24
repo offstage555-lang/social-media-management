@@ -1,5 +1,5 @@
 {
- "note": "Machine schedule for smm.runner. Times are IST (Asia/Kolkata). Matches team/SCHEDULE.md; the IG Manager may change it (log the change in CHANGELOG). kind: ai = a Claude Code agent run; py = Python only (0 tokens).",
+ "note": "Machine schedule for smm.runner and the single source of times: team/SCHEDULE.md, the skills' section 3 and workflows/ must match it (tests/test_schedule_consistency.py). Times are IST (Asia/Kolkata). kind: ai = a Claude Code agent run (max 3 a tick, 40 a day); py = Python only (0 tokens, never counted). sending: stops under board/PAUSE. needs: setup or owner input (NEED) or a quiet condition (skip, 0 tokens). after: dependencies. rerun_after: re-run whenever that job succeeds again (scripts after new clips). rerun_on_input: re-run when a dependency was redone. redo_on: one rewrite a week when that review says FAIL/REJECT. skip_if_unchanged: a slot run is skipped when its inputs did not change. monthly: first_monday / last_sunday / last_day. Change it only through a proposal the owner approves (upskill writes proposals; a person applies them).",
  "timezone": "Asia/Kolkata",
  "jobs": [
   {
@@ -19,10 +19,30 @@
    "id": "collect-facts",
    "kind": "py",
    "priority": 5,
-   "every_hours": 6,
+   "times": [
+    "06:00",
+    "12:00",
+    "18:00",
+    "23:00"
+   ],
    "cmd": [
     "tools/ig_collect.py",
     "--due"
+   ],
+   "needs": [
+    "IG_TOKEN"
+   ],
+   "skills": [
+    "ig-09-metrics-collector"
+   ]
+  },
+  {
+   "id": "community-collect",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 1,
+   "cmd": [
+    "tools/community_collect.py"
    ],
    "needs": [
     "IG_TOKEN"
@@ -38,7 +58,25 @@
    ],
    "needs": [
     "BUFFER"
+   ],
+   "sending": true,
+   "skills": [
+    "ig-29-publishing"
    ]
+  },
+  {
+   "id": "community-send",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 1,
+   "cmd": [
+    "tools/community_send.py"
+   ],
+   "needs": [
+    "IG_TOKEN",
+    "APPROVED_REPLIES"
+   ],
+   "sending": true
   },
   {
    "id": "transcribe",
@@ -76,6 +114,44 @@
    "output": "audits/IG_audit_{date}.md"
   },
   {
+   "id": "workflow-build",
+   "kind": "ai",
+   "agent": "ig-manager",
+   "skills": [
+    "ig-00-team-management"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "after": [
+    "first-audit"
+   ],
+   "rerun_after": [
+    "audit-90"
+   ],
+   "output": "WORKFLOW.md",
+   "also_outputs": [
+    "MILESTONES.md",
+    "ROADMAP.md"
+   ],
+   "review_skills": [
+    "ig-07-own-content-audit",
+    "ig-18-growth-tracking",
+    "ig-19-content-strategy"
+   ]
+  },
+  {
+   "id": "audit-90",
+   "kind": "ai",
+   "agent": "auditor",
+   "skills": [
+    "ig-07-own-content-audit"
+   ],
+   "priority": 5,
+   "every_days": 90,
+   "anchor": "first-audit",
+   "output": "audits/IG_audit90_{date}.md"
+  },
+  {
    "id": "research-weekly",
    "kind": "ai",
    "agent": "researcher",
@@ -87,7 +163,7 @@
     "ig-06-competitor-research",
     "ig-08-audience-questions"
    ],
-   "priority": 6,
+   "priority": 5,
    "days": [
     "Mon"
    ],
@@ -97,20 +173,87 @@
    "check": "research_check"
   },
   {
-   "id": "news-round",
+   "id": "weekly-audit",
+   "kind": "ai",
+   "agent": "auditor",
+   "skills": [
+    "ig-07-own-content-audit"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "10:00",
+   "needs": [
+    "POSTED_7D"
+   ],
+   "output": "audits/IG_weekly_{date}.md"
+  },
+  {
+   "id": "keyword-monthly",
+   "kind": "ai",
+   "agent": "researcher",
+   "skills": [
+    "ig-05-keyword-hashtag"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "10:30",
+   "monthly": "first_monday",
+   "output": "research/IG_keywords_{date}.md"
+  },
+  {
+   "id": "platform-check",
    "kind": "ai",
    "agent": "researcher",
    "skills": [
     "ig-02-news-scout"
    ],
    "priority": 6,
-   "times": [
-    "08:00",
-    "12:00",
-    "16:00",
-    "20:00"
+   "days": [
+    "Mon"
    ],
-   "output": "research/IG_news_{date}.md"
+   "time": "11:00",
+   "output": "board/platform_watch.md"
+  },
+  {
+   "id": "competitor-analysis",
+   "kind": "ai",
+   "agent": "analyst",
+   "skills": [
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "12:00",
+   "after": [
+    "research-weekly"
+   ],
+   "output": "analysis/IG_competitors_{date}.md"
+  },
+  {
+   "id": "monthly-audience",
+   "kind": "ai",
+   "agent": "analyst",
+   "skills": [
+    "ig-17-audience-analysis",
+    "ig-28-timing"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "12:30",
+   "monthly": "first_monday",
+   "needs": [
+    "FOLLOWERS_100"
+   ],
+   "output": "analysis/IG_audience_{date}.md"
   },
   {
    "id": "research-brief",
@@ -135,8 +278,11 @@
     "ig-05-keyword-hashtag",
     "ig-06-competitor-research",
     "ig-08-audience-questions",
-    "ig-02-news-scout"
-   ]
+    "ig-02-news-scout",
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts"
+   ],
+   "skip_if_unchanged": true
   },
   {
    "id": "upskill",
@@ -188,171 +334,80 @@
    ]
   },
   {
-   "id": "clips",
+   "id": "news-round",
    "kind": "ai",
-   "agent": "clip-finder",
+   "agent": "researcher",
    "skills": [
-    "ig-03-hook-research"
+    "ig-02-news-scout"
    ],
-   "priority": 3,
-   "event": "new_transcript",
-   "output": "clips/{episode}.md"
+   "priority": 6,
+   "times": [
+    "08:00",
+    "12:00",
+    "16:00"
+   ],
+   "output": "research/IG_news_{date}.md"
   },
   {
-   "id": "scripts",
+   "id": "news-brief",
    "kind": "ai",
-   "agent": "writer",
+   "agent": "researcher",
    "skills": [
-    "ig-22-script-writing"
+    "ig-02-news-scout"
    ],
-   "priority": 3,
-   "days": [
-    "Tue"
+   "priority": 6,
+   "times": [
+    "20:00"
    ],
-   "time": "10:00",
-   "event": "first_run",
-   "after": [
-    "weekly-plan"
-   ],
-   "output": "scripts/IG_reel_{date}_next.md",
-   "check": "script_check"
+   "output": "research/IG_news_brief_{date}.md"
   },
   {
-   "id": "draft-review",
+   "id": "spike-check",
    "kind": "ai",
-   "agent": "auditor",
+   "agent": "analyst",
    "skills": [
-    "ig-07-own-content-audit"
+    "ig-12-spike-analysis"
    ],
-   "priority": 3,
-   "days": [
-    "Wed"
+   "priority": 5,
+   "times": [
+    "09:00"
    ],
-   "time": "10:00",
-   "after": [
-    "scripts"
+   "needs": [
+    "SPIKES"
    ],
-   "output": "checks/IG_draft_review_{date}_next.md"
+   "output": "analysis/IG_spike_{date}.md"
   },
   {
-   "id": "captions",
-   "kind": "ai",
-   "agent": "writer",
-   "skills": [
-    "ig-26-caption-writing",
-    "ig-27-seo-optimization"
-   ],
-   "priority": 3,
-   "days": [
-    "Wed"
-   ],
-   "time": "14:00",
-   "after": [
-    "draft-review"
-   ],
-   "output": "captions/IG_captions_{date}.md"
-  },
-  {
-   "id": "pack",
-   "kind": "ai",
-   "agent": "ig-manager",
-   "skills": [
-    "ig-00-team-management"
-   ],
-   "priority": 3,
-   "days": [
-    "Thu"
-   ],
-   "time": "10:00",
-   "after": [
-    "captions"
-   ],
-   "output": "checks/IG_pack_{date}.md",
-   "review_skills": [
-    "ig-22-script-writing",
-    "ig-07-own-content-audit",
-    "ig-26-caption-writing",
-    "ig-27-seo-optimization",
-    "ig-03-hook-research"
-   ]
-  },
-  {
-   "id": "analysis-weekly",
+   "id": "reel-check",
    "kind": "ai",
    "agent": "analyst",
    "skills": [
     "ig-10-reels-performance",
-    "ig-11-retention",
-    "ig-13-posts-carousels",
-    "ig-14-stories",
-    "ig-15-competitor-reels",
-    "ig-16-competitor-posts"
+    "ig-11-retention"
    ],
    "priority": 5,
-   "days": [
-    "Fri"
-   ],
-   "time": "10:00",
-   "needs": [
-    "DATA"
-   ],
-   "output": "analysis/IG_week_{date}.md"
-  },
-  {
-   "id": "growth-report",
-   "kind": "ai",
-   "agent": "analyst",
-   "skills": [
-    "ig-18-growth-tracking"
-   ],
-   "priority": 5,
-   "days": [
-    "Fri"
-   ],
-   "time": "12:00",
-   "after": [
-    "analysis-weekly"
+   "times": [
+    "13:00"
    ],
    "needs": [
-    "DATA"
+    "S72"
    ],
-   "output": "reports/IG_growth_{date}.md"
+   "output": "analysis/IG_reel72_{date}.md"
   },
   {
-   "id": "weekly-plan",
+   "id": "crisis-check",
    "kind": "ai",
-   "agent": "ig-manager",
+   "agent": "community",
    "skills": [
-    "ig-19-content-strategy",
-    "ig-20-differentiation",
-    "ig-21-content-planning"
+    "ig-30-comment-response"
    ],
-   "priority": 3,
-   "days": [
-    "Sun"
+   "priority": 1,
+   "every_hours": 1,
+   "needs": [
+    "CRISIS"
    ],
-   "time": "10:00",
-   "event": "first_run",
-   "after": [
-    "research-weekly",
-    "first-audit"
-   ],
-   "output": "plans/IG_plan_{date}.md",
-   "review_skills": [
-    "ig-10-reels-performance",
-    "ig-11-retention",
-    "ig-13-posts-carousels",
-    "ig-14-stories",
-    "ig-15-competitor-reels",
-    "ig-16-competitor-posts",
-    "ig-18-growth-tracking",
-    "ig-01-trend-scout",
-    "ig-03-hook-research",
-    "ig-04-audio-scout",
-    "ig-05-keyword-hashtag",
-    "ig-06-competitor-research",
-    "ig-08-audience-questions"
-   ]
+   "output": "community/IG_crisis_{date}_{time}.md",
+   "check": "community_check"
   },
   {
    "id": "comments",
@@ -370,7 +425,8 @@
    "needs": [
     "NEW_COMMENTS"
    ],
-   "output": "community/IG_comment-drafts_{date}.md"
+   "output": "community/IG_comment-drafts_{date}_{time}.md",
+   "check": "community_check"
   },
   {
    "id": "dms",
@@ -390,7 +446,8 @@
    "needs": [
     "NEW_DMS"
    ],
-   "output": "community/IG_dm-drafts_{date}.md"
+   "output": "community/IG_dm-drafts_{date}_{time}.md",
+   "check": "community_check"
   },
   {
    "id": "daily-update",
@@ -425,8 +482,310 @@
     "ig-27-seo-optimization",
     "ig-30-comment-response",
     "ig-31-dm-response",
-    "ig-32-lead-tagging"
+    "ig-32-lead-tagging",
+    "ig-12-spike-analysis",
+    "ig-17-audience-analysis",
+    "ig-23-post-design",
+    "ig-24-reel-cover",
+    "ig-25-story-design",
+    "ig-28-timing"
    ]
+  },
+  {
+   "id": "clips",
+   "kind": "ai",
+   "agent": "clip-finder",
+   "skills": [
+    "ig-03-hook-research"
+   ],
+   "priority": 3,
+   "event": "new_transcript",
+   "output": "clips/{episode}.md"
+  },
+  {
+   "id": "weekly-plan",
+   "kind": "ai",
+   "agent": "ig-manager",
+   "skills": [
+    "ig-19-content-strategy",
+    "ig-20-differentiation",
+    "ig-21-content-planning"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "10:00",
+   "event": "first_run",
+   "after": [
+    "research-weekly",
+    "first-audit"
+   ],
+   "redo_on": {
+    "job": "plan-review",
+    "max": 1
+   },
+   "output": "plans/IG_plan_{date}.md",
+   "check": "plan_check",
+   "review_skills": [
+    "ig-10-reels-performance",
+    "ig-11-retention",
+    "ig-13-posts-carousels",
+    "ig-14-stories",
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts",
+    "ig-18-growth-tracking",
+    "ig-01-trend-scout",
+    "ig-03-hook-research",
+    "ig-04-audio-scout",
+    "ig-05-keyword-hashtag",
+    "ig-06-competitor-research",
+    "ig-08-audience-questions"
+   ]
+  },
+  {
+   "id": "plan-review",
+   "kind": "ai",
+   "agent": "auditor",
+   "skills": [
+    "ig-07-own-content-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "12:00",
+   "event": "first_run",
+   "after": [
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "output": "checks/IG_plan_review_{date}.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "ig-19-content-strategy",
+    "ig-20-differentiation",
+    "ig-21-content-planning"
+   ]
+  },
+  {
+   "id": "pillars-monthly",
+   "kind": "ai",
+   "agent": "ig-manager",
+   "skills": [
+    "ig-19-content-strategy"
+   ],
+   "priority": 5,
+   "days": [
+    "Sun"
+   ],
+   "time": "14:00",
+   "monthly": "last_sunday",
+   "output": "plans/IG_pillars_{date}.md"
+  },
+  {
+   "id": "scripts",
+   "kind": "ai",
+   "agent": "writer",
+   "skills": [
+    "ig-22-script-writing"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "10:00",
+   "event": "first_run",
+   "after": [
+    "weekly-plan",
+    "plan-review"
+   ],
+   "needs": [
+    "PLAN_APPROVED"
+   ],
+   "redo_on": {
+    "job": "draft-review",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "output": [
+    "scripts/IG_reel_{date}_*.md",
+    "scripts/IG_carousel_{date}_*.md"
+   ],
+   "check": "script_check",
+   "rerun_after": [
+    "clips"
+   ]
+  },
+  {
+   "id": "draft-review",
+   "kind": "ai",
+   "agent": "auditor",
+   "skills": [
+    "ig-07-own-content-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Wed"
+   ],
+   "time": "10:00",
+   "after": [
+    "scripts"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "output": "checks/IG_draft_review_{date}_*.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "ig-22-script-writing"
+   ]
+  },
+  {
+   "id": "captions",
+   "kind": "ai",
+   "agent": "writer",
+   "skills": [
+    "ig-26-caption-writing",
+    "ig-27-seo-optimization"
+   ],
+   "priority": 3,
+   "days": [
+    "Wed"
+   ],
+   "time": "14:00",
+   "after": [
+    "draft-review"
+   ],
+   "needs": [
+    "DRAFT_REVIEW_PASS"
+   ],
+   "rerun_on_input": true,
+   "redo_on": {
+    "job": "pack",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "output": "pack/{week}/post_*.md",
+   "check": "pack_check"
+  },
+  {
+   "id": "designs",
+   "kind": "ai",
+   "agent": "writer",
+   "skills": [
+    "ig-23-post-design",
+    "ig-24-reel-cover",
+    "ig-25-story-design"
+   ],
+   "priority": 4,
+   "days": [
+    "Wed"
+   ],
+   "time": "16:00",
+   "after": [
+    "draft-review"
+   ],
+   "skip_if_unchanged": true,
+   "output": "designs/IG_designs_{date}.md"
+  },
+  {
+   "id": "pack",
+   "kind": "ai",
+   "agent": "ig-manager",
+   "skills": [
+    "ig-00-team-management"
+   ],
+   "priority": 3,
+   "days": [
+    "Thu"
+   ],
+   "time": "10:00",
+   "after": [
+    "captions"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "output": "checks/IG_pack_{date}.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "ig-22-script-writing",
+    "ig-07-own-content-audit",
+    "ig-26-caption-writing",
+    "ig-27-seo-optimization",
+    "ig-03-hook-research",
+    "ig-23-post-design",
+    "ig-24-reel-cover"
+   ]
+  },
+  {
+   "id": "trend-refresh",
+   "kind": "ai",
+   "agent": "researcher",
+   "skills": [
+    "ig-01-trend-scout",
+    "ig-04-audio-scout"
+   ],
+   "priority": 6,
+   "days": [
+    "Thu"
+   ],
+   "time": "09:00",
+   "output": "research/IG_refresh_{date}.md"
+  },
+  {
+   "id": "analysis-weekly",
+   "kind": "ai",
+   "agent": "analyst",
+   "skills": [
+    "ig-10-reels-performance",
+    "ig-11-retention",
+    "ig-13-posts-carousels",
+    "ig-14-stories"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "10:00",
+   "needs": [
+    "DATA"
+   ],
+   "output": "analysis/IG_week_{date}.md"
+  },
+  {
+   "id": "growth-report",
+   "kind": "ai",
+   "agent": "analyst",
+   "skills": [
+    "ig-18-growth-tracking"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "12:00",
+   "after": [
+    "analysis-weekly"
+   ],
+   "needs": [
+    "DATA"
+   ],
+   "output": "reports/IG_growth_{date}.md"
+  },
+  {
+   "id": "growth-month",
+   "kind": "ai",
+   "agent": "analyst",
+   "skills": [
+    "ig-18-growth-tracking"
+   ],
+   "priority": 5,
+   "time": "12:00",
+   "monthly": "last_day",
+   "needs": [
+    "DATA"
+   ],
+   "output": "reports/IG_growth_month_{date}.md"
   }
  ]
 }

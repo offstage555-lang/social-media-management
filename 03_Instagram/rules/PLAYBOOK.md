@@ -122,7 +122,8 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 - No welcome DM to new followers for now (looks like spam); look again after 500 followers.
 - Broadcast channel after 500-1,000 followers.
 - Replying to comments builds the relationship; it has no algorithm benefit by itself.
-- DMs: reply within 24 hours of the person's last message. A private reply to a comment: once, within 7 days. High-value leads are handled by the owner himself (a voice note is fine).
+- DMs: reply within 24 hours of the person's last message. A private reply to a comment: once, within 7 days.
+- Who sends (D-18): the community agent drafts, CUE shows the drafts, the owner approves each one in chat, and the system sends that exact text through the Meta Graph API inside those windows (`tools/community_send.py`). Nothing unapproved, nothing twice. The owner may still answer a hot lead himself (a voice note is fine).
 
 ## 12. Production and clip operations (Round 2)
 

@@ -19,10 +19,16 @@ def test_one_job_per_agent_and_running_counts():
     assert [j["id"] for j in next_jobs(jobs, 2)] == ["c"]
 
 
-def test_p1_preempts_and_pause():
+def test_p1_preempts_and_pause_skips_only_sending():
     jobs = [job("r1", "writer", 3, "running"), job("r2", "analyst", 5, "running"), job("s", "community", 1), job("x", "researcher", 6)]
     assert [j["id"] for j in next_jobs(jobs, 2)] == ["s"]
-    assert [j["id"] for j in next_jobs([job("x", "researcher", 6), job("s", "community", 1)], 2, paused=True)] == ["s"]
+    send = dict(job("p", "python-publish", 2), sending=True)
+    assert [j["id"] for j in next_jobs([job("x", "researcher", 6), send], 2, paused=True)] == ["x"]
+
+
+def test_rank_puts_first_runs_before_routine_jobs():
+    a, b = dict(job("a-news", "researcher", 6), rank=1), dict(job("z-research", "researcher", 6), rank=0)
+    assert [j["id"] for j in next_jobs([a, b], 3)] == ["z-research"]
 
 
 def test_default_capacity_is_four():

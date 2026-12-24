@@ -1,6 +1,6 @@
 ---
 name: ig-27-seo-optimization
-description: IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO Wednesday 18:00 (IST).
+description: IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO (post pack) Wednesday 14:00 (IST).
 ---
 
 # IG-27 SEO Optimizer
@@ -32,7 +32,7 @@ description: IG-27 SEO Optimizer. Make each post findable in Instagram search an
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| SEO | Caption ready | Wednesday 18:00 | per post |
+| SEO (post pack) | Inside the captions job | Wednesday 14:00 | per post |
 
 - Skip rule: -
 - Limits: -
@@ -69,7 +69,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `SEO block inside accounts/<a>/instagram/captions/IG_caption_<date>_<slug>.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/pack/<week>/post_<n>.md (SEO fields)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 Hashtags: <0-2>
@@ -109,7 +109,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

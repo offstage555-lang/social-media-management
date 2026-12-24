@@ -1,9 +1,8 @@
-"""Job queue with priorities 1-6 and a capacity limit (IG Manager §2).
+"""Job queue with priorities 1-6 (IG Manager §2). The runner (smm.runner tick) calls next_jobs() for the AI jobs due
+this tick, with max_parallel = the per-tick cap (3 AI runs a tick; Python jobs are never counted). There is no
+board/capacity.json any more: the cap is the constant PER_TICK in smm.runner.
 
-board/queue.json   [{"id", "agent", "priority", "input_hash", "last_hash", "status"}]
-board/capacity.json {"max_parallel": 4}
-
-    python -m smm.queue next board/
+    python -m smm.queue next board/        (debug: reads board/queue.json if a person wrote one)
 """
 from __future__ import annotations
 
@@ -18,16 +17,18 @@ def next_jobs(jobs: list[dict], max_parallel: int = 4, paused: bool = False) -> 
     """Pick jobs to run now.
 
     - skips jobs whose input has not changed (0 tokens)
+    - lower priority number first; inside a priority, lower "rank" first (the runner gives first runs, retries and
+      redos rank 0, so they are not starved by routine jobs), then by id
     - one job per agent
     - running jobs count against capacity
-    - when paused (board/PAUSE), only priority 1 runs
+    - when paused (board/PAUSE), sending jobs ("sending": true) are skipped; research and drafts continue (D-06)
     """
     running = [j for j in jobs if j.get("status") == "running"]
     slots = max(0, max_parallel - len(running))
     busy = {j["agent"] for j in running}
     picked: list[dict] = []
-    for j in sorted((j for j in jobs if j.get("status") == "queued"), key=lambda j: (j["priority"], j["id"])):
-        if paused and j["priority"] != 1:
+    for j in sorted((j for j in jobs if j.get("status") == "queued"), key=lambda j: (j["priority"], j.get("rank", 1), j["id"])):
+        if paused and j.get("sending"):
             continue
         if j.get("input_hash") and j.get("input_hash") == j.get("last_hash"):
             continue
@@ -46,8 +47,7 @@ def main(argv: list[str]) -> int:
         return 2
     board = Path(argv[2])
     jobs = json.loads((board / "queue.json").read_text()) if (board / "queue.json").exists() else []
-    cap = json.loads((board / "capacity.json").read_text()) if (board / "capacity.json").exists() else {}
-    for j in next_jobs(jobs, cap.get("max_parallel", 4), (board / "PAUSE").exists()):
+    for j in next_jobs(jobs, 4, (board / "PAUSE").exists()):
         print(f"P{j['priority']} {j['agent']}: {j['id']}")
     return 0
 

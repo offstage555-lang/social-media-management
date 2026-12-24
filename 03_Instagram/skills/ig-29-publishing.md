@@ -1,6 +1,6 @@
 ---
 name: ig-29-publishing
-description: IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish At the calendar slot (IST).
+description: IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish Every hour (IST).
 ---
 
 # IG-29 Publisher (Python)
@@ -13,7 +13,7 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 | --- | --- |
 | **Ye kya karta hai** | Aapke approve kiye post ko Buffer mein schedule karta hai, aur Buffer calendar ke time par khud post kar deta hai. Log rakhta hai. Ye Python hai, AI nahi. |
 | **Aapko kya dena hai** | Setup par ek baar: Buffer API key apne terminal mein, aur Buffer ki queue ke time calendar ke time (IST) par set. Har post par: sirf aapki haan. |
-| **Aapko kya milega** | Post live hone ka link sheet ke Activity Log mein. |
+| **Aapko kya milega** | Approve karne ke baad post Buffer queue mein jaata hai aur Buffer slot par post karta hai. CUE ki report mein dikhta hai. |
 | **Aapki approval** | **Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14). |
 | **Aapko kab batayega** | Publish fail ho: same hour. Approval 48 ghante purani: expire. |
 
@@ -32,7 +32,7 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Publish | Owner approval recorded | At the calendar slot | per post |
+| Publish | Owner approval recorded (job publish-due, hourly) | Every hour | per post |
 
 - Skip rule: No approved post due = nothing runs.
 - Limits: Live publish limit checked before each post; board/PAUSE stops everything.
@@ -41,9 +41,10 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Approved post + approvals ledger | accounts/<a>/instagram/board/approvals.csv | Yes |
-| Media links | Drive | Yes |
-| Buffer key or Meta token | accounts/<a>/.env | Yes |
+| Approved post + approval ledger | accounts/<a>/instagram/board/approvals.csv | Yes |
+| Edited reel and cover | INPUT/02_EDITED (config.json edited_inbox, D-16) | Yes |
+| Public media URL | config.json media_url_template or media_urls | Yes |
+| Buffer key | accounts/<a>/.env | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -58,7 +59,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 | What | Where | When |
 | --- | --- | --- |
-| Approval of each post | Sheet (pack list) | Thursday onwards |
+| Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Thursday onwards |
 | Buffer key (hidden input) | set_secret.py | Setup |
 
 ## 6. Steps
@@ -72,7 +73,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/logs/IG_publish-log.csv`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/logs/IG_publish-log.csv`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, time_ist, format, slug, live_link, approval_sha256, status
@@ -80,7 +81,7 @@ date, time_ist, format, slug, live_link, approval_sha256, status
 
 ## 8. Quality checks
 
-Code: smm.publisher.prepare: checker pass + sha256 approval + not sent before; tools/buffer_publish.py
+Code: smm.publisher.prepare: checker pass (niche) + valid owner yes for this sha256 + media unchanged + not sent + public media URL; tools/buffer_publish.py checks the same ledger and buffer_log.csv
 
 IG Manager review (work is rejected if any is false):
 - Every approved item is scheduled, verified in preview, published and logged.
@@ -110,7 +111,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

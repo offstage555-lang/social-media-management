@@ -16,7 +16,7 @@ description: MM-00 answer protocol. Use for any owner question about what to pos
    - **Kyun:** 2–4 points, each with a number and a short source `(agent, topic, date: number)`.
    - **Kya nahi karna:** the tempting wrong move and why.
    - **Aage kya:** who (team/agent) does what by when; what you need from the owner; approvals waiting.
-5. If evidence is missing: one line saying so, start the job that finds out (`hive.py run J..`, or ask IG-00) and say when; any view you still give is marked "Mera andaza, data se pakka nahi".
+5. If evidence is missing: one line saying so, start the job that finds out (ask the IG Manager, or run `python3 -m smm.runner tick --account <a>` so the due job runs) and say when; any view you still give is marked "Mera andaza, data se pakka nahi".
 
 ## Good vs generic (example; the numbers here are made up to show the shape, never reuse them)
 Owner: "Reels ki reach gir rahi hai, kya karein?"

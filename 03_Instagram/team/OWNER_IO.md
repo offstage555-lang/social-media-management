@@ -6,16 +6,16 @@
 
 **Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Buffer key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
 
-**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), Sunday plan par haan, Thursday har post par haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
+**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), edited reel aur cover (Drive `INPUT/02_EDITED`), Sunday plan par chat mein haan, Thursday har post par chat mein haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
 
-**Roz:** reply aur DM drafts par haan (2-5 minute), 20:00 ka update padhna.
+**Roz:** chat mein CUE ko reply aur DM drafts par haan (2-5 minute; haan ke baad system wahi text bhejta hai), 20:00 ka update padhna.
 
 **Har ~60 din:** Meta token refresh (CUE 7 din pehle yaad dilayega).
 
 | ID | Agent | What | Where | When |
 | --- | --- | --- | --- | --- |
 | IG-00 | Instagram Manager | Answers to AI Questions | Sheet AI Questions tab or chat to CUE | When asked |
-| IG-00 | Instagram Manager | Approvals | Sheet (plan, pack, replies) | See APPROVALS.md |
+| IG-00 | Instagram Manager | Approvals | Chat with CUE (smm.approve; Telegram bot later) | See APPROVALS.md |
 | IG-01 | Trend Scout | 3-10 competitors, content sources | Sheet Competitors / Content Sources tabs | Once, at setup |
 | IG-02 | Trending News Scout | Industry sites and newsletters to follow | Sheet Content Sources tab | Once; add any time |
 | IG-02 | Trending News Scout | Event dates (conferences, regulation deadlines) | Account Brief | When known |
@@ -39,31 +39,31 @@
 | IG-24 | Reel Cover Designer | Pick A or B | Pack approval | Thursday |
 | IG-25 | Story Designer | Profile mode (tool or manual) | Sheet Strategy tab | Once; change any time |
 | IG-26 | Caption Writer | Voice words, banned words | Account Brief | Once |
-| IG-29 | Publisher (Python) | Approval of each post | Sheet (pack list) | Thursday onwards |
+| IG-29 | Publisher (Python) | Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Thursday onwards |
 | IG-29 | Publisher (Python) | Buffer key (hidden input) | set_secret.py | Setup |
 | IG-30 | Comment Responder | Templates and FAQ (yes/edit) | AI Questions tab / chat | Setup |
-| IG-30 | Comment Responder | Approve drafts | Sheet community list | Within 24 h |
-| IG-31 | DM Responder | DM templates yes | AI Questions tab | Setup |
-| IG-31 | DM Responder | Approve DM drafts | Sheet DM list | Before the 24 h window closes |
+| IG-30 | Comment Responder | Approve, edit or reject each draft | Chat with CUE (smm.approve; Telegram bot later) | Within 24 h |
+| IG-31 | DM Responder | DM templates yes | AI Questions tab / chat | Setup |
+| IG-31 | DM Responder | Approve DM drafts | Chat with CUE (smm.approve; Telegram bot later) | Before the 24 h window closes |
 | IG-32 | Lead Tagger | Lead definition, where leads go | Account Brief | Once |
-| IG-32 | Lead Tagger | Approve any message to a lead | Sheet | Each time |
+| IG-32 | Lead Tagger | Approve any message to a lead | Chat with CUE (smm.approve; Telegram bot later) | Each time |
 
 ## Aapko kya milega
 
 | When (IST) | What |
 | --- | --- |
 | Daily 20:00 | 5-line update |
-| Daily 10:00, 18:00 | Comment drafts to approve (DMs 4 times) |
+| Daily 10:00, 18:00 | Comment drafts to approve in chat (DMs 4 times) |
 | Monday 14:00 | Research brief (optional read) |
-| Tuesday 18:00 | Recording brief in the Owner To-do tab |
-| Thursday 12:00 | Post pack to approve |
-| Friday 18:00 | Growth report with milestones |
-| Sunday 18:00 | Next week's plan to approve |
+| Tuesday 10:00 | Recording brief (CUE's report, Karna hai) |
+| Thursday 12:00 | Post pack to approve in chat |
+| Friday 12:00 | Growth report with milestones |
+| Sunday 12:00 | Next week's plan to approve in chat |
 | Any time | P1 alert (same hour), P2 alert (same day) |
 
 | ID | Agent | What you get |
 | --- | --- | --- |
-| IG-00 | Instagram Manager | Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, Friday report. Sheet ka Live Status tab har run ke baad. |
+| IG-00 | Instagram Manager | Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, Thursday pack, Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein. |
 | IG-01 | Trend Scout | Weekly plan mein picks. |
 | IG-02 | Trending News Scout | Badi khabar par ek post idea (Idea Proposals tab). Monday ko platform badlav ka note weekly plan mein. |
 | IG-03 | Hook Researcher | Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai. |
@@ -92,7 +92,7 @@
 | IG-26 | Caption Writer | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
 | IG-27 | SEO Optimizer | Pack mein SEO line. |
 | IG-28 | Timing Analyst | Calendar mein times; mahine mein ek baar badlav ho to report mein. |
-| IG-29 | Publisher (Python) | Post live hone ka link sheet ke Activity Log mein. |
+| IG-29 | Publisher (Python) | Approve karne ke baad post Buffer queue mein jaata hai aur Buffer slot par post karta hai. CUE ki report mein dikhta hai. |
 | IG-30 | Comment Responder | Drafts 10:00 aur 18:00. |
-| IG-31 | DM Responder | Din mein 4 baar sheet mein DM drafts (bina naam ke dikhte hain). Lead/scam ki alert. |
+| IG-31 | DM Responder | Din mein 4 baar CUE ki report mein DM drafts (aapki haan ke liye). Lead/scam ki alert. |
 | IG-32 | Lead Tagger | Score 3 lead: turant alert (CUE). Baaki: daily update mein ginti. |

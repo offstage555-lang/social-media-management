@@ -1,6 +1,6 @@
 ---
 name: ig-25-story-design
-description: IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Stories Day before, 18:00; Highlight covers on event (IST).
+description: IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Story brief Wednesday 16:00; Highlight covers on event (IST).
 ---
 
 # IG-25 Story Designer
@@ -32,8 +32,8 @@ description: IG-25 Story Designer. Design story sequences, interactive stickers 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Stories | Plan has stories | Day before, 18:00 | as planned |
-| Highlight covers | New highlight | on event | - |
+| Story brief | Plan has stories (job designs, for the whole week) | Wednesday 16:00 | as planned |
+| Highlight covers | New highlight (manual: inside the next designs job) | on event | - |
 
 - Skip rule: No planned stories = 0 tokens.
 - Limits: 3-5 frames a story set.
@@ -69,7 +69,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/stories/<date>/frame_XX.png`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `Drive: accounts/<a>/instagram/designs/stories/<date>/frame_XX.png`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 frame_01..05.png + stickers.md (poll/question text)
@@ -104,7 +104,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

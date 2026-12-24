@@ -1,6 +1,6 @@
 ---
 name: ig-18-growth-tracking
-description: IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end Last day of the month 12:00 (IST).
+description: IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end 12:00 (IST).
 ---
 
 # IG-18 Growth Tracker
@@ -32,8 +32,8 @@ description: IG-18 Growth Tracker. Compare results with the monthly goals every 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Weekly growth | Schedule | Friday 12:00 | 1 a week |
-| Month end | Schedule | Last day of the month 12:00 | 1 a month |
+| Weekly growth | Schedule (job growth-report) | Friday 12:00 | 1 a week |
+| Month end | Last day of the month (job growth-month) | 12:00 | 1 a month |
 
 - Skip rule: No new account data = 0 tokens.
 - Limits: -
@@ -72,7 +72,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/reports/IG_growth_YYYY-WW.md (start of the Friday report)`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/reports/IG_growth_YYYY-WW.md (start of the Friday report)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Growth — IG-18 — <week>
@@ -113,7 +113,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

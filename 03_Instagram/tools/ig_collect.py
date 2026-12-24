@@ -305,7 +305,7 @@ class Collector:
         rows = [x for x in rows if x["date"] != day] + [row]
         self.write_rows(ap, ACCOUNT_COLS, rows); self.st["account_day"] = day
 
-    # ---------- AW-04 competitors (weekly, Tuesday, shared file) ----------
+    # ---------- AW-04 competitors (weekly, Monday 06:00 run, shared file; before Monday research) ----------
     def competitor_list(self):
         names = []
         cache = Path("accounts") / self.acct / "cache" / "input_master.json"
@@ -322,7 +322,7 @@ class Collector:
 
     def competitors(self, force=False):
         last = self.st.get("comp_pulled", "")
-        due = force or not last or (self.now - dt.datetime.fromisoformat(last)).days >= 7 or (self.now.weekday() == 1 and last[:10] != self.now.date().isoformat() and (self.now - dt.datetime.fromisoformat(last)).days >= 6)
+        due = force or not last or (self.now - dt.datetime.fromisoformat(last)).days >= 7 or (self.now.weekday() == 0 and last[:10] != self.now.date().isoformat() and (self.now - dt.datetime.fromisoformat(last)).days >= 6)
         names = self.competitor_list()
         if not due or not names: return
         cp = self.d / "IG_competitors.csv"
@@ -389,22 +389,35 @@ class Collector:
             w = csv.writer(f)
             if new: w.writerow(GAP_COLS)
             w.writerows(self.gaps)
-        try:                                                   # live on the activity log sheet (outbox), never fatal
-            sys.path.insert(0, str(Path(__file__).resolve().parent)); import outbox
-            for g in self.gaps:
-                outbox.hook(Path.cwd(), self.acct, "activity", "IG-09", "DATA_GAP", f"{g[2]}: {g[3]}"[:300], status="gap")
-        except Exception:
-            pass
+        sheet_gaps(self.acct, self.gaps)
         cut = (self.now - dt.timedelta(days=14)).isoformat()
         for g in self.gaps:                                    # E-16: the same kind of gap 3 times in 14 days -> one alert
             key = g[1] + ":" + g[3].split(":")[0][:40]
             c = [t for t in self.st["gap_counts"].get(key, []) if t >= cut] + [g[0]]
             self.st["gap_counts"][key] = c[-10:]
             if len(c) == 3:
-                fix = {"story": "keep the computer awake in the evening, or turn on the cloud task (setup S11)",
-                       "collector": "keep the computer awake, or turn on the cloud task (setup S11)",
-                       "snapshot": "keep the computer awake, or turn on the cloud task (setup S11)"}.get(g[1], "see the reason; CUE can help")
+                fix = {"story": "keep the MacBook awake in the evening (launchd runs the tick hourly, D-15)",
+                       "collector": "keep the MacBook awake (launchd runs the tick hourly, D-15)",
+                       "snapshot": "keep the MacBook awake (launchd runs the tick hourly, D-15)"}.get(g[1], "see the reason; CUE can help")
                 self.alert("E-16", f"The same data gap happened 3 times in 14 days ({g[1]}): {g[3][:160]}. Fix: {fix}.")
+
+
+def sheet_gaps(acct, gaps):
+    """One Live Activity row per data gap kind (no numbers, no personal data), through input_master.py activity.
+    Best effort: only when the sheet is connected; never fatal."""
+    try:
+        env = Path("accounts") / acct / ".env"
+        vals = dict(l.split("=", 1) for l in (env.read_text(encoding="utf-8").splitlines() if env.exists() else []) if "=" in l)
+        if not (vals.get("INPUT_SHEET_URL", "").strip() and vals.get("INPUT_SHEET_TOKEN", "").strip()):
+            return
+        im = Path(__file__).resolve().parents[2] / "01_Main_Manager" / "scripts" / "input_master.py"
+        import subprocess
+        for kind in sorted({g[1] for g in gaps}):
+            n = sum(1 for g in gaps if g[1] == kind)
+            subprocess.run([sys.executable, str(im), "--account", acct, "activity", "--who", "IG-09",
+                            "--what", f"data gap: {kind} x{n} (data/IG_data_gaps.csv)", "--status", "gap"], capture_output=True, timeout=60)
+    except Exception:
+        pass
 
 
 def spikes(rows, recent):

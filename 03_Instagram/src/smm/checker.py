@@ -7,7 +7,7 @@ It does NOT check scripts. Scripts (`scripts/IG_reel_*.md`, `scripts/IG_carousel
 one checker, tools/script_check.py. Given a file under a `scripts/` folder, main() hands it to script_check.py
 (with --root taken from the path, or SMM_ROOT if the path has no accounts/ folder in it) and returns its exit code.
 
-    python -m smm.checker accounts/<account>/instagram/pack/<week>/post_1.md
+    python -m smm.checker accounts/<account>/instagram/pack/<week>/post_1.md [--niche igaming|""]
     python -m smm.checker accounts/<account>/instagram/scripts/IG_reel_<date>_<slug>.md   (delegates to script_check.py)
 """
 from __future__ import annotations
@@ -37,9 +37,36 @@ def sections(text: str) -> dict[str, str]:
     return {parts[i].strip(): parts[i + 1].strip() for i in range(1, len(parts) - 1, 2)}
 
 
+def header(text: str) -> str:
+    """The lines before the first '## ' section (format fields: Script file, Media, Cover, AI media, AI label)."""
+    return re.split(r"^##\s", text, maxsplit=1, flags=re.M)[0]
+
+
+def field(text: str, name: str) -> str:
+    m = re.search(rf"^\s*{re.escape(name)}\s*:\s*(.*?)\s*$", header(text), re.M | re.I)
+    return m.group(1).strip() if m else ""
+
+
+def safe_name(n: str) -> bool:
+    """A media name is a plain file name in the edited inbox: no path parts (D-16)."""
+    return bool(n) and "/" not in n and "\\" not in n and ".." not in n and not n.startswith(".")
+
+
 def check(text: str, regulated: str | None = "igaming") -> list[str]:
     s = sections(text)
     problems: list[str] = []
+
+    # D-16: the post names its media file(s) in the edited inbox; C5: AI media carries the AI label
+    if not field(text, "Media") or field(text, "Media").lower() in ("none", "-", "<file>"):
+        problems.append("missing 'Media: <file in INPUT/02_EDITED>' line in the header (D-16)")
+    for n in [x.strip() for x in (field(text, "Media") + "," + field(text, "Cover")).split(",") if x.strip()]:
+        if not safe_name(n):
+            problems.append(f"media name '{n[:40]}' must be a plain file name (no '/', '\\' or '..')")
+    ai = field(text, "AI media").lower()
+    if ai not in ("yes", "no"):
+        problems.append("missing 'AI media: yes|no' line in the header (C5)")
+    elif ai == "yes" and field(text, "AI label").lower() != "yes":
+        problems.append("AI media without 'AI label: yes' (C5, F15)")
 
     for name in REQUIRED_SECTIONS:
         if name not in s:
@@ -104,12 +131,17 @@ def run_script_check(path: Path) -> int:
 
 
 def main(argv: list[str]) -> int:
+    niche = "igaming"
+    if "--niche" in argv:
+        i = argv.index("--niche")
+        niche = argv[i + 1] or None
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) != 2:
         print(__doc__)
         return 2
     if "scripts" in Path(argv[1]).parts:
         return run_script_check(Path(argv[1]))
-    problems = check(Path(argv[1]).read_text(encoding="utf-8"))
+    problems = check(Path(argv[1]).read_text(encoding="utf-8"), regulated=niche)
     if problems:
         print("FAIL")
         for p in problems:

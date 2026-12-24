@@ -1,4 +1,11 @@
-# Cloud scheduled task: hourly run with the computer off
+# Cloud scheduled task: OPTIONAL fallback (the default is the MacBook, D-15)
+
+The hourly run lives on the owner's MacBook (`DEPLOY.md` step 8). Use this only if the owner asks for runs while the Mac is off,
+and turn the Mac's launchd job off first (one runner per account). Caveats:
+- **Token:** the task rewrites `.env` from its fixed credentials every hour, so a refreshed Meta token is lost and the token dies
+  after about 60 days; update the task's credential by hand after each refresh (CUE's report warns 7 days before).
+- **Media:** there is no Drive for Desktop in the cloud, so the video inbox, transcription and the edited inbox do not work there;
+  the cloud run is research, drafts and approved replies only.
 
 Create a scheduled task in Claude, **hourly**. Attach two repositories: this repo (read is enough) and the account's private state repo (push). Store the secrets as the task's credentials (never in the prompt): `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `BUFFER_API_KEY`, `BUFFER_CHANNEL_ID`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`. Network allowlist: `graph.facebook.com` or `graph.instagram.com`, `api.buffer.com`, `script.google.com`, `script.googleusercontent.com`, plus the news feed hosts.
 

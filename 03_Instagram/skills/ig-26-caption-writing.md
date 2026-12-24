@@ -1,6 +1,6 @@
 ---
 name: ig-26-caption-writing
-description: IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption Wednesday 18:00 (IST).
+description: IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption (post pack) Wednesday 14:00 (IST).
 ---
 
 # IG-26 Caption Writer
@@ -32,7 +32,7 @@ description: IG-26 Caption Writer. Write the caption and call to action for ever
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Caption | Script or design ready | Wednesday 18:00 | per post |
+| Caption (post pack) | Draft review passed (job captions; one rewrite after a pack REJECT) | Wednesday 14:00 | per post |
 
 - Skip rule: -
 - Limits: 2 rewrites.
@@ -72,7 +72,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/captions/IG_caption_<date>_<slug>.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/pack/<week>/post_<n>.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)
@@ -82,7 +82,7 @@ Hashtags: 0-2 (from IG-27)
 
 ## 8. Quality checks
 
-Code: python -m smm.checker (caption ends with a question, 0-2 hashtags, iGaming blocks) and tools/compliance_check.py
+Code: tools/pack_check.py (smm.checker + compliance_check) on every pack file; a missing 'Media:' or 'AI media:' line fails
 
 IG Manager review (work is rejected if any is false):
 - Caption, alternative first line and CTA are saved and checked against the glossary.
@@ -111,7 +111,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

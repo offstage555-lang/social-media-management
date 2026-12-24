@@ -1,6 +1,6 @@
 ---
 name: ig-05-keyword-hashtag
-description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 10:30; Full refresh First Monday of the month 10:30 (IST).
+description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 09:00 (job research-weekly); Full refresh Monday 10:30 (IST).
 ---
 
 # IG-05 Keyword and Hashtag Researcher
@@ -32,8 +32,8 @@ description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Weekly update | Schedule | Monday 10:30 | 1 a week |
-| Full refresh | Schedule | First Monday of the month 10:30 | 1 a month |
+| Weekly update | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
+| Full refresh | First Monday of the month (job keyword-monthly) | Monday 10:30 | 1 a month |
 
 - Skip rule: No new questions or topics since last week = light update only.
 - Limits: Hashtag API: max 30 unique hashtags per 7 days (logged).
@@ -71,7 +71,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_keywords_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/research/IG_keywords_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Keyword and Hashtag Bank — IG-05 — <date>
@@ -115,7 +115,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

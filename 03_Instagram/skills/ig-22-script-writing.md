@@ -1,6 +1,6 @@
 ---
 name: ig-22-script-writing
-description: IG-22 Script Writer. Turns a podcast moment or a planned topic into a reel script (3 hook options of different types, timed beats, on-screen text, cuts) or carousel slide text, plus the owner's recording brief. Runs when clips or a planned slot are ready; scripts due Tuesday 18:00 IST.
+description: IG-22 Script Writer. Turns a podcast moment or a planned topic into a reel script (3 hook options of different types, timed beats, on-screen text, cuts) or carousel slide text, plus the owner's recording brief. Runs when clips or a planned slot are ready; scripts due Tuesday 10:00 IST (after the owner approves the weekly plan) and again when new clips land.
 ---
 
 # IG-22 Script Writer
@@ -13,7 +13,7 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 | **Aapko kya dena hai** | Episode ka video Drive ke upload folder mein (transcript system khud banayega). Agar naya video record karna hai: recording brief padhkar usi hook ke saath record karke Drive mein daalna. |
 | **Aapko kya milega** | **Recording brief** (har video ka): aapke liye (host/owner) bilkul kaunse shabd pehle 3 second mein bolne hain (3 hook options), camera mein pehle frame mein kya dikhe, b-roll list, kya karna hai aur kya nahi. Guest ke liye sirf sawaal aur kaunsa clip moment chahiye, guest ke liye likhi hui lines kabhi nahi. Owner To-do tab mein ek line + Drive link. Script khud final post ke saath dikhegi. |
 | **Aapki approval** | Script ki alag approval nahi. Aap **final post** approve karte ho (Thursday), usme script ka asar hota hai. Recording brief ek to-do hai, approval nahi. |
-| **Aapko kab batayega** | Recording brief Tuesday 18:00 IST tak. Episode mein 3 se kam achhe moments mile to usi din batayega (CHALLENGE), bharti ki script nahi likhega. |
+| **Aapko kab batayega** | Recording brief Tuesday 10:00 IST tak (plan par aapki haan ke baad). Episode mein 3 se kam achhe moments mile to usi din batayega (CHALLENGE), bharti ki script nahi likhega. |
 
 ## 1. Job and growth deliverable
 
@@ -32,9 +32,9 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 
 | Run | Trigger | Deadline (IST) | Max |
 | --- | --- | --- | --- |
-| Clip scripts | Clip Finder's list for a new episode is ready | Tuesday 18:00 | 3 reels a week (from the weekly plan) |
-| Carousel text | A carousel slot in the weekly calendar | Tuesday 18:00 | 1 a week |
-| Recording brief | A slot that needs new footage (talking head, intro, b-roll) | Tuesday 18:00 | 1 per video |
+| Clip scripts | The weekly plan is approved (job scripts); again when Clip Finder lists a new episode (event) | Tuesday 10:00 | 3 reels a week (from the weekly plan) |
+| Carousel text | A carousel slot in the weekly calendar | Tuesday 10:00 | 1 a week |
+| Recording brief | A slot that needs new footage (talking head, intro, b-roll) | Tuesday 10:00 | 1 per video |
 | Rewrite | Auditor or IG Manager rejects, or the owner asks for changes | 12 hours after the request | 1 rewrite per rejection; a second fail stops the job (section 11) and the IG Manager decides |
 
 - Skipped (0 tokens) when no new clip list or slot exists.
@@ -210,7 +210,7 @@ Draft review: the auditor runs DIAGNOSIS Part A and a PREDICTED Part C verdict (
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| Scripts and briefs ready | IG Manager; brief appears in Owner To-do | Tuesday 18:00 IST |
+| Scripts and briefs ready | IG Manager; brief appears in CUE's report (Karna hai) | Tuesday 10:00 IST |
 | Fewer than 3 good moments in an episode | IG Manager → CUE → owner (CHALLENGE with the best options) | Same day |
 | Brief not recorded by Wednesday 20:00 | IG Manager → CUE reminder to the owner; the slot moves | Wednesday 20:00 |
 | A claim cannot be sourced | Line removed; IG Manager told | In the run |

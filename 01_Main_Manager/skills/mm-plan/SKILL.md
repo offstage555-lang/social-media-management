@@ -13,4 +13,4 @@ description: Turn an owner goal or campaign into a team plan. Use for "EP05 se r
    - **Who does what:** per team lead (IG-00 for Instagram) with deadline; name the key agents (e.g. IG-03 hooks, IG-22 scripts, VE-00 edit, IG-24 cover).
    - **From the owner:** raw footage, approvals per day, decisions, access.
    - **Check-in:** when MM-00 reviews results and what would make us change course.
-4. After the owner says yes: hand the plan to the team lead (subagent `ig-00-instagram-manager` or `hive.py run`), log it with `mm.py decide`.
+4. After the owner says yes: hand the plan to the team lead (subagent `ig-manager`; the runner schedules its jobs, `python3 -m smm.runner tick --account <a>` runs what is due now), log it in `accounts/<a>/instagram/board/decisions.md`.

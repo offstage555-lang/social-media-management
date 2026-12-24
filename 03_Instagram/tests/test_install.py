@@ -28,7 +28,7 @@ def test_install_copies(tmp_path):
     shutil.copytree(ROOT / "agents", tmp_path / "agents")
     shutil.copytree(ROOT / "skills", tmp_path / "skills")
     r = install(tmp_path)
-    assert r == {"agents": 7, "skills": 33}
+    assert r == {"agents": 7, "skills": 33, "cue_skills": 0}
     assert (tmp_path / ".claude" / "skills" / "ig-22-script-writing" / "SKILL.md").exists()
     assert (tmp_path / ".claude" / "agents" / "ig-manager.md").exists()
 
@@ -42,3 +42,22 @@ def test_install_targets_master_repo_root(tmp_path):
     install(team)
     assert (tmp_path / ".claude" / "agents" / "writer.md").exists()
     assert not (team / ".claude").exists()
+
+
+def test_install_keeps_other_teams_items_and_installs_cue_skills(tmp_path):
+    import shutil
+    team = tmp_path / "03_Instagram"
+    shutil.copytree(ROOT.parent / "01_Main_Manager" / "skills", tmp_path / "01_Main_Manager" / "skills")
+    shutil.copytree(ROOT / "agents", team / "agents")
+    shutil.copytree(ROOT / "skills", team / "skills")
+    other_agent = tmp_path / ".claude" / "agents" / "yt-manager.md"
+    other_skill = tmp_path / ".claude" / "skills" / "yt-01-thumbnails" / "SKILL.md"
+    other_skill.parent.mkdir(parents=True)
+    other_agent.parent.mkdir(parents=True)
+    other_agent.write_text("other team"); other_skill.write_text("other team")
+    r = install(team)
+    assert r["cue_skills"] == 9 and (tmp_path / ".claude" / "skills" / "mm-plan" / "SKILL.md").exists()
+    assert other_agent.exists() and other_skill.exists()
+    (team / "skills" / "ig-31-dm-response.md").unlink()
+    install(team)                                       # a removed skill is removed from .claude too
+    assert not (tmp_path / ".claude" / "skills" / "ig-31-dm-response").exists() and other_skill.exists()

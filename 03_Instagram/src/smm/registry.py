@@ -24,7 +24,10 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def log(path: Path, job: str, kind: str, detail: str = "", priority: int = 3, at: datetime | None = None) -> str:
+def log(path: Path, job: str, kind: str, detail: str = "", priority: int = 3, at: datetime | None = None,
+        since: datetime | None = None) -> str:
+    """Log one failure and return the verdict. at: the run's time (the runner passes --now); since: ignore older rows
+    (set when the IG Manager or the owner cleared the job)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     new = not path.exists()
     with path.open("a", newline="", encoding="utf-8") as f:
@@ -33,16 +36,17 @@ def log(path: Path, job: str, kind: str, detail: str = "", priority: int = 3, at
             w.writeheader()
         w.writerow({"at": (at or _now()).isoformat(timespec="seconds"), "job": job, "kind": kind,
                     "detail": detail[:300], "priority": priority})
-    return decide(path, job, kind, priority, now=at)
+    return decide(path, job, kind, priority, now=at, since=since)
 
 
-def decide(path: Path, job: str, kind: str, priority: int = 3, now: datetime | None = None) -> str:
+def decide(path: Path, job: str, kind: str, priority: int = 3, now: datetime | None = None, since: datetime | None = None) -> str:
     if priority == 1 or kind in OWNER_KINDS:
         return "escalate"
     now = now or _now()
     with path.open(newline="", encoding="utf-8") as f:
         hits = [r for r in csv.DictReader(f) if r["job"] == job and r["kind"] == kind]
-    recent = [r for r in hits if now - datetime.fromisoformat(r["at"]) <= LOOP_WINDOW]
+    recent = [r for r in hits if now - datetime.fromisoformat(r["at"]) <= LOOP_WINDOW
+              and (since is None or datetime.fromisoformat(r["at"]) > since)]
     if len(recent) >= LOOP_COUNT:
         return "loop"
     if len(recent) == 2:

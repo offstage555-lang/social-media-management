@@ -32,9 +32,9 @@ description: IG-02 Trending News Scout. Find fresh, verified industry news and e
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| News round | Schedule, new items only | 08:00, 12:00, 16:00 | 3 a day |
-| Daily brief | Schedule | 20:00 | 1 a day |
-| Platform check | Schedule | Monday 11:00 | 1 a week |
+| News round | Schedule, new items only (job news-round) | 08:00, 12:00, 16:00 | 3 a day |
+| Daily brief | Schedule (job news-brief) | 20:00 | 1 a day |
+| Platform check | Schedule (job platform-check, writes board/platform_watch.md) | Monday 11:00 | 1 a week |
 
 - Skip rule: No new feed item since the last round = 0 tokens.
 - Limits: Max 10 items a round, max 3 post ideas a day.
@@ -74,7 +74,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_news_YYYY-MM-DD.md, accounts/<a>/instagram/research/IG_brief_YYYY-MM-DD.md, accounts/<a>/instagram/board/platform_watch.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/research/IG_news_YYYY-MM-DD.md, accounts/<a>/instagram/research/IG_brief_YYYY-MM-DD.md, accounts/<a>/instagram/board/platform_watch.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # News Scan — IG-02 — <date>
@@ -121,7 +121,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

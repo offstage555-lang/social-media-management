@@ -1,6 +1,6 @@
 ---
 name: ig-19-content-strategy
-description: IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Last Sunday of the month; First strategy on event (IST).
+description: IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Sunday 14:00; First strategy on event (IST).
 ---
 
 # IG-19 Content Strategist
@@ -32,9 +32,9 @@ description: IG-19 Content Strategist. Set the monthly content pillars, format m
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Weekly plan | Schedule | Sunday 10:00 | 1 a week |
-| Monthly pillars | Schedule | Last Sunday of the month | 1 a month |
-| First strategy | After the first audit | on event | once |
+| Weekly plan | Schedule (job weekly-plan; the auditor reviews it at 12:00, then the owner approves in chat) | Sunday 10:00 | 1 a week |
+| Monthly pillars | Last Sunday of the month (job pillars-monthly) | Sunday 14:00 | 1 a month |
+| First strategy | After the first audit (first run of weekly-plan) | on event | once |
 
 - Skip rule: -
 - Limits: One plan, one experiment a week.
@@ -85,7 +85,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/plans/IG_plan_YYYY-WW.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/plans/IG_plan_<date>.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Weekly Plan — IG-19 — <week>
@@ -101,7 +101,7 @@ Experiment: <one variable, how judged, when>
 
 ## 8. Quality checks
 
-Code: Plan has 3-4 slots, exactly one experiment, a source per topic (checked by the IG Manager)
+Code: tools/plan_check.py: 3-4 slots, one experiment, a source per topic, a GOOD and a BAD example per slot; then the auditor's plan review (verdict_check)
 
 IG Manager review (work is rejected if any is false):
 - Pillars, mix, volume, series and experiments are written with evidence, a risk is named, and IG-00 has approved the file.
@@ -122,7 +122,7 @@ Common mistakes this role avoids:
 
 | Item | Approval |
 | --- | --- |
-| Weekly plan | Owner yes every Sunday (7-day pass) |
+| Weekly plan | Owner yes in chat every Sunday (smm.approve; 7-day pass; scripts wait for it) |
 | Monthly pillars | Owner yes |
 | Changing the posting volume | Owner yes |
 
@@ -134,7 +134,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

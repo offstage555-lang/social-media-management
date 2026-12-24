@@ -60,7 +60,7 @@ Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aap
 | IG-26 | Caption Writer | Claim without a source | Removed, IG Manager told | In the run |
 | IG-29 | Publisher (Python) | Publish failed | IG Manager -> CUE | Same hour |
 | IG-29 | Publisher (Python) | Approval older than 48 h | Expired, re-asked | 48 h |
-| IG-30 | Comment Responder | Drafts ready | Owner (sheet) | 10:00 and 18:00 |
+| IG-30 | Comment Responder | Drafts ready | Owner (CUE report, Karna hai) | 10:00 and 18:00 |
 | IG-30 | Comment Responder | Lead score 3 | IG-32 -> CUE -> owner | Same hour |
 | IG-30 | Comment Responder | Sensitive or crisis comment | IG Manager -> CUE -> owner; P1 pause if crisis | Same hour |
 | IG-30 | Comment Responder | Drafts waiting 24 h | CUE reminder | Daily 20:00 |

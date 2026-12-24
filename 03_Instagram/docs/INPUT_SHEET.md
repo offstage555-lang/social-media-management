@@ -1,6 +1,6 @@
 # Input Master sheet
 
-One Google Sheet per account. The owner gives inputs and approvals there, and sees everything that is happening. The link is stored only in the account's local config (`accounts/<a>/config.json`), never in this repository.
+One Google Sheet per account. The owner gives inputs there and sees what is happening. The link is stored only in the account's local `.env` (`INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`), never in this repository. Approvals of posts, plans and replies do not go through the sheet: the owner answers CUE in chat (D-17).
 
 ## Rules
 

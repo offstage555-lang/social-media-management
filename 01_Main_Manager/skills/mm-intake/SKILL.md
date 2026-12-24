@@ -15,7 +15,7 @@ Install only sets up the machine. Every account fact, key and decision is collec
    - **Kyun:** what it unlocks (which agents/results) and what stays stopped without it.
    - **Kaise doge:** exact steps. For facts (name, goals, deliverables, competitors): the owner answers in chat, one question at a time, with a short example. For secrets (tokens, keys, app secrets, webhook token): never in chat; give the exact command for the owner's own terminal, e.g. `python3 01_Main_Manager/setup/set_secret.py --account <a> --set IG_ACCESS_TOKEN`, and say "jab ho jaaye to 'done' likh dena".
    - **Kahan se milega:** where the owner finds it (e.g. Meta Business > Business settings > System users > Generate token; Instagram Business ID in Meta Business settings or Graph API Explorer).
-4. After the owner says done: verify (`mm.py needs`; for Instagram also `hive.py --account <a> doctor`), confirm in one line, and move to the next item only if the owner wants to continue now.
+4. After the owner says done: verify (`mm.py needs`; for Instagram also `python3 -m smm.runner status --account <a>` (owner_needs)), confirm in one line, and move to the next item only if the owner wants to continue now.
 5. Facts go to `accounts/<a>/PROFILE.md` only after the owner confirms the read-back (`mm-onboard`). Decisions go to `mm.py decide`.
 6. If the owner pastes a secret in chat by mistake: do not use or repeat it; tell them to revoke/rotate it and enter the new one with set_secret.py.
 

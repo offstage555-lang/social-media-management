@@ -1,25 +1,30 @@
-"""Publisher: the only code that sends anything out (constitution C1, C2).
+"""Publisher: the only code that queues a post (constitution C1, C2, decisions D-14, D-16).
 
 Guards, in order:
-  1. the post passes the checker;
-  2. the exact file version is in the approval ledger;
-  3. it has not been sent before (published.csv);
-  4. default mode is the Buffer *queue*: Buffer posts it at the calendar slot (owner decision D-14:
-     the owner approves; the system schedules and posts; the owner never presses publish).
+  1. the post passes the checker (with the account's niche);
+  2. the exact file version has a valid owner yes in the one approval ledger (board/approvals.csv, smm.approval);
+  3. its media files are in the edited inbox and unchanged since the yes (media sha256 in the ledger, D-16);
+  4. it has not been sent before (board/published.csv, and tools/buffer_publish.py also checks board/buffer_log.csv);
+  5. every media file has a public URL from config.json ("media_urls" map or "media_url_template"); Buffer needs a
+     public URL. The publisher never uploads a file anywhere: no URL = a clear NEED.
 
-Phase 1 status: guards are real; the Buffer call is a stub that returns what it would send.
-Wire the real call after checking Buffer's current API docs.
+The runner's publish-due job calls prepare() and then tools/buffer_publish.py (Buffer queue: Buffer posts at the slot).
 
-    python -m smm.publisher accounts/<account> pack/<week>/post_1.md [--dry-run]
+    python -m smm.publisher accounts/<account>/instagram pack/<week>/post_1.md   (check only: READY or BLOCKED)
 """
 from __future__ import annotations
 
 import csv
+import json
 import sys
+import urllib.parse
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from smm import approval, checker
+
+VIDEO = {".mp4", ".mov", ".m4v"}
 
 
 @dataclass
@@ -29,30 +34,78 @@ class Result:
     payload: dict | None = None
 
 
-def already_sent(account: Path, digest: str) -> bool:
-    log = account / "board" / "published.csv"
+def sent_rows(account: Path) -> list[dict]:
+    log = Path(account) / "board" / "published.csv"
     if not log.exists():
-        return False
+        return []
     with log.open(newline="", encoding="utf-8") as f:
-        return any(row.get("sha256") == digest for row in csv.DictReader(f))
+        return list(csv.DictReader(f))
 
 
-def prepare(account: Path, post: Path) -> Result:
+def send_state(account: Path, digest: str) -> str:
+    """'queued' (Buffer took it), 'stuck' (a 'sending' row with no result: a run stopped mid-call, check Buffer by hand,
+    never resent automatically), 'failed' (Buffer refused or errored: retried at the next tick) or '' (never tried)."""
+    state = ""
+    for r in sent_rows(account):
+        if r.get("sha256") != digest:
+            continue
+        m = r.get("mode", "queue")
+        if m == "queue":
+            return "queued"
+        state = {"sending": "stuck", "failed": "failed"}.get(m, state)
+    return state
+
+
+def already_sent(account: Path, digest: str) -> bool:
+    """True when this version is queued in Buffer, or a send started and never finished (never resent automatically)."""
+    return send_state(account, digest) in ("queued", "stuck")
+
+
+def media_urls(account: Path, names: list[str]) -> tuple[list[str], list[str]]:
+    """(urls, names without a URL). config.json: "media_urls": {"file.mp4": "https://..."} wins over
+    "media_url_template": "https://host/path/{name}" ({name} is URL-quoted)."""
+    p = Path(account) / "config.json"
+    cfg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    urls, missing = [], []
+    for n in names:
+        u = (cfg.get("media_urls") or {}).get(n) or (cfg["media_url_template"].format(name=urllib.parse.quote(n))
+                                                     if cfg.get("media_url_template") else "")
+        if u.startswith("https://"):
+            urls.append(u)
+        else:
+            missing.append(n)
+    return urls, missing
+
+
+def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datetime | None = None) -> Result:
+    """account = accounts/<a>/instagram."""
+    account, post = Path(account), Path(post)
     text = post.read_text(encoding="utf-8")
-    problems = checker.check(text)
+    problems = checker.check(text, regulated=niche)
     if problems:
         return Result(False, "checker failed: " + "; ".join(problems))
-    if not approval.is_approved(account / "board" / "approvals.csv", post):
-        return Result(False, "not approved: this exact version has no owner yes (C1)")
     digest = approval.file_hash(post)
+    yes = approval.valid_yes(account, digest, now)
+    if not yes:
+        return Result(False, "not approved: this exact version has no valid owner yes (C1; a yes lasts 48 h)")
+    missing, media_now = approval.media_state(account, text)
+    if missing:
+        return Result(False, "media missing in the edited inbox: " + ", ".join(missing))
+    if yes.get("media_sha256", "") != media_now:
+        return Result(False, "media changed after the owner's yes: needs a new yes")
     if already_sent(account, digest):
         return Result(False, "already sent")
+    names = [n.strip() for n in checker.field(text, "Media").split(",") if n.strip()]
+    if not all(checker.safe_name(n) for n in names):
+        return Result(False, "media name with a path in it: refused (D-16)")
+    urls, no_url = media_urls(account, names)
+    if no_url:
+        return Result(False, "NEED MEDIA_URL: no public URL for " + ", ".join(no_url) +
+                      " (config.json media_url_template or media_urls; Buffer needs a public link)")
+    kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
-    return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest})
-
-
-def send_to_buffer_queue(payload: dict) -> Result:  # pragma: no cover - network
-    raise NotImplementedError("Buffer call not wired yet (roadmap phase 1)")
+    return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,
+                                  "media_kind": kind, "media_urls": urls, "approval_id": yes["id"]})
 
 
 def main(argv: list[str]) -> int:
@@ -62,13 +115,7 @@ def main(argv: list[str]) -> int:
     account, post = Path(argv[1]), Path(argv[1]) / argv[2]
     r = prepare(account, post)
     print(("READY" if r.ok else "BLOCKED") + f": {r.reason}")
-    if not r.ok:
-        return 1
-    if "--dry-run" in argv:
-        print(r.payload)
-        return 0
-    send_to_buffer_queue(r.payload)
-    return 0
+    return 0 if r.ok else 1
 
 
 if __name__ == "__main__":

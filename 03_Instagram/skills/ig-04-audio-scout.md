@@ -1,6 +1,6 @@
 ---
 name: ig-04-audio-scout
-description: IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:30; Recheck Thursday 09:30 (IST).
+description: IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:00 (job research-weekly); Recheck Thursday 09:00 (IST).
 ---
 
 # IG-04 Audio Scout
@@ -32,8 +32,8 @@ description: IG-04 Audio Scout. Find trending audio that fits the niche and the 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Audio watch | Schedule | Monday 09:30 | 1 a week |
-| Recheck | Only if a planned reel uses added music | Thursday 09:30 | 1 a week |
+| Audio watch | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
+| Recheck | Only if a planned reel uses added music (job trend-refresh) | Thursday 09:00 | 1 a week |
 
 - Skip rule: No reel with added music planned and no new audio trend = 0 tokens.
 - Limits: Max 10 audio items a week.
@@ -70,7 +70,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_audio_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/research/IG_audio_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Audio Watch — IG-04 — <date>
@@ -111,7 +111,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

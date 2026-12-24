@@ -1,6 +1,6 @@
 ---
 name: ig-32-lead-tagging
-description: IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass as due (IST).
+description: IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass 10:00 and 18:00 (IST).
 ---
 
 # IG-32 Lead Tagger
@@ -32,7 +32,7 @@ description: IG-32 Lead Tagger. Find the people in comments and DMs who could be
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Lead pass | After IG-30 / IG-31 rounds | as due | as needed |
+| Lead pass | Inside the comments and dms jobs | 10:00 and 18:00 | as needed |
 
 - Skip rule: No lead flagged = 0 tokens.
 - Limits: -
@@ -51,7 +51,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 | What | Where | When |
 | --- | --- | --- |
 | Lead definition, where leads go | Account Brief | Once |
-| Approve any message to a lead | Sheet | Each time |
+| Approve any message to a lead | Chat with CUE (smm.approve; Telegram bot later) | Each time |
 
 ## 6. Steps
 
@@ -60,10 +60,11 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 3. Logs handle, source post, short summary, lead type, score, suggested next step and date.
 4. Removes duplicates and updates existing leads instead of adding them twice.
 5. Sends hot leads to IG-00 the same day.
+6. A message to a lead is drafted as a reply block (IG-30/31 format) and goes out only after the owner's yes, through tools/community_send.py (D-18).
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/leads/leads.csv (machine or private state repo only)`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/leads/leads.csv (machine or private state repo only)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, source (comment/DM), thread_id, score (1-3), reason, label_set (yes/no), sent_to, status
@@ -88,7 +89,7 @@ Common mistakes this role avoids:
 
 | Item | Approval |
 | --- | --- |
-| Message to a lead | Owner yes each time |
+| Message to a lead | Owner yes in chat for that exact text; sent through the Meta API like any reply (D-18) |
 
 ## 10. Reporting and escalation
 
@@ -98,7 +99,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

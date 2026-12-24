@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.1 (24 December 2026)
+
+Fixes from the independent verification (/tmp/VERIFY_REPORT.md, 12 bugs):
+- B1 owner writes during an AI run are kept (signed owner journal, `src/smm/journal.py`); `clear` during a tick is queued and applied at its end.
+- B2 scripts need the yes for THIS week's plan file; a plan yes lasts until the next Sunday 10:00 IST.
+- B3 a failed Buffer call / reply send is logged `failed` and retried next tick (Dikkat shows it); a send stopped midway is never resent and is reported.
+- B4 sandbox also covers `.claude/`, `.git/hooks|config|info`, `*.egg-info`, sensitive `$HOME` files and the Drive inboxes (detect only); the CLI runs with `--restricted --tools ...`; `metrics_calc` removed from the agents' Bash list.
+- B5 approved posts that did not reach Buffer (with the reason) and yeses that expired unsent show in the report.
+- B6 reply recipient and received time come from the collected item (`community/items_seen.csv`), shown in `smm.approve list/show`; a draft naming another target is refused.
+- B7-B9 report wording: closed window = unsendable; one-time blocked jobs need `clear`; a second draft-review FAIL escalates and says "don't record".
+- B10 media names must be plain file names. B11 `yes` needs a review PASS (an owner `edit` does not). B12 lock heartbeat (2 h) and race-free stale takeover.
+- Tests: 182.
+
+
+Fixes from the architecture review (35 items) and the 14-day E2E run (18 bugs), all approved by the owner, plus decisions D-15 to D-18.
+- **Approvals (D-17):** one ledger `board/approvals.csv` (relative paths, full sha256, media sha256, expiry) and one command `python3 -m smm.approve list/show/yes/no/edit/relist`; publisher, `buffer_publish.py` and the reply sender all use it. Post and reply yes valid 48 h, unanswered items expire after 48 h, the Sunday plan yes is a 7-day pass and scripts wait for it. Telegram hook: `approval.pending()` / `approval.decide()`.
+- **Media (D-16):** post packs name their media (`Media:`, `Cover:`, `AI media:`); edited files come from Drive `INPUT/02_EDITED` (`edited_inbox`); public URL from `media_url_template` / `media_urls`, else a clear NEED; changed media needs a new yes.
+- **Comments and DMs (D-18):** `tools/community_collect.py` (hourly), drafts in `## item` blocks checked by `tools/community_check.py`, `tools/community_send.py` sends only approved text, once, inside Meta's windows; send log without text. Constitution C20, PLAYBOOK §11, F16, ig-30/31/32 and community.md updated.
+- **Runner:** Python jobs no longer use the AI cap; per-tick lock; retry once with the failure note, then blocked, 3 in 7 days = frozen until `smm.runner clear`; first-run jobs stop retrying; a failed slot job re-runs once in its window; NEED never uses up a slot; `--fake` refuses real secrets and logs to `*_dryrun.csv`; sandbox reverts any AI change outside `accounts/<a>/instagram` (and to the ledger, logs, data) and fails the run; CLI tools limited by path; prompt-injection rule (C19) in the prompt, the constitution and every agent; registry uses `--now`; `.env` quotes stripped; sheet rows carry only job id and status; pause stops only sending jobs, lists Buffer posts to cancel and follows the sheet Mode.
+- **Jobs:** plan-review (auditor), workflow-build, audit-90, weekly-audit, keyword-monthly, platform-check, competitor-analysis, monthly-audience, spike-check, reel-check, crisis-check, news-brief, designs, trend-refresh, pillars-monthly, growth-month, community-collect, community-send. Checkers on plan, reviews, pack and drafts; a draft-review FAIL blocks captions and gives one rewrite; a pack REJECT gives one rewrite; one file per post `pack/<week>/post_<n>.md`. jobs.json is the one schedule; SCHEDULE.md, the skills and workflows match it (test).
+- **Report:** every pending approval with its ID under Karna hai, plan reminder, recording to-do, media to drop, re-approve lines, Buffer pause, token warning; stuck chains and loops in Hinglish under Dikkat; always ends with "Agli video ki script doon?".
+- **Setup (D-15):** hourly launchd job on the MacBook (DEPLOY step 8); dry run on a separate test account; cloud task only an optional fallback with its token caveat. `install.py` removes only its own items and installs CUE's mm-* skills. `board/capacity.json` removed (cap = 3 AI runs a tick).
+- Tests: 163 (was 99).
+
 ## 0.7.0 (24 December 2026)
 
 Fixes from the Instagram sample test run (30 items, owner approved all).

@@ -70,7 +70,7 @@ description: IG-01 Trend Scout. Finds reel formats and themes rising in the acco
 
 ## 7. Output
 
-File: `accounts/<a>/instagram/research/IG_trends_YYYY-MM-DD.md`, then copied to Drive `research/`. One Activity Log row: "IG-01: 3 trends, top pick <name>".
+File: the path the job prompt gives (`accounts/<a>/instagram/research/IG_research_<date>.md`, inside the weekly research). The runner logs one Activity Log row for the job (id and status).
 
 ```
 # Trend Report — IG-01 — <YYYY-MM-DD>

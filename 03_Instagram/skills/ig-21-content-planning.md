@@ -1,6 +1,6 @@
 ---
 name: ig-21-content-planning
-description: IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 12:00 (safety run 18:00 if missing); Re-plan on event (IST).
+description: IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 10:00; Re-plan on event (IST).
 ---
 
 # IG-21 Content Planner
@@ -32,8 +32,8 @@ description: IG-21 Content Planner. Turn the strategy and research into a weekly
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Calendar | After the plan is approved | Sunday 12:00 (safety run 18:00 if missing) | 1 a week |
-| Re-plan | A step misses its deadline | on event | as needed |
+| Calendar | Inside the weekly-plan job; final once the plan is approved | Sunday 10:00 | 1 a week |
+| Re-plan | A step misses its deadline (manual: next weekly-plan, or the IG Manager on CUE's ask) | on event | as needed |
 
 - Skip rule: -
 - Limits: -
@@ -73,7 +73,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/plans/IG_calendar_YYYY-WW.csv, accounts/<a>/instagram/plans/IG_slots.json`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/plans/IG_calendar_YYYY-WW.csv, accounts/<a>/instagram/plans/IG_slots.json`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, time_ist, format, slug, script_due, record_due, edit_due, design_due, approval_due, status
@@ -109,7 +109,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

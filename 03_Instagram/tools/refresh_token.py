@@ -16,7 +16,7 @@ def read_env(p):
     out = {}
     for l in p.read_text(encoding="utf-8").splitlines() if p.exists() else []:
         if "=" in l and not l.lstrip().startswith("#"):
-            k, v = l.split("=", 1); out[k.strip()] = v.strip()
+            k, v = l.split("=", 1); out[k.strip()] = v.strip().strip('"').strip("'")
     return out
 
 
@@ -44,6 +44,7 @@ def main():
         print(f"{(exp - datetime.now(timezone.utc)).days} days left"); return 0
     tok = env.get("IG_ACCESS_TOKEN")
     if not tok: sys.exit("NEED IG_TOKEN: no token in .env (set_secret.py)")
+    # D-15: this runs on the owner's MacBook, so the new token is saved in the local .env and lasts.
     host = env.get("IG_GRAPH_HOST", "graph.facebook.com")
     if host == "graph.instagram.com":
         url = "https://graph.instagram.com/refresh_access_token?" + urllib.parse.urlencode({"grant_type": "ig_refresh_token", "access_token": tok})
@@ -56,9 +57,9 @@ def main():
         with urllib.request.urlopen(url, timeout=60) as r:
             data = json.loads(r.read().decode())
     except Exception as e:  # never echo the URL (it holds the token)
-        sys.exit(f"refresh failed: {type(e).__name__}")
+        sys.exit(f"BLOCKED token_expired: refresh failed: {type(e).__name__} (CUE asks the owner for a new token)")
     new = data.get("access_token")
-    if not new: sys.exit("refresh failed: no token in the answer")
+    if not new: sys.exit("BLOCKED token_expired: refresh failed: no token in the answer")
     write_key(envp, "IG_ACCESS_TOKEN", new)
     exp = datetime.now(timezone.utc) + timedelta(seconds=int(data.get("expires_in", 60 * 86400)))
     info.parent.mkdir(parents=True, exist_ok=True)

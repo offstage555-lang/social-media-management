@@ -1,19 +1,36 @@
 # Weekly cycle (Instagram), IST
 
-Fired by `smm.runner tick` from `team/jobs.json`. Dependencies ("after") hold a job until the earlier one is done. The IG Manager
-reviews every output against that job's own skill and the research library (`agents/ig-manager.md` section 5, review map).
+Fired by `smm.runner tick` (hourly on the owner's MacBook, D-15) from `team/jobs.json`, the one schedule (a test keeps this
+page, `team/SCHEDULE.md` and the skills equal to it). Dependencies ("after") hold a job until the earlier one is done. The IG
+Manager reviews every output against that job's own skill and the research library (`agents/ig-manager.md` section 5); the
+auditor reviews the IG Manager's own plan (RR-146: nobody approves their own work).
 
 | Day, time | Job | Agent | Skills | What comes out |
 | --- | --- | --- | --- | --- |
-| Mon 09:00 | research-weekly | researcher | ig-01, ig-03, ig-04, ig-05, ig-06, ig-08 | Trends, hook bank update, audio, keywords, competitor log, audience questions (checked by `research_check`) |
-| Mon 14:00 | research-brief | ig-manager | ig-00 | One brief for the week, after research-weekly |
-| Mon 15:00 | upskill | ig-manager | ig-00 | New lessons, platform facts re-check, knowledge updates |
-| Tue 10:00 | scripts | writer | ig-22 | Reel scripts + the owner's recording brief (checked by `script_check`) |
-| Wed 14:00 | captions | writer | ig-26, ig-27 | Captions, keywords, alt text |
-| Thu 10:00 | pack | ig-manager | ig-00 | Post pack for the owner's approval (compliance check, score 8+/10) |
-| Fri 10:00 | analysis-weekly | analyst | ig-10, ig-11, ig-13, ig-14, ig-15, ig-16 | Performance, retention verdicts, competitor verdicts |
+| Mon 06:00 | collect-facts | Python | ig-09 | Competitors' public posts pulled before research |
+| Mon 09:00 | research-weekly | researcher | ig-01, ig-03, ig-04, ig-05, ig-06, ig-08 | Trends, hook bank, audio, keywords, competitor log, questions (`research_check`) |
+| Mon 10:00 | weekly-audit | auditor | ig-07 | Last week's posts audited (only if we posted) |
+| Mon 10:30 (first Monday) | keyword-monthly | researcher | ig-05 | Full keyword refresh |
+| Mon 11:00 | platform-check | researcher | ig-02 | `board/platform_watch.md` |
+| Mon 12:00 | competitor-analysis | analyst | ig-15, ig-16 | Competitor outliers with verdicts |
+| Mon 12:30 (first Monday, 100+ followers) | monthly-audience | analyst | ig-17, ig-28 | Audience and timing |
+| Mon 14:00 | research-brief | ig-manager | ig-00 | One brief for the week |
+| Mon 15:00 | upskill | ig-manager | ig-00 | Proposals only (`board/upskill/`); a person applies them after the owner's yes |
+| Tue 10:00 | scripts | writer | ig-22 | Reel and carousel scripts + recording brief (`script_check`); waits for the plan yes; re-runs when new clips land |
+| Wed 10:00 | draft-review | auditor | ig-07 (reviews ig-22) | Part A + PREDICTED verdict (`verdict_check`); FAIL = one rewrite of the script, captions wait |
+| Wed 14:00 | captions | writer | ig-26, ig-27 | One post pack file per post, `pack/<week>/post_<n>.md` with `Media:` (`pack_check`) |
+| Wed 16:00 | designs | writer | ig-23, ig-24, ig-25 | Carousel, cover and story briefs for the editor or Canva |
+| Wed 20:00 | (owner) | - | - | Recording deadline; editor drops the edited reels and covers in Drive `INPUT/02_EDITED` |
+| Thu 09:00 | trend-refresh | researcher | ig-01, ig-04 | Refresh of early or rising trends and audio |
+| Thu 10:00 | pack | ig-manager | ig-00 (reviews ig-22 to ig-27) | `checks/IG_pack_<date>.md`: PASS or REJECT per post; a REJECT gets one rewrite (captions redo) |
+| Thu 12:00 | (owner) | CUE | - | The pack is in CUE's report; the owner approves each post in chat (`smm.approve`) |
+| Fri 10:00 | analysis-weekly | analyst | ig-10, ig-11, ig-13, ig-14 | Performance and retention verdicts |
 | Fri 12:00 | growth-report | analyst | ig-18 | Goal vs actual, pace needed |
-| Sun 10:00 | weekly-plan | ig-manager | ig-19, ig-20, ig-21 | Last week's verdicts, next week's plan, one experiment |
+| Sun 10:00 | weekly-plan | ig-manager | ig-19, ig-20, ig-21 | Verdicts, next week's plan, one experiment (`plan_check`) |
+| Sun 12:00 | plan-review | auditor | reviews ig-19, ig-20, ig-21 | `Verdict: PASS/FAIL` (`verdict_check`); FAIL = one rewrite of the plan |
+| Sun 14:00 (last Sunday) | pillars-monthly | ig-manager | ig-19 | Monthly pillars for the owner's yes |
+| Last day 12:00 | growth-month | analyst | ig-18 | Month-end growth |
+| Every 90 days | audit-90, then workflow-build | auditor, ig-manager | ig-07, ig-00 | New audit, then WORKFLOW.md, MILESTONES.md, ROADMAP.md |
 
 ## What the strategist adds every week (IG-19)
 
@@ -21,15 +38,14 @@ reviews every output against that job's own skill and the research library (`age
 2. For every planned slot, one GOOD and one BAD example from `02_Common_Teams/knowledge/library/` to copy and to avoid.
 3. One experiment with one variable, how it is judged and when.
 
-## Approvals and posting
+## Approvals and posting (D-17)
 
-The owner approves the plan on Sunday (7-day pass) and each post from the pack. Only `smm.publisher` sends, and only the
-approved version (sha256 in the approval ledger) to the Buffer queue (D-14). The owner never presses publish.
+The owner answers in chat with CUE; CUE records each answer with `python3 -m smm.approve` (one ledger). The plan yes on Sunday
+is a 7-day pass and the scripts wait for it. Each post is approved as one exact version (file and media sha256); an unanswered
+item expires after 48 h. Only `smm.publisher` sends, and only that version, to the Buffer queue (D-14); the owner never presses
+publish. Under `board/PAUSE` nothing is sent and the posts already in Buffer are listed for the owner to pause in the Buffer app.
 
-## Monthly (last Sunday)
+## Run by hand (no fixed slot)
 
-- IG-19 sets pillars and format mix; IG-02 re-checks every row of `rules/PLATFORM_FACTS.md`.
-- IG-00 checks account settings (PLAYBOOK section 15) and proposes any lesson that held for 4 weeks as a new rule in the shared library.
-
-Not scheduled yet (run by the IG Manager when needed, through the queue): ig-07 audit of drafts, ig-12 spikes, ig-17 audience,
-ig-23 to ig-25 designs, ig-28 timing.
+ig-03 hook research on request, ig-20 new-series check and ig-21 re-plan (the IG Manager folds them into the next weekly plan,
+or CUE asks for them), ig-25 highlight covers (inside the next designs job). Everything else above has a job.

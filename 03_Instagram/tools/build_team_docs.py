@@ -106,7 +106,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `{p(a['out_path'])}`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `{p(a['out_path'])}`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 {p(out_fmt)}
@@ -132,7 +132,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 
@@ -188,15 +188,15 @@ def schedule(agents: dict) -> str:
 
 | Day | What happens | Owner |
 | --- | --- | --- |
-| Daily | 06:00 numbers; 08:00/12:00/16:00 news; 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 20:00 daily update | Approve replies (2 min), read update |
-| Monday | 07:00 competitors; 09:00-12:30 research (trends, hooks, audio, competitors, questions, keywords, outliers); 14:00 research brief; 15:00 IG Manager upskill | Read brief (optional) |
-| Tuesday | Clip Finder on the new episode; 18:00 scripts and recording brief | Record from the brief |
-| Wednesday | 18:00 designs, covers, captions, SEO; 20:00 recording deadline | Upload recordings |
-| Thursday | 09:00 trend and audio refresh (if needed); post pack checked; 12:00 pack to the owner | Approve each post |
-| Friday | 10:00 reels, retention, posts, stories; 12:00 growth; 18:00 growth report | Retention screenshots, Account Status check, read report |
+| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
+| Monday | 06:00 competitors pulled; 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
+| Tuesday | 10:00 scripts and recording brief (after the plan yes; again whenever new clips land); Clip Finder on every new transcript | Record from the brief |
+| Wednesday | 10:00 draft review (auditor); 14:00 captions and SEO as one post pack file per post; 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; editor drops edited reels in INPUT/02_EDITED |
+| Thursday | 09:00 trend and audio refresh; 10:00 pack review (IG Manager); from 12:00 the pack is in CUE's report | Approve each post in chat |
+| Friday | 10:00 reels, retention, posts, stories; 12:00 growth report | Retention screenshots, Account Status check, read report |
 | Saturday | Collection and community only | Approve replies |
-| Sunday | 10:00 weekly plan; 11:00 angle check; 12:00 calendar; 18:00 plan to the owner | Approve the plan |
-| Monthly | First Monday: keyword refresh, audience, timing (from 100 followers); last Sunday: pillars; every 90 days: full audit | Approve profile changes and pillars |
+| Sunday | 10:00 weekly plan with angles and calendar (IG Manager); 12:00 plan review (auditor); then the plan is in CUE's report | Approve the plan in chat (7-day pass) |
+| Monthly | First Monday 10:30 keyword refresh, 12:30 audience and timing (from 100 followers); last Sunday 14:00 pillars; last day 12:00 month-end growth; every 90 days: full audit, then a new workflow | Approve profile changes and pillars |
 
 Posts made in a week publish from Friday to the next Thursday, at the times set in the Buffer queue (owner sets them once; `team/APPROVALS.md`, D-14).
 
@@ -204,7 +204,7 @@ Posts made in a week publish from Friday to the next Thursday, at the times set 
 
 {table(["ID", "Agent", "Runs in", "Run", "Trigger", "Time (IST)", "Max"], rows)}
 
-A run whose inputs did not change is skipped (0 tokens). The runner never starts more agents than `board/capacity.json` allows (4 at first).
+Times come from `team/jobs.json` (the runner's schedule; a test keeps this table equal to it). A run whose inputs did not change is skipped (0 tokens). The runner starts at most 3 AI runs a tick (one per agent) and 40 a day; Python jobs are not counted.
 """
 
 
@@ -218,16 +218,16 @@ def approvals(agents: dict) -> str:
 
 | Item | How often | Where | If no answer |
 | --- | --- | --- | --- |
-| Weekly plan and calendar | Every Sunday (a yes is a 7-day pass for work inside the plan) | CUE message / sheet | Reminder Monday 12:00; research continues |
-| Each final post (script, caption, design, cover, SEO as one version) | Each post | Sheet pack list | Expires after 48 h; nothing posts |
-| Each comment reply, DM reply, message to a lead, hidden comment | Each time | Sheet community list | Expires after 48 h (DMs: before the 24 h window closes) |
+| Weekly plan and calendar | Every Sunday (a yes is a 7-day pass for work inside the plan) | Chat with CUE (`smm.approve`) | Scripts wait; reminder in CUE's report from Monday 12:00; research continues |
+| Each final post (script, caption, media, cover, SEO as one version) | Each post | Chat with CUE (`smm.approve`) | Expires after 48 h unanswered (relist); a yes is valid 48 h; nothing posts |
+| Each comment reply, DM reply, message to a lead, hidden comment | Each time | Chat with CUE (`smm.approve`); the system then sends that exact text through the Meta API (D-18) | Expires after 48 h, or when Meta's window closes (DM 24 h, private reply 7 days) |
 | Profile changes (name field, bio, highlights) | Each time | AI Questions tab | Nothing changes |
 | New agent, workflow change over 20%, constitution change | Each time | CUE | Nothing changes |
 | A category of replies to go without asking | Only if the owner writes it in the Strategy tab | Strategy tab | Default: every reply asks |
 
 Never asked, because never done: spending money, boosting posts, following or unfollowing, deleting posts.
 
-Any change after approval (even one word) needs a new approval: the publisher checks the exact file version (sha256).
+Any change after approval (even one word, or a new cut of the video) needs a new approval: the publisher checks the exact file version and its media (sha256). All answers go to one ledger, `accounts/<a>/instagram/board/approvals.csv`, written only by `python3 -m smm.approve` (CUE, after the owner's words in chat; a Telegram bot later) — D-17.
 
 ## By agent
 
@@ -246,9 +246,9 @@ def owner_io(agents: dict) -> str:
 
 **Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Buffer key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
 
-**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), Sunday plan par haan, Thursday har post par haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
+**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), edited reel aur cover (Drive `INPUT/02_EDITED`), Sunday plan par chat mein haan, Thursday har post par chat mein haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
 
-**Roz:** reply aur DM drafts par haan (2-5 minute), 20:00 ka update padhna.
+**Roz:** chat mein CUE ko reply aur DM drafts par haan (2-5 minute; haan ke baad system wahi text bhejta hai), 20:00 ka update padhna.
 
 **Har ~60 din:** Meta token refresh (CUE 7 din pehle yaad dilayega).
 
@@ -259,12 +259,12 @@ def owner_io(agents: dict) -> str:
 | When (IST) | What |
 | --- | --- |
 | Daily 20:00 | 5-line update |
-| Daily 10:00, 18:00 | Comment drafts to approve (DMs 4 times) |
+| Daily 10:00, 18:00 | Comment drafts to approve in chat (DMs 4 times) |
 | Monday 14:00 | Research brief (optional read) |
-| Tuesday 18:00 | Recording brief in the Owner To-do tab |
-| Thursday 12:00 | Post pack to approve |
-| Friday 18:00 | Growth report with milestones |
-| Sunday 18:00 | Next week's plan to approve |
+| Tuesday 10:00 | Recording brief (CUE's report, Karna hai) |
+| Thursday 12:00 | Post pack to approve in chat |
+| Friday 12:00 | Growth report with milestones |
+| Sunday 12:00 | Next week's plan to approve in chat |
 | Any time | P1 alert (same hour), P2 alert (same day) |
 
 {table(["ID", "Agent", "What you get"], gets)}

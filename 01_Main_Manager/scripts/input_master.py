@@ -237,9 +237,15 @@ def main():
         cur = json.loads(mf.read_text(encoding="utf-8")).get("mode") if mf.exists() else ""
         if started and cur == mode:
             print(f"Already started at {started} ({mode})."); return
-        hive = root / "teams" / "instagram" / "install" / "scripts" / "hive.py"
         import subprocess
-        r = subprocess.run([sys.executable, str(hive), "--account", acct, "start", "--mode", mode, "--by", "sheet"], cwd=root, capture_output=True, text=True)
+        team = Path(__file__).resolve().parents[2] / "03_Instagram"
+        env = dict(os.environ, PYTHONPATH=str(team / "src"), SMM_ROOT=str(root))
+        cmd = [sys.executable, "-m", "smm.runner", "pause" if mode == "pause" else "start", "--account", acct]
+        if mode == "pause":
+            cmd += ["--why", "sheet Mode = Pause", "--by", "sheet"]
+        r = subprocess.run(cmd, cwd=team, capture_output=True, text=True, env=env)
+        mf.parent.mkdir(parents=True, exist_ok=True)
+        mf.write_text(json.dumps({"mode": mode}), encoding="utf-8")
         out = (r.stdout + r.stderr).strip()
         cl.post("launch_ack", started=started or __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
                 status=("Running: " if r.returncode == 0 else "Problem: ") + out[:180])

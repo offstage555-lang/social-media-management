@@ -1,6 +1,6 @@
 ---
 name: ig-07-own-content-audit
-description: IG-07 Own Content Quality Auditor. Give an honest quality score to our own content against the brand standard and the best in the niche, review every draft script before the IG Manager sees it, and name the fixes. Runs: Weekly post audit Monday 10:00; Full account audit on event; Draft review Wednesday 10:00 (IST).
+description: IG-07 Own Content Quality Auditor. Give an honest quality score to our own content against the brand standard and the best in the niche, review every draft script before the IG Manager sees it, and name the fixes. Runs: Weekly post audit Monday 10:00; Full account audit on event; Draft review Wednesday 10:00; Plan review Sunday 12:00 (IST).
 ---
 
 # IG-07 Own Content Quality Auditor
@@ -32,9 +32,10 @@ description: IG-07 Own Content Quality Auditor. Give an honest quality score to 
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Weekly post audit | Only if we posted last week | Monday 10:00 | 1 a week |
-| Full account audit | New account, then every 90 days | on event | 1 per 90 days |
-| Draft review | Writer's script is ready (jobs.json draft-review, after scripts) | Wednesday 10:00 | Every script, before the IG Manager's check |
+| Weekly post audit | Only if we posted last week (job weekly-audit) | Monday 10:00 | 1 a week |
+| Full account audit | New account (job first-audit), then every 90 days (job audit-90) | on event | 1 per 90 days |
+| Draft review | Writer's script is ready (job draft-review, after scripts; again after a rewrite) | Wednesday 10:00 | Every script, before the IG Manager's check |
+| Plan review | After the IG Manager's weekly plan (job plan-review; ig-19/20/21 verdicts, RR-146) | Sunday 12:00 | 1 a week |
 
 - Skip rule: Weekly audit: no posts last week = 0 tokens. Draft review: no new script since the last review = 0 tokens.
 - Limits: Max 10 posts per weekly audit.
@@ -77,7 +78,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/audits/IG_audit_YYYY-MM-DD.md; draft review: accounts/<a>/instagram/checks/IG_draft_review_YYYY-MM-DD_<slug>.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/audits/IG_audit_YYYY-MM-DD.md; draft review: accounts/<a>/instagram/checks/IG_draft_review_YYYY-MM-DD_<slug>.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Quality Audit — IG-07 — <date>
@@ -132,7 +133,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

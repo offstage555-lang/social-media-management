@@ -1,20 +1,25 @@
 """Install the team into Claude Code.
 
-Copies agents/*.md to .claude/agents/ and each skills/<name>.md to .claude/skills/<name>/SKILL.md,
-so Claude Code can load them. Run after every `git pull`:
+Copies agents/*.md to .claude/agents/, each skills/<name>.md to .claude/skills/<name>/SKILL.md, and CUE's skills
+(01_Main_Manager/skills/mm-*/SKILL.md, when this team sits in the master repo) to .claude/skills/mm-*/SKILL.md.
+Run after every `git pull`:
 
     python -m smm.install            (from the 03_Instagram folder)
 
-Inside the master repo, .claude/ is written at the repo root (next to 01_Main_Manager/),
-because Claude Code is opened there.
+Inside the master repo, .claude/ is written at the repo root (next to 01_Main_Manager/), because Claude Code is opened there.
 
-The copies are generated and ignored by git; edit agents/ and skills/, never .claude/.
+It removes only what it installed before (listed in .claude/.smm_install.json, plus any ig-* / mm-* skill and this
+team's agent files), so other teams' agents and skills stay. The copies are generated and ignored by git; edit
+agents/ and skills/, never .claude/.
 """
 from __future__ import annotations
 
+import json
 import shutil
 import sys
 from pathlib import Path
+
+MANIFEST = ".smm_install.json"
 
 
 def target_for(team: Path) -> Path:
@@ -26,22 +31,35 @@ def target_for(team: Path) -> Path:
 def install(root: Path, target: Path | None = None) -> dict[str, int]:
     root = Path(root)
     target = Path(target) if target else target_for(root)
-    agents_src, skills_src = root / "agents", root / "skills"
-    agents_dst, skills_dst = target / ".claude" / "agents", target / ".claude" / "skills"
-    for d in (agents_dst, skills_dst):
-        if d.exists():
+    claude = target / ".claude"
+    agents_dst, skills_dst = claude / "agents", claude / "skills"
+    agents_dst.mkdir(parents=True, exist_ok=True)
+    skills_dst.mkdir(parents=True, exist_ok=True)
+    man = claude / MANIFEST
+    old = json.loads(man.read_text(encoding="utf-8")) if man.exists() else {"agents": [], "skills": []}
+    agents = sorted((root / "agents").glob("*.md"))
+    for name in set(old.get("agents", [])) | {f.name for f in agents}:
+        (agents_dst / name).unlink(missing_ok=True)
+    for d in skills_dst.iterdir():
+        if d.is_dir() and (d.name in old.get("skills", []) or d.name.startswith(("ig-", "mm-"))):
             shutil.rmtree(d)
-        d.mkdir(parents=True)
-    n_agents = 0
-    for f in sorted(agents_src.glob("*.md")):
+    for f in agents:
         shutil.copy2(f, agents_dst / f.name)
-        n_agents += 1
-    n_skills = 0
-    for f in sorted(skills_src.glob("ig-*.md")) if skills_src.exists() else []:
+    skills = []
+    for f in sorted((root / "skills").glob("ig-*.md")) if (root / "skills").exists() else []:
         (skills_dst / f.stem).mkdir()
         shutil.copy2(f, skills_dst / f.stem / "SKILL.md")
-        n_skills += 1
-    return {"agents": n_agents, "skills": n_skills}
+        skills.append(f.stem)
+    mm = target / "01_Main_Manager" / "skills"
+    n_mm = 0
+    for d in sorted(mm.glob("mm-*")) if mm.exists() else []:
+        if (d / "SKILL.md").exists():
+            (skills_dst / d.name).mkdir()
+            shutil.copy2(d / "SKILL.md", skills_dst / d.name / "SKILL.md")
+            skills.append(d.name)
+            n_mm += 1
+    man.write_text(json.dumps({"agents": [f.name for f in agents], "skills": skills}, indent=1), encoding="utf-8")
+    return {"agents": len(agents), "skills": len(skills) - n_mm, "cue_skills": n_mm}
 
 
 def main(argv: list[str]) -> int:
@@ -50,7 +68,7 @@ def main(argv: list[str]) -> int:
         print("Run from the 03_Instagram folder (agents/ not found).")
         return 2
     r = install(root)
-    print(f"Installed {r['agents']} agents and {r['skills']} skills into {target_for(root) / '.claude'}")
+    print(f"Installed {r['agents']} agents, {r['skills']} Instagram skills and {r['cue_skills']} CUE skills into {target_for(root) / '.claude'}")
     return 0
 
 

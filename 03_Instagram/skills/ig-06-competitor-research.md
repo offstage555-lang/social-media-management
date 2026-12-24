@@ -1,6 +1,6 @@
 ---
 name: ig-06-competitor-research
-description: IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:30 (IST).
+description: IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:00 (job research-weekly) (IST).
 ---
 
 # IG-06 Competitor Content Researcher
@@ -32,7 +32,7 @@ description: IG-06 Competitor Content Researcher. Map what each competitor publi
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Competitor log | Schedule | Monday 09:30 | 1 a week |
+| Competitor log | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 
 - Skip rule: No new competitor posts = 0 tokens.
 - Limits: Max 10 competitors, last 7 days.
@@ -71,7 +71,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/competitors/IG_competitors_YYYY-MM-DD.md`. Each output is copied to Drive and gets one Activity Log row in the Input Master sheet.
+Files: `accounts/<a>/instagram/research/competitors/IG_competitors_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Competitor Log — IG-06 — <date>
@@ -112,7 +112,7 @@ Common mistakes this role avoids:
 
 ## 11. Errors and recovery
 
-- First failure: one retry with a fix. Same failure twice: the job stops and is marked blocked. Three times in 7 days: loop, escalated to CUE (`smm.registry`, constitution C9).
+- First failure: one retry within the same slot, with the failure note in the prompt. A second failure: blocked until the next slot (a first-run job stops retrying). The same failure 3 times in 7 days: loop, the job is frozen until the IG Manager or the owner clears it (`smm.runner clear`), and CUE reports it (`smm.registry`, constitution C9).
 - A platform limit is not an error: stop, report, change the plan (C14).
 - Missing data is written "not available" with the reason, never as 0 or a guess.
 

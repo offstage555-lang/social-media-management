@@ -1,10 +1,10 @@
 # Account profile: <account name>
 
-Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored by git, so real details never become public. Fields marked (R) are required before the first run.
+Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored by git, so real details never become public. Fields marked (R) are required before the first run: write the answer after the colon. The runner also checks that the Competitors table has at least 3 handles.
 
 ## Basics
 - Instagram handle (R):
-- Account type: Business / Creator (R)
+- Account type, Business or Creator (R):
 - What the company does, in one line (R):
 - What we never talk about:
 

@@ -1,4 +1,8 @@
 # Reel: why operators lose players in week one
+Script file: scripts/IG_reel_2026-12-22_week-one.md
+Media: week-one.mp4
+Cover: week-one_cover.jpg
+AI media: no
 
 ## Hooks
 1. Most operators lose players in week one
