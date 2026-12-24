@@ -45,6 +45,14 @@ description: IG-21 Content Planner. Turn the strategy and research into a weekly
 | Approved plan | accounts/<a>/instagram/plans/IG_plan_*.md | Yes |
 | Best times | IG-28 / WORKFLOW.md | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip choice, in/out points, packaging (CL-xx) |
+| `03_Instagram/rules/PLAYBOOK.md` | Our Instagram playbook |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

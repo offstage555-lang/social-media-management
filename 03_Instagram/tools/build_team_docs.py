@@ -33,6 +33,18 @@ def bullets(items: list[str]) -> str:
     return "\n".join(f"- {p(i)}" for i in items) if items else "- None."
 
 
+def knowledge(a: dict) -> str:
+    rows = a.get("knowledge") or []
+    if not rows:
+        return ""
+    body = table(["Knowledge it must read (repo root paths)", "Used for"], [[f"`{f}`", u] for f, u in rows])
+    return f"""
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+{body}
+"""
+
+
 def spec(a: dict, gd_names: dict) -> str:
     b = a["box"]
     gds = ", ".join(f"{g} {gd_names[g]}" for g in a["gd"])
@@ -81,7 +93,7 @@ description: {desc}
 ## 4. Inputs from the system
 
 {table(["Input", "Where", "Needed?"], a["sys_in"])}
-
+{knowledge(a)}
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -186,7 +198,7 @@ def schedule(agents: dict) -> str:
 | Sunday | 10:00 weekly plan; 11:00 angle check; 12:00 calendar; 18:00 plan to the owner | Approve the plan |
 | Monthly | First Monday: keyword refresh, audience, timing (from 100 followers); last Sunday: pillars; every 90 days: full audit | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at the times in `WORKFLOW.md`.
+Posts made in a week publish from Friday to the next Thursday, at the times set in the Buffer queue (owner sets them once; `team/APPROVALS.md`, D-14).
 
 ## Every run, by agent
 
@@ -343,6 +355,10 @@ def cross_check(r: dict) -> list[str]:
             for ref in re.findall(r"IG-\d\d", t):
                 if ref not in agents:
                     errs.append(f"{a['id']}: hand-off to unknown {ref}")
+    for a in agents.values():
+        for f, _ in a.get("knowledge", []):
+            if "<a>" not in f and not (TEAM.parent / f).exists():
+                errs.append(f"{a['id']}: knowledge file missing: {f}")
     for g in gd_ids - used:
         errs.append(f"{g}: no agent feeds it")
     return errs

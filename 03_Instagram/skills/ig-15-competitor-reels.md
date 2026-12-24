@@ -43,6 +43,14 @@ description: IG-15 Competitor Reels Analyst. Find which competitor reels beat th
 | --- | --- | --- |
 | Competitor log | accounts/<a>/instagram/research/competitors/ | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -54,11 +62,12 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 ## 6. Steps
 
 1. Works out each competitor's median views over their last 20 reels (METRICS_DICTIONARY).
-2. Marks reels at 2x or more of that median as breakouts and 0.5x or less as flops.
-3. For each breakout notes hook, length, format, topic, audio, cover, caption style, posting time and the main themes in the comments.
-4. Compares breakouts with flops from the same account to isolate what made the difference.
-5. Lists 3 to 5 repeatable patterns with links.
-6. Writes one 'do not copy' note: what worked for them only because of who they are.
+2. Writes a verdict per competitor reel in the DIAGNOSIS_CHECKLIST Part C format and adds strong cases to our example log.
+3. Marks reels at 2x or more of that median as breakouts and 0.5x or less as flops.
+4. For each breakout notes hook, length, format, topic, audio, cover, caption style, posting time and the main themes in the comments.
+5. Compares breakouts with flops from the same account to isolate what made the difference.
+6. Lists 3 to 5 repeatable patterns with links.
+7. Writes one 'do not copy' note: what worked for them only because of who they are.
 
 ## 7. Output
 

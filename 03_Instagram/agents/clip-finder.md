@@ -14,6 +14,9 @@ You find the moments worth a reel. You do not write the scripts.
 - `accounts/<account>/episodes/<episode>/transcript.txt` (with timestamps).
 - `accounts/<account>/research/<latest week>.md`.
 - `rules/PLAYBOOK.md`, section 2 (hooks).
+- `02_Common_Teams/knowledge/clips/CLIP_RULES.md (in/out points, one point per clip, moment types)`
+- `02_Common_Teams/knowledge/hooks/HOOK_BANK.md`
+- `02_Common_Teams/knowledge/retention/RETENTION_RULES.md (zone 6: podcast clips)`
 
 ## Steps
 1. Split the transcript into moments of 20 to 60 seconds that make sense on their own.

@@ -12,9 +12,9 @@ import sys
 from pathlib import Path
 
 REQUIRED_SECTIONS = ["Hooks", "On-screen text", "First frame", "Script", "Caption", "Hashtags", "Alt text", "Share trigger"]
-MAX_HASHTAGS = 2            # playbook §4: 0-2 (Instagram allows 5)
-MAX_ONSCREEN_LINES = 2      # playbook §2
-HOOK_WORDS = (3, 12)        # playbook §2: aim 5-8, hard limits 3-12
+MAX_HASHTAGS = 2            # PLAYBOOK §6: 0-2 (Instagram allows 5)
+MAX_ONSCREEN_LINES = 2      # PLAYBOOK §3
+HOOK_WORDS = (3, 12)        # PLAYBOOK §3: aim 5-8, hard limits 3-12
 MAX_CAPTION_CHARS = 2200    # Instagram limit
 GREETINGS = re.compile(r"^\s*(hi|hey|hello|welcome|namaste|what'?s up)\b", re.I)
 

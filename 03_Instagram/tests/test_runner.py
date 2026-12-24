@@ -26,6 +26,24 @@ def test_start_creates_folders_and_lists_owner_needs(acc):
     assert any("Meta token" in n for n in needs) and any("Buffer" in n for n in needs)
 
 
+def test_start_copies_knowledge_templates_once(acc):
+    kn = acc.ig / "knowledge"
+    assert (kn / "OWNER_TASTE.md").exists() and (kn / "LEARNINGS.md").exists()
+    assert not (kn / "README.md").exists()
+    (kn / "OWNER_TASTE.md").write_text("owner edits", encoding="utf-8")
+    runner.start(acc, runner.now_ist("2026-12-22T09:30:00+05:30"))
+    assert (kn / "OWNER_TASTE.md").read_text(encoding="utf-8") == "owner edits"
+
+
+def test_quality_gate_blocks_a_bad_script(acc, monkeypatch):
+    job = next(j for j in runner.jobs() if j["id"] == "scripts")
+    out = acc.ig / "scripts" / "bad.md"
+    out.write_text("Hook: Hey guys welcome back\n", encoding="utf-8")
+    assert "script_check" in runner.quality_gate(job, acc, out)
+    good = runner.TEAM / "examples" / "IG-22-script-writer" / "good_reel.md"
+    assert runner.quality_gate(job, acc, good) == ""
+
+
 def test_first_run_reaches_script_and_report(acc):
     for t in ["09:30", "10:30", "11:30", "12:30"]:
         tick(acc, f"2026-12-21T{t}:00+05:30")
@@ -42,6 +60,16 @@ def test_dependencies_order(acc):
     s = acc.state()
     assert "weekly-plan" not in [k for k, v in s["jobs"].items() if v.get("status") == "ok"]
     assert "waiting" in s["jobs"]["weekly-plan"]
+
+
+def test_weekly_chain_keeps_running_after_week_one(acc):
+    for d in range(24, 32):
+        for h in ("09:05", "10:05", "12:05", "14:05", "15:05", "20:05"):
+            tick(acc, f"2026-12-{d}T{h}:00+05:30")
+    jobs_state = acc.state()["jobs"]
+    # the one-time first audit must not block the second Sunday plan, nor the scripts and captions after it
+    for jid in ("weekly-plan", "scripts", "captions", "pack"):
+        assert jobs_state[jid]["last_ok"] >= "2026-12-27", (jid, jobs_state[jid])
 
 
 def test_caps_three_per_tick(acc):

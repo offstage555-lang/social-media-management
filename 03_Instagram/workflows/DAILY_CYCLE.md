@@ -1,40 +1,21 @@
-# Daily Cycle (Instagram) — v1.2
+# Daily cycle (IST)
 
-Runs through the honeycomb router: the OS scheduler calls `hive.py tick` every 15 minutes and the jobs below fire at their time (account time zone, `hive/config.json`). While a job is MANUAL it waits in `board/OWNER_DIGEST.md` for the owner's OK (rules/AUTOMATION_LADDER.md). Results go straight to the agents that use them (rules/HONEYCOMB.md); IG-00 is not in the data path.
+The hourly cloud task (or CUE at session start) runs `python3 -m smm.runner tick --account <a>`. It starts what is due from
+`team/jobs.json`: at most 3 runs a tick and 40 a day, priority 1 first (`smm.queue`). A job whose setup is missing is parked as
+NEED (never guessed); a job with no work (no new comments or DMs) is skipped quietly.
 
-| Job | Time | Agent | Output goes to |
-|---|---|---|---|
-| (every tick) | every 15 min | IG-09 collector script `ig_collect.py --due` (no AI): due snapshots, live stories, account daily, competitors on Tue, facts, data gaps | data files for the analysts |
-| J01 | 07:30 | the same script once more (safety net) | — |
-| J05 | 08:00, 12:00, 16:00, 20:00 | IG-02 news rounds; 20:00 daily brief | IG-19, IG-22 |
-| J06 | 08:30 | IG-12 spikes, only if a post at S24 is ≥2× or ≤0.5× baseline | IG-18, IG-19 |
-| J07 / J08 | 09:00 / 09:15 | IG-10 reels and IG-11 retention, only if a reel reached S72 | IG-18, IG-19, IG-22 / IG-22, IG-03, VE-00 |
-| J09 | 09:30 | IG-13 feed posts and carousels, only if one reached S72 | IG-23, IG-26, IG-18 |
-| J03 | 10:00, 18:00 | IG-30 comment reply drafts | owner (locked), IG-32, IG-08 |
-| J04 | 10:30, 18:30 | IG-31 DM reply drafts (24 h deadline on top) | owner (locked), IG-32, IG-08 |
-| J02 | Sun 20:00 | IG-14 stories of the week (captured live by IG-09) | IG-25, IG-18 |
-| J17 / J18 | Tue 10:00 / 10:30 | IG-15 / IG-16 competitor breakouts | IG-03, IG-20, IG-22 / IG-20, IG-23 |
+| Time | Job | Agent / tool | Skills | Output |
+| --- | --- | --- | --- | --- |
+| Every hour | sheet-pull | Python (`input_master.py pull`) | - | Owner answers from the Input Master sheet |
+| Every hour | publish-due | Python (`smm.publisher` + Buffer queue) | ig-29 | Only owner-approved versions, never twice |
+| Every hour | transcribe | Python (`tools/transcribe.py`) | - | New episode transcripts, which start the clips job |
+| Every 6 h | collect-facts | Python (`tools/ig_collect.py --due`) | ig-09 | Numbers, new comment and DM counts |
+| 08, 12, 16, 20 | news-round | researcher | ig-02 | Industry and platform news |
+| 10, 18 | comments | community | ig-30, ig-32 | Reply drafts for the owner, lead tags |
+| 10, 14, 18, 22 | dms | community | ig-31, ig-32 | DM drafts inside the reply window |
+| On new transcript | clips | clip-finder | ig-03 + `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip list with in/out points |
+| 20:00 | daily-update | ig-manager | ig-00 | One-page update for CUE |
 
-Posts are made by the **slot ledger** (`slots.py`, every tick): each calendar slot runs script → edit/design → cover → caption → SEO → post pack → owner → publish, each step started when the one before is done, with deadlines (C-68).
-
-The steps below describe the same day in words.
-
-## Morning (start of the working day)
-1. IG-02 news scan (24 hours) and alert if anything urgent.
-2. IG-09's script has already read every post that reached a snapshot overnight (or wrote why it could not, in data/IG_data_gaps.csv).
-3. IG-12 checks if any post is above 2x or below 0.5x baseline at S24 and writes a short note if so.
-4. IG-30 drafts replies to new comments; IG-31 drafts DM replies with the reply deadline (24-hour window, F8) shown at the top; IG-32 logs and scores leads.
-5. The community drafts reach the owner directly as LOCKED items in OWNER_DIGEST.md (one batch). Urgent items (abuse, legal, press, hot leads) are flagged at the top.
-
-## During the day
-6. Creation and checks for this week's posts (see WEEKLY_CYCLE).
-7. One hour after each post goes live: IG-09 S1 snapshot; IG-30 drafts replies to first comments quickly (early conversation helps the post; replies still need approval unless the owner set standing rules in PROFILE.md for simple thank-you replies).
-
-## End of day
-8. The router updates `board/hive_status.md` after every event; IG-00 updates `board/IG_board.md` (post status, blockers, tomorrow's deadlines) from it.
-9. IG-29 confirms tomorrow's scheduled posts match the approved versions and the publishing limit is fine (F7).
-
-## Rules for the daily cycle
-- DMs older than 20 hours without an approved reply go to the top of the batch (the 24-hour window, F8).
-- Comments with a question get an answer draft within the same day.
-- Nothing is sent without approval (R5). If the owner is unavailable, drafts wait; they are never sent "to save the window".
+Every AI job reads its skill and the knowledge files listed in the skill's section 4 (`02_Common_Teams/knowledge/`).
+Jobs with a Python checker (`check` in `jobs.json`) are marked `check_failed` when the checker fails, and the IG Manager sends
+the work back with the rule IDs. Owner approvals come through CUE in one batch a day; nothing is posted without them.

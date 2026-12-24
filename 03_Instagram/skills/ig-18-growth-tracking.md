@@ -46,6 +46,13 @@ description: IG-18 Growth Tracker. Compare results with the monthly goals every 
 | Milestones | accounts/<a>/instagram/MILESTONES.md | Yes |
 | Other analyst sections | accounts/<a>/instagram/analysis/ | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

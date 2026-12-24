@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Golden tests for the Research team Master v1 (research_check.py + hive gate). Run: python3 03_Instagram/install/tests/test_research_check.py"""
+"""Golden tests for the Research team Master v1 (research_check.py + runner quality gate). Run: python3 -m pytest -q from 03_Instagram"""
 import os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 

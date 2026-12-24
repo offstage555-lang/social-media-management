@@ -7,7 +7,7 @@ One Google Sheet per account. The owner gives inputs and approvals there, and se
 - Never write passwords, tokens, API keys or card numbers in the sheet.
 - Never put followers' DMs, phone numbers or other personal data in the sheet (leads stay in Meta Business Suite and `leads.csv` on the machine).
 - Rows are never deleted. To drop something, set its Status to `Ignore`.
-- Only Python (`src/smm/sheet.py`, phase 3) writes rows. Agents write files; Python copies the summary.
+- Only Python (`01_Main_Manager/scripts/input_master.py activity`, called by `smm.runner`) writes rows. Agents write files; Python copies the summary.
 - Times are IST.
 
 ## Tabs kept from the current sheet

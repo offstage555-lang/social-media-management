@@ -45,6 +45,12 @@ description: IG-25 Story Designer. Design story sequences, interactive stickers 
 | Story idea | Plan | Yes |
 | Brand kit | accounts/<a>/brand/ | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

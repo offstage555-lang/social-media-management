@@ -45,6 +45,14 @@ description: IG-06 Competitor Content Researcher. Map what each competitor publi
 | Business Discovery data | accounts/<a>/instagram/data/IG_competitors.csv (collector) | Yes |
 | Last week's log | accounts/<a>/instagram/research/competitors/ | Optional |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

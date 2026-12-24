@@ -12,7 +12,7 @@ Checks a post file (caption / post pack .md or .txt) and optionally the video:
 
 Usage:
   python3 03_Instagram/tools/compliance_check.py --file <post.md> [--video clip.mp4] [--account <a>] [--niche igaming] [--json]
-Exit code 0 = PASS (warnings allowed), 1 = FAIL. hive.py runs this automatically on every item sent to OWNER for approval.
+Exit code 0 = PASS (warnings allowed), 1 = FAIL. The IG Manager runs it on every post before it goes to the owner (pack job).
 Standard library only (ffprobe used for --video if installed).
 """
 import argparse, json, os, re, shutil, subprocess, sys

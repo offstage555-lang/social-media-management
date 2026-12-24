@@ -149,6 +149,9 @@ def start(acc: Account, now: datetime) -> dict:
             env.chmod(0o600)
         except OSError:
             pass
+    for f in sorted((TEAM / "templates" / "knowledge").glob("*.md")):
+        if f.name != "README.md" and not (acc.ig / "knowledge" / f.name).exists():
+            shutil.copy(f, acc.ig / "knowledge" / f.name)
     cap = acc.board / "capacity.json"
     if not cap.exists():
         cap.write_text(json.dumps({"max_parallel": 4}), encoding="utf-8")
@@ -200,10 +203,17 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
                     reason = f"{DAYS[now.weekday()]} {t} IST"
     if not reason:
         return False, ""
+    by_id = {j["id"]: j for j in jobs()}
     for dep in job.get("after", []):
         dep_ok = _last(s, dep, "last_ok")
         mine = _last(s, jid, "last_ok")
-        if not dep_ok or (mine and dep_ok <= mine):
+        d = by_id.get(dep, {})
+        one_time = d.get("event") == "first_run" and not (d.get("days") or d.get("time") or d.get("times") or d.get("every_hours"))
+        # a dependency counts if it ran after this job's last success, or if its last result is still fresh
+        # (inside its own cycle: a weekly job's output stays valid for 7 days). One-time jobs count once done.
+        period = timedelta(hours=d["every_hours"]) if d.get("every_hours") else timedelta(days=7 / len(d["days"])) if d.get("days") else timedelta(days=1)
+        fresh = bool(dep_ok) and now - dep_ok < period
+        if not dep_ok or (mine and dep_ok <= mine and not one_time and not fresh):
             return False, f"waiting for {dep}"
     return True, reason
 
@@ -231,9 +241,9 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
         shutil.copy(ex / "IG-22-script-writer" / "good_reel.md", out)
         (out.parent / f"IG_record_{now.date().isoformat()}_next.md").write_text(
             "# Recording brief — next — record by Wednesday 20:00 IST\n"
-            "Say first (exactly): \"Licence hai, phir bhi bank ne account band kar diya.\"\n"
+            "Say first (exactly): \"Licensed operator, and the bank still closed the account.\"\n"
             "First frame: close-up, you mid-sentence, no logo\n"
-            "On screen (editor adds): Licence + bank band = ?\n"
+            "On screen (editor adds): Licensed. Still de-banked?\n"
             "Then say: the 3 checks every bank runs, one line each\n"
             "Length: 35 s | Takes: 2 of the hook, 1 of the rest\n"
             "Do: look at the lens; start mid-energy; one idea\n"
@@ -275,7 +285,27 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool) -> tuple[bool, st
         return False, "blocked", line
     if not out.exists() or datetime.fromtimestamp(out.stat().st_mtime) < started - timedelta(seconds=2):
         return False, "no_output", f"DONE without output file {out.name}"
+    stub = fake and out.read_text(encoding="utf-8", errors="ignore").startswith("# DRY RUN")
+    bad = "" if stub else quality_gate(job, acc, out)
+    if bad:
+        return False, "check_failed", bad
     return True, "ok", str(out.relative_to(acc.root))
+
+
+def quality_gate(job: dict, acc: Account, out: Path) -> str:
+    """Run the job's Python checker (jobs.json "check") on its output. Returns '' on PASS, else the first failures."""
+    tool = job.get("check")
+    if not tool:
+        return ""
+    niche = "igaming" if "igaming" in (acc.dir / "PROFILE.md").read_text(encoding="utf-8", errors="ignore").lower() else ""
+    cmd = [sys.executable, str(TEAM / "tools" / f"{tool}.py"), "--file", str(out), "--account", acc.name, "--root", str(acc.root)]
+    if niche:
+        cmd += ["--niche", niche]
+    p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    if p.returncode == 0:
+        return ""
+    fails = [l.strip() for l in (p.stdout + p.stderr).splitlines() if "FAIL" in l][:5]
+    return f"{tool}: " + ("; ".join(fails) or (p.stdout or p.stderr)[-300:])
 
 
 def publish_due(acc: Account, fake: bool) -> tuple[bool, str, str]:

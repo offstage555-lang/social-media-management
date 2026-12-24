@@ -45,6 +45,13 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 | Media links | Drive | Yes |
 | Buffer key or Meta token | accounts/<a>/.env | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

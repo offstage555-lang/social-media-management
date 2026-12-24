@@ -53,6 +53,16 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 | Owner's taste | `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | Optional |
 | Lessons | `board/lessons/writer.md` | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Pick and adapt hook patterns; check "when it backfires" |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | First frame, first 3 s, middle, payoff and ending rules (RR-xx) |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Part A: self-check every draft before handing it on |
+| `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip reels: in-point on the strongest line, one point per clip |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | A GOOD and a BAD example to copy from and avoid |
+
 ## 5. Inputs from the owner
 
 | What | Where | When |

@@ -16,7 +16,7 @@
 | Sunday | 10:00 weekly plan; 11:00 angle check; 12:00 calendar; 18:00 plan to the owner | Approve the plan |
 | Monthly | First Monday: keyword refresh, audience, timing (from 100 followers); last Sunday: pillars; every 90 days: full audit | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at the times in `WORKFLOW.md`.
+Posts made in a week publish from Friday to the next Thursday, at the times set in the Buffer queue (owner sets them once; `team/APPROVALS.md`, D-14).
 
 ## Every run, by agent
 

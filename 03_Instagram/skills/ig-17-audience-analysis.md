@@ -44,6 +44,12 @@ description: IG-17 Audience Analyst. Show who the audience really is and when it
 | Audience insights | accounts/<a>/instagram/data/ (100+ followers) | Yes |
 | Target markets | PROFILE.md | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

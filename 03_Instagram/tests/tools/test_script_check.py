@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Golden tests for IG-22 Master v1 (script_check.py + hive gate). Run: python3 03_Instagram/install/tests/test_script_check.py"""
+"""Golden tests for IG-22 Master v1 (script_check.py + runner quality gate). Run: python3 -m pytest -q from 03_Instagram"""
 import json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 
@@ -37,7 +37,7 @@ class Golden(unittest.TestCase):
         self.assertTrue(any("70%" in x for x in f), f)
 
     def test_long_onscreen_text_fails(self):
-        t = GOOD.replace("| Har hafte, same reason |", "| Har hafte yahi hota hai aur reason hamesha same |")
+        t = GOOD.replace("| Every week, same reason |", "| Every single week it happens and the reason is the same |")
         f, _ = run(t)
         self.assertTrue(any("max 7" in x for x in f), f)
 
@@ -47,7 +47,7 @@ class Golden(unittest.TestCase):
         self.assertTrue(any("180" in x for x in f), f)
 
     def test_consumer_gambling_line_fails(self):
-        t = GOOD.replace("Ye teen theek karo, gateway khud bolega haan.", "Use bonus code OFF50 and bet now.")
+        t = GOOD.replace("Fix those three, and the gateway says yes.", "Use bonus code OFF50 and bet now.")
         f, _ = run(t)
         self.assertTrue(any("compliance" in x for x in f), f)
 
@@ -60,6 +60,33 @@ class Golden(unittest.TestCase):
         t = (EX / "good_carousel.md").read_text(encoding="utf-8").replace("Save this before your next gateway call.", "Thanks for reading.")
         f, _ = run(t)
         self.assertTrue(any("save or a send" in x for x in f), f)
+
+    # Round 3 research rules (02_Common_Teams/knowledge/retention/)
+    def test_consumer_gambling_hook_fails(self):
+        t = GOOD.replace('"You have the licence, and the bank still closed your account."', '"Best odds and a jackpot every week."', 1)
+        t = t.replace("| 0:00-0:03 | HOOK | \"You have the licence, and the bank still closed your account.\"", "| 0:00-0:03 | HOOK | \"Best odds and a jackpot every week.\"")
+        f, _ = run(t)
+        self.assertTrue(any("consumer-gambling" in x for x in f), f)
+
+    def test_context_free_curiosity_hook_fails(self):
+        t = GOOD.replace("| 0:00-0:03 | HOOK | \"You have the licence, and the bank still closed your account.\"", "| 0:00-0:03 | HOOK | \"You won't believe what our guest said.\"")
+        f, _ = run(t)
+        self.assertTrue(any("curiosity without context" in x for x in f), f)
+
+    def test_sign_off_ending_fails(self):
+        t = GOOD.replace('"Fix those three, and the gateway says yes."', '"Thanks for watching, see you next week."')
+        f, _ = run(t)
+        self.assertTrue(any("sign-off" in x for x in f), f)
+
+    def test_missing_loop_warns(self):
+        t = GOOD.replace("Loop: the last line", "Note: the last line")
+        _, w = run(t)
+        self.assertTrue(any("no loop" in x for x in w), w)
+
+    def test_ai_slop_warns(self):
+        t = GOOD.replace("Send reason: An operator's", "Send reason: Here's the thing, an operator's")
+        _, w = run(t)
+        self.assertTrue(any("AI writing" in x for x in w), w)
 
 
 if __name__ == "__main__":

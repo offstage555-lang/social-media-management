@@ -93,7 +93,8 @@
    ],
    "time": "09:00",
    "event": "first_run",
-   "output": "research/IG_research_{date}.md"
+   "output": "research/IG_research_{date}.md",
+   "check": "research_check"
   },
   {
    "id": "news-round",
@@ -169,7 +170,8 @@
    "after": [
     "weekly-plan"
    ],
-   "output": "scripts/IG_reel_{date}_next.md"
+   "output": "scripts/IG_reel_{date}_next.md",
+   "check": "script_check"
   },
   {
    "id": "captions",

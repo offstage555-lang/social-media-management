@@ -50,6 +50,22 @@ description: IG-00 Instagram Manager. Deliver the monthly Instagram target by ru
 | Input sheet cache | accounts/<a>/cache/input_master.json | Yes |
 | Workflow, milestones | accounts/<a>/instagram/WORKFLOW.md, accounts/<a>/instagram/MILESTONES.md | After the first audit |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/README.md` | Index of the whole research library |
+| `02_Common_Teams/knowledge/retention/STRATEGIST_PLAYBOOK.md` | How to judge GOOD/BAD, B2B topic choice, weekly strategist routine |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules RR-xx: the yardstick for every review |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check (A), posted-video tree (B), verdict format (C) |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx |
+| `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip rules CL-xx |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | GOOD/BAD cases to point to in every review |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | Instagram digest, verified vs claimed |
+| `03_Instagram/skills/README.md` | All 33 job skills: the manager reviews each job against its own skill |
+| `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+| `02_Common_Teams/knowledge/proposals/RESEARCH_PROPOSALS_A_F.md` | The owner-approved research changes and what is still waiting for his decision |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -61,14 +77,15 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 6. Steps
 
-1. Read the queue, errors, approvals and new inputs; get due jobs with `python -m smm.queue next board/` (priority 1-6, capacity 4).
-2. Give each job to the agent that owns its skill, with only the inputs that skill lists and the agent's lessons file.
-3. Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.
-4. Log every failure with `smm.registry` and follow its verdict: retry, blocked, loop (escalate) or escalate at once.
-5. Keep the sheet's Live Status and Activity Log up to date after every run.
-6. Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.
-7. 20:00 IST: write the 5-line daily update for CUE.
-8. New account: run the audit (IG-07 and others), then write WORKFLOW.md, MILESTONES.md and ROADMAP.md for the owner's yes.
+1. Before reviewing any agent's output, reads that job's skill (all 33 are the manager's) and the knowledge files it lists, then reviews with rule IDs (agents/ig-manager.md section 5, review map).
+2. Read the queue, errors, approvals and new inputs; get due jobs with `python -m smm.queue next board/` (priority 1-6, capacity 4).
+3. Give each job to the agent that owns its skill, with only the inputs that skill lists and the agent's lessons file.
+4. Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.
+5. Log every failure with `smm.registry` and follow its verdict: retry, blocked, loop (escalate) or escalate at once.
+6. Keep the sheet's Live Status and Activity Log up to date after every run.
+7. Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.
+8. 20:00 IST: write the 5-line daily update for CUE.
+9. New account: run the audit (IG-07 and others), then write WORKFLOW.md, MILESTONES.md and ROADMAP.md for the owner's yes.
 
 ## 7. Output
 

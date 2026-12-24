@@ -48,6 +48,19 @@ description: IG-19 Content Strategist. Set the monthly content pillars, format m
 | LEARNINGS, OWNER_TASTE | accounts/<a>/instagram/knowledge/ | Yes |
 | Milestones | accounts/<a>/instagram/MILESTONES.md | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+| `02_Common_Teams/knowledge/retention/STRATEGIST_PLAYBOOK.md` | How to judge GOOD/BAD, B2B topic choice, weekly strategist routine |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+| `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip choice, in/out points, packaging (CL-xx) |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -60,12 +73,15 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 ## 6. Steps
 
 1. Reviews last month's results pillar by pillar: reach, saves, shares, follows and leads per post.
-2. Keeps, changes or cuts each pillar, and writes the evidence for each decision.
-3. Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.
-4. Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.
-5. Defines 1 or 2 recurring series so the audience knows what to expect.
-6. Sets 2 experiments for the month, each with a clear success number and an end date.
-7. Writes the strategy brief that IG-20 and IG-21 will use.
+2. Reads the strategist knowledge first (section 4 table): retention rules, diagnosis checklist, example library, hook bank, clip rules, OWNER_TASTE.
+3. Gives every reel posted last week a verdict in the DIAGNOSIS_CHECKLIST Part C format: GOOD, BAD or MIXED, the second viewers left, why, the fix and the rule IDs (RR, HK, CL).
+4. Keeps, changes or cuts each pillar, and writes the evidence for each decision.
+5. Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.
+6. Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.
+7. Defines 1 or 2 recurring series so the audience knows what to expect.
+8. Sets 2 experiments for the month, each with a clear success number and an end date.
+9. For every planned slot, names one GOOD and one BAD example from the library that shows what to copy and what to avoid, with the row number.
+10. Writes the strategy brief that IG-20 and IG-21 will use.
 
 ## 7. Output
 
@@ -75,6 +91,9 @@ Files: `accounts/<a>/instagram/plans/IG_plan_YYYY-WW.md`. Each output is copied 
 # Weekly Plan — IG-19 — <week>
 Goal this week: <number>
 | Slot | Format | Topic | Source (research/question) | Angle (IG-20) | Owner to-do |
+## Last week's verdicts
+| Reel | Verdict | Drop point (s) | Why | Fix | Rule IDs |
+## Example to copy / to avoid per slot
 Experiment: <one variable, how judged, when>
 ## Owner to-dos
 ## Counter-point / risk
@@ -90,12 +109,14 @@ IG Manager review (work is rejected if any is false):
 - Format mix and weekly volume within approved workload.
 - Response to every IG-18 finding.
 - 1–2 planned tests for the month.
+- Every posted reel has a verdict with drop seconds, cause, fix and rule IDs; every slot names a GOOD and a BAD library example.
 
 Common mistakes this role avoids:
 - Too many pillars: more than 5 blurs the topic signal (F11).
 - A format mix the team cannot produce or the owner cannot approve.
 - Strategy that ignores the analysts: every IG-18 finding needs keep / change / test.
 - Goals of 'more reach' with no conversion path (profile, link, leads).
+- A verdict without a second, a cause or a rule ID ('it didn't do well').
 
 ## 9. Approvals
 

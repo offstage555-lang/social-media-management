@@ -44,6 +44,12 @@ description: IG-28 Timing Analyst. Find the best days and times to post each for
 | Active hours | IG-17 | Yes |
 | First-24 h reach by hour | accounts/<a>/instagram/data/IG_metrics.csv | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

@@ -45,6 +45,13 @@ description: IG-10 Own Reels Performance Analyst. Explain how each of our reels 
 | Metrics | accounts/<a>/instagram/data/IG_metrics.csv | Yes |
 | Scripts and calendar (what each reel tried) | accounts/<a>/instagram/scripts/, accounts/<a>/instagram/plans/ | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

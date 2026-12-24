@@ -10,7 +10,7 @@ Every post moves through these stages. A gate is a check that must pass before t
 | CAPTIONED | IG-26 | First line says what the post is and why to watch/read; voice matches PROFILE.md; one CTA that fits the goal (send, save, comment, follow, link) |
 | SEO DONE | IG-27 | Main keyword in caption line 1–2 and on-screen text; ≤ 5 exact-fit hashtags checked live (F4); custom alt text for images; location if relevant; tags only for people in the content with permission |
 | CHECKED | SD-01 | Brand QA PASS, policy PASS (originality, restricted goods, music rights, disclosure labels), facts PASS, legal PASS if regulated |
-| APPROVED | Owner via MM-00 | Approval record for this exact version (R6) |
+| APPROVED | Owner via CUE (main manager) | Approval record for this exact version (R6) |
 | SCHEDULED | IG-29 | Time from IG-28; publishing limit OK; final file hash/version matches the approved one; labels set (paid partnership, AI) |
 | LIVE | IG-29 | Publish confirmed with post ID and link in the publish log |
 | REVIEWED | IG-10/IG-13/IG-14 | S72 and S7 results vs baseline in `analysis/` files, tagged with the slug, with one lesson or "no lesson yet" |

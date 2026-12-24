@@ -45,6 +45,14 @@ description: IG-26 Caption Writer. Write the caption and call to action for ever
 | Keyword | accounts/<a>/instagram/research/IG_keywords_*.md | Yes |
 | Voice and banned words | PROFILE.md | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+| `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

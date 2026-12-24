@@ -47,6 +47,13 @@ description: IG-02 Trending News Scout. Find fresh, verified industry news and e
 | Event days | accounts/<a>/PROFILE.md | Optional |
 | Platform watch file | accounts/<a>/instagram/board/platform_watch.md | Yes (Monday) |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

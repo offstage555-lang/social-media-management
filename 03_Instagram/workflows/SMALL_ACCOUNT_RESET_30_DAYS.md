@@ -2,7 +2,7 @@
 
 For a brand-new account, start with `FIRST_30_DAYS.md` (onboarding, baselines, pillars); use this file when an existing account needs fixing.
 
-Owner of this workflow: MM-00 with IG-00. Used for any account under ~200 followers, or one whose reach is falling.
+Owner of this workflow: CUE (main manager) with IG-00. Used for any account under ~200 followers, or one whose reach is falling.
 Source: deep research report 13 Dec 2026 (PLATFORM_FACTS F1-F24, TEAM_RULES R73-R82). Generic; the example numbers
 are OFFSTAGE's (89 followers, median skip rate 68.7%, 0 saves, 1 share, 10 posts with casino/betting tags,
 15/18 comments own YouTube links, 39-character bio, name field "OFFSTAGE").
@@ -11,7 +11,7 @@ are OFFSTAGE's (89 followers, median skip rate 68.7%, 0 saves, 1 share, 10 posts
 Write one page in plain words: skip rate, average watch time, shares/saves/likes per reach, follows per post, % non-follower reach,
 compliance problems (gambling tags, own-link comments), profile gaps. Say what is most likely holding reach down, with evidence.
 
-## 1. Clean-up (days 1-3) — mostly OWNER tasks, MM-00 asks one by one (mm-owner-voice)
+## 1. Clean-up (days 1-3) — mostly OWNER tasks, CUE asks one by one
 | # | Task | Who | Done when |
 |---|---|---|---|
 | 1 | Settings → Account Status: screenshot; fix or appeal anything flagged | Owner | screenshot logged |

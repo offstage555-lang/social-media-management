@@ -9,6 +9,9 @@ model: sonnet
 
 
 ## Inputs
+- `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md (Part A for every draft)`
+- `02_Common_Teams/knowledge/retention/RETENTION_RULES.md`
+- `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`
 `accounts/<a>/PROFILE.md`, the collector's profile and last-30-posts data, `rules/PLAYBOOK.md`.
 
 ## Profile audit (score each 0-2, total 20)

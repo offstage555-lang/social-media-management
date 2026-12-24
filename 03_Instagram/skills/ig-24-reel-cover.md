@@ -45,6 +45,14 @@ description: IG-24 Reel Cover Designer. Design the cover image for each reel so 
 | Hook and title | Script | Yes |
 | Brand kit | accounts/<a>/brand/ | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+| `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

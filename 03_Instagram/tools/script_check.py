@@ -4,7 +4,7 @@
   python3 03_Instagram/tools/script_check.py --file accounts/<a>/instagram/scripts/IG_reel_<date>_<slug>.md [--account <a>] [--json]
 
 Checks a reel or carousel script against the IG-22 playbook. Exit 1 when any FAIL; WARN lines never block.
-hive.py runs it on every scripts/*.md that IG-22 hands off and refuses the hand-off on FAIL.
+smm.runner runs it on every script the writer hands off (jobs.json "check") and marks the job check_failed on FAIL.
 
 Reel checks: header fields; 3 hook options with 3 different archetypes; a HOOK beat that ends by 3 s with <= 12 spoken words,
 no greeting/intro opener, on-screen text, and the main keyword on screen or spoken in the hook; on-screen text on every
@@ -18,7 +18,18 @@ from pathlib import Path
 
 ARCHETYPES = {"CONTRARIAN", "NUMBER", "MISTAKE", "QUESTION", "INSIDER", "PREDICTION", "MYTH", "CALLOUT", "STORY", "PROOF"}
 GREETINGS = re.compile(r"^\s*(hi|hello|hey|namaste|namaskar|welcome|good (morning|evening)|aaj (hum|ke)|in this (video|episode)|"
-                       r"so,? today|dosto|guys|is video|is episode)\b", re.I)
+                       r"so,? today|dosto|guys|is video|is episode|my name is|before we (start|begin)|quick intro)\b", re.I)
+# Round 3 research (02_Common_Teams/knowledge/retention/RETENTION_RULES.md)
+CONSUMER_HOOK = re.compile(r"\b(bet|bets|betting|jackpot|odds|casino bonus|free spins?|slots?|win big|payout)\b", re.I)
+B2B_WORDS = re.compile(r"\b(operator|operators|payment|payments|gateway|psp|licen[cs]e|licensing|regulat\w*|compliance|kyc|aml|"
+                       r"affiliate|platform|b2b|market|markets|supplier|igaming|acquisition|chargeback|bank|banks)\b", re.I)
+VAGUE_CURIOSITY = re.compile(r"(you won'?t believe|craziest thing|this insane|what happened next|wait for it|watch till the end)", re.I)
+WEAK_END = re.compile(r"(thanks for watching|that'?s (it|all)( for (today|now))?|to recap|in conclusion|hope (this|you) (helped|enjoyed)|see you next)", re.I)
+AI_SLOP = [
+    (re.compile(r"\b(it'?s|this is) not (just )?(about )?[^.,;]{1,40}[,;—-]+ (it'?s|this is)\b", re.I), "fake contrast 'it's not X, it's Y'"),
+    (re.compile(r"\b(here'?s the thing|let'?s dive in|in today'?s fast-paced|game[- ]changer|unlock (the|your)|delve)\b", re.I), "stock AI phrase"),
+    (re.compile(r"\b(the result|the answer|the catch|the twist)\?\s", re.I), "asks and answers its own question"),
+]
 HEADER = ["Hook", "Hook source", "Main keyword", "Audio", "Format", "Length target", "Language"]
 TIME = re.compile(r"^\s*(\d+):(\d{2})\s*[-–]\s*(\d+):(\d{2})\s*$")
 
@@ -54,7 +65,7 @@ def check(text, account="", root=".", niche=""):
     W = lambda m: warns.append(m)
     for h in HEADER:
         if not field(text, h):
-            F(f"header line '{h}:' missing (playbook §6 template)")
+            F(f"header line '{h}:' missing (IG-22 skill template)")
     fmt = field(text, "Format").lower()
     kw = field(text, "Main keyword").lower()
     target = re.search(r"\d+", field(text, "Length target") or "")
@@ -67,7 +78,7 @@ def check(text, account="", root=".", niche=""):
     else:
         arch = [r[1].upper().strip() for r in opts if len(r) > 1 and r[1]]
         if len(opts) < 3:
-            F(f"{len(opts)} hook option(s); need 3 (playbook §2)")
+            F(f"{len(opts)} hook option(s); need 3 (PLAYBOOK §3)")
         bad = [a for a in arch if a not in ARCHETYPES]
         if bad:
             F(f"unknown hook archetype(s) {bad}; use one of {sorted(ARCHETYPES)}")
@@ -114,6 +125,16 @@ def check(text, account="", root=".", niche=""):
                 F("hook opens with a greeting/intro; start on the boldest line (cold open)")
             if not h["screen"] or h["screen"] in ("-", "—"):
                 F("hook has no on-screen text (most people watch muted)")
+            hook_text = h["say"] + " " + h["screen"]
+            if CONSUMER_HOOK.search(hook_text):
+                F("hook uses consumer-gambling words (bet/jackpot/odds/slots); open with B2B words instead (IG-D, PLAYBOOK §14)")
+            first5 = " ".join(x["say"] + " " + x["screen"] for x in beats if x["a"] < 5)
+            if (niche or "").lower() in ("", "igaming") and not B2B_WORDS.search(first5):
+                W("no B2B word (operator, payments, licensing, regulator...) in the first 5 s: Instagram may show it to gamblers, not industry people (IG-D)")
+            if VAGUE_CURIOSITY.search(hook_text):
+                F("hook is curiosity without context ('you won't believe...'): name the topic for a stranger first (RETENTION_RULES opening)")
+            if re.search(r"\bbecause\b|\bkyunki\b", h["say"], re.I):
+                W("hook says 'because': it may give the answer away before the payoff")
             if kw and kw not in (h["screen"] + " " + h["say"]).lower():
                 F(f"main keyword '{kw}' is not on screen or spoken in the hook (search, F23)")
             for x in beats:
@@ -121,7 +142,15 @@ def check(text, account="", root=".", niche=""):
                     F(f"beat {x['beat']} at {x['a']} s has no on-screen text")
                 elif words(x["screen"]) > 7:
                     F(f"on-screen text at {x['a']} s has {words(x['screen'])} words; max 7")
+            for x in beats:
+                if x["b"] - x["a"] > 8 and x["beat"] not in ("PAYOFF",):
+                    W(f"beat {x['beat']} at {x['a']} s runs {x['b'] - x['a']} s with one line: add a new point, question or visual change (mid-video drop)")
+            last = beats[-1]
+            if WEAK_END.search(last["say"] + " " + last["screen"]):
+                F("ending sounds like a sign-off ('thanks for watching', 'to recap'): viewers leave there; end on the payoff or a loop line")
             pay = [x for x in beats if x["beat"] == "PAYOFF"]
+            if len(pay) > 1 and length <= 60:
+                W(f"{len(pay)} PAYOFF beats in a {length} s reel: one payoff per short holds better; viewers leave after the first")
             if not pay:
                 F("no PAYOFF beat: the promise of the hook must be paid")
             elif pay[0]["a"] > 0.7 * length:
@@ -130,8 +159,12 @@ def check(text, account="", root=".", niche=""):
                 F(f"reel is {length} s; over 180 s is not recommended to new viewers (F14, R78)")
             if target and abs(length - target) > max(5, 0.2 * target):
                 W(f"length {length} s vs target {target} s")
-            if length > 60:
-                W(f"{length} s: our default is 20-45 s for clips; keep >60 s only for a strong story")
+            if length > 90:
+                W(f"{length} s: over 90 s only as a test once retention passes (IG-C); default 30-60 s, target 45-60 s")
+            elif length > 60:
+                W(f"{length} s: 60-90 s only for a strong story (IG-C); default 30-60 s, target 45-60 s")
+            if length <= 60 and not re.search(r"^\s*Loop\s*:\s*\S", text, re.M | re.I) and "loop" not in (last.get("say", "") + last.get("screen", "")).lower():
+                W("no loop planned: add 'Loop:' (how the last frame or line leads back into the first)")
             spoken = sum(words(x["say"]) for x in beats)
             wps = spoken / length if length else 0
             if wps > 3.6:
@@ -166,6 +199,12 @@ def check(text, account="", root=".", niche=""):
                 F("last slide must ask for a save or a send (saves are the carousel's main number)")
     else:
         F("'Format:' must be reel or carousel")
+
+    for rx, name in AI_SLOP:
+        if rx.search(text):
+            W(f"reads like AI writing: {name} (G4); rewrite in the guest's or owner's own words")
+    if text.count("—") > 6:
+        W("many dashes: reads like AI writing (G4)")
 
     cta = field(text, "CTA").lower()
     if not cta:

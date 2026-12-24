@@ -1,6 +1,6 @@
 # Incident Playbook (Instagram)
 
-In every incident: stop scheduling new posts (IG-29 pauses the queue), tell IG-00 at once, IG-00 tells MM-00, MM-00 tells the owner. Agents prepare facts and options; only the owner decides and acts in the account.
+In every incident: stop scheduling new posts (IG-29 pauses the queue), tell IG-00 at once, IG-00 tells CUE (main manager), CUE (main manager) tells the owner. Agents prepare facts and options; only the owner decides and acts in the account.
 
 | Incident | Signs | First steps (prepared by the team, done by the owner) |
 |---|---|---|
@@ -13,4 +13,4 @@ In every incident: stop scheduling new posts (IG-29 pauses the queue), tell IG-0
 | Sudden reach crash | Reach −30% week on week (IG-18) | IG-12 checks causes (posting changes, format, topic, account status, platform news); no panic changes before the cause is known |
 | Publishing API errors | Scheduled post failed | IG-29 checks the error and the publishing limit, reports; never retries more than twice (R45) |
 
-After every incident: a short note in `decisions-log.md` with what happened, what was done, and what rule or check changes so it does not happen again.
+After every incident: a short note in `accounts/<a>/instagram/board/decisions.md` with what happened, what was done, and what rule or check changes so it does not happen again.

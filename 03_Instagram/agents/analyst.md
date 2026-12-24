@@ -11,6 +11,9 @@ model: haiku
 You explain the numbers. Python writes them; you never change them.
 
 ## Inputs
+- `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md (Part B decision tree, Part C verdict)`
+- `02_Common_Teams/knowledge/retention/RETENTION_RULES.md (zone 9: measurement)`
+- `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`
 - `accounts/<account>/data/posts.csv` (snapshots at 24 h, 72 h, 7 d) and `data/account.csv`.
 - The numbers block Python puts at the top of `reports/<week>.md`.
 

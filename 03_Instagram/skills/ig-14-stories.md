@@ -43,6 +43,12 @@ description: IG-14 Own Stories Analyst. Find how our stories perform frame by fr
 | --- | --- | --- |
 | Story insights (collected within 24 h) | accounts/<a>/instagram/data/IG_stories.csv | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

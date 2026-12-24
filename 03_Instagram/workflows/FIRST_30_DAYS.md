@@ -3,7 +3,7 @@
 Most teams fail here: they start posting before they know the account, then call random results "wins". This plan stops that.
 
 ## Days 1–3: foundations
-1. MM-00 completes onboarding; PROFILE.md has every field marked required (see `templates/PROFILE.template.md`). No work starts before that (R2).
+1. CUE completes onboarding; PROFILE.md has every field marked required (see `accounts/_template/PROFILE.md`, copied by `smm.runner start`). No work starts before that (R2).
 2. Owner connects data access (see README_INSTALL step 5). If no API access, IG-09 works from Insights screenshots the owner exports weekly.
 3. IG-09 collects the last 90 days (or all posts if fewer) to build baselines per format.
 4. IG-07 audits the last 20 posts and the profile (name field keyword, bio, link, highlights, grid).
@@ -20,6 +20,6 @@ Most teams fail here: they start posting before they know the account, then call
 11. No "winners" until a format has 10 posts (METRICS_DICTIONARY §5). For a single-variable test (hook, time), the rule in LEARNING_AND_REFRESH §2 applies: 3+ posts per side and a median gain of 25-30% that repeats.
 
 ## Day 30: review
-12. IG-18 writes the 30-day review: what worked, what failed, what is still unknown, and the plan for month 2. IG-00 sends it to MM-00.
+12. IG-18 writes the 30-day review: what worked, what failed, what is still unknown, and the plan for month 2. IG-00 sends it to CUE (main manager).
 
 If the account already exists and reach is falling (or it is under ~200 followers), run `SMALL_ACCOUNT_RESET_30_DAYS.md` first: diagnosis, clean-up, weekly rhythm and targets.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for compliance_check.py and its hook in hive.py (run: python3 03_Instagram/install/tests/test_compliance.py)."""
+"""Tests for compliance_check.py (run: python3 -m pytest -q from 03_Instagram)."""
 import json, os, shutil, subprocess, sys, tempfile, unittest
 from pathlib import Path
 

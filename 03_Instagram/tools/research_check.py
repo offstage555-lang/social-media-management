@@ -3,7 +3,7 @@
 
   python3 03_Instagram/tools/research_check.py --file accounts/<a>/instagram/research/IG_news_<date>.md [--account <a>] [--json]
 
-Exit 1 on any FAIL (hive.py then refuses the hand-off). WARN never blocks.
+Exit 1 on any FAIL (smm.runner then marks the job check_failed). WARN never blocks.
 Every research file: title '# <Type> — IG-0x — <date>', a '## For <ID>' section per receiver (R49), '## Counter-point / risk',
 '## Next step', and a source on every table row that states a fact (R9). Type-specific checks:
   Trend Report (IG-01)      stage in early/rising/peak/late; max 3 top picks; a 'Trends rejected' section

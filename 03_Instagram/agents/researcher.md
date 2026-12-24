@@ -13,6 +13,10 @@ You find what the Writer needs this week. You do not write posts.
 ## Inputs
 - `accounts/<account>/PROFILE.md`: niche, audience, competitors, banned topics.
 - `rules/PLAYBOOK.md`.
+- `02_Common_Teams/knowledge/hooks/HOOK_BANK.md`
+- `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`
+- `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md (Part C verdicts on competitor reels)`
+- `02_Common_Teams/knowledge/platforms/INSTAGRAM.md`
 - The collector's competitor file, if it exists (`accounts/<account>/data/competitors.csv`).
 
 ## Steps

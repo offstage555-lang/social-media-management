@@ -46,6 +46,15 @@ description: IG-07 Own Content Quality Auditor. Give an honest quality score to 
 | Profile fields | Collector (profile) | Yes |
 | Rubric | agents/auditor.md | Yes |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+| `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
+| `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -57,10 +66,11 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 ## 6. Steps
 
 1. Watches every post in full.
-2. Scores each from 1 to 5 on: hook strength, visual quality (light, framing, sharpness), audio clarity, readable captions on screen, pacing (no dead air), brand consistency (fonts, colours, end card), caption and CTA, cover.
-3. Compares scores with performance to see which weaknesses cost the most.
-4. Lists the 3 most common weaknesses.
-5. Gives one concrete fix for each, with an example from a top niche reel.
+2. Runs every draft through DIAGNOSIS_CHECKLIST Part A and lists each failed question with its rule ID and fix.
+3. Scores each from 1 to 5 on: hook strength, visual quality (light, framing, sharpness), audio clarity, readable captions on screen, pacing (no dead air), brand consistency (fonts, colours, end card), caption and CTA, cover.
+4. Compares scores with performance to see which weaknesses cost the most.
+5. Lists the 3 most common weaknesses.
+6. Gives one concrete fix for each, with an example from a top niche reel.
 
 ## 7. Output
 

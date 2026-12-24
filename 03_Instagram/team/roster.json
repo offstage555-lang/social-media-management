@@ -321,6 +321,7 @@
    "sources": "agents/ig-manager.md; old kit IG-00 manual; 02_Common_Teams/core_rules (DEADLOCKS, ERRORS, TOKEN_ECONOMY).",
    "id": "IG-00",
    "steps": [
+    "Before reviewing any agent's output, reads that job's skill (all 33 are the manager's) and the knowledge files it lists, then reviews with rule IDs (agents/ig-manager.md section 5, review map).",
     "Read the queue, errors, approvals and new inputs; get due jobs with `python -m smm.queue next board/` (priority 1-6, capacity 4).",
     "Give each job to the agent that owns its skill, with only the inputs that skill lists and the agent's lessons file.",
     "Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.",
@@ -353,7 +354,53 @@
     "Create content, talk to the owner directly, give work to other teams' employees, or post."
    ],
    "why": "deliver the monthly Instagram target by running 32 employees as one team, each doing one job, and by keeping quality and honesty high",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/README.md",
+     "Index of the whole research library"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/STRATEGIST_PLAYBOOK.md",
+     "How to judge GOOD/BAD, B2B topic choice, weekly strategist routine"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules RR-xx: the yardstick for every review"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check (A), posted-video tree (B), verdict format (C)"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx"
+    ],
+    [
+     "02_Common_Teams/knowledge/clips/CLIP_RULES.md",
+     "Clip rules CL-xx"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "GOOD/BAD cases to point to in every review"
+    ],
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "Instagram digest, verified vs claimed"
+    ],
+    [
+     "03_Instagram/skills/README.md",
+     "All 33 job skills: the manager reviews each job against its own skill"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ],
+    [
+     "02_Common_Teams/knowledge/proposals/RESEARCH_PROPOSALS_A_F.md",
+     "The owner-approved research changes and what is still waiting for his decision"
+    ]
+   ]
   },
   "IG-01": {
    "skill": "ig-01-trend-scout",
@@ -615,7 +662,17 @@
     "Write posts, comment publicly on news, pick final topics, or track formats."
    ],
    "why": "find fresh, verified industry news and events the account can react to within 24 to 48 hours, while the topic is still hot",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "03_Instagram/rules/PLATFORM_FACTS.md",
+     "Verified platform facts (F-xx)"
+    ]
+   ]
   },
   "IG-03": {
    "skill": "ig-03-hook-research",
@@ -715,6 +772,7 @@
    "id": "IG-03",
    "steps": [
     "Collects the top 30 reels and notes views, date and account size.",
+    "Starts from the shared HOOK_BANK and scores new hooks against its 'when it backfires' column; new patterns get a new HK ID.",
     "Writes down the exact spoken line and on-screen text of the first 3 seconds.",
     "Tags each hook by type: question, bold claim, number, curiosity gap, pattern break, story.",
     "Notes the visual opener: face close-up, text only, action shot, unusual setting.",
@@ -740,7 +798,25 @@
     "Write full scripts, pick topics, design covers, choose audio or post."
    ],
    "why": "build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/clips/CLIP_RULES.md",
+     "Clip choice, in/out points, packaging (CL-xx)"
+    ]
+   ]
   },
   "IG-04": {
    "skill": "ig-04-audio-scout",
@@ -853,7 +929,13 @@
     "Choose audio for a specific reel, edit, or post."
    ],
    "why": "find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ]
+   ]
   },
   "IG-05": {
    "skill": "ig-05-keyword-hashtag",
@@ -987,7 +1069,13 @@
     "Pick tags for a single post (IG-27) or write captions."
    ],
    "why": "build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-06": {
    "skill": "ig-06-competitor-research",
@@ -1107,7 +1195,21 @@
     "Judge performance, suggest strategy, or contact competitors."
    ],
    "why": "map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-07": {
    "skill": "ig-07-own-content-audit",
@@ -1211,6 +1313,7 @@
    "id": "IG-07",
    "steps": [
     "Watches every post in full.",
+    "Runs every draft through DIAGNOSIS_CHECKLIST Part A and lists each failed question with its rule ID and fix.",
     "Scores each from 1 to 5 on: hook strength, visual quality (light, framing, sharpness), audio clarity, readable captions on screen, pacing (no dead air), brand consistency (fonts, colours, end card), caption and CTA, cover.",
     "Compares scores with performance to see which weaknesses cost the most.",
     "Lists the 3 most common weaknesses.",
@@ -1234,7 +1337,25 @@
     "Re-edit videos, rewrite captions or set strategy."
    ],
    "why": "give an honest quality score to our own content against the brand standard and the best in the niche, and name the fixes",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-08": {
    "skill": "ig-08-audience-questions",
@@ -1348,7 +1469,13 @@
     "Reply to anyone or write content."
    ],
    "why": "collect the real questions, doubts and pain points of the audience, in their own words, so content answers what people actually want to know",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-09": {
    "skill": "ig-09-metrics-collector",
@@ -1613,7 +1740,17 @@
     "Retention curves (IG-11), spikes (IG-12), carousels (IG-13), stories (IG-14) or competitors (IG-15, IG-16)."
    ],
    "why": "explain how each of our reels performed against our own normal level and what made the winners win and the losers lose",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ]
+   ]
   },
   "IG-11": {
    "skill": "ig-11-retention",
@@ -1707,10 +1844,12 @@
    "id": "IG-11",
    "steps": [
     "For each reel records length, average watch time, percentage watched and the share of viewers who stayed past 3 seconds.",
+    "Classifies the curve with DIAGNOSIS_CHECKLIST Part B: first-second swipe, 0:03 cliff, 0:30 loss, steady slope, step at one timestamp, or end drop.",
     "Reads the retention graph and marks the sharpest drop points.",
     "Opens the reel at each drop timestamp and writes what happens there: slow start, logo, pause, topic change, small text, late payoff, music too loud.",
     "Marks rewatch points where the graph rises, and what caused them.",
     "Groups the causes across all reels of the week.",
+    "Matches each drop to a retention rule ID and to a similar example in the library, so the fix is backed by a known case.",
     "Turns them into edit and script rules with evidence (for example: cut intros longer than 1 second)."
    ],
    "done": [
@@ -1729,7 +1868,21 @@
     "Reach, shares or spikes; editing the video; writing scripts."
    ],
    "why": "find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ]
+   ]
   },
   "IG-12": {
    "skill": "ig-12-spike-analysis",
@@ -1839,7 +1992,17 @@
     "Weekly performance analysis, retention, competitor work, or content advice beyond the spike."
    ],
    "why": "catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ]
+   ]
   },
   "IG-13": {
    "skill": "ig-13-posts-carousels",
@@ -1947,7 +2110,17 @@
     "Reels, stories or competitors; designing or writing."
    ],
    "why": "find which of our feed posts and carousels get saved, shared and swiped through, and why, so designs and topics improve",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-14": {
    "skill": "ig-14-stories",
@@ -2047,7 +2220,13 @@
     "Reels, posts or competitors; designing stories; replying to story responses."
    ],
    "why": "find how our stories perform frame by frame: who finishes them, where people skip or leave, and which stickers get replies",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-15": {
    "skill": "ig-15-competitor-reels",
@@ -2128,6 +2307,7 @@
    "id": "IG-15",
    "steps": [
     "Works out each competitor's median views over their last 20 reels (METRICS_DICTIONARY).",
+    "Writes a verdict per competitor reel in the DIAGNOSIS_CHECKLIST Part C format and adds strong cases to our example log.",
     "Marks reels at 2x or more of that median as breakouts and 0.5x or less as flops.",
     "For each breakout notes hook, length, format, topic, audio, cover, caption style, posting time and the main themes in the comments.",
     "Compares breakouts with flops from the same account to isolate what made the difference.",
@@ -2150,7 +2330,21 @@
     "Analyse our reels, competitor carousels (IG-16), write scripts or set strategy."
    ],
    "why": "find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-16": {
    "skill": "ig-16-competitor-posts",
@@ -2250,7 +2444,17 @@
     "Reels, our own posts, design or strategy."
    ],
    "why": "find which competitor feed posts and carousels outperform that competitor's normal level and why",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ]
+   ]
   },
   "IG-17": {
    "skill": "ig-17-audience-analysis",
@@ -2358,7 +2562,13 @@
     "Identify individual people, analyse content performance, or set strategy."
    ],
    "why": "show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-18": {
    "skill": "ig-18-growth-tracking",
@@ -2487,7 +2697,17 @@
     "Change targets, explain individual posts, or set strategy."
    ],
    "why": "compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ]
+   ]
   },
   "IG-19": {
    "skill": "ig-19-content-strategy",
@@ -2568,6 +2788,9 @@
     "# Weekly Plan — IG-19 — <week>",
     "Goal this week: <number>",
     "| Slot | Format | Topic | Source (research/question) | Angle (IG-20) | Owner to-do |",
+    "## Last week's verdicts",
+    "| Reel | Verdict | Drop point (s) | Why | Fix | Rule IDs |",
+    "## Example to copy / to avoid per slot",
     "Experiment: <one variable, how judged, when>",
     "## Owner to-dos",
     "## Counter-point / risk"
@@ -2615,11 +2838,14 @@
    "id": "IG-19",
    "steps": [
     "Reviews last month's results pillar by pillar: reach, saves, shares, follows and leads per post.",
+    "Reads the strategist knowledge first (section 4 table): retention rules, diagnosis checklist, example library, hook bank, clip rules, OWNER_TASTE.",
+    "Gives every reel posted last week a verdict in the DIAGNOSIS_CHECKLIST Part C format: GOOD, BAD or MIXED, the second viewers left, why, the fix and the rule IDs (RR, HK, CL).",
     "Keeps, changes or cuts each pillar, and writes the evidence for each decision.",
     "Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.",
     "Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.",
     "Defines 1 or 2 recurring series so the audience knows what to expect.",
     "Sets 2 experiments for the month, each with a clear success number and an end date.",
+    "For every planned slot, names one GOOD and one BAD example from the library that shows what to copy and what to avoid, with the row number.",
     "Writes the strategy brief that IG-20 and IG-21 will use."
    ],
    "done": [
@@ -2627,20 +2853,56 @@
     "3–5 pillars, each with audience need, proof of demand and share of posts.",
     "Format mix and weekly volume within approved workload.",
     "Response to every IG-18 finding.",
-    "1–2 planned tests for the month."
+    "1–2 planned tests for the month.",
+    "Every posted reel has a verdict with drop seconds, cause, fix and rule IDs; every slot names a GOOD and a BAD library example."
    ],
    "mistakes": [
     "Too many pillars: more than 5 blurs the topic signal (F11).",
     "A format mix the team cannot produce or the owner cannot approve.",
     "Strategy that ignores the analysts: every IG-18 finding needs keep / change / test.",
-    "Goals of 'more reach' with no conversion path (profile, link, leads)."
+    "Goals of 'more reach' with no conversion path (profile, link, leads).",
+    "A verdict without a second, a cause or a rule ID ('it didn't do well')."
    ],
    "never": "No pillars chosen because they feel right. No copying a competitor's strategy. No plan that needs more output than the team or the owner can handle. No dropping a pillar after one bad week.",
    "not_do": [
     "Build the weekly calendar (IG-21), find the unique angle (IG-20), write scripts or captions, or change the monthly targets."
    ],
    "why": "set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/STRATEGIST_PLAYBOOK.md",
+     "How to judge GOOD/BAD, B2B topic choice, weekly strategist routine"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md",
+     "Draft check, posted-video decision tree, verdict format"
+    ],
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ],
+    [
+     "02_Common_Teams/knowledge/clips/CLIP_RULES.md",
+     "Clip choice, in/out points, packaging (CL-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ]
+   ]
   },
   "IG-20": {
    "skill": "ig-20-differentiation",
@@ -2756,7 +3018,25 @@
     "Plan the calendar, write scripts, design, or set the pillars."
    ],
    "why": "make the account stand out: find the angle, voice, format and look that nobody else in the niche owns, so the content is recognisable and worth following",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md",
+     "Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv"
+    ],
+    [
+     "02_Common_Teams/knowledge/retention/STRATEGIST_PLAYBOOK.md",
+     "How to judge GOOD/BAD, B2B topic choice, weekly strategist routine"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ]
+   ]
   },
   "IG-21": {
    "skill": "ig-21-content-planning",
@@ -2874,7 +3154,21 @@
     "Set strategy, write scripts or captions, design, or schedule posts."
    ],
    "why": "turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "02_Common_Teams/knowledge/clips/CLIP_RULES.md",
+     "Clip choice, in/out points, packaging (CL-xx)"
+    ],
+    [
+     "03_Instagram/rules/PLAYBOOK.md",
+     "Our Instagram playbook"
+    ]
+   ]
   },
   "IG-22": {
    "skill": "ig-22-script-writing",
@@ -3121,7 +3415,17 @@
     "Write or change the slide text, design reel covers or stories, or post."
    ],
    "why": "design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ]
+   ]
   },
   "IG-24": {
    "skill": "ig-24-reel-cover",
@@ -3225,7 +3529,21 @@
     "Edit the reel, write the caption, or choose which reel to post."
    ],
    "why": "design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/retention/RETENTION_RULES.md",
+     "Retention rules by zone (RR-xx)"
+    ],
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ]
+   ]
   },
   "IG-25": {
    "skill": "ig-25-story-design",
@@ -3332,7 +3650,13 @@
     "Reply to story responses, analyse stories, or post them."
    ],
    "why": "design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-26": {
    "skill": "ig-26-caption-writing",
@@ -3446,7 +3770,21 @@
     "Add hashtags, alt text or location (IG-27), write scripts, or reply to comments."
    ],
    "why": "write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "02_Common_Teams/knowledge/hooks/HOOK_BANK.md",
+     "Hook patterns HK-xx with when they backfire"
+    ],
+    [
+     "accounts/<a>/instagram/knowledge/OWNER_TASTE.md",
+     "What the owner likes and rejects"
+    ]
+   ]
   },
   "IG-27": {
    "skill": "ig-27-seo-optimization",
@@ -3553,7 +3891,13 @@
     "Rewrite the caption, build the keyword bank, or post."
    ],
    "why": "make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-28": {
    "skill": "ig-28-timing",
@@ -3653,7 +3997,13 @@
     "Plan content, schedule posts, or analyse content quality."
    ],
    "why": "find the best days and times to post each format for this account's audience, using its own data",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-29": {
    "skill": "ig-29-publishing",
@@ -3771,7 +4121,17 @@
     "Edit captions or files, choose times, reply to comments, or delete posts."
    ],
    "why": "schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ],
+    [
+     "03_Instagram/rules/PLATFORM_FACTS.md",
+     "Verified platform facts (F-xx)"
+    ]
+   ]
   },
   "IG-30": {
    "skill": "ig-30-comment-response",
@@ -4015,7 +4375,13 @@
     "Send messages without approval, agree to deals or prices, or contact people first."
    ],
    "why": "draft replies to direct messages so real enquiries get a fast, correct answer and scams are filtered out",
-   "hand": false
+   "hand": false,
+   "knowledge": [
+    [
+     "02_Common_Teams/knowledge/platforms/INSTAGRAM.md",
+     "What is different on Instagram, verified vs claimed"
+    ]
+   ]
   },
   "IG-32": {
    "skill": "ig-32-lead-tagging",

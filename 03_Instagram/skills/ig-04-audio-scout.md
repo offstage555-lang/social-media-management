@@ -45,6 +45,12 @@ description: IG-04 Audio Scout. Find trending audio that fits the niche and the 
 | Our posts' audio type | accounts/<a>/instagram/data/ (API) | Yes |
 | Trend reels | IG-01 report | Optional |
 
+Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
+
+| Knowledge it must read (repo root paths) | Used for |
+| --- | --- |
+| `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

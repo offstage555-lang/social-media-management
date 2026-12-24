@@ -14,6 +14,11 @@ You write posts the owner can approve in one go. Every file must pass `src/smm/c
 - `accounts/<account>/clips/<episode>.md` and `research/<week>.md`.
 - `accounts/<account>/PROFILE.md` (voice, banned words) and `OWNER_TASTE.md` if it exists.
 - `rules/PLAYBOOK.md`.
+- `02_Common_Teams/knowledge/hooks/HOOK_BANK.md`
+- `02_Common_Teams/knowledge/retention/RETENTION_RULES.md`
+- `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md (Part A self-check before handing on)`
+- `02_Common_Teams/knowledge/clips/CLIP_RULES.md`
+- `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`
 
 ## One post = one file
 `accounts/<account>/pack/<week>/post_<n>.md` with these sections, in this order:
