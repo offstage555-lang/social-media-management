@@ -28,11 +28,20 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `pytesseract` (python, nice): pytesseract — Python link to Tesseract for the photo inbox job.
 - `matplotlib` (python, nice): matplotlib — Follower and reach charts (PNG) next to the growth report for CUE.
 - `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research.
+- `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
+- `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
-- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `rclone` (system, must): rclone (Drive on a Linux server) — Copies the Drive INPUT folders (01_VIDEO, 02_EDITED, 03_PHOTO) to a Linux server, where Drive for Desktop does not run.
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
-- `buffer` (api, must): Buffer API — Puts owner-approved posts in the Buffer queue (D-14); Buffer posts at the slot.
+- `postiz-api` (login, must): Postiz admin account and API key — tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.
+- `postiz-meta-app` (login, must): Meta developer app for Postiz (Instagram) — Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).
+- `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
+- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
+- `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
+- `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
+- `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
 - `input-sheet` (api, must): Input Master Google Sheet (Apps Script web app) — Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).
 - `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).
 - `news-feeds` (api, nice): News feeds (RSS/Atom) — Trusted niche feeds for the news scout, read by news_pull.py every 4 hours.
@@ -142,7 +151,7 @@ From the audit you write (job `workflow-build`, right after `first-audit`, and a
 - **`accounts/<a>/instagram/MILESTONES.md`**: 30 / 60 / 90-day milestones with a number each (e.g. "first 10 posts", "200 followers - Trial Reels on", "first lead from DM").
 - **`accounts/<a>/instagram/ROADMAP.md`**: the steps to each milestone, with owner tasks listed separately.
 
-CUE shows these to the owner for one yes. The Buffer queue times are set from WORKFLOW.md (DEPLOY step 4). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
+CUE shows these to the owner for one yes. The posting slots (IST) from WORKFLOW.md go into `accounts/<a>/postiz.json` `slots` (or Postiz's time table; DEPLOY step 4); every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
 
 ## 5. Quality and error check (everything any agent makes)
 

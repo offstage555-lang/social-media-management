@@ -41,7 +41,7 @@ Last full check: 2026-12-24 (rounds 2-3 research and the official re-check in `0
 | F30 | A "Content protection" setting reportedly finds and takes down reposts of our clips. | IG-00 checks whether the account has it; if so the owner turns it on. | Two creator reports (round 2), not verified | 2026-12-20 |
 | F31 | Google Search Console can add an Instagram account and show which Google searches surface its posts (Google, July 2026). | Owner to-do at setup; IG-27 reads the queries monthly. | Google announcement (round 2, confirmed by web search) | 2026-12-20 |
 | F32 | Trial Reels: about 25 trials a day is the reported cap; exact duplicates are detected; a trial should not be converted into a normal reel. | Trials re-record the hook or change the first shot (PLAYBOOK §8). | Mosseri Nov 2026 (duplicates); creator reports (cap) | 2026-12-24 |
-| F33 | Publishing from Edits does not get more reach than the API or scheduled posts; Mosseri has said API and scheduled posts are treated the same (an "Edits gets more reach" claim is unverified). | Keep the Buffer/API publisher. | Mosseri statement; creator claim (round 2) | 2026-12-20 |
+| F33 | Publishing from Edits does not get more reach than the API or scheduled posts; Mosseri has said API and scheduled posts are treated the same (an "Edits gets more reach" claim is unverified). | Keep the scheduled API publisher (Postiz, D-20). | Mosseri statement; creator claim (round 2) | 2026-12-20 |
 
 ## How to add or change a fact
 

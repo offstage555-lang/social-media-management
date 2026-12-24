@@ -88,7 +88,31 @@ def main(argv: list[str]) -> int:
         print(f"APPROVED {row['id']} ({row['kind']}) sha256:{row['sha256'][:12]} valid until {row['expires_at'][:16]} UTC")
     else:
         print(f"NO recorded for {row['id']} ({row['kind']}): {row['why']}")
+    if row.get("withdraw"):
+        print("This post's earlier version is already scheduled in Postiz: removing it now (D-20, never two versions).")
+        print(withdraw_now(a.account, now))
     return 0
+
+
+def withdraw_now(account: str, now=None) -> str:
+    """Run tools/postiz_publish.py withdraw right away (the owner's own decision); the hourly tick retries if Postiz is down."""
+    import json
+    import subprocess
+    from smm.runner import TEAM, Account
+    acc = Account(account)
+    env = {k: v for k, v in os.environ.items() if k not in ("SMM_AGENT_RUN", "HIVE_AGENT_RUN")}
+    cmd = [sys.executable, str(TEAM / "tools" / "postiz_publish.py"), "--account", account] + (["--now", now.isoformat()] if now else []) + ["withdraw"]
+    try:
+        p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=300, env=dict(env, SMM_ROOT=str(acc.root)))
+    except subprocess.TimeoutExpired:
+        return "Postiz did not answer; the next hourly tick removes it (CUE's report shows it until then)."
+    out = []
+    for line in p.stdout.splitlines():
+        if line.startswith("{"):
+            d = json.loads(line)
+            if d.get("path"):
+                out.append(f"{d['path']}: {d['status']} ({d.get('note', '')})")
+    return "\n".join(out) or (p.stdout + p.stderr).strip()[-200:] or "nothing to remove"
 
 
 if __name__ == "__main__":

@@ -13,7 +13,7 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `claude-code` (system, must): Claude Code CLI — Runs every AI agent headless (claude -p --agent ...).
 - `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
 - `whisper-model` (python, should): Whisper model (small) — Downloads the speech model once so the first hourly run does not stall.
-- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `transcribe` (job): Episode transcripts — episodes/<video>/transcript.txt (word-level end times)
 <!-- tools:end -->
 

@@ -91,6 +91,7 @@ Source keys (under `../research/`): A1 = `youtube/A1_algorithm.md` · A2 = `yout
 - Data API default 10,000 units/day; uploads (`videos.insert`) now 1 unit in a separate bucket of 100 uploads/day per project; `search.list` has its own 100 calls/day; `thumbnails.set` and `videos.update` 50 units each; most list calls 1 unit. [Verified, V #7]
 - Before the first API upload, check the Google Cloud project's audit status and test with one unlisted upload (the old "unaudited uploads go private" rule is no longer on the page). [V "Still open" 4]
 - Buffer's API can publish to YouTube (title 100 characters, description 5,000). [Verified, V #27]
+- We do not use Buffer: every scheduled post on every platform goes through our self-hosted Postiz (owner decision D-20, 25 Dec 2026; `03_Instagram/tools/postiz_publish.py`, `INSTALL_GUIDE.md`). The Buffer line above is kept as research.
 - Test & Compare and Research tab are Studio (desktop) features; there is no API for them in our notes. (A1 F8, F10)
 
 ## 13. Things NOT to do

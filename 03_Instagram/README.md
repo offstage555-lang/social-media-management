@@ -12,7 +12,7 @@ The goal is simple: **ship good posts every week, learn from the numbers, and ne
 4. **Writer**: writes the week's pack: 3 reels, 1 carousel, captions, keywords, alt text.
 5. **Checker** (code, no AI): compliance, hook rules, hashtag count, length. A failed post never reaches the owner.
 6. **Owner**: approves each post, the weekly plan and each reply in chat with CUE (`smm.approve`; a Telegram bot later).
-7. **Publisher** (code, no AI): schedules only the approved version (text and media) in Buffer, which posts it at the calendar time. The owner never presses publish. Approved replies go out through the Meta API the same way (D-18).
+7. **Publisher** (code, no AI): uploads the approved media from Drive and schedules only the approved version in our self-hosted Postiz (D-20), which posts it at the slot. The owner never presses publish. Approved replies go out through the Meta API the same way (D-18).
 8. **Collector** (code, no AI): pulls the numbers at 24 h, 72 h and 7 days.
 9. **Analyst** (Friday) and **CUE** (Sunday): what worked, what to change, next week's plan.
 
@@ -29,7 +29,7 @@ About 10 AI runs a week. Everything else is plain Python.
 | Analyst | AI agent | Weekly report: what worked, what to change |
 | Collector | Python | Instagram numbers through the official API |
 | Checker | Python | Compliance and format rules, before the owner sees anything |
-| Publisher | Python | Approved posts only; schedules and posts through Buffer |
+| Publisher | Python | Approved posts only; schedules and posts through Postiz (`tools/postiz_publish.py`) |
 
 Above them sits the **IG Manager**, who appoints these agents, checks everything they make and reports to CUE. Community (comments, DMs) and Auditor (new accounts) are part of the team; a designer is added only when the account needs one. See `docs/ARCHITECTURE.md`.
 
@@ -44,7 +44,7 @@ rules/               The constitution (never-break rules) and the growth playboo
 docs/                Architecture, roadmap, research sources
 accounts/_template/  The form to fill for a new account (real accounts stay out of git)
 src/smm/             Python: checker, approval ledger, publisher, queue, registry, install
-tools/               Collector, metrics, checkers, Buffer, media frames, photo inbox, hashtag search, news, renderer
+tools/               Collector, metrics, checkers, Postiz sender, media frames, photo inbox, hashtag search, news, renderer
 team/tools.json      Every tool: purpose, users, install, check, login (setup reads it)
 examples/            Good and bad example outputs per agent
 workflows/           Daily, weekly, first 30 days, incident, post lifecycle

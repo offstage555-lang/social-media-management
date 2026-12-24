@@ -4,15 +4,20 @@ Run from 03_Instagram/ (works in a fresh clone too, before any pip install: the 
     python3 -m smm.setup_tools --account A            check all; install every free missing tool; then one login at a time
     python3 -m smm.setup_tools --account A --check    check only: change nothing, ask nothing
     python3 -m smm.setup_tools --account A --yes      no questions: install what is free and automatic; logins become NEED lines
-    python3 -m smm.setup_tools --account A --verify   live calls for the logins already done (Meta, Buffer, sheet, YouTube, Claude)
+    python3 -m smm.setup_tools --account A --verify   live calls for the logins already done (Meta, Postiz, sheet, YouTube, Claude)
     python3 -m smm.setup_tools --list                 the tool list, one line each (CUE shows it when it introduces itself)
     python3 -m smm.setup_tools --account A --launchd  write (and load) the hourly launchd job for this account (D-15)
+    python3 -m smm.setup_tools --account A --timer    the hourly job for this OS: launchd on macOS, a systemd user timer on Linux
     python3 -m smm.setup_tools --probe <tool id> [--account A]   exit 0 when that tool is ready (used by tools.json checks)
 
 What happens, in order:
   1. Install phase (kinds system, python, claude-skill): check -> install if missing and free -> check again.
      Homebrew itself is installed only with the owner's typed yes (official script; it asks for the Mac password itself);
-     --yes never installs it and prints a NEED line instead.
+     --yes never installs it and prints a NEED line instead. Docker Desktop is the same (typed yes). The Postiz stack
+     (smm.postiz_stack up) installs and starts by itself once Docker runs (D-20).
+     On Linux, a command with sudo (apt-get) or a shell pipe is never run by setup: it is shown as a NEED line.
+     Tools with "os" for another system are skipped (n/a); tools with "platforms" for a team that is not enabled
+     (SMM_PLATFORMS, default "instagram") are listed as "later".
   2. Login phase (kinds login, api): for each one not ready, the owner gets the exact steps, the link opens in the browser,
      secrets are typed in the hidden prompt of 01_Main_Manager/setup/set_secret.py (never shown, never in chat), and a
      live call verifies it where possible.
@@ -44,10 +49,19 @@ from smm import toolbox
 TEAM = toolbox.TEAM
 IST = ZoneInfo("Asia/Kolkata")
 INSTALL_KINDS = ("system", "python", "claude-skill")
+INSTALL_KINDS_NOTE = "kinds whose tools setup installs itself"
 LOGIN_KINDS = ("login", "api")
 PROBE_PREFIX = "{python} -m smm.setup_tools --probe "
 ACCOUNT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 OWNER_CMD = "cd 03_Instagram && python3 -m smm.setup_tools --account {a}   (or from the repo root: ./install.sh {a})"
+
+
+def os_name() -> str:
+    return os.environ.get("SMM_OS") or ("macos" if platform.system() == "Darwin" else "linux")
+
+
+def enabled_platforms() -> set[str]:
+    return {x.strip() for x in os.environ.get("SMM_PLATFORMS", "instagram").split(",") if x.strip()}
 
 
 def root_dir() -> Path:
@@ -160,7 +174,32 @@ def _google_drive(ctx: Ctx) -> bool:
 
 def _drive_folders(ctx: Ctx) -> bool:
     c = ctx.cfg()
-    return all(c.get(k) and Path(c[k]).is_dir() for k in ("video_inbox", "edited_inbox")) and bool(c.get("media_url_template") or c.get("media_urls"))
+    return all(c.get(k) and Path(c[k]).is_dir() for k in ("video_inbox", "edited_inbox"))
+
+
+def _stack_env() -> dict:
+    from smm import postiz_stack
+    return postiz_stack.read_env(postiz_stack.base_dir() / "stack.env")
+
+
+def _postiz_stack(ctx: Ctx) -> bool:
+    from smm import postiz_stack
+    return (postiz_stack.compose_dir() / "docker-compose.override.yml").exists() and postiz_stack.health(0)
+
+
+def _postiz_public_url(ctx: Ctx) -> bool:
+    e = _stack_env()
+    return e.get("POSTIZ_PUBLIC_URL", "").startswith("https://") or e.get("STORAGE_PROVIDER") == "cloudflare"
+
+
+def _stack_has(*keys: str):
+    return lambda ctx: all(_stack_env().get(k) for k in keys)
+
+
+def _postiz_channel(ctx: Ctx, platform_: str = "instagram") -> bool:
+    from smm import publisher
+    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get(platform_)
+    return bool(c.get("id") if isinstance(c, dict) else c)
 
 
 def _app_review(ctx: Ctx) -> bool:
@@ -191,7 +230,14 @@ PROBES = {
     "drive-folders": _drive_folders,
     "meta-graph": lambda c: _has(c, "IG_USER_ID", "IG_ACCESS_TOKEN"),
     "meta-app-review": _app_review,
-    "buffer": lambda c: _has(c, "BUFFER_API_KEY", "BUFFER_CHANNEL_ID"),
+    "postiz-stack": _postiz_stack,
+    "postiz-public-url": _postiz_public_url,
+    "postiz-api": lambda c: _has(c, "POSTIZ_API_URL", "POSTIZ_API_KEY"),
+    "postiz-meta-app": lambda c: _stack_has("FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET")(c) or _stack_has("INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET")(c),
+    "postiz-channel-instagram": _postiz_channel,
+    "postiz-youtube-app": _stack_has("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"),
+    "postiz-facebook-app": _stack_has("FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET"),
+    "postiz-linkedin-app": _stack_has("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"),
     "input-sheet": lambda c: _has(c, "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN"),
     "youtube-api": lambda c: _has(c, "YOUTUBE_API_KEY"),
     "news-feeds": lambda c: bool(c.cfg().get("news_feeds")),
@@ -225,9 +271,11 @@ def _nid(t: dict) -> str:
 
 def install(ctx: Ctx, tool: dict) -> tuple[bool, str]:
     inst = tool.get("install") or {}
-    cmd = inst.get("macos", "")
+    cmd = inst.get(os_name(), "") if os_name() != "macos" else inst.get("macos", "")
     if not cmd:
         return False, "nothing to install"
+    if os_name() != "macos" and (cmd.startswith("sudo ") or "|" in cmd):
+        return False, f"owner command (needs sudo or runs a script): {cmd}"
     cwd = ctx.fmt(tool["cwd"]).strip("'") if tool.get("cwd") else str(TEAM)
     if inst.get("shell"):
         args, shell = cmd, True
@@ -245,6 +293,28 @@ def install(ctx: Ctx, tool: dict) -> tuple[bool, str]:
     return True, "installed"
 
 
+def _cmd_for_os(t: dict) -> str:
+    inst = t.get("install") or {}
+    return inst.get(os_name()) or inst.get("macos", "")
+
+
+def start_docker(ctx: Ctx) -> bool:
+    """Docker is installed but `docker info` fails: on a Mac open Docker Desktop and wait (SMM_DOCKER_WAIT s, default 120)."""
+    if os_name() != "macos" or ctx.check_only or os.environ.get("SMM_NO_BROWSER"):
+        return False
+    try:
+        subprocess.run(["open", "-a", "Docker"], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    import time
+    end = time.time() + float(os.environ.get("SMM_DOCKER_WAIT", "120"))
+    while time.time() < end:
+        if subprocess.run(["docker", "info"], capture_output=True).returncode == 0:
+            return True
+        time.sleep(5)
+    return False
+
+
 def install_phase(ctx: Ctx, tools: list[dict], status: dict) -> None:
     for t in tools:
         if t["kind"] not in INSTALL_KINDS:
@@ -260,20 +330,28 @@ def install_phase(ctx: Ctx, tools: list[dict], status: dict) -> None:
         if blocked:
             row.update(action="need", note=f"NEED {_nid(t)}: first {', '.join(blocked)}")
             continue
-        if not t.get("auto_install", True):                # Homebrew: only with the owner's typed yes
+        if t["id"] == "docker" and shutil.which("docker"):      # installed but the engine is not running
+            if start_docker(ctx) and check(ctx, t):
+                row.update(ready=True, action="ok", note="")
+            else:
+                row.update(action="need", note=("NEED DOCKER_RUNNING: Docker Desktop kholo (Applications > Docker), terms accept karo, "
+                                                 "'Engine running' ka wait karo, phir dobara chalao" if os_name() == "macos" else
+                                                 "NEED DOCKER_RUNNING: sudo systemctl enable --now docker; sudo usermod -aG docker $USER (phir dobara login)"))
+            continue
+        if not t.get("auto_install", True) or (os_name() != "macos" and t["id"] == "docker"):                # Homebrew: only with the owner's typed yes
             if ctx.interactive and ctx.ask(f"{t['name']} install nahi hai. Official script se install karein? Mac password woh khud poochega. (y/N) ").strip().lower() in ("y", "yes", "haan", "ha"):
                 ok, note = install(ctx, t)
             else:
-                row.update(action="need", note=f"NEED {_nid(t)}: install once in your terminal: {t['install']['macos']}")
+                row.update(action="need", note=f"NEED {_nid(t)}: install once in your terminal: {_cmd_for_os(t)}")
                 continue
         else:
             ok, note = install(ctx, t)
         if t["id"] == "homebrew":
             add_brew_to_path()
         ready = ok and check(ctx, t)
-        why = "installed, but its check still fails" if ok else note
-        row.update(ready=ready, action="installed" if ready else "failed",
-                   note="" if ready else f"NEED {_nid(t)}: {why}; try by hand: {ctx.fmt(t['install'].get('macos', ''))}")
+        why = "installed, but its check still fails" if ok else ("run it once in your terminal" if note.startswith("owner command") else note)
+        row.update(ready=ready, action="installed" if ready else ("need" if note.startswith("owner command") else "failed"),
+                   note="" if ready else f"NEED {_nid(t)}: {why}; try by hand: {ctx.fmt(_cmd_for_os(t))}")
 
 
 # ---------- logins ----------
@@ -299,6 +377,8 @@ def find_drive_inputs(ctx: Ctx) -> dict:
             for d in sorted(glob.glob(str(Path(b) / depth))):
                 d = Path(d)
                 found = {k: str(d / n) for k, n in (("video_inbox", "01_VIDEO"), ("edited_inbox", "02_EDITED"), ("photo_inbox", "03_PHOTO")) if (d / n).is_dir()}
+                if (d / "02_EDITED" / "instagram").is_dir():          # D-21: per-platform subfolders of the owner's clips
+                    found["edited_inbox"] = str(d / "02_EDITED" / "instagram")
                 if "video_inbox" in found:
                     return found
     return {}
@@ -312,6 +392,11 @@ def hidden(key: str) -> bool:
 def set_secret(ctx: Ctx, key: str) -> None:
     script = ctx.root / "01_Main_Manager" / "setup" / "set_secret.py"
     subprocess.run([py(), str(script), "--account", ctx.account, "--set", key], cwd=str(ctx.root))
+
+
+def stack_cmd(ctx: Ctx, *args: str) -> int:
+    """smm.postiz_stack in the owner's terminal (its prompts are hidden; nothing is captured here)."""
+    return subprocess.run([py(), "-m", "smm.postiz_stack", *args], cwd=str(TEAM)).returncode
 
 
 def login_one(ctx: Ctx, t: dict) -> None:
@@ -338,27 +423,39 @@ def login_one(ctx: Ctx, t: dict) -> None:
                 v = ctx.ask(f"  {k} folder ka path (Enter = baad mein): ").strip()
                 if v and Path(os.path.expanduser(v)).is_dir():
                     ctx.save_cfg({k: os.path.expanduser(v)})
-        if not (ctx.cfg().get("media_url_template") or ctx.cfg().get("media_urls")):
-            v = ctx.ask("  Public media link pattern, {name} ke saath (e.g. https://host/folder/{name}); Enter = baad mein: ").strip()
-            if v.startswith("https://") and "{name}" in v:
-                ctx.save_cfg({"media_url_template": v})
     if t["id"] == "news-feeds":
         v = ctx.ask("  RSS links (comma se alag; Enter = baad mein): ").strip()
         feeds = [u.strip() for u in v.split(",") if u.strip().startswith(("https://", "http://"))]
         if feeds:
             ctx.save_cfg({"news_feeds": feeds})
+    if t["id"] == "postiz-public-url":
+        v = ctx.ask("  Postiz ka public https address (jaise https://postiz.offstage.in; Enter = baad mein): ").strip()
+        if v.startswith("https://"):
+            stack_cmd(ctx, "set-url", v)
+            stack_cmd(ctx, "up")
+    keys = lg.get("stack_keys", [])
+    if keys and not all(_stack_env().get(k) for k in keys):
+        ctx.out("  Callback URLs (developer app mein yahi daalo):")
+        stack_cmd(ctx, "callbacks")
+        for k in keys:
+            if not _stack_env().get(k):
+                ctx.out(f"  {k}: " + ("hidden prompt (Postiz stack.env mein jaata hai, repo mein nahi; Enter = skip)" if hidden(k) else "shown (Enter = skip)"))
+                stack_cmd(ctx, "set-provider", k)
+        if all(_stack_env().get(k) for k in keys):
+            stack_cmd(ctx, "up")
+    if t["id"] == "postiz-channel-instagram" and ctx.env().get("POSTIZ_API_KEY"):
+        ok, note = VERIFY["postiz"](ctx)
+        ctx.out("  " + note)
+        v = ctx.ask("  Instagram channel ka id upar ki list se (shown; Enter = baad mein): ").strip()
+        if v:
+            r = subprocess.run([py(), str(TEAM / "tools" / "postiz_publish.py"), "--account", ctx.account, "channels", "--save", f"instagram={v}"],
+                               cwd=str(ctx.root), capture_output=True, text=True, timeout=120, env=dict(os.environ, SMM_ROOT=str(ctx.root)))
+            ctx.out("  " + ((r.stdout.strip().splitlines() or [""])[-1] or r.stderr.strip()[-150:]))
     for key in lg.get("secrets", []):
-        if key == "BUFFER_CHANNEL_ID":
-            continue                                           # asked once, after the channel list is shown
         if not ctx.env().get(key):
             ctx.out(f"  {key}: " + ("hidden prompt (screen par nahi dikhega; Enter = skip)" if hidden(key)
                                     else "type it in the prompt (not a secret, so it is shown; Enter = skip)"))
             set_secret(ctx, key)
-    if t["id"] == "buffer" and ctx.env().get("BUFFER_API_KEY") and not ctx.env().get("BUFFER_CHANNEL_ID"):
-        ok, note = VERIFY["buffer"](ctx)
-        ctx.out("  " + note)
-        ctx.out("  BUFFER_CHANNEL_ID: upar ki list se Instagram channel ka ID (shown; Enter = skip)")
-        set_secret(ctx, "BUFFER_CHANNEL_ID")
     if lg.get("after") and all(ctx.env().get(k) for k in lg.get("secrets", [])):
         subprocess.run(shlex.split(ctx.fmt(lg["after"])), cwd=str(ctx.root))
 
@@ -421,10 +518,30 @@ def v_meta_permissions(ctx: Ctx) -> tuple[bool, str]:
     return True, "granted: " + ", ".join(granted)
 
 
-def v_buffer(ctx: Ctx) -> tuple[bool, str]:
-    r = subprocess.run([py(), str(TEAM / "tools" / "buffer_publish.py"), "--account", ctx.account, "channels"], cwd=str(ctx.root),
+def _postiz_channels(ctx: Ctx) -> tuple[int, str]:
+    r = subprocess.run([py(), str(TEAM / "tools" / "postiz_publish.py"), "--account", ctx.account, "channels"], cwd=str(ctx.root),
                        capture_output=True, text=True, timeout=60, env=dict(os.environ, SMM_ROOT=str(ctx.root)))
-    return r.returncode == 0, ("Buffer channels:\n" + r.stdout.strip()[:800]) if r.returncode == 0 else f"Buffer call failed: {(r.stdout + r.stderr).strip()[-150:]}"
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def v_postiz(ctx: Ctx) -> tuple[bool, str]:
+    rc, out = _postiz_channels(ctx)
+    return rc == 0, ("Postiz channels (live API call):\n" + out[:800]) if rc == 0 else f"Postiz call failed: {out[-150:]}"
+
+
+def v_postiz_channel(ctx: Ctx) -> tuple[bool, str]:
+    from smm import publisher
+    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get("instagram")
+    cid = str(c.get("id") if isinstance(c, dict) else c or "")
+    rc, out = _postiz_channels(ctx)
+    if rc != 0:
+        return False, f"Postiz call failed: {out[-150:]}"
+    line = next((l for l in out.splitlines() if l.split("  ")[0] == cid), "")
+    if not line:
+        return False, f"channel {cid} is not in Postiz any more: connect Instagram again and save its id"
+    if "DISABLED" in line:
+        return False, "Instagram channel is disabled in Postiz: reconnect it (Meta login)"
+    return True, "Instagram channel live in Postiz: " + line[:120]
 
 
 def v_sheet(ctx: Ctx) -> tuple[bool, str]:
@@ -455,19 +572,19 @@ def v_claude(ctx: Ctx) -> tuple[bool, str]:
     return r.returncode == 0, "Claude Code login OK" if r.returncode == 0 else f"claude exit {r.returncode} (login again: run `claude`)"
 
 
-VERIFY = {"meta": v_meta, "meta_permissions": v_meta_permissions, "buffer": v_buffer, "sheet": v_sheet, "youtube": v_youtube, "claude": v_claude}
+VERIFY = {"meta": v_meta, "meta_permissions": v_meta_permissions, "postiz": v_postiz, "postiz_channel": v_postiz_channel, "sheet": v_sheet, "youtube": v_youtube, "claude": v_claude}
 
 
 # ---------- status ----------
 
-HI = {"ok": "taiyaar", "installed": "abhi install hua", "logged in": "login ho gaya", "missing": "nahi hai",
+HI = {"n/a": "is system par zaroorat nahi", "later": "us platform ki team bante waqt", "ok": "taiyaar", "installed": "abhi install hua", "logged in": "login ho gaya", "missing": "nahi hai",
       "need": "aapka ek kadam chahiye", "failed": "install fail", "login_needed": "aapka login chahiye"}
 
 
 def write_status(ctx: Ctx, tools: list[dict], status: dict) -> dict:
     now = datetime.now(IST).isoformat(timespec="minutes")
     rows = [dict(id=t["id"], name=t["name"], kind=t["kind"], priority=t["priority"], **status[t["id"]]) for t in tools]
-    must_left = [r["id"] for r in rows if r["priority"] == "must" and not r["ready"]]
+    must_left = [r["id"] for r in rows if r["priority"] == "must" and not r["ready"] and r["action"] != "later"]
     doc = {"time": now, "account": ctx.account, "python": py(), "ready": sum(r["ready"] for r in rows), "total": len(rows),
            "must_missing": must_left, "tools": rows}
     if ctx.account:
@@ -488,10 +605,18 @@ def run(ctx: Ctx, only: str | None = None) -> dict:
         want = set(only.split(","))
         tools = [t for t in tools if t["priority"] in want or t["id"] in want]
     status = {t["id"]: {"ready": False, "action": "", "note": ""} for t in tools}
-    ctx.out(f"Tools: {len(tools)} (team/tools.json). Python: {py()}")
-    install_phase(ctx, tools, status)
+    ctx.out(f"Tools: {len(tools)} (team/tools.json). Python: {py()}. System: {os_name()}. Platforms: {', '.join(sorted(enabled_platforms()))}")
+    active = []
+    for t in tools:
+        if t.get("os") and os_name() not in t["os"]:
+            status[t["id"]].update(ready=True, action="n/a")
+        elif t.get("platforms") and not set(t["platforms"]) & enabled_platforms():
+            status[t["id"]].update(action="later", note=f"later: {', '.join(t['platforms'])} team not built yet")
+        else:
+            active.append(t)
+    install_phase(ctx, active, status)
     if ctx.account:
-        login_phase(ctx, tools, status)
+        login_phase(ctx, active, status)
     doc = write_status(ctx, tools, status)
     for r in doc["tools"]:
         ctx.out(("OK   " if r["ready"] else "TODO ") + f"{r['id']:<18} {r['action']}")
@@ -507,6 +632,10 @@ def listing() -> str:
     lines = ["Ye tools hum use karte hain (team/tools.json):"]
     for t in d["tools"]:
         how = "login aap karoge" if t["kind"] in LOGIN_KINDS else "khud install hoga" if t.get("auto_install", True) else "aapki haan se install"
+        if t.get("platforms") and not set(t["platforms"]) & enabled_platforms():
+            how += f"; {', '.join(t['platforms'])} team ke saath, baad mein"
+        if t.get("os"):
+            how += f"; sirf {', '.join(t['os'])}"
         lines.append(f"- {t['name']} [{t['priority']}, {how}]: {t['purpose']}")
     lines.append("Python jobs (repo mein, 0 tokens): " + ", ".join(j["name"] for j in d.get("jobs", [])))
     return "\n".join(lines)
@@ -547,6 +676,41 @@ def launchd(ctx: Ctx) -> str:
     return f"{f} written (not loaded: not macOS or test folder)"
 
 
+def systemd(ctx: Ctx) -> str:
+    """Linux server: an hourly systemd user timer (minute 2), the same tick as the launchd job."""
+    d = Path(os.environ.get("SMM_SYSTEMD_DIR") or Path.home() / ".config" / "systemd" / "user")
+    d.mkdir(parents=True, exist_ok=True)
+    (ctx.ig / "logs").mkdir(parents=True, exist_ok=True)
+    name = f"offstage-smm-{ctx.account}"
+    (d / f"{name}.service").write_text(f"""[Unit]
+Description=OFFSTAGE social media tick ({ctx.account})
+
+[Service]
+Type=oneshot
+WorkingDirectory={TEAM}
+Environment=PATH={Path(py()).parent}:{Path.home() / '.local/bin'}:/usr/local/bin:/usr/bin:/bin
+ExecStart={py()} -m smm.runner tick --account {ctx.account}
+StandardOutput=append:{ctx.ig / 'logs' / 'tick.log'}
+StandardError=append:{ctx.ig / 'logs' / 'tick.err'}
+""", encoding="utf-8")
+    (d / f"{name}.timer").write_text(f"""[Unit]
+Description=Hourly OFFSTAGE social media tick ({ctx.account})
+
+[Timer]
+OnCalendar=*-*-* *:02:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+""", encoding="utf-8")
+    if not os.environ.get("SMM_SYSTEMD_DIR") and shutil.which("systemctl"):
+        subprocess.run(["systemctl", "--user", "daemon-reload"], capture_output=True)
+        r = subprocess.run(["systemctl", "--user", "enable", "--now", f"{name}.timer"], capture_output=True, text=True)
+        return (f"{d}/{name}.timer enabled (keep it running after logout: sudo loginctl enable-linger $USER)" if r.returncode == 0
+                else f"{d}/{name}.timer written; enable failed: {r.stderr.strip()[:120]}")
+    return f"{d}/{name}.timer written (not enabled: test folder or no systemctl)"
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="smm.setup_tools", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--account")
@@ -555,6 +719,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--verify", action="store_true")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--launchd", action="store_true")
+    ap.add_argument("--timer", action="store_true", help="launchd on macOS, systemd user timer on Linux")
     ap.add_argument("--probe")
     ap.add_argument("--only", help="priorities or tool ids, comma separated: must | must,should | pillow,ffmpeg")
     a = ap.parse_args(argv)
@@ -571,10 +736,10 @@ def main(argv: list[str] | None = None) -> int:
             t = toolbox.by_id().get(a.probe)
             return 0 if t and check(ctx, t) else 1
         return 0 if f(ctx) else 1
-    if a.launchd:
+    if a.launchd or a.timer:
         if not a.account:
-            ap.error("--launchd needs --account")
-        print(launchd(ctx))
+            ap.error("--launchd/--timer needs --account")
+        print(systemd(ctx) if a.timer and os_name() != "macos" else launchd(ctx))
         return 0
     if a.verify:
         if not a.account:

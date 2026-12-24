@@ -9,7 +9,7 @@ never fails); a job with no work (no new comments, no spike) is skipped quietly.
 | --- | --- | --- | --- | --- |
 | Every hour | sheet-pull | Python (`input_master.py pull`) | - | Owner answers from the Input Master sheet; sheet Mode = Pause sets PAUSE |
 | Every hour | community-collect | Python (`tools/community_collect.py`) | - | New comment and DM text in `community/comments_new.csv`, `dms_new.csv` |
-| Every hour | publish-due | Python (`smm.publisher` + Buffer queue) | ig-29 | Only owner-approved versions with their media URL, never twice |
+| Every hour | publish-due | Python (`smm.publisher` + `tools/postiz_publish.py`, Postiz) | ig-29 | Only owner-approved versions, media uploaded from Drive, never twice; max 10 a tick; reconcile brings back live links and platform errors |
 | Every hour | community-send | Python (`tools/community_send.py`) | - | Only owner-approved reply text, once, inside Meta's windows (D-18) |
 | Every hour | transcribe | Python (`tools/transcribe.py`) | - | New episode transcripts, which start the clips job |
 | Every hour (if crisis words) | crisis-check | community | ig-30 | P1 flag, no draft |

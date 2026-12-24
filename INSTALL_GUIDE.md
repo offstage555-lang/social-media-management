@@ -1,0 +1,432 @@
+# INSTALL_GUIDE: final installation of the whole project (every platform, one go)
+
+This is the one guide for installing the OFFSTAGE social media system on its final machine: the owner's MacBook
+(today's decision, D-15) or a Linux server later. It covers every platform team in one pass. Instagram is ready now.
+The YouTube, Facebook and LinkedIn sections are filled in when those teams are built.
+
+- Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
+- Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook, D-16/D-21
+  media from Drive, D-17 approvals in chat, D-19 auto-install, **D-20 Postiz for all scheduling**, **D-21 clips from the owner's model**).
+- Lines marked **verify on install** could not be confirmed from the official docs on 25 Dec 2026. Check them when you install,
+  then fix this guide.
+
+> **Start the developer app approvals first, on day one.** Meta App Review and Business Verification, Google's OAuth
+> verification for YouTube uploads, TikTok's audit and LinkedIn's product access can take **days to weeks**. Until they
+> are approved, posting works only for accounts that have a role on the app (admin/developer/tester).
+
+---
+
+## 1. Overview
+
+```
+ Owner ──(records; his own model cuts the clips)──► Google Drive  INPUT/01_VIDEO, INPUT/02_EDITED/<platform>, INPUT/03_PHOTO
+   │                                                    │  (Drive for Desktop on the Mac, rclone on a Linux server)
+   │ chat (Telegram bot later)                          ▼
+   ▼                                      ┌──────────── this machine ─────────────────────────────────────────┐
+ CUE (Claude Code, repo root) ◄── report ─┤ hourly tick (launchd / systemd timer): python -m smm.runner tick    │
+   │  smm.approve: the owner's yes        │   ├─ AI jobs: claude -p --agent … (agents: no Postiz, no keys)      │
+   ▼  (board/approvals.csv, sha256)       │   ├─ Python jobs: collector, checkers, transcripts, frames …        │
+ one approval ledger ────────────────────►│   └─ publish-due: smm.publisher.prepare  ──►  tools/postiz_publish.py │
+                                          │                         (checker, exact yes, media sha, spec, slot)  │
+                                          │   Docker:  Postiz + Postgres + Redis + Temporal (+ Elasticsearch)    │
+                                          │            http://127.0.0.1:4007  ◄── upload media, schedule post     │
+                                          └───────────────▲───────────────────────────────┬─────────────────────┘
+                                   HTTPS reverse proxy /  │                               │ at the slot
+                                   Cloudflare Tunnel      │ OAuth callbacks,              ▼
+                                   https://postiz.<domain>│ media fetch           Instagram / YouTube / Facebook / LinkedIn
+                                                          └────────────────────── (official APIs, your developer apps)
+```
+
+Only Python sends. Agents draft and review; they never get Postiz (API, MCP or CLI), Docker, or any key.
+
+---
+
+## 2. Requirements
+
+| Part | Minimum | Recommended | Notes |
+| --- | --- | --- | --- |
+| OS | macOS 13+ (Apple Silicon or Intel) or Ubuntu 22.04/24.04 LTS | same | Other Linux: adapt the `apt-get` lines |
+| CPU | 2 vCPU | 4 vCPU | Postiz docs: 2 vCPU minimum, 4 recommended [P1] |
+| RAM | 4 GB free for the whole system | 8 GB+ | Postiz alone: 2 GB minimum, 8 GB recommended, 4 GB+ with scheduled workflows [P1]; Temporal's Elasticsearch is set to 256 MB heap in the official compose [P2]; faster-whisper "small" needs about 1-2 GB while transcribing (verify on install); Claude Code CLI is light (the models run in the cloud) |
+| Disk | 40 GB free | 100 GB+ | Postiz: 20 GB minimum, 50 GB recommended, plus the uploads volume [P1]. At 400-500 short videos a month per platform the uploads volume grows fast: plan cleanup or Cloudflare R2 (section 9) |
+| Docker | Docker Desktop (Mac) or Docker Engine + Compose v2 (Linux) | Compose v2.24+ | Our override uses `!override` (Compose 2.24+) |
+| Python | 3.10+ | 3.12 | `install.sh` makes a private `.venv` |
+| Other | git, ffmpeg/ffprobe, Claude Code CLI (logged in) | Tesseract, Chromium (Playwright) | installed by `install.sh` / `smm.setup_tools` |
+| Network | Outbound HTTPS + Tailscale Funnel (free) | your own domain on Cloudflare (stable) | Postiz needs a public HTTPS address for OAuth callbacks and media fetches (section 7): free with Tailscale Funnel, stable with your own domain |
+| Power | MacBook awake most of the day | a server that never sleeps | While the machine sleeps nothing runs; CUE's report says so |
+
+Licences: Postiz is AGPL-3.0 [P3]. We run it unmodified for ourselves. If you ever change Postiz's code and offer it to others
+over a network, the AGPL requires publishing those changes. Docker Desktop is free for personal use and small businesses
+(under 250 employees and under $10M revenue), otherwise a paid licence is needed (verify on install). Docker Engine on Linux is free.
+
+---
+
+## 3. Accounts and logins checklist (per platform)
+
+Tick each line. Secrets are always typed in **your own terminal** (hidden prompts), never in chat, never in this repo.
+
+### Common (once)
+
+- [ ] GitHub access to this repo (public) and, optionally, a private state repo
+- [ ] Claude Code login (`claude`, then sign in), a Claude plan
+- [ ] Google account with Drive: `INPUT/01_VIDEO`, `INPUT/02_EDITED/<platform>`, `INPUT/03_PHOTO`
+- [ ] Input Master Google Sheet + Apps Script web app (`01_Main_Manager/input_master/SETUP_INPUT_MASTER.md`)
+- [ ] Docker Desktop (Mac): your typed yes to install, open it once, accept its terms
+- [ ] Postiz admin account: the **first sign-up** on your Postiz becomes the admin; after it, sign-up is closed (we set `DISABLE_REGISTRATION=true`) [P4]
+- [ ] Postiz public HTTPS address (section 7)
+- [ ] Postiz API key (Postiz > Settings > Public API; verify on install: the menu name can change between versions) [P5]
+
+### Instagram (ready now)
+
+- [ ] Instagram professional account (Business or Creator), linked to a Facebook Page (needed for "Instagram (Facebook Business)" in Postiz)
+- [ ] Meta developer app (D-01 app can be reused) with **Facebook Login for Business**, redirect URI
+      `https://postiz.<domain>/integrations/social/instagram` [P6]
+- [ ] Permissions requested: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`,
+      `pages_show_list`, `pages_read_engagement`, `business_management` [P6]; for our own data/DM tools also `instagram_manage_messages` (D-18)
+- [ ] App Review + Business Verification submitted (**weeks**). Until approved, add the account as an Instagram Tester (App Roles) [P6]
+- [ ] App ID + App Secret into Postiz (setup asks for them; by hand: `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack set-provider`)
+- [ ] Instagram connected inside Postiz ("Add Channel" > Instagram), channel id saved (`postiz_publish.py channels --save instagram=<id>`)
+- [ ] Meta Graph token for our data tools (`IG_USER_ID`, `IG_ACCESS_TOKEN`, setup step "meta-graph")
+- Alternative without a Facebook Page: "Instagram (Standalone)", Instagram Business Login, `INSTAGRAM_APP_ID/SECRET`, callback
+  `/integrations/social/instagram-standalone`; no Reel audio there [P6]
+
+### YouTube (filled when that team is built)
+
+Known now:
+- Postiz posts to YouTube through your own Google Cloud OAuth client (Web application), redirect URI
+  `https://postiz.<domain>/integrations/social/youtube`; enable YouTube Data API v3, YouTube Analytics API, YouTube Reporting API;
+  add yourself as a test user; env `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` [P7]. Brand accounts need extra Workspace steps [P7].
+- Post settings: `title` (2-100 chars), `type` public/unlisted/private, `selfDeclaredMadeForKids`, optional thumbnail and tags [P8].
+- Google's verification of the upload scope can take weeks; unverified projects may have uploads locked to private (verify on install).
+- Our data side keeps using the YouTube Data API v3 key (`YOUTUBE_API_KEY`, already in `team/tools.json`).
+
+### Facebook Pages (filled when that team is built)
+
+Known now:
+- Same Meta app; Facebook Login for Business redirect `https://postiz.<domain>/integrations/social/facebook`; permissions
+  `pages_show_list`, `business_management`, `pages_manage_posts`, `pages_manage_engagement`, `pages_read_engagement`, `read_insights`;
+  switch the app to **Live** (in Development mode posts are visible only to app roles) [P9]. Env: `FACEBOOK_APP_ID/SECRET` (shared with Instagram).
+
+### LinkedIn (filled when that team is built)
+
+Known now:
+- LinkedIn developer app; products Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, and Advertising API (its form is
+  required, otherwise tokens cannot refresh) [P10]. Posting to a **Company Page** by API needs the **Community Management API**
+  (registered organisation, verified business email, Page super admin; see `02_Common_Teams/knowledge/platforms/LINKEDIN.md`).
+- Scopes: `openid`, `profile`, `w_member_social`, `r_basicprofile`, `rw_organization_admin`, `w_organization_social`, `r_organization_social` [P10].
+- Redirects: `https://postiz.<domain>/integrations/social/linkedin` and `/integrations/social/linkedin-page` [P10]. Env `LINKEDIN_CLIENT_ID/SECRET`.
+
+### TikTok, X and others (not planned yet)
+
+Postiz supports them (`TIKTOK_CLIENT_ID/SECRET`, `X_API_KEY/SECRET`, …) [P2]. TikTok pulls media from a public URL, so it needs
+the public HTTPS address or R2 (section 9) [P11]. Add a section here when a team is planned.
+
+---
+
+## 4. Step by step
+
+**How to read the commands.** `install.sh` makes the virtual environment at the repo root: `social-media-management/.venv`.
+Every command below that starts with `python3`/`python` runs **from `03_Instagram/` with that venv active**. Once per terminal:
+
+```
+cd ~/social-media-management/03_Instagram      # where you cloned it
+source ../.venv/bin/activate                   # now `python3` is the venv's Python (it has pytest and the smm package)
+```
+
+Commands that start with `./install.sh` run from the repo root (`cd ..`). Commands shown with `03_Instagram/...` in the path
+(e.g. `python3 03_Instagram/tools/...`) run from the repo root with the venv active.
+
+### 4.1 MacBook (today)
+
+```
+# 1. code
+git clone https://github.com/offstage555-lang/social-media-management.git
+cd social-media-management
+
+# 2. everything free + Docker + Postiz, then the logins one by one (safe to run again)
+./install.sh <account>
+```
+
+`install.sh` steps: Python 3.10+ (Homebrew with your typed yes) → `.venv` + `pip install -e "03_Instagram[all]"` → agents and skills
+into Claude Code → `accounts/<account>/` → `smm.setup_tools` (every tool in `03_Instagram/team/tools.json`: install the free ones;
+**Docker Desktop with your yes**; then `smm.postiz_stack up` by itself; then the logins) → hourly launchd job → next step.
+
+What `smm.postiz_stack up` does (no manual steps):
+1. clones `https://github.com/gitroomhq/postiz-docker-compose` into `~/.offstage/postiz/postiz-docker-compose` (outside git) [P2];
+2. writes `~/.offstage/postiz/stack.env` once (0600): random `JWT_SECRET`, random Postgres password, `POSTIZ_PUBLIC_URL`;
+3. writes `docker-compose.override.yml` (0600): our secrets and URLs (`MAIN_URL`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL=<url>/api`),
+   `DISABLE_REGISTRATION=true`, `API_LIMIT=300`, `STORAGE_PROVIDER=local`, provider keys, port `127.0.0.1:4007` only;
+4. `docker compose -f docker-compose.yaml -f docker-compose.override.yml up -d`, then waits until `http://localhost:4007` answers.
+
+Your steps, in this order (setup prints each with the link):
+1. **Docker Desktop**: type `y`, enter your Mac password for Docker's helper, open Docker once and accept its terms.
+2. **Postiz admin**: open `http://localhost:4007` **in Chrome or Firefox** (Safari can drop Postiz's Secure login cookie on
+   plain-http localhost; verify on install), sign up (email + a password you keep in your password manager).
+3. **Public HTTPS address** (section 7), then `python3 -m smm.postiz_stack set-url https://postiz.<domain>` and `... up`.
+4. **Developer apps** (section 3): `python3 -m smm.postiz_stack callbacks` prints the exact redirect URIs; setup asks for the keys in hidden prompts.
+5. **Connect Instagram in Postiz** ("Add Channel"), then setup lists the channels and saves the Instagram id.
+6. **Postiz API key**: Postiz > Settings > Public API; setup asks for `POSTIZ_API_URL` (`http://localhost:4007/api/public/v1`) and `POSTIZ_API_KEY`.
+7. The rest of the logins (Claude Code, Drive, Meta token, sheet, optional YouTube key, news feeds).
+
+Then:
+
+```
+cd 03_Instagram && source ../.venv/bin/activate
+python3 -m smm.setup_tools --account <account> --check     # what is still missing
+python3 -m smm.setup_tools --account <account> --verify    # live calls: Meta, Postiz, sheet, YouTube, Claude
+python3 -m pytest -q                                       # every test passes (pytest is in the venv)
+python3 tools/postiz_publish.py --account <account> channels   # Postiz answers with your channels
+python3 tools/postiz_publish.py --account <account> health     # one API call: Postiz up and the key good
+```
+
+Open the repo folder in Claude Code and say **"start, account <account>"**.
+
+### 4.2 Linux server (later)
+
+```
+sudo apt-get update
+sudo apt-get install -y git python3 python3-venv python3-pip ffmpeg tesseract-ocr rclone docker.io docker-compose-v2
+sudo usermod -aG docker $USER && newgrp docker        # or log out and in
+curl -fsSL https://claude.ai/install.sh | bash          # Claude Code CLI (official installer; verify on install), then: claude  (log in)
+git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management
+./install.sh <account>
+```
+
+On Linux, setup never runs `sudo` or a piped script itself: such steps appear as `NEED` lines with the exact command.
+Docker Compose must be v2.24+ (`docker compose version`); Ubuntu's `docker-compose-v2` package may be older: then install
+Docker's own packages from docs.docker.com (verify on install).
+
+**Drive on a server (rclone instead of Drive for Desktop):**
+
+```
+rclone config                       # new remote "gdrive", type drive, scope drive.readonly
+                                    # headless server: run `rclone authorize drive` on the Mac and paste the token
+mkdir -p ~/offstage-input
+rclone copy gdrive:OFFSTAGE/INPUT ~/offstage-input --max-age 60d     # test once
+```
+
+Every 15 minutes (systemd user timer, or cron):
+
+```
+*/15 * * * * rclone copy gdrive:OFFSTAGE/INPUT $HOME/offstage-input --max-age 60d >> $HOME/offstage-input/rclone.log 2>&1
+```
+
+Then point `accounts/<account>/instagram/config.json` at `~/offstage-input/01_VIDEO`, `~/offstage-input/02_EDITED/instagram`,
+`~/offstage-input/03_PHOTO` (setup asks). The edited files must be complete before the owner approves: approval stores their sha256.
+
+**Hourly run:** `install.sh` calls `smm.setup_tools --timer`, which writes and enables
+`~/.config/systemd/user/offstage-smm-<account>.{service,timer}` (minute 2 of every hour). Keep user timers running after logout:
+`sudo loginctl enable-linger $USER`. Cron alternative:
+`2 * * * * cd ~/social-media-management/03_Instagram && ../.venv/bin/python -m smm.runner tick --account <account> >> ../accounts/<account>/instagram/logs/tick.log 2>&1`
+
+**Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
+
+### 4.3 Adding the next platform (YouTube, Facebook, LinkedIn)
+
+1. Build the team folder (`04_YouTube/` …) with the owner's yes.
+2. `SMM_PLATFORMS=instagram,youtube` for setup (the `postiz-<platform>-app` tools stop showing as "later").
+3. Developer app (section 3) → keys via `python3 -m smm.postiz_stack set-provider` → `python3 -m smm.postiz_stack up` (both from
+   `03_Instagram/`, venv active) → connect the channel in Postiz → `python3 tools/postiz_publish.py --account <a> channels --save youtube=<id>` → add its `slots` to `accounts/<a>/postiz.json`.
+4. Its edited media go to `INPUT/02_EDITED/<platform>`. Update this guide (section 12).
+
+---
+
+## 5. Secrets and settings (names only)
+
+| Where | Names | Set by |
+| --- | --- | --- |
+| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY` | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
+| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `slots.<platform>` (IST `HH:MM` list), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
+| `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
+| `~/.offstage/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
+| `~/.config/aiteam-hive/claude.env` (server only) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
+
+Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*` / Meta keys; `.env` reads are denied to agents.
+
+---
+
+## 6. How scheduling works (D-20)
+
+- Every scheduled post on every platform goes through Postiz via `03_Instagram/tools/postiz_publish.py`, run by the hourly
+  `publish-due` job, only for a version with the owner's valid yes (48 h), unchanged text and media, passing the checker and the media spec check.
+- Slot: the post's `Publish at: YYYY-MM-DD HH:MM` (IST); else the next free `slots` time in `postiz.json`; else Postiz's own
+  next free time for the channel (`GET /find-slot/{id}`) [P5]. A passed slot is refused (new slot, new yes).
+- The tool uploads the file (`POST /upload`, multipart `file`; jpeg/png/gif/webp/avif/bmp/tiff/mp4) [P12], then
+  `POST /posts` with `type: schedule`, the UTC `date`, the integration id, the caption and `settings.__type` (`instagram`,
+  `post_type: post`; a Reel is a single video with `post_type: post`) [P13][P14]. Auth header: `Authorization: <key>`, no "Bearer" [P5].
+- Never twice: `board/postiz_log.csv` (+ `board/published.csv`); a lost answer is looked up in Postiz (`GET /posts`) before any resend [P15].
+- After the slot, `reconcile` reads each post's state (`QUEUE`, `PUBLISHED` with `releaseURL`, `ERROR` with `error`) [P15]:
+  live links appear in CUE's report; errors go to **Dikkat** and are never resent automatically.
+- Volume: ~400-500 shorts a month per platform ≈ 15-17 a day per platform. Postiz limits create-post calls per hour
+  (`API_LIMIT`; default 90 self-hosted per the docs, the shipped compose sets 30, **we set 300**) [P5][P16]; the runner sends at
+  most `max_per_tick` (10) posts per tick per account, so a backlog drains over a few hours. The platforms' own daily publishing
+  limits still apply (Instagram's content publishing limit: verify on install in Meta's docs).
+- PAUSE: `smm.runner pause` stops sending; posts already waiting in Postiz are listed in `board/postiz_to_cancel.csv`; the owner
+  runs `python3 03_Instagram/tools/postiz_publish.py --account <account> cancel` from the repo root (`DELETE /posts/{id}`) [P17].
+- The owner says **no** to, or **edits**, a post that is already in Postiz: `smm.approve` deletes the old version from Postiz at
+  once (`withdraw`; the hourly tick retries if Postiz is down) and the new version waits until the old one is gone: never two.
+- Failures are per post: a post Postiz refuses is final for that version (Dikkat; a new yes lifts it); other errors retry at most
+  3 times. A Postiz-wide outage (not reachable, 5xx, 429) is a wait, not a failure: the job backs off (1, 2, 4 h) and resumes
+  by itself; nothing is frozen. A create call with a lost answer is looked up at the next tick by our key (channel + our slot,
+  caption compared without HTML): found = recorded, never sent twice; nothing at our slot = sent again (counts in the 3 tries).
+- Under `board/PAUSE` every entry point refuses to send (runner and a direct `postiz_publish.py send`).
+- The Mac must be **awake at each slot**: Postiz posts from it and Instagram downloads the video from it then.
+- Nobody posts through the Postiz app, its MCP server or its CLI for us; agents have no access.
+
+---
+
+## 7. Ports, firewall and HTTPS
+
+| Port | Service | Bound to | Open to the internet? |
+| --- | --- | --- | --- |
+| 4007 | Postiz web + API (container port 5000) | 127.0.0.1 (our override) | **No**: only through the HTTPS proxy/tunnel |
+| 7233 | Temporal gRPC | 127.0.0.1 (official compose) [P2] | No |
+| 8080 | Temporal UI | 127.0.0.1 (official compose) [P2] | No |
+| 5432 / 6379 / 9200 | Postgres, Redis, Elasticsearch | Docker network only | No |
+| 443 | your reverse proxy (server) | public | Yes (server with Caddy/nginx); none needed with Cloudflare Tunnel |
+
+Why HTTPS: Postiz's login cookie is `Secure`, so plain HTTP works only on localhost [P4]; the platforms send OAuth callbacks to
+`<public URL>/integrations/social/<provider>` [P6][P7][P9][P10]; Meta downloads the media from a public URL when it publishes
+(Postiz's uploads with local storage are served under `<public URL>/uploads/…`) [P11]. Platforms that pull media cannot reach
+localhost [P11]. Webhooks from Postiz also need a public endpoint [P18] (we do not use them; `reconcile` polls instead).
+
+**Option A, free, no domain: Tailscale Funnel** (gives `https://<machine>.<tailnet>.ts.net`; Funnel is on all plans, including the free Personal plan; verify on install).
+Steps (verify on install; Tailscale's menus and the `--bg` flag can change: without `--bg`, keep the command running):
+
+```
+brew install --cask tailscale              # or the Mac App Store app; open it and sign in (Google/Apple/GitHub)
+# admin console (login.tailscale.com/admin): DNS > enable MagicDNS and HTTPS Certificates;
+# the first `tailscale funnel` run prints a link to allow Funnel for this machine: open it, approve
+tailscale funnel --bg 4007                 # App Store app: /Applications/Tailscale.app/Contents/MacOS/Tailscale funnel --bg 4007
+tailscale funnel status                    # shows https://<machine>.<tailnet>.ts.net
+cd 03_Instagram && source ../.venv/bin/activate
+python3 -m smm.postiz_stack set-url https://<machine>.<tailnet>.ts.net && python3 -m smm.postiz_stack up
+```
+
+The address stays the same while the machine name and tailnet stay the same (do not rename the Mac afterwards: every redirect
+URI would change). Linux: `curl -fsSL https://tailscale.com/install.sh | sh`, `sudo tailscale up`, `sudo tailscale funnel --bg 4007`.
+Funnel has bandwidth limits that Tailscale does not publish exactly; 400-500 short videos a month should fit (verify on install).
+
+**Not for real use: Cloudflare quick tunnel** (`cloudflared tunnel --url http://localhost:4007`): free and instant, but the
+`https://<random>.trycloudflare.com` address changes on every restart, which breaks every OAuth redirect URI and the media URLs of
+posts already scheduled. Use it only to test.
+
+**Option B, the stable choice: your own domain + Cloudflare Tunnel** (no open port; the domain costs money, the tunnel is free).
+
+```
+brew install cloudflared
+cloudflared tunnel login                     # browser login to Cloudflare
+cloudflared tunnel create postiz
+cloudflared tunnel route dns postiz postiz.<domain>
+# ~/.cloudflared/config.yml:
+#   tunnel: postiz
+#   credentials-file: /Users/<you>/.cloudflared/<tunnel id>.json
+#   ingress:
+#     - hostname: postiz.<domain>
+#       service: http://localhost:4007
+#     - service: http_status:404
+cloudflared service install                  # no sudo: a user LaunchAgent that reads ~/.cloudflared/config.yml
+                                             # (with sudo it is a LaunchDaemon that reads /etc/cloudflared/config.yml; verify on install)
+cd 03_Instagram && source ../.venv/bin/activate
+python3 -m smm.postiz_stack set-url https://postiz.<domain> && python3 -m smm.postiz_stack up
+```
+
+**Linux server: Caddy** (automatic certificates) — `/etc/caddy/Caddyfile`:
+
+```
+postiz.<domain> {
+    reverse_proxy localhost:4007
+}
+```
+
+Firewall (ufw): `sudo ufw allow 22,80,443/tcp && sudo ufw enable`; nothing else. Large videos: Caddy has no default body limit;
+with nginx set `client_max_body_size 1g;` and websocket headers (see Postiz's nginx page) [P19].
+
+**Media without a public Postiz:** set Cloudflare R2 storage instead (`STORAGE_PROVIDER=cloudflare` + `CLOUDFLARE_*` in
+`stack.env`, then `up`) [P11]. OAuth callbacks still need HTTPS for Meta outside development mode (verify on install).
+
+---
+
+## 8. Backups
+
+| What | How | How often |
+| --- | --- | --- |
+| Postiz database + uploads | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack backup` → `~/.offstage/postiz/backups/` (pg_dump + uploads tar; keeps the newest 14 of each) | daily (add to cron/launchd) |
+| Postiz secrets | copy `~/.offstage/postiz/stack.env` to your password manager | after each change |
+| Account data | `accounts/<account>/` (ledger, logs, outputs, `.env`, `postiz.json`): Time Machine on the Mac, or the private state repo / an encrypted tar on a server | daily |
+| Media | already on Google Drive | — |
+
+Restore: `up` on a fresh machine with the same `stack.env`, then `docker exec -i postiz-postgres psql -U postiz-user postiz-db-local < postiz-db-<date>.sql`
+and untar uploads into the `postiz-docker-compose_postiz-uploads` volume (volume name: verify on install with `docker volume ls`).
+
+---
+
+## 9. Updating
+
+```
+cd ~/social-media-management && git pull
+./install.sh <account>                         # same steps as the first install; safe to run again (pip, agents, tools, timer)
+cd 03_Instagram && source ../.venv/bin/activate
+python3 -m pytest -q
+python3 -m smm.postiz_stack backup && python3 -m smm.postiz_stack update     # git pull compose repo, docker compose pull, up -d
+```
+
+Before a Postiz major upgrade read the compose repo's warning (older versions needed a Temporal migration) [P2].
+Uploads housekeeping: at 500+ videos a month, delete published media older than 30-60 days from Postiz's media library
+(or use R2 with a lifecycle rule) — the originals stay on Drive (verify the media-library delete option on install).
+
+---
+
+## 10. Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| `NEED DOCKER_RUNNING` | Docker Desktop not started / terms not accepted | open Docker, wait for "Engine running", run setup again |
+| `Postiz did not answer on http://localhost:4007` | first image download, low RAM, a failed container | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack status`; `docker compose logs postiz` in `~/.offstage/postiz/postiz-docker-compose`; give Docker 4 GB+ |
+| Login page loops back | HTTP on a non-localhost address (Secure cookie) | use the HTTPS address; `NOT_SECURED` only on a trusted LAN [P4] |
+| `NEED POSTIZ` / HTTP 401 | key missing or wrong | new key in Postiz > Settings > Public API; `set_secret.py --account <a> --set POSTIZ_API_KEY` |
+| `NEED POSTIZ_CHANNEL` | channel id not saved | `postiz_publish.py --account <a> channels --save instagram=<id>` |
+| HTTP 429 in Dikkat | Postiz hourly `API_LIMIT` reached | retried next tick by itself; raise `API_LIMIT` in `stack.env`, then `up` |
+| "Instagram ne mana kiya" (Postiz ERROR) | permission not approved, media not reachable from the internet, spec problem | check the error text; App Review / tester role [P6]; public HTTPS or R2; fix, then retry in Postiz |
+| "Insufficient developer role" | account is not a tester on the app | App Roles > Instagram Tester, accept in Instagram settings [P6] |
+| LinkedIn `NotEnoughScopes` | a scope/product missing | add the products of section 3 [P10] |
+| Post stays `sending` | the run stopped mid-call | the next tick looks it up in Postiz by our key; never doubled |
+| "Postiz band/bigda hai" in Dikkat | Postiz down (Mac asleep, Docker stopped) or overloaded | nothing to do if it comes back; else `postiz_stack status`; posts resume by themselves |
+| `NEED POSTIZ_PUBLIC_URL` | Postiz gave a localhost media URL | set the public HTTPS address (section 7) or R2 |
+| "old version ... still in Postiz" | your no/edit could not delete the old post yet (Postiz down) | the next tick deletes it; the new version waits |
+| Runner did not run | Mac asleep / timer off | `launchctl list | grep offstage` or `systemctl --user list-timers` |
+
+---
+
+## 11. Sources (checked 25 Dec 2026)
+
+- [P1] Postiz system requirements: https://docs.postiz.com/self-host/installation/system-requirements
+- [P2] Official compose repo (services, ports, env, Temporal warning): https://github.com/gitroomhq/postiz-docker-compose ; install page https://docs.postiz.com/self-host/installation/docker-compose
+- [P3] Postiz app (AGPL-3.0): https://github.com/gitroomhq/postiz-app
+- [P4] Configuration reference (`DISABLE_REGISTRATION`, `API_LIMIT`, `NOT_SECURED`, required env): https://docs.postiz.com/self-host/configuration/reference
+- [P5] Public API overview (auth header, rate limits, find-slot): https://docs.postiz.com/public-api ; https://docs.postiz.com/public-api/integrations/find-slot
+- [P6] Instagram provider setup: https://docs.postiz.com/self-host/providers/instagram
+- [P7] YouTube provider setup: https://docs.postiz.com/self-host/providers/youtube
+- [P8] YouTube post settings: https://docs.postiz.com/public-api/providers/youtube
+- [P9] Facebook provider setup: https://docs.postiz.com/self-host/providers/facebook
+- [P10] LinkedIn provider setup: https://docs.postiz.com/self-host/providers/linkedin
+- [P11] Uploads and storage (local vs R2, public URLs): https://docs.postiz.com/self-host/configuration/uploads
+- [P12] Upload file: https://docs.postiz.com/public-api/uploads/upload-file (and upload limits: https://docs.postiz.com/general/troubleshooting/uploads)
+- [P13] Create post: https://docs.postiz.com/public-api/posts/create
+- [P14] Instagram post settings: https://docs.postiz.com/public-api/providers/instagram
+- [P15] List posts (states, releaseURL, error): https://docs.postiz.com/public-api/posts/list
+- [P16] Compose default `API_LIMIT: 30` [P2]; docs default 90 [P5]
+- [P17] Delete post: https://docs.postiz.com/public-api/posts/delete
+- [P18] Webhooks: https://docs.postiz.com/general/automations/webhooks
+- [P19] Reverse proxies: https://docs.postiz.com/self-host/reverse-proxies/nginx , https://docs.postiz.com/self-host/reverse-proxies/caddy
+- Cloudflare Tunnel: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/ (quick tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
+- Tailscale Funnel (all plans; needs MagicDNS, HTTPS certificates, the `funnel` node attribute; ports 443/8443/10000; URL `https://<device>.<tailnet>.ts.net`; non-configurable bandwidth limits): https://tailscale.com/docs/features/tailscale-funnel , CLI: https://tailscale.com/docs/reference/tailscale-cli/funnel
+- Docker Desktop (Homebrew cask `docker-desktop`): https://formulae.brew.sh/cask/docker-desktop
+
+---
+
+## 12. Keep this guide updated
+
+When a platform team is added (YouTube, Facebook, LinkedIn, X, …), or Postiz, a developer app or an install step changes:
+update sections 3, 4.3, 5 and 10 **in the same change**, add the tool entries to that team's `team/tools.json`, and remove
+"verify on install" from every line you confirmed. This guide must always install **every** platform in one go.

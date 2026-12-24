@@ -243,7 +243,7 @@ def schedule(agents: dict) -> str:
 | Sunday | 10:00 weekly plan with angles and calendar (IG Manager); 12:00 plan review (auditor); then the plan is in CUE's report | Approve the plan in chat (7-day pass) |
 | Monthly | First Monday 10:30 keyword refresh, 12:30 audience and timing (from 100 followers); last Sunday 14:00 pillars; last day 12:00 month-end growth; every 90 days: full audit, then a new workflow | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at the times set in the Buffer queue (owner sets them once; `team/APPROVALS.md`, D-14).
+Posts made in a week publish from Friday to the next Thursday, at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
 
 ## Every run, by agent
 
@@ -274,6 +274,8 @@ Never asked, because never done: spending money, boosting posts, following or un
 
 Any change after approval (even one word, or a new cut of the video) needs a new approval: the publisher checks the exact file version and its media (sha256). All answers go to one ledger, `accounts/<a>/instagram/board/approvals.csv`, written only by `python3 -m smm.approve` (CUE, after the owner's words in chat; a Telegram bot later) — D-17.
 
+After the yes the owner does nothing more (D-14): every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20), which only takes a version that `smm.publisher` finds approved, unchanged and unsent. Agents never get Postiz (API, MCP or CLI); nobody posts from the Postiz app or MCP for us.
+
 ## By agent
 
 {table(["ID", "Agent", "Item", "Approval"], rows)}
@@ -289,7 +291,7 @@ def owner_io(agents: dict) -> str:
 
 ## Aapko kya dena hai
 
-**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Buffer key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
+**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Postiz API key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
 
 **Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), edited reel aur cover (Drive `INPUT/02_EDITED`), Sunday plan par chat mein haan, Thursday har post par chat mein haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
 

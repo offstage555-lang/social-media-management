@@ -11,9 +11,9 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Aapke approve kiye post ko Buffer mein schedule karta hai, aur Buffer calendar ke time par khud post kar deta hai. Log rakhta hai. Ye Python hai, AI nahi. |
-| **Aapko kya dena hai** | Setup par ek baar: Buffer API key apne terminal mein, aur Buffer ki queue ke time calendar ke time (IST) par set. Har post par: sirf aapki haan. |
-| **Aapko kya milega** | Approve karne ke baad post Buffer queue mein jaata hai aur Buffer slot par post karta hai. CUE ki report mein dikhta hai. |
+| **Ye kya karta hai** | Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20). |
+| **Aapko kya dena hai** | Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, IST). Har post par: sirf aapki haan. |
+| **Aapko kya milega** | Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai. |
 | **Aapki approval** | **Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14). |
 | **Aapko kab batayega** | Publish fail ho: same hour. Approval 48 ghante purani: expire. |
 
@@ -43,8 +43,8 @@ description: IG-29 Publisher (Python). Schedule only approved posts, in the righ
 | --- | --- | --- |
 | Approved post + approval ledger | accounts/<a>/instagram/board/approvals.csv | Yes |
 | Edited reel and cover | INPUT/02_EDITED (config.json edited_inbox, D-16) | Yes |
-| Public media URL | config.json media_url_template or media_urls | Yes |
-| Buffer key | accounts/<a>/.env | Yes |
+| Slot | post's 'Publish at:' line, else accounts/<a>/postiz.json slots, else Postiz find-slot (IST) | Yes |
+| Postiz API URL + key, Instagram channel id | accounts/<a>/.env (POSTIZ_API_URL, POSTIZ_API_KEY) and accounts/<a>/postiz.json | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -60,9 +60,18 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `smm-core` (python, must): smm package (this repo) — The team's own code: runner, approvals, publisher, checkers.
 - `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
 - `pyloudnorm` (python, should): pyloudnorm — Integrated loudness (LUFS) of our reels: audit audio clarity and the publish spec warning (about -14 LUFS).
+- `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
+- `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
-- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
-- `buffer` (api, must): Buffer API — Puts owner-approved posts in the Buffer queue (D-14); Buffer posts at the slot.
+- `rclone` (system, must): rclone (Drive on a Linux server) — Copies the Drive INPUT folders (01_VIDEO, 02_EDITED, 03_PHOTO) to a Linux server, where Drive for Desktop does not run.
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
+- `postiz-api` (login, must): Postiz admin account and API key — tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.
+- `postiz-meta-app` (login, must): Meta developer app for Postiz (Instagram) — Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).
+- `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
+- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
+- `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
+- `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
+- `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
 - `spec-check` (job): Publish spec check — refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)
 <!-- tools:end -->
 
@@ -73,7 +82,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 | What | Where | When |
 | --- | --- | --- |
 | Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Thursday onwards |
-| Buffer key (hidden input) | set_secret.py | Setup |
+| Postiz API key (hidden input) and Instagram connected in Postiz | smm.setup_tools (set_secret.py) | Setup |
 
 ## 6. Steps
 
@@ -81,8 +90,8 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 2. Check file specs: ratio, length (reel 180 s or less), size, cover attached.
 3. Check caption, hashtags, alt text, tags and location match the approved file exactly.
 4. Check board/PAUSE does not exist and the live publish limit has room.
-5. Add the approved version to the Buffer queue (default, D-14); Buffer posts it at the calendar slot. The owner does not press publish.
-6. Record the live link and time in the publish log and start IG-09's snapshots.
+5. Every scheduled post goes through Postiz via tools/postiz_publish.py (D-20): upload the approved media file from the edited inbox and schedule the approved version at its slot; Postiz posts it. The owner does not press publish (D-14).
+6. Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Dikkat, never resent automatically) and start IG-09's snapshots.
 
 ## 7. Output
 
@@ -94,7 +103,7 @@ date, time_ist, format, slug, live_link, approval_sha256, status
 
 ## 8. Quality checks
 
-Code: smm.publisher.prepare: checker pass (niche) + valid owner yes for this sha256 + media unchanged + not sent + public media URL; tools/buffer_publish.py checks the same ledger and buffer_log.csv
+Code: smm.publisher.prepare: checker pass (niche) + valid owner yes for this sha256 + media unchanged + not sent + spec check + slot not passed; tools/postiz_publish.py re-runs it, checks board/postiz_log.csv (never twice), uploads the file and schedules; reconcile reads Postiz's state (published/error)
 
 IG Manager review (work is rejected if any is false):
 - Every approved item is scheduled, verified in preview, published and logged.
@@ -138,6 +147,7 @@ Common mistakes this role avoids:
 - No posting outside the approved slot without approval.
 - No 'small fixes' to approved text.
 - No deleting or archiving posts.
+- Schedule any other way than tools/postiz_publish.py: no Postiz MCP, CLI or app posting by an agent, no other scheduler (D-20).
 - Not its job: Edit captions or files, choose times, reply to comments, or delete posts.
 - Post, send, reply, follow or delete anything (only the publisher sends, after the owner's yes).
 
@@ -149,4 +159,4 @@ Common mistakes this role avoids:
 
 ## 15. Sources
 
-src/smm/publisher.py, approval.py; tools/buffer_publish.py; PLATFORM_FACTS F12.
+src/smm/publisher.py, approval.py; tools/postiz_publish.py (Postiz public API, docs.postiz.com/public-api); PLATFORM_FACTS F12; D-20.

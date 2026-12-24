@@ -24,7 +24,7 @@ Lean by design: **few AI agents, most work in plain Python, one fixed weekly loo
 | Analyst | Monday competitors, daily spike / 72-hour checks when flagged, Friday report, monthly audience and growth | Haiku | collector tables (numbers locked by Python) | `analysis/`, `reports/` |
 | Collector | 4 times a day (numbers), hourly (comments and DMs) | Python | Instagram Graph API (read) | `data/*.csv`, `community/*_new.csv` |
 | Checker | On every file a writer produces | Python | the post file | pass, or a list of fixes |
-| Publisher | Hourly, after the owner's yes | Python | the one ledger, post + media sha256, public media URL | Buffer queue (posts at the slot), `board/published.csv` |
+| Publisher | Hourly, after the owner's yes | Python | the one ledger, post + media sha256, media file in `INPUT/02_EDITED`, slot | Postiz (upload + schedule via `tools/postiz_publish.py`; Postiz posts at the slot), `board/published.csv`, `board/postiz_log.csv` |
 | Reply sender | Hourly, after the owner's yes | Python | the one ledger, the draft block, Meta's windows | Graph API reply / private reply / DM, `community/sent.csv` (no text) |
 | Approval ledger | When the owner answers CUE (or later a bot) | Python (`smm.approve`) | items waiting | `board/approvals.csv` |
 | Runner | Hourly on the owner's MacBook (launchd, D-15) | Python (`smm.runner tick`) | `team/jobs.json`, state, facts, ledger | runs due jobs, checks outputs, sandboxes AI runs, retries / blocks / freezes |
@@ -34,7 +34,7 @@ Lean by design: **few AI agents, most work in plain Python, one fixed weekly loo
 ```
 Mon  Researcher -> research/<week>.md
      (episode arrives) transcript -> Clip Finder -> Writer -> Checker -> owner (one approval for the pack)
-     Publisher -> Buffer queue -> posted at the calendar slot (no button for the owner)
+     Publisher -> tools/postiz_publish.py -> self-hosted Postiz -> posted at the slot (no button for the owner)
 Daily Collector -> numbers at 24 h / 72 h / 7 d
 Fri  Analyst -> reports/<week>.md
 Sun  CUE -> next week's plan -> owner yes/no
@@ -60,13 +60,13 @@ Sun  CUE -> next week's plan -> owner yes/no
 
 ## Safety in code (v0.8)
 
-- **One ledger** (`smm.approval`): `board/approvals.csv`, one row per answer (id, kind, path relative to `accounts/<a>/instagram`, sha256, media sha256, yes/no, expiry). The publisher, `tools/buffer_publish.py` and `tools/community_send.py` all check it; nothing else decides what may be sent.
+- **One ledger** (`smm.approval`): `board/approvals.csv`, one row per answer (id, kind, path relative to `accounts/<a>/instagram`, sha256, media sha256, yes/no, expiry). The publisher, `tools/postiz_publish.py` and `tools/community_send.py` all check it; nothing else decides what may be sent.
 - **Sandbox**: before each AI run the runner snapshots every file outside `accounts/<a>/instagram/` (the whole repo incl. `.claude/`, `.git/hooks`, `.git/config`, `.git/info`, other accounts), the files only Python writes inside it (ledger, logs, state, `data/`, `config.json`, `community/items_seen.csv`), sensitive files in `$HOME` (shell rc files, `.gitconfig`, `.ssh`, `Library/LaunchAgents`, `~/.claude/settings*.json`) and the Drive inboxes. After the run any change is reverted and the run fails (`sandbox`); in the inboxes a change fails the run but is never undone and new files are allowed (the editor may drop files any time).
 - **Owner writes during a run** (`smm.approve`, `pause`, `resume`, `clear`) are signed in `accounts/<a>/owner_journal.csv` with the key `accounts/<a>/.owner_key` (read before the run; agents are denied it); the sandbox keeps a change only when its final sha256 has a valid signed line. A `clear` during a running tick is queued (`owner_requests.csv`) and applied when the tick ends.
 - **What the CLI allows** (`claude -p`, checked against `claude --help`; verify once on the Mac): `--restricted` ignores user/project/local settings files, confines the file tools to the working directory (the repo root) and lets only a person approve writes to settings, git and tool-configuration files (no person = denied); `--tools Read,Glob,Grep,Write,Edit,WebSearch,WebFetch,Bash`; `--allowedTools` limits Write/Edit to `accounts/<a>/instagram/**` and Bash to the named read-only check tools; `--disallowedTools` denies `.env` reads and the protected files. The Python sandbox above is the hard guard either way.
 - **Retry policy** (`smm.runner` + `smm.registry`): one retry with the failure note in the prompt (inside the slot window), then blocked; first-run jobs stop retrying; 3 same failures in 7 days = frozen until `smm.runner clear`.
 - **Lock**: `board/tick.lock` lets one tick run at a time; the tick refreshes it before every job; a lock whose process is dead or whose heartbeat is older than 2 h is taken over by an atomic rename (only one taker wins).
-- **Replies**: the recipient and the received time come from what the collector saw (`community/items_seen.csv`, `*_new.csv`), never from the agent's draft; `smm.approve list/show` print the recipient. A failed Buffer call or reply send is retried at the next tick; a send that stopped midway is never resent and is reported.
+- **Replies**: the recipient and the received time come from what the collector saw (`community/items_seen.csv`, `*_new.csv`), never from the agent's draft; `smm.approve list/show` print the recipient. A failed Postiz call or reply send is retried at the next tick; a post send that stopped midway is first looked up in Postiz (same channel and caption) and only sent again when it is not there; a reply send that stopped midway is never resent and is reported. A post the platform refused at the slot (Postiz state ERROR) is reported and never resent automatically.
 
 ## Approval channels (D-17)
 

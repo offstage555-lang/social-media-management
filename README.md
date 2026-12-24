@@ -6,7 +6,7 @@ One master repository for the AI social media team. Each folder is one team, on 
 | --- | --- | --- |
 | `01_Main_Manager/` | CUE, the main manager: the only one who talks to the owner, manages every platform team | setup scripts, Input Master and CUE skills ported; CUE's instructions still in `03_Instagram/CLAUDE.md` |
 | `02_Common_Teams/` | Teams shared by all platforms (video editing, design, research) and the core rules every team follows | core rules ported; teams planned |
-| `03_Instagram/` | Instagram team: IG Manager, 6 agents, 33 skills, rules, Python checks and tools (`team/tools.json`) | v0.9.0, being built |
+| `03_Instagram/` | Instagram team: IG Manager, 6 agents, 33 skills, rules, Python checks and tools (`team/tools.json`) | v0.10.0, being built |
 | `04_YouTube/` | YouTube team | planned |
 | `05_Facebook/` | Facebook team | planned |
 | `06_LinkedIn/` | LinkedIn team | planned |
@@ -25,7 +25,11 @@ cd social-media-management
 ./install.sh <account>
 ```
 
-Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Full checklist: `01_Main_Manager/setup/DEPLOY.md`. Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
+Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Instagram checklist: `01_Main_Manager/setup/DEPLOY.md`. **Final installation of the whole project (MacBook or server, every platform, Postiz scheduler, HTTPS, backups): [`INSTALL_GUIDE.md`](INSTALL_GUIDE.md).** Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
+
+## Scheduling
+
+Every scheduled post on every platform goes through our self-hosted [Postiz](https://github.com/gitroomhq/postiz-app) (AGPL-3.0) via `03_Instagram/tools/postiz_publish.py`, only after the owner's yes for that exact version (decisions D-14, D-20 in `03_Instagram/docs/DECISIONS.md`). Finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
 
 ## Safety
 

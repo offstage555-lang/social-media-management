@@ -4,7 +4,7 @@
 
 ## Aapko kya dena hai
 
-**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Buffer key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
+**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Postiz API key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
 
 **Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), edited reel aur cover (Drive `INPUT/02_EDITED`), Sunday plan par chat mein haan, Thursday har post par chat mein haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
 
@@ -40,7 +40,7 @@
 | IG-25 | Story Designer | Profile mode (tool or manual) | Sheet Strategy tab | Once; change any time |
 | IG-26 | Caption Writer | Voice words, banned words | Account Brief | Once |
 | IG-29 | Publisher (Python) | Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Thursday onwards |
-| IG-29 | Publisher (Python) | Buffer key (hidden input) | set_secret.py | Setup |
+| IG-29 | Publisher (Python) | Postiz API key (hidden input) and Instagram connected in Postiz | smm.setup_tools (set_secret.py) | Setup |
 | IG-30 | Comment Responder | Templates and FAQ (yes/edit) | AI Questions tab / chat | Setup |
 | IG-30 | Comment Responder | Approve, edit or reject each draft | Chat with CUE (smm.approve; Telegram bot later) | Within 24 h |
 | IG-31 | DM Responder | DM templates yes | AI Questions tab / chat | Setup |
@@ -92,7 +92,7 @@
 | IG-26 | Caption Writer | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
 | IG-27 | SEO Optimizer | Pack mein SEO line. |
 | IG-28 | Timing Analyst | Calendar mein times; mahine mein ek baar badlav ho to report mein. |
-| IG-29 | Publisher (Python) | Approve karne ke baad post Buffer queue mein jaata hai aur Buffer slot par post karta hai. CUE ki report mein dikhta hai. |
+| IG-29 | Publisher (Python) | Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai. |
 | IG-30 | Comment Responder | Drafts 10:00 aur 18:00. |
 | IG-31 | DM Responder | Din mein 4 baar CUE ki report mein DM drafts (aapki haan ke liye). Lead/scam ki alert. |
 | IG-32 | Lead Tagger | Score 3 lead: turant alert (CUE). Baaki: daily update mein ginti. |

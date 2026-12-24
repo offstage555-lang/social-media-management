@@ -90,6 +90,7 @@ Source keys (under `../research/`): L1 = `linkedin/L1_algorithm_policy_api.md` �
 - Host profile: Share on LinkedIn (`w_member_social`) is enough to post as the member; 150 calls/member/day, 100k/app/day; no analytics, no Page posting. [Verified, V #24]
 - Company Page by API needs the Community Management API: a registered legal organisation, verified business email, Page super admin verification and a dedicated app; Development tier 500 calls/app/day. If OFFSTAGE has no legal entity, post to the Page through an approved partner (e.g. Buffer) or by hand. [Verified, V #24]
 - Buffer's API can publish to LinkedIn profiles and Pages (3,000 characters) and add a first comment. [Verified, V #27]
+- We do not use Buffer: every scheduled post on every platform goes through our self-hosted Postiz (owner decision D-20, 25 Dec 2026; `03_Instagram/tools/postiz_publish.py`, `INSTALL_GUIDE.md`). The Buffer line above is kept as research.
 - Posts API has no scheduling: create only as PUBLISHED and schedule in our own system or a partner tool. Pin a current monthly API version (202601 sunsets 15 Jan 2027). Video by API: MP4, 3 s to 30 min. [Official] (L1 §4)
 - **Main design limit:** bots, extensions and AI agents that automate or scrape the LinkedIn website are banned. Agents research, draft, schedule via API or approved tools, and analyse; they never click, like, comment, connect or DM through a browser. [Official] (L1 F24)
 - `r_member_social` is closed to new apps. (L1 §4)

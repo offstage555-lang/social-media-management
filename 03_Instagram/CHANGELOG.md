@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.10.0 — 25 Dec 2026 (Postiz for every platform, D-20; clips from the owner's model, D-21)
+
+- `tools/postiz_publish.py` is the one sender of posts (replaces `buffer_publish.py`, removed): uploads the approved media file from the edited inbox to the self-hosted Postiz, schedules at the slot (post's `Publish at:`, else `accounts/<a>/postiz.json` slots, else Postiz find-slot), never twice (`board/postiz_log.csv`, media uploaded once: `board/postiz_media.csv`), `--dry-run`, `channels [--save]`, `reconcile` (published link / platform error back into `board/published.csv`), `cancel` (owner, on PAUSE). Refused inside agent runs.
+- Runner `publish-due`: Postiz sender, max `max_per_tick` (10) a tick, a lost Postiz answer is looked up before any resend, platform errors go to Dikkat and are never resent; NEED `POSTIZ` replaces `BUFFER` and `MEDIA_URL` (no public link needed).
+- `smm.postiz_stack`: clones gitroomhq/postiz-docker-compose into `~/.offstage/postiz` (outside git), random JWT secret and DB password (`stack.env`, 0600), override (public URL, registration closed after the admin, API_LIMIT 300, port on 127.0.0.1), `docker compose up -d`, health check; `set-url`, `set-provider`, `callbacks`, `update`, `backup`, `status`, `down`.
+- `team/tools.json`: docker, postiz-stack, postiz-api, postiz-public-url, postiz-meta-app, postiz-channel-instagram, postiz developer apps for YouTube/Facebook/LinkedIn (listed as "later"), rclone (Linux); per-OS install commands (sudo/pipe commands are owner NEED lines), `os` and `platforms` fields. `setup_tools --timer` (systemd user timer on Linux); install.sh uses it.
+- Agents: deny Postiz CLI/MCP, docker and the sender; no POSTIZ_/BUFFER_ keys in their environment; `--strict-mcp-config`.
+- Verifier round 2 fixes: per-post failures (Postiz 4xx = final for that version, other errors max 3 tries; a Postiz-wide outage
+  or 429 is a wait with backoff 1/2/4 h under Dikkat, never a loop freeze, resumes by itself); owner `no`/`edit` after
+  scheduling deletes the old version from Postiz (`withdraw`, board/postiz_withdraw.csv; the new version waits: never two);
+  PAUSE refused in `prepare` (every entry point); media must be a regular non-symlink mp4/mov/m4v/jpg/png inside the inbox,
+  strict spec check before upload, uploaded bytes must match the yes's sha256, Instagram refuses a localhost media URL (NEED);
+  idempotency key = channel + our slot (caption compared without HTML); a lost answer is looked up by
+  that key and sent again only when nothing is at our slot; `health` command; streamed uploads; `Cover frame:` (thumbnailTimestamp), cover image not sent (warning);
+  agents: Read only inside the repo and denied ~/.offstage, stack.env, the compose override, cloudflared, rclone, ssh;
+  stack: `$` escaped, broken clone message, backups keep 14. Guide: venv/cd commands, free Tailscale Funnel HTTPS option.
+- Rulebook: D-20, D-21; CONSTITUTION C1/C16, PLAYBOOK §10, ig-29 (roster), APPROVALS, SCHEDULE, DEPLOY.md, OWNER_RULEBOOK C-62/C-66, CUE's CLAUDE.md, workflows. `INSTALL_GUIDE.md` at the repo root: the one guide for the final installation of every platform.
+
 ## 0.9.0 — 24 Dec 2026 (tools for every skill, one-command install, D-19)
 
 - `team/tools.json`: the one list of tools (27) and Python tool jobs (11) with purpose, skills/agents, licence, macOS install, check, login steps, priority, limits. Skills' section 4 and every agent file list their tools from it; `build_team_docs.py --check` cross-checks ids, files, skills, agents, and that the IG Manager has every tool any agent has.

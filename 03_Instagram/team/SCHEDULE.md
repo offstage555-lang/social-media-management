@@ -16,7 +16,7 @@
 | Sunday | 10:00 weekly plan with angles and calendar (IG Manager); 12:00 plan review (auditor); then the plan is in CUE's report | Approve the plan in chat (7-day pass) |
 | Monthly | First Monday 10:30 keyword refresh, 12:30 audience and timing (from 100 followers); last Sunday 14:00 pillars; last day 12:00 month-end growth; every 90 days: full audit, then a new workflow | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at the times set in the Buffer queue (owner sets them once; `team/APPROVALS.md`, D-14).
+Posts made in a week publish from Friday to the next Thursday, at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
 
 ## Every run, by agent
 

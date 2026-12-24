@@ -89,6 +89,7 @@ Source keys (under `../research/`): F1 = `facebook/F1_algorithm_policy.md` · F2
 - Reels publishing: `/{page-id}/video_reels` (start, upload, finish), 3-90 s, 30 API Reels per rolling 24 h per Page, Pages only, public only, copyright check on upload; a Reel posted as a Page story max 60 s. Full episodes over 90 s can't go through the Reels API: upload in Meta Business Suite or test the regular video endpoint. [Verified, V #11]
 - Page posts: `POST /{page-id}/feed`; schedule 10 min to 30 days ahead; an app can only edit posts it created. Permissions include `pages_manage_posts`, `pages_read_engagement`, `publish_video`. Rate limit: 4,800 x engaged users per 24 h. [Official] (F1 §4)
 - Buffer's API can publish to Facebook Pages (5,000-character limit). [Verified, V #27]
+- We do not use Buffer: every scheduled post on every platform goes through our self-hosted Postiz (owner decision D-20, 25 Dec 2026; `03_Instagram/tools/postiz_publish.py`, `INSTALL_GUIDE.md`). The Buffer line above is kept as research.
 - Use only the official Graph API or Meta Business Suite (its free inbox automations replace third-party bots). No anti-detect browsers, bought accounts, mass Group posting or automated link replies; keep admin logins few and consistent, with 2FA. [Official + Creator] (F1 §5 item 8; FBR N7)
 - Meta's own AI tools connect through the API and fit an AI team (FBR N8). Monetisation "invite unlock" tools are scams (FBR N9).
 

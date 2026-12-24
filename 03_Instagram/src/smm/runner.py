@@ -57,14 +57,15 @@ AI_TOOLS = "Read,Glob,Grep,Write,Edit,WebSearch,WebFetch,Bash"     # the most an
                                                                    # in --allowedTools. Each run gets agent_tools(): this list
                                                                    # AND the agent's own frontmatter, so a frontmatter edit
                                                                    # cannot widen a run beyond AI_TOOLS.
-SECRET_KEYS = ["IG_ACCESS_TOKEN", "BUFFER_API_KEY", "INPUT_SHEET_TOKEN", "FACEBOOK_APP_SECRET", "OUTPUT_WEBHOOK_TOKEN"]
+SECRET_KEYS = ["IG_ACCESS_TOKEN", "POSTIZ_API_KEY", "INPUT_SHEET_TOKEN", "FACEBOOK_APP_SECRET", "OUTPUT_WEBHOOK_TOKEN"]
 SUBDIRS = ["board", "board/lessons", "board/updates", "board/upskill", "board/edits", "research", "research/competitors",
            "audits", "clips", "episodes", "scripts", "captions", "designs", "checks", "analysis", "reports", "plans", "pack",
            "community", "leads", "data", "knowledge", "logs", "hive", "media", "inputs/photos"]
 FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", "plan-review", "scripts"]
 # files inside accounts/<a>/instagram that only Python writes: an AI job that changes one fails and is reverted
 PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/errors.csv",
-             "board/published.csv", "board/published_dryrun.csv", "board/buffer_log.csv", "board/buffer_to_cancel.csv",
+             "board/published.csv", "board/published_dryrun.csv", "board/postiz_log.csv", "board/postiz_media.csv", "board/postiz_to_cancel.csv",
+             "board/postiz_withdraw.csv", "board/postiz_outage.json",
              "board/PAUSE", "board/tick.lock", "board/token.json", "config.json", "community/sent.csv",
              "community/sent_dryrun.csv", "community/collect_state.json", "community/comments_new.csv",
              "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits", "board/tools_status.json",
@@ -73,7 +74,7 @@ SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "v
 KIND_HI = {"check_failed": "checker ne FAIL kiya", "no_output": "file nahi bani", "timeout": "30 minute mein jawab nahi",
            "agent_error": "agent chala hi nahi", "blocked": "agent ne BLOCKED bola", "sandbox": "apne folder ke bahar file badli (wapas kar di)",
            "stale_run": "tick beech mein ruk gaya", "py_error": "Python step fail", "token_expired": "Meta token khatam / refresh fail",
-           "publish_failed": "Buffer ne post nahi li", "account_warning": "Instagram account warning"}
+           "publish_failed": "Postiz ne post nahi li", "account_warning": "Instagram account warning"}
 
 
 # ---------- paths and state ----------
@@ -184,15 +185,14 @@ def _unsent_replies(acc: Account, now: datetime) -> int:
 NEEDS = {
     "IG_TOKEN": (lambda a, s, n: bool(a.env().get("IG_USER_ID") and a.env().get("IG_ACCESS_TOKEN")),
                  "Meta token nahi hai. Apne terminal mein: python3 01_Main_Manager/setup/set_secret.py --account <a>"),
-    "BUFFER": (lambda a, s, n: bool(a.env().get("BUFFER_API_KEY") and a.env().get("BUFFER_CHANNEL_ID")),
-               "Buffer key aur channel nahi hai (set_secret.py). Buffer ki queue ke time calendar par set karne hain."),
+    "POSTIZ": (lambda a, s, n: bool(a.env().get("POSTIZ_API_URL") and a.env().get("POSTIZ_API_KEY") and _postiz_channel(a)),
+               "Postiz juda nahi hai: Postiz mein Instagram connect karo, API key banao aur channel save karo "
+               "(cd 03_Instagram && python3 -m smm.setup_tools --account <a>; D-20)."),
     "DATA": (lambda a, s, n: (a.ig / "data" / "IG_metrics.csv").exists(), "Abhi Instagram ke numbers nahi aaye (pehle token chahiye)."),
     "VIDEO_INBOX": (lambda a, s, n: bool(_cfg(a).get("video_inbox")) and Path(_cfg(a)["video_inbox"]).is_dir(),
                     "Video ka Drive folder (INPUT/01_VIDEO, Drive for Desktop se synced) ka path accounts/<a>/instagram/config.json mein 'video_inbox' par dena hai."),
     "EDITED_INBOX": (lambda a, s, n: bool(_cfg(a).get("edited_inbox")) and Path(_cfg(a)["edited_inbox"]).is_dir(),
                      "Edited reel/cover ka Drive folder (INPUT/02_EDITED) ka path config.json mein 'edited_inbox' par dena hai (D-16)."),
-    "MEDIA_URL": (lambda a, s, n: bool(_cfg(a).get("media_url_template") or _cfg(a).get("media_urls")),
-                  "Buffer ko video ka public link chahiye: config.json mein 'media_url_template' (ya 'media_urls') dena hai (D-16)."),
     "SHEET": (lambda a, s, n: bool(a.env().get("INPUT_SHEET_URL") and a.env().get("INPUT_SHEET_TOKEN")),
               "Input Master sheet judi nahi hai (01_Main_Manager/input_master/SETUP_INPUT_MASTER.md, phir input_master.py init)."),
     "PLAN_APPROVED": (lambda a, s, n: approval.plan_pass(a.ig, n) is not None,
@@ -218,13 +218,19 @@ NEEDS = {
 }
 
 
+def _postiz_channel(acc: "Account") -> str:
+    from smm import publisher
+    c = (publisher.postiz_cfg(acc.ig).get("channels") or {}).get("instagram")
+    return str(c.get("id", "") if isinstance(c, dict) else c or "")
+
+
 def need_ok(name: str, acc: Account, s: dict, now: datetime) -> bool:
     return NEEDS[name][0](acc, s, now)
 
 
 def owner_needs(acc: Account) -> list[str]:
     out = [f"Account Brief / PROFILE.md mein bharna hai: {m}" for m in profile_missing(acc)]
-    for key in ("IG_TOKEN", "BUFFER", "VIDEO_INBOX", "EDITED_INBOX", "MEDIA_URL", "SHEET"):
+    for key in ("IG_TOKEN", "POSTIZ", "VIDEO_INBOX", "EDITED_INBOX", "SHEET"):
         if not need_ok(key, acc, {}, datetime.now(IST)):
             out.append(NEEDS[key][1].replace("<a>", acc.name))
     return out
@@ -562,12 +568,31 @@ def tool_outputs(agent: str) -> str:
             "write 'not available' with the reason, never guess. ")
 
 
+def agent_env() -> dict:
+    """The environment an agent run gets: no Postiz or Buffer keys or URLs, no Meta token (D-20; secrets live in .env only)."""
+    return {k: v for k, v in os.environ.items() if not re.match(r"(POSTIZ_|BUFFER_|IG_ACCESS_TOKEN|FACEBOOK_APP_SECRET)", k)}
+
+
+def secret_read_denies() -> list[str]:
+    """Secret files outside the repo that no agent may read (D-20): the Postiz stack folder (stack.env: JWT secret, DB
+    password, developer app secrets; the compose override), Cloudflare tunnel credentials, the server's Claude token,
+    SSH keys. Home-relative (~/) and absolute (//) forms, plus file-name patterns anywhere."""
+    out = ["Read(~/.offstage/**)", "Read(**/stack.env)", "Read(**/docker-compose.override.yml)", "Read(~/.cloudflared/**)",
+           "Read(~/.config/aiteam-hive/**)", "Read(~/.ssh/**)", "Read(~/.config/rclone/**)", "Read(**/credentials*.json)"]
+    d = os.environ.get("SMM_POSTIZ_DIR")
+    if d:
+        out.append(f"Read(/{Path(d).expanduser().resolve().as_posix()}/**)")
+    return out
+
+
 def allowed_tools(acc: Account) -> tuple[str, str]:
     a = f"accounts/{acc.name}/instagram"
-    allow = ["Read", "Glob", "Grep", "WebSearch", "WebFetch", f"Write({a}/**)", f"Edit({a}/**)"]
+    allow = ["Read(./**)", "Glob", "Grep", "WebSearch", "WebFetch", f"Write({a}/**)", f"Edit({a}/**)"]   # Read: the repo only
     allow += [f"Bash(python3 03_Instagram/tools/{t}.py:*)" for t in CHECK_TOOLS]
-    deny = ["Read(**/.env)", "Read(**/.env.*)", "Read(**/.owner_key)", "Edit(**/owner_journal.csv)", "Write(**/owner_journal.csv)",
-            "Bash(curl:*)", "Bash(wget:*)"]
+    deny = ["Read(**/.env)", "Read(**/.env.*)", "Read(**/.owner_key)", *secret_read_denies(), "Edit(**/owner_journal.csv)", "Write(**/owner_journal.csv)",
+            "Bash(curl:*)", "Bash(wget:*)",
+            # D-20: agents never get Postiz (API, MCP or CLI) or Docker; only tools/postiz_publish.py schedules, after the owner's yes
+            "Bash(postiz:*)", "Bash(npx postiz:*)", "Bash(docker:*)", "Bash(python3 03_Instagram/tools/postiz_publish.py:*)", "mcp__postiz"]
     deny += [f"{tool}({a}/{p})" for p in PROTECTED for tool in ("Write", "Edit")]
     return " ".join(allow), " ".join(deny)
 
@@ -732,11 +757,11 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
         # --restricted: user/project/local settings files are ignored, file tools are confined to the working directory
         # (the repo root), and writes to settings, git and tool-configuration files need a person (none here: denied).
         cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agent", job["agent"], "--restricted", "--tools", agent_tools(job["agent"]),
-               "--permission-prompts", "none", "--permission-mode", "default", "--allowedTools", allow,
+               "--permission-prompts", "none", "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", allow,
                "--disallowedTools", deny, "--output-format", "json"]
         try:
             p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=TIMEOUT_MIN * 60,
-                               env=dict(os.environ, SMM_AGENT_RUN="1"))
+                               env=dict(agent_env(), SMM_AGENT_RUN="1"))
         except subprocess.TimeoutExpired:
             p = None
         bad = sandbox_verify(acc, snap)
@@ -817,23 +842,146 @@ def quality_gate(job: dict, acc: Account, out: Path) -> str:
 def _append(p: Path, fields: list[str], row: dict) -> None:
     p.parent.mkdir(parents=True, exist_ok=True)
     new = not p.exists()
+    if not new:                                    # an older log with fewer columns: rewrite it once with the new header
+        with p.open(newline="", encoding="utf-8") as f:
+            rd = csv.DictReader(f)
+            old_rows, head = list(rd), rd.fieldnames or []
+        if head != fields:
+            with p.open("w", newline="", encoding="utf-8") as f:
+                w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+                w.writeheader()
+                w.writerows(old_rows)
     with p.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields)
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
         if new:
             w.writeheader()
         w.writerow(row)
 
 
-PUB_FIELDS = ["time", "path", "sha256", "mode"]
+PUB_FIELDS = ["time", "path", "sha256", "mode", "scheduled_at", "postiz_post_id", "note"]
+
+
+def _postiz(acc: Account, *args: str, timeout: int = 900, now: datetime | None = None) -> tuple[int, str]:
+    """Run tools/postiz_publish.py (the only sender, D-20). Never inside an agent run's environment."""
+    e = {k: v for k, v in os.environ.items() if k not in ("SMM_AGENT_RUN", "HIVE_AGENT_RUN")}
+    try:
+        clock = ["--now", now.isoformat()] if now else []
+        p = subprocess.run([sys.executable, str(TEAM / "tools" / "postiz_publish.py"), "--account", acc.name, *clock, *args], cwd=acc.root,
+                           capture_output=True, text=True, timeout=timeout, env=dict(e, SMM_ROOT=str(acc.root)))
+    except subprocess.TimeoutExpired:
+        return 1, "postiz_publish timed out"
+    return p.returncode, (p.stdout + p.stderr).strip()
+
+
+def _json_lines(out: str) -> list[dict]:
+    res = []
+    for line in out.splitlines():
+        if line.startswith("{"):
+            try:
+                res.append(json.loads(line))
+            except json.JSONDecodeError:
+                pass
+    return res
+
+
+def _pub_latest(acc: Account) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    log = acc.board / "published.csv"
+    for r in csv.DictReader(log.open(encoding="utf-8")) if log.exists() else []:
+        out[r.get("sha256", "")] = r
+    return out
+
+
+def reconcile(acc: Account, now: datetime) -> list[str]:
+    """Ask Postiz what happened: a send the runner never finished (stuck) and posts whose slot has passed
+    (published or error). One API call per tick, only when something is open. Returns notes for errors."""
+    latest = _pub_latest(acc)
+    open_ = [r for r in latest.values() if r.get("mode") == "sending" or
+             (r.get("mode") == "queue" and r.get("scheduled_at") and datetime.fromisoformat(r["scheduled_at"]) <= now)]
+    if not open_:
+        return []
+    rc, out = _postiz(acc, "reconcile", timeout=300, now=now)
+    if rc != 0:
+        return [f"reconcile: {(out.splitlines() or [''])[-1][:150]}"]
+    states = {d["sha256"]: d for d in _json_lines(out) if d.get("sha256")}
+    notes, stamp = [], now.isoformat(timespec="minutes")
+    for r in open_:
+        d = states.get(r["sha256"])
+        if d is None and r.get("mode") == "queue":
+            continue                                            # still waiting in Postiz
+        state = (d or {}).get("state", "not_sent")          # not_sent: the sender never started this create: safe to send
+        mode = {"queued": "queue", "published": "published", "error": "error", "missing": "withdrawn"}.get(state, "failed")
+        if mode == r.get("mode") and mode == "queue":
+            continue
+        _append(acc.board / "published.csv", PUB_FIELDS, {"time": stamp, "path": r["path"], "sha256": r["sha256"], "mode": mode,
+                                                        "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": (d or {}).get("post_id", ""),
+                                                        "note": ((d or {}).get("url") or (d or {}).get("error") or state)[:150]})
+        if mode == "error":
+            notes.append(f"{r['path']}: platform refused at the slot: {(d or {}).get('error', '')[:120]}")
+        elif mode == "withdrawn":
+            notes.append(f"{r['path']}: no longer in Postiz (deleted there by hand?): not resent")
+    return notes
+
+
+RETRY_CAP = 3                    # failed sends of one version (since its latest yes) before it is final for that version
+
+
+def _outage(acc: Account) -> dict:
+    p = acc.board / "postiz_outage.json"
+    try:
+        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def _postiz_down(acc: Account, now: datetime, why: str) -> str:
+    """Record a Postiz-wide outage and back off (1, 2, 4, 4 ... hours). Never a job failure: no freeze; auto-resumes."""
+    o = _outage(acc)
+    streak = int(o.get("streak", 0)) + 1
+    o.update(since=o.get("since") or now.isoformat(timespec="minutes"), streak=streak, why=why[:200],
+             next_try=(now + timedelta(hours=min(2 ** (streak - 1), 4))).isoformat(timespec="minutes"))
+    (acc.board / "postiz_outage.json").write_text(json.dumps(o), encoding="utf-8")
+    return f"Postiz band/bigda hai since {o['since'][:16]} ({why[:120]}); posts wait, agla try {o['next_try'][11:16]} IST, theek hote hi khud chalega"
+
+
+def _failures_since_yes(acc: Account, sha: str, yes_at: str) -> int:
+    from smm import publisher
+    cut = publisher._t(yes_at)
+    log = acc.board / "published.csv"
+    n = 0
+    for r in csv.DictReader(log.open(encoding="utf-8")) if log.exists() else []:
+        if r.get("sha256") == sha and r.get("mode") == "failed" and (cut is None or (publisher._t(r.get("time", "")) or cut) >= cut):
+            n += 1
+    return n
 
 
 def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[bool, str, str]:
-    """Queue every approved, unsent post in Buffer. One bad post never blocks the others; each refusal is in the note."""
+    """Schedule every approved, unsent post in Postiz (tools/postiz_publish.py, D-20).
+
+    Failures are per post, never per job (a bad post never stops the others, and the job is never frozen by them):
+      - Postiz refused the post (4xx): final for that version ('rejected', Dikkat; a new yes lifts it);
+      - other failures: retried next tick, at most RETRY_CAP times per version ('failed_final' after that);
+      - Postiz-wide trouble (not reachable, 5xx, 429, bad key): the tick stops sending, backs off (board/postiz_outage.json)
+        and reports under Dikkat as a wait ('need', never a loop freeze); it resumes by itself when Postiz answers.
+    First: versions the owner said no to / edited are removed from Postiz (withdraw); then reconcile.
+    At most postiz.json "max_per_tick" (default 10) posts per tick (Postiz's hourly API_LIMIT)."""
     from smm import publisher
     now = now or datetime.now(IST)
-    sent, refused, failed, warned = 0, [], [], []
+    sent, refused, problems, warned, waiting = 0, [], [], [], 0
     log = acc.board / ("published_dryrun.csv" if fake else "published.csv")
+    stamp = now.isoformat(timespec="minutes")
+    if not fake and approval.pending_withdraws(acc.ig):
+        rc, out = _postiz(acc, "withdraw", timeout=300, now=now)
+        for d in _json_lines(out):
+            if d.get("status") == "done":
+                warned.append(f"withdrawn from Postiz: {d.get('path')}")
+            elif d.get("status") == "too_late":
+                problems.append(f"{d.get('path')}: owner said no/edited after its slot: {d.get('note', '')}")
+    errors = [] if fake else reconcile(acc, now)
+    cap = int(publisher.postiz_cfg(acc.ig).get("max_per_tick", 10) or 10)
     dry_done = {r["sha256"] for r in (csv.DictReader(log.open(encoding="utf-8")) if fake and log.exists() else [])}
+    niche = niche_of(acc)
+    todo = []
     for row in approval.approved(acc.ig, "post", now):
         post = acc.ig / row["path"]
         if not post.exists():
@@ -844,38 +992,72 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
             continue
         if row["sha256"] in dry_done:
             continue
-        r = publisher.prepare(acc.ig, post, niche_of(acc), now)
+        r = publisher.prepare(acc.ig, post, niche, now, strict_media=not fake)
         if not r.ok:
             if r.reason != "already sent":
                 refused.append(f"{row['id']}: {r.reason}")
             continue
-        stamp = now.isoformat(timespec="minutes")
+        todo.append((row, post, r))
+    outage = _outage(acc)
+    if todo and not fake:
+        if outage.get("next_try") and datetime.fromisoformat(outage["next_try"]) > now:
+            return False, "need", (f"{len(todo)} post(s) wait: Postiz band/bigda hai since {outage['since'][:16]} "
+                                   f"({outage.get('why', '')[:100]}); agla try {outage['next_try'][11:16]} IST, theek hote hi khud chalega")
+        rc, out = _postiz(acc, "health", timeout=120, now=now)
+        if rc != 0:
+            why = (out.splitlines() or ["no answer"])[-1][:150]
+            if rc == 3:
+                return False, "need", f"{len(todo)} post(s) wait: {why}"
+            return False, "need", f"{len(todo)} post(s) wait: " + _postiz_down(acc, now, why)
+        (acc.board / "postiz_outage.json").unlink(missing_ok=True)
+    for row, post, r in todo:
+        if sent >= cap:
+            waiting += 1
+            continue
+        rel = post.relative_to(acc.root).as_posix()
         if fake:
-            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "dry-run"})
+            rc, out = _postiz(acc, "send", "--file", rel, "--niche", niche or "", "--dry-run", now=now)
+            if rc != 0:
+                refused.append(f"{row['id']}: {(out.splitlines() or [''])[-1][:150]}")
+                continue
+            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "dry-run",
+                                      "scheduled_at": r.payload["scheduled_at"], "note": "dry run: nothing sent"})
             sent += 1
             warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
             continue
-        _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "sending"})
-        cmd = [sys.executable, str(TEAM / "tools" / "buffer_publish.py"), "--account", acc.name, "draft",
-               "--file", post.relative_to(acc.root).as_posix(), "--channel", acc.env().get("BUFFER_CHANNEL_ID", "")]
-        if r.payload["media_kind"] == "video":
-            cmd += ["--video-url", r.payload["media_urls"][0]]
-        else:
-            for u in r.payload["media_urls"]:
-                cmd += ["--image-url", u]
-        p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=300,
-                           env=dict(os.environ, SMM_ROOT=str(acc.root)))
-        if p.returncode != 0:
-            msg = (p.stdout + p.stderr).strip()
-            failed.append(f"{row['id']}: " + (msg.splitlines()[-1][:150] if msg else "buffer_publish failed"))
-            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "failed"})
+        sha = r.payload["sha256"]
+        _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "sending", "scheduled_at": r.payload["scheduled_at"]})
+        rc, out = _postiz(acc, "send", "--file", rel, "--niche", niche or "", now=now)
+        res = (_json_lines(out) or [{}])[-1]
+        last = (out.splitlines() or [""])[-1][:150]
+        if rc == 0 and res.get("status") in ("queued", "already"):
+            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "queue",
+                                      "scheduled_at": res.get("scheduled_at", ""), "postiz_post_id": res.get("post_id", ""),
+                                      "note": res.get("note", "")[:150]})
+            sent += res.get("status") == "queued"
+            warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
             continue
-        _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "queue"})
-        sent += 1
-        warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
-    note = f"{sent} queued" + (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; Buffer failed: {'; '.join(failed)}" if failed else "") + \
-        (f"; spec warnings: {'; '.join(warned)}" if warned else "")
-    return (not failed), ("ok" if not failed else "publish_failed"), note
+        code = re.search(r"HTTP (\d{3})", out)
+        code = int(code.group(1)) if code else 0
+        wide = rc == 3 or code in (401, 403, 429) or code >= 500 or (rc == 1 and not code)   # Postiz-wide, not this post
+        if wide:
+            mode = "failed"                                       # not counted against the post
+        elif rc == 1 and 400 <= code < 500:
+            mode = "rejected"                                     # Postiz refused this content: final for this version
+        else:
+            mode = "failed_final" if _failures_since_yes(acc, sha, row.get("at", "")) + 1 >= RETRY_CAP else "failed"
+        _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": mode, "note": last})
+        if wide:
+            msg = last if rc == 3 or code in (401, 403) else _postiz_down(acc, now, last)
+            return False, "need", f"{sent} scheduled in Postiz; stopped: {msg}" + (f"; refused: {'; '.join(refused)}" if refused else "")
+        why = {"rejected": "Postiz refused this version (final until a new yes)",
+               "failed_final": f"gave up after {RETRY_CAP} tries (final until a new yes)"}.get(mode, "retried next tick")
+        (problems if mode != "failed" else refused).append(f"{row['id']}: {why}: {last}")
+    note = (f"dry run: {sent} would be scheduled in Postiz (nothing sent)" if fake else f"{sent} scheduled in Postiz") + \
+        (f"; {waiting} wait for the next tick (max {cap} per tick)" if waiting else "") + \
+        (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; problems: {'; '.join(problems)}" if problems else "") + \
+        (f"; platform errors: {'; '.join(errors)}" if errors else "") + (f"; notes: {'; '.join(warned)}" if warned else "")
+    return True, "ok", note
 
 
 def _fake_py(job: dict, acc: Account, now: datetime) -> str:
@@ -962,27 +1144,31 @@ def apply_sheet_mode(acc: Account, now: datetime) -> None:
 
 
 def do_pause(acc: Account, now: datetime, why: str, by: str = "owner") -> int:
-    """PAUSE: sending stops at once; Buffer posts already queued are listed to cancel (owner: Pause Queue in Buffer)."""
+    """PAUSE: sending stops at once. Posts already waiting in Postiz are listed in board/postiz_to_cancel.csv; the owner
+    deletes them with `python3 03_Instagram/tools/postiz_publish.py --account <a> cancel` (or in the Postiz app)."""
     acc.board.mkdir(parents=True, exist_ok=True)
     (acc.board / "PAUSE").write_text(f"{now.isoformat()} by {by}: {why}\n", encoding="utf-8")
     journal.note(acc.dir, acc.board / "PAUSE")
-    log = acc.board / "buffer_log.csv"
-    rows = list(csv.DictReader(log.open(encoding="utf-8"))) if log.exists() else []
-    cut = (now - timedelta(days=8)).isoformat()[:16]
-    todo = [r for r in rows if r.get("mode") == "queue" and r.get("time", "") >= cut[:16]]
-    out = acc.board / "buffer_to_cancel.csv"
+    latest: dict[str, dict] = {}
+    log = acc.board / "postiz_log.csv"
+    for r in csv.DictReader(log.open(encoding="utf-8")) if log.exists() else []:
+        latest[r.get("sha256", "")] = r
+    todo = [r for r in latest.values() if r.get("mode") == "queue" and r.get("scheduled_at")
+            and datetime.fromisoformat(r["scheduled_at"]) > now]
+    out = acc.board / "postiz_to_cancel.csv"
     with out.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["paused_at", "buffer_post_id", "file", "status"])
+        w = csv.DictWriter(f, fieldnames=["paused_at", "postiz_post_id", "file", "scheduled_at", "status"])
         w.writeheader()
         for r in todo:
-            w.writerow({"paused_at": now.isoformat(timespec="minutes"), "buffer_post_id": r.get("buffer_post_id", ""),
-                        "file": r.get("file", ""), "status": "to cancel (Buffer app: Pause Queue, or delete the post)"})
+            w.writerow({"paused_at": now.isoformat(timespec="minutes"), "postiz_post_id": r.get("postiz_post_id", ""),
+                        "file": r.get("file", ""), "scheduled_at": r.get("scheduled_at", ""),
+                        "status": f"to cancel: python3 03_Instagram/tools/postiz_publish.py --account {acc.name} cancel (or delete in Postiz)"})
     journal.note(acc.dir, out)
     return len(todo)
 
 
 def do_resume(acc: Account) -> None:
-    for f in ("PAUSE", "buffer_to_cancel.csv"):
+    for f in ("PAUSE", "postiz_to_cancel.csv"):
         (acc.board / f).unlink(missing_ok=True)
         journal.note(acc.dir, acc.board / f)
 
@@ -1304,9 +1490,13 @@ def report(acc: Account, now: datetime) -> str:
     lines += [f"- {k} ({v['last_ok'][:16].replace('T', ' ')}): {', '.join(Path(o).name for o in v.get('outputs', [])) or v.get('note', '')}"
               for k, v in done] or ["- Pichhle 7 din mein koi kaam poora nahi hua."]
     pub = acc.board / "published.csv"
-    n_pub = sum(1 for r in csv.DictReader(pub.open(encoding="utf-8")) if r.get("mode") == "queue" and r["time"] >= cut.isoformat()[:16]) if pub.exists() else 0
+    pub_rows = list(csv.DictReader(pub.open(encoding="utf-8"))) if pub.exists() else []
+    n_pub = sum(1 for r in pub_rows if r.get("mode") == "queue" and r["time"] >= cut.isoformat()[:16])
+    n_live = sum(1 for r in pub_rows if r.get("mode") == "published" and r["time"] >= cut.isoformat()[:16])
     if n_pub:
-        lines.append(f"- {n_pub} post(s) Buffer queue mein gaye (Buffer slot par post karega).")
+        lines.append(f"- {n_pub} post(s) Postiz mein schedule hue (Postiz slot par khud post karega).")
+    if n_live:
+        lines.append(f"- {n_live} post(s) Instagram par live (Postiz ne confirm kiya).")
     sent = acc.ig / "community" / "sent.csv"
     n_sent = sum(1 for r in csv.DictReader(sent.open(encoding="utf-8")) if r.get("status") == "sent" and r["time"] >= cut.astimezone(timezone.utc).isoformat()[:16]) if sent.exists() else 0
     if n_sent:
@@ -1338,17 +1528,17 @@ def report(acc: Account, now: datetime) -> str:
         if f.exists() and approval.file_hash(f) != r["sha256"]:
             lines.append(f"- Aap: {r['path']} approve hone ke baad badla; naye version par dobara haan chahiye (list mein dikhega).")
     from smm import publisher
-    for r in approval.approved(acc.ig, "post", now):                  # approved but not in the Buffer queue: say why
+    for r in approval.approved(acc.ig, "post", now):                  # approved but not scheduled in Postiz: say why
         f = acc.ig / r["path"]
         if not f.exists():
-            lines.append(f"- Aap/IG Manager: {r['id']} approve hai par file {r['path']} gayab hai; Buffer mein nahi gaya.")
+            lines.append(f"- Aap/IG Manager: {r['id']} approve hai par file {r['path']} gayab hai; Postiz mein nahi gaya.")
             continue
-        if approval.file_hash(f) != r["sha256"] or publisher.send_state(acc.ig, r["sha256"]) in ("queued", "stuck"):
+        if approval.file_hash(f) != r["sha256"] or publisher.send_state(acc.ig, r["sha256"]) in ("queued", "stuck", "error"):
             continue
         pr = publisher.prepare(acc.ig, f, niche, now)
         if not pr.ok:
-            lines.append(f"- Aap/editor: {r['id']} approve hai par Buffer mein nahi gaya: {pr.reason[:160]}")
-    sent_shas = {x.get("sha256") for x in (csv.DictReader(pub.open(encoding="utf-8")) if pub.exists() else []) if x.get("mode") == "queue"}
+            lines.append(f"- Aap/editor: {r['id']} approve hai par Postiz mein nahi gaya: {pr.reason[:160]}")
+    sent_shas = {x.get("sha256") for x in (csv.DictReader(pub.open(encoding="utf-8")) if pub.exists() else []) if x.get("mode") in ("queue", "published", "error")}
     seen_exp = set()
     for r in reversed(approval.rows(acc.ig)):
         if r["kind"] != "post" or r["sha256"] in seen_exp:
@@ -1356,18 +1546,19 @@ def report(acc: Account, now: datetime) -> str:
         seen_exp.add(r["sha256"])
         if r["decision"] == "yes" and r.get("expires_at") and datetime.fromisoformat(r["expires_at"]) <= now \
                 and r["sha256"] not in sent_shas and datetime.fromisoformat(r["expires_at"]) > now - timedelta(days=7):
-            lines.append(f"- Aap: {r['id']} ki haan 48 ghante mein expire ho gayi aur post Buffer mein nahi gaya; dobara haan chahiye.")
+            lines.append(f"- Aap: {r['id']} ki haan 48 ghante mein expire ho gayi aur post Postiz mein nahi gaya; dobara haan chahiye.")
     briefs = sorted((acc.ig / "scripts").glob("IG_record_*.md"))
     review_failed = _review_failed(acc, s, "draft-review") and (s["jobs"].get("draft-review", {}).get("last_ok", "") >= s["jobs"].get("scripts", {}).get("last_ok", "~"))
     if briefs and review_failed:
         lines.append(f"- Aap: abhi record mat karo: {briefs[-1].name} draft review mein FAIL hua (rewrite/decision baaki).")
     elif briefs and briefs[-1].stat().st_mtime > _latest_mtime((acc.ig / "episodes").glob("*/transcript.txt")):
         lines.append(f"- Aap: recording brief ke hisaab se record karke Drive INPUT/01_VIDEO mein daalo (Wednesday 20:00 IST tak): {briefs[-1].name}")
-    cancel = acc.board / "buffer_to_cancel.csv"
+    cancel = acc.board / "postiz_to_cancel.csv"
     if st["paused"] and cancel.exists():
         n = sum(1 for _ in csv.DictReader(cancel.open(encoding="utf-8")))
         if n:
-            lines.append(f"- Aap: Buffer app mein Instagram queue 'Pause Queue' karo: {n} post(s) wahan pehle se hain (board/buffer_to_cancel.csv).")
+            lines.append(f"- Aap: {n} post(s) pehle se Postiz mein schedule hain (board/postiz_to_cancel.csv). Rokne ke liye apne terminal mein: "
+                         f"`python3 03_Instagram/tools/postiz_publish.py --account {acc.name} cancel` (ya Postiz app mein delete).")
     days = _token_days(acc)
     if days is not None and days <= 7:
         lines.append(f"- Aap: Meta token {days} din mein khatam hoga: set_secret.py se naya token daalo.")
@@ -1413,9 +1604,21 @@ def report(acc: Account, now: datetime) -> str:
             lines.append(f"- {k}: pehla run do baar fail hua; ab apne normal slot par chalega (ya `{clear_hint}{k}`).")
         else:
             lines.append(f"- {k}: ek-baar wala job do baar fail hua, iska koi slot nahi; fix ke baad `{clear_hint}{k}` karna hi padega (tab tak chain ruki hai).")
-    for r in csv.DictReader(pub.open(encoding="utf-8")) if pub.exists() else []:
-        if r.get("mode") == "sending" and publisher.send_state(acc.ig, r["sha256"]) == "stuck":
-            lines.append(f"- {r['path']}: Buffer ko bhejte waqt run ruk gaya; Buffer app mein haath se dekho ki post queue mein hai ya nahi (dobara apne aap nahi bhejenge).")
+    for r in _pub_latest(acc).values():
+        if r.get("mode") == "sending":
+            lines.append(f"- {r['path']}: Postiz ko bhejte waqt run ruk gaya; agla tick Postiz mein dhoondhega (mila to queue, nahi mila to dobara bhejega); aankh rakho.")
+        elif r.get("mode") in ("rejected", "failed_final"):
+            lines.append(f"- {r['path']}: Postiz/Instagram ne ye version nahi liya ({'Postiz ne mana kiya' if r['mode'] == 'rejected' else str(RETRY_CAP) + ' baar fail'}): "
+                         f"{r.get('note', '')[:120]}. Fix karke nayi haan do (baaki posts chal rahe hain).")
+        elif r.get("mode") == "error" and r.get("time", "") >= cut.isoformat()[:16]:
+            lines.append(f"- {r['path']}: Postiz ne slot par post kiya par Instagram ne mana kiya: {r.get('note', '')[:120]}. "
+                         "Postiz app mein dekho/retry karo (dobara apne aap nahi bhejenge).")
+    for w in approval.pending_withdraws(acc.ig):
+        lines.append(f"- {w['path']}: aapki na/edit ke baad purana version abhi Postiz se hatana baaki hai ({w.get('note') or 'agla tick'}); naya version tab tak rukta hai.")
+    wd = acc.board / "postiz_withdraw.csv"
+    for r in csv.DictReader(wd.open(encoding="utf-8")) if wd.exists() else []:
+        if r.get("status") == "too_late" and r.get("time", "") >= cut.isoformat()[:16]:
+            lines.append(f"- {r['path']}: aapne na/edit kaha par slot nikal chuka tha; Instagram par dekho, zaroorat ho to haath se hatao.")
     for item in community.stuck_sends(acc.ig):
         lines.append(f"- Reply {item}: bhejte waqt run ruk gaya; Instagram par dekho ki gaya ya nahi (dobara apne aap nahi bhejenge).")
     if lines[-1] == "## Dikkat":
@@ -1456,11 +1659,11 @@ def main(argv: list[str]) -> int:
         print(json.dumps(status(acc, now), indent=1, ensure_ascii=False))
     elif a.cmd == "pause":
         n = do_pause(acc, now, a.why, by=a.by)
-        print(f"PAUSED: publishing and sending stopped; research continues. {n} post(s) already in the Buffer queue: "
-              "pause the queue in the Buffer app (board/buffer_to_cancel.csv).")
+        print(f"PAUSED: publishing and sending stopped; research continues. {n} post(s) already scheduled in Postiz "
+              f"(board/postiz_to_cancel.csv): delete them with: python3 03_Instagram/tools/postiz_publish.py --account {acc.name} cancel")
     elif a.cmd == "resume":
         do_resume(acc)
-        print("RESUMED. Unpause the Buffer queue in the Buffer app if you paused it.")
+        print("RESUMED. Posts cancelled in Postiz are scheduled again at the next tick while their yes is valid (48 h).")
     elif a.cmd == "clear":
         if not a.job:
             ap.error("clear needs --job")

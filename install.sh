@@ -1,12 +1,13 @@
 #!/bin/bash
-# One-command install on the owner's MacBook (D-15). Free tools only (D-05); logins stay with the owner.
+# One-command install on the owner's MacBook (D-15) or a Linux server (INSTALL_GUIDE.md). Free tools only (D-05); logins stay with the owner.
 #
 #   ./install.sh <account>            install everything free, then walk through each login one at a time
 #   ./install.sh <account> --yes      no questions: install what is free and automatic; logins are listed as NEED
 #
 # Account name: letters, digits, _ and - (1-40). Test hook SMM_BREW_DIRS=<dir:dir> (where to look for brew).
 # Steps: 1 Python 3.10+  2 private .venv + pip install -e "03_Instagram[all]"  3 agents and skills into Claude Code
-#        4 account folder  5 every tool in 03_Instagram/team/tools.json (smm.setup_tools)  6 hourly launchd job  7 next step
+#        4 account folder  5 every tool in 03_Instagram/team/tools.json (smm.setup_tools: also Docker and the self-hosted
+#          Postiz stack, D-20)  6 hourly job (launchd on macOS, systemd user timer on Linux)  7 next step
 # Safe to run again (each step checks first). Test hooks: SMM_SKIP_PIP=1, SMM_LAUNCHD_DIR=<dir>, SMM_PYTHON=<python>, SMM_SETUP_PYTHON=<python>.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -42,6 +43,9 @@ if [[ -z "$PY_SYS" ]]; then
   done
 fi
 if [[ -z "$PY_SYS" ]]; then
+  if [[ "$(uname -s)" != "Darwin" ]]; then
+    echo "NEED PYTHON: Python 3.10+ is missing. Linux server, run once: sudo apt-get install -y python3 python3-venv python3-pip git ffmpeg"; exit 1
+  fi
   if ! command -v brew >/dev/null 2>&1; then
     if [[ $YES == 1 ]]; then
       echo 'NEED HOMEBREW: run once in your terminal: /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"'; exit 1
@@ -86,8 +90,8 @@ TOOLS_RC=$?
 set -e
 
 # 6. hourly run (launchd, D-15)
-say "6/7 hourly run (launchd)"
-(cd "$ROOT/03_Instagram" && "$PY" -m smm.setup_tools --account "$ACCOUNT" --launchd)
+say "6/7 hourly run (launchd on macOS, systemd timer on Linux)"
+(cd "$ROOT/03_Instagram" && "$PY" -m smm.setup_tools --account "$ACCOUNT" --timer)
 
 # 7. next human step
 say "7/7 next step"
@@ -97,3 +101,4 @@ else
   echo "Kuch logins/steps baaki hain (upar NEED lines). Dobara chalao: ./install.sh $ACCOUNT   (ya CUE se bolo: \"setup tools, account $ACCOUNT\")"
 fi
 echo "Status: accounts/$ACCOUNT/instagram/board/tools_status.md"
+echo "Postiz (scheduler, D-20): python3 -m smm.postiz_stack status   (from 03_Instagram/; full guide: INSTALL_GUIDE.md)"

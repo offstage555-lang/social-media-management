@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Single source of truth for every tool the Instagram team uses. `python3 -m smm.setup_tools --account <a>` installs and checks them in this order; build_team_docs.py writes each skill's and agent's tool list from here. Placeholders: {python} = the python running setup, {team} = 03_Instagram, {root} = repo root, {account}. kind: system | python | api | claude-skill | login. Free only (D-05), official APIs only (C-21).",
+ "note": "Single source of truth for every tool the Instagram team uses. `python3 -m smm.setup_tools --account <a>` installs and checks them in this order; build_team_docs.py writes each skill's and agent's tool list from here. Placeholders: {python} = the python running setup, {team} = 03_Instagram, {root} = repo root, {account}. install.macos / install.linux: the command per OS (a linux command with sudo, or a shell pipe, is never run by setup: it is shown as a NEED line for the owner). os: only on these systems. platforms: only when that platform team is enabled (SMM_PLATFORMS, default instagram); others show as 'later'. kind: system | python | api | claude-skill | login. Free only (D-05), official APIs only (C-21).",
  "not_used": [
   "instagrapi",
   "instaloader",
@@ -36,7 +36,10 @@
    "priority": "must",
    "requires": [],
    "auto_install": false,
-   "notes": "Official script only, and only after the owner types yes in his terminal (it asks for the Mac password itself). --yes never installs Homebrew: it prints a NEED line instead."
+   "notes": "Official script only, and only after the owner types yes in his terminal (it asks for the Mac password itself). --yes never installs Homebrew: it prints a NEED line instead.",
+   "os": [
+    "macos"
+   ]
   },
   {
    "id": "python",
@@ -55,7 +58,8 @@
    "free": true,
    "licence": "PSF",
    "install": {
-    "macos": "brew install python@3.12"
+    "macos": "brew install python@3.12",
+    "linux": "sudo apt-get install -y python3 python3-venv python3-pip"
    },
    "check": [
     "{python} -c \"import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\""
@@ -120,7 +124,8 @@
    "free": true,
    "licence": "Anthropic (your Claude plan)",
    "install": {
-    "macos": "brew install --cask claude-code"
+    "macos": "brew install --cask claude-code",
+    "linux": "curl -fsSL https://claude.ai/install.sh | bash"
    },
    "check": [
     "claude --version"
@@ -226,7 +231,8 @@
    "free": true,
    "licence": "LGPL/GPL",
    "install": {
-    "macos": "brew install ffmpeg"
+    "macos": "brew install ffmpeg",
+    "linux": "sudo apt-get install -y ffmpeg"
    },
    "check": [
     "ffmpeg -version",
@@ -513,7 +519,8 @@
    "free": true,
    "licence": "Apache-2.0",
    "install": {
-    "macos": "brew install tesseract"
+    "macos": "brew install tesseract",
+    "linux": "sudo apt-get install -y tesseract-ocr"
    },
    "check": [
     "tesseract --version"
@@ -619,6 +626,69 @@
    "notes": "youtube_search.py also works with the standard library."
   },
   {
+   "id": "docker",
+   "name": "Docker (Docker Desktop on Mac, Docker Engine on Linux)",
+   "kind": "system",
+   "purpose": "Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Docker Desktop: free for personal use and small businesses (<250 staff and <$10M revenue); Docker Engine: Apache-2.0",
+   "install": {
+    "macos": "brew install --cask docker-desktop",
+    "linux": "sudo apt-get install -y docker.io docker-compose-v2"
+   },
+   "check": [
+    "docker info",
+    "docker compose version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": false,
+   "notes": "Installed only with the owner's typed yes (macOS asks for the Mac password for Docker's helper). First start: open Docker Desktop once and accept its terms; setup then opens it itself. Linux: also `sudo usermod -aG docker $USER` and log in again. Needs Compose v2.24+ (the override uses !override)."
+  },
+  {
+   "id": "postiz-stack",
+   "name": "Postiz (self-hosted scheduler)",
+   "kind": "system",
+   "purpose": "Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "AGPL-3.0 (github.com/gitroomhq/postiz-app), self-hosted, no plan limits",
+   "install": {
+    "macos": "{python} -m smm.postiz_stack up",
+    "linux": "{python} -m smm.postiz_stack up"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-stack"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "docker"
+   ],
+   "auto_install": true,
+   "notes": "Clones github.com/gitroomhq/postiz-docker-compose into ~/.offstage/postiz (outside git), writes random JWT secret and DB password (stack.env, 0600), docker compose up -d, waits for http://localhost:4007. Needs 2 vCPU / 2 GB RAM minimum (4 GB+ recommended), 20 GB disk."
+  },
+  {
    "id": "google-drive",
    "name": "Google Drive for Desktop",
    "kind": "system",
@@ -660,13 +730,48 @@
     "homebrew"
    ],
    "auto_install": true,
-   "notes": "Owner signs in inside the app once. The cask is a macOS installer package: macOS may ask for the Mac password once."
+   "notes": "Owner signs in inside the app once. The cask is a macOS installer package: macOS may ask for the Mac password once.",
+   "os": [
+    "macos"
+   ]
+  },
+  {
+   "id": "rclone",
+   "name": "rclone (Drive on a Linux server)",
+   "kind": "system",
+   "os": [
+    "linux"
+   ],
+   "purpose": "Copies the Drive INPUT folders (01_VIDEO, 02_EDITED, 03_PHOTO) to a Linux server, where Drive for Desktop does not run.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-07-own-content-audit"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "macos": "",
+    "linux": "sudo apt-get install -y rclone"
+   },
+   "check": [
+    "rclone version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": true,
+   "notes": "Login: `rclone config` (remote 'gdrive', type drive, scope drive.readonly; on a server without a browser use `rclone authorize drive` on the Mac). Sync timer: INSTALL_GUIDE.md."
   },
   {
    "id": "drive-folders",
    "name": "Drive INPUT folders",
    "kind": "login",
-   "purpose": "Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).",
+   "purpose": "Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).",
    "used_by": {
     "skills": [
      "ig-03-hook-research",
@@ -693,9 +798,9 @@
    ],
    "login": {
     "steps": [
-     "Setup khud Drive ke INPUT folders dhoondhega aur dikhayega.",
+     "Setup khud Drive ke INPUT folders dhoondhega aur dikhayega (Mac: Drive for Desktop; Linux server: rclone copy, INSTALL_GUIDE.md).",
      "Sahi ho to 'y' likho; warna folder ka path paste karo.",
-     "Buffer ke liye public link: media_url_template ya media_urls (DEPLOY.md step 6)."
+     "Finished clips (aapke model se kate hue) INPUT/02_EDITED mein aate hain; platform ke hisaab se subfolder bhi chalega (02_EDITED/instagram)."
     ],
     "link": "https://drive.google.com",
     "secrets": [],
@@ -710,7 +815,7 @@
     "google-drive"
    ],
    "auto_install": false,
-   "notes": "Setup finds the folders under ~/Library/CloudStorage by itself and asks only for a yes."
+   "notes": "Setup finds the folders under ~/Library/CloudStorage by itself and asks only for a yes. No media link is needed: tools/postiz_publish.py uploads the file to Postiz (D-20)."
   },
   {
    "id": "meta-graph",
@@ -824,10 +929,10 @@
    "notes": "Hashtag Search: 30 unique hashtags per rolling 7 days, no stories; top_media capped at 200 from 16 Feb 2027. Private reply: one message within 7 days of the comment. Until approved, the hashtag job and DM sends wait as NEED; everything else works. Ready = instagram_manage_messages and instagram_manage_comments granted (setup reads me/permissions into board/meta_permissions.json); hashtag access is proven by the first successful hashtag search (data/hashtag_budget.json access: ok)."
   },
   {
-   "id": "buffer",
-   "name": "Buffer API",
-   "kind": "api",
-   "purpose": "Puts owner-approved posts in the Buffer queue (D-14); Buffer posts at the slot.",
+   "id": "postiz-api",
+   "name": "Postiz admin account and API key",
+   "kind": "login",
+   "purpose": "tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.",
    "used_by": {
     "skills": [
      "ig-29-publishing",
@@ -838,32 +943,303 @@
     ]
    },
    "free": true,
-   "licence": "free plan (API included)",
+   "licence": "AGPL-3.0",
    "install": {
     "macos": ""
    },
    "check": [
-    "{python} -m smm.setup_tools --probe buffer --account {account}"
+    "{python} -m smm.setup_tools --probe postiz-api --account {account}"
    ],
    "login": {
     "steps": [
-     "buffer.com par login karo (free plan), Instagram channel connect karo.",
-     "Settings > API (publish.buffer.com/settings/api): 'Create key'.",
-     "Neeche hidden prompt mein key paste karo.",
-     "Setup khud channel list dikhayega; Instagram wala channel ID copy karke BUFFER_CHANNEL_ID mein do.",
-     "Buffer mein posting schedule = calendar slots (IST)."
+     "Browser mein Postiz kholo (http://localhost:4007 ya aapka https://postiz.<domain>).",
+     "Pehla sign up = admin account (email + password; password sirf Postiz mein, chat mein kabhi nahi). Uske baad naya sign up band hai (DISABLE_REGISTRATION=true).",
+     "Postiz mein Settings > Public API: API key copy karo (verify on install: menu ka naam version ke saath badal sakta hai).",
+     "Neeche hidden prompt mein POSTIZ_API_URL = http://localhost:4007/api/public/v1 aur POSTIZ_API_KEY paste karo."
     ],
-    "link": "https://publish.buffer.com/settings/api",
+    "link": "http://localhost:4007",
     "secrets": [
-     "BUFFER_API_KEY",
-     "BUFFER_CHANNEL_ID"
+     "POSTIZ_API_URL",
+     "POSTIZ_API_KEY"
     ],
-    "verify": "buffer"
+    "verify": "postiz"
    },
    "priority": "must",
-   "requires": [],
+   "requires": [
+    "postiz-stack"
+   ],
    "auto_install": false,
-   "notes": "Free plan: 1,000 requests per channel per 30 days. Buffer's post-metrics queries are experimental: numbers come only from the Graph API."
+   "notes": "Key header: `Authorization: <key>` (no Bearer). Create-post calls are limited per hour (API_LIMIT; our stack sets 300)."
+  },
+  {
+   "id": "postiz-meta-app",
+   "name": "Meta developer app for Postiz (Instagram)",
+   "kind": "login",
+   "platforms": [
+    "instagram"
+   ],
+   "purpose": "Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-meta-app"
+   ],
+   "login": {
+    "steps": [
+     "developers.facebook.com > My Apps > Create App: business portfolio chuno, use case 'Other', type Business (wahi D-01 app bhi chalega).",
+     "'Facebook Login for Business' add karo; Valid OAuth Redirect URI: <Postiz public URL>/integrations/social/instagram (exact: `python3 -m smm.postiz_stack callbacks`).",
+     "Advanced permissions maango: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement, business_management.",
+     "App Review + Business Verification: Meta ko HAFTE lag sakte hain. Aaj hi shuru karo. Tab tak apna account app ka tester/admin ho to post ho jayega.",
+     "App settings > Basic se App ID aur App Secret: setup hidden prompt mein poochega (Postiz ke stack.env mein jaata hai, repo mein nahi)."
+    ],
+    "link": "https://developers.facebook.com/apps/",
+    "secrets": [],
+    "stack_keys": [
+     "FACEBOOK_APP_ID",
+     "FACEBOOK_APP_SECRET"
+    ]
+   },
+   "priority": "must",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Docs: docs.postiz.com/self-host/providers/instagram. Instagram Standalone (no Facebook Page) uses INSTAGRAM_APP_ID/SECRET and callback /integrations/social/instagram-standalone; no Reel audio there."
+  },
+  {
+   "id": "postiz-channel-instagram",
+   "name": "Instagram channel in Postiz",
+   "kind": "login",
+   "platforms": [
+    "instagram"
+   ],
+   "purpose": "The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-channel-instagram --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "Postiz mein 'Add Channel' > Instagram (Facebook Business) > Meta login, apna Page aur Instagram account chuno.",
+     "Postiz Settings mein channel ke posting times (time table) set karo agar slots postiz.json mein nahi diye (find-slot unhi times ko use karta hai).",
+     "Setup khud channel list dikhayega; Instagram wala id type karo (shown, not a secret)."
+    ],
+    "link": "http://localhost:4007",
+    "secrets": [],
+    "stack_keys": [],
+    "verify": "postiz_channel"
+   },
+   "priority": "must",
+   "requires": [
+    "postiz-api",
+    "postiz-meta-app"
+   ],
+   "auto_install": false,
+   "notes": "Saved with: python3 03_Instagram/tools/postiz_publish.py --account <a> channels --save instagram=<id>."
+  },
+  {
+   "id": "postiz-public-url",
+   "name": "Postiz public HTTPS address",
+   "kind": "login",
+   "purpose": "Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Tailscale Funnel (free Personal plan) or Cloudflare Tunnel (free) with your own domain",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-public-url"
+   ],
+   "login": {
+    "steps": [
+     "Free, no domain: Tailscale Funnel. `brew install --cask tailscale`, sign in, admin console mein MagicDNS + HTTPS Certificates on, phir `tailscale funnel --bg 4007` (pehli baar ek link aata hai: Funnel allow karo). Address: https://<mac>.<tailnet>.ts.net (Mac ka naam baad mein mat badlo).",
+     "Stable (apna domain): Cloudflare Tunnel: `brew install cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create postiz`, `cloudflared tunnel route dns postiz postiz.<domain>`, config mein service http://localhost:4007, `cloudflared service install`.",
+     "Quick tunnel (trycloudflare.com) sirf test ke liye: har restart par URL badalta hai, OAuth toot jaata hai.",
+     "Phir 03_Instagram se: `python3 -m smm.postiz_stack set-url https://<address>` aur `python3 -m smm.postiz_stack up` (INSTALL_GUIDE.md section 7).",
+     "Ab `python3 -m smm.postiz_stack callbacks` jo URLs dikhaye, wahi developer apps mein redirect URI banenge. Mac har slot par jaga hona chahiye."
+    ],
+    "link": "https://tailscale.com/docs/features/tailscale-funnel",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Alternative for media only: Cloudflare R2 storage (STORAGE_PROVIDER=cloudflare in stack.env; free tier 10 GB). Verify on install."
+  },
+  {
+   "id": "postiz-youtube-app",
+   "name": "Google Cloud OAuth app for Postiz (YouTube)",
+   "kind": "login",
+   "platforms": [
+    "youtube"
+   ],
+   "purpose": "Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-youtube-app"
+   ],
+   "login": {
+    "steps": [
+     "console.cloud.google.com: naya project; OAuth consent screen (External) banao; khud ko test user add karo.",
+     "APIs enable: YouTube Data API v3, YouTube Analytics API, YouTube Reporting API.",
+     "Credentials > OAuth client ID > Web application; Authorized redirect URI: <Postiz public URL>/integrations/social/youtube.",
+     "Upload scope ke liye Google verification HAFTON le sakta hai (unverified app ke videos private lock ho sakte hain): jaldi shuru karo.",
+     "Client ID aur Secret setup hidden prompt mein (stack.env)."
+    ],
+    "link": "https://console.cloud.google.com/apis/credentials",
+    "secrets": [],
+    "stack_keys": [
+     "YOUTUBE_CLIENT_ID",
+     "YOUTUBE_CLIENT_SECRET"
+    ]
+   },
+   "priority": "nice",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Docs: docs.postiz.com/self-host/providers/youtube. Filled in fully when the YouTube team is built."
+  },
+  {
+   "id": "postiz-facebook-app",
+   "name": "Meta app for Postiz (Facebook Pages)",
+   "kind": "login",
+   "platforms": [
+    "facebook"
+   ],
+   "purpose": "Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-facebook-app"
+   ],
+   "login": {
+    "steps": [
+     "Wahi Meta app; Facebook Login for Business redirect URI: <Postiz public URL>/integrations/social/facebook.",
+     "Permissions: pages_show_list, business_management, pages_manage_posts, pages_manage_engagement, pages_read_engagement, read_insights.",
+     "App Mode Live karo (Development mode mein posts sirf app roles ko dikhte hain). App Review hafton le sakta hai."
+    ],
+    "link": "https://developers.facebook.com/apps/",
+    "secrets": [],
+    "stack_keys": [
+     "FACEBOOK_APP_ID",
+     "FACEBOOK_APP_SECRET"
+    ]
+   },
+   "priority": "nice",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Docs: docs.postiz.com/self-host/providers/facebook. Same keys as postiz-meta-app."
+  },
+  {
+   "id": "postiz-linkedin-app",
+   "name": "LinkedIn developer app for Postiz",
+   "kind": "login",
+   "platforms": [
+    "linkedin"
+   ],
+   "purpose": "Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-linkedin-app"
+   ],
+   "login": {
+    "steps": [
+     "linkedin.com/developers/apps: app banao, apne LinkedIn Page se verify karo.",
+     "Products: Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, Advertising API (form bharna padta hai; iske bina token refresh nahi hota). Company Page posting ke liye Community Management API access bhi maango.",
+     "Auth tab redirect URLs: <Postiz public URL>/integrations/social/linkedin aur /integrations/social/linkedin-page.",
+     "Access approval mein din/hafte lag sakte hain: jaldi shuru karo.",
+     "Client ID aur Secret setup hidden prompt mein (stack.env)."
+    ],
+    "link": "https://www.linkedin.com/developers/apps",
+    "secrets": [],
+    "stack_keys": [
+     "LINKEDIN_CLIENT_ID",
+     "LINKEDIN_CLIENT_SECRET"
+    ]
+   },
+   "priority": "nice",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Docs: docs.postiz.com/self-host/providers/linkedin. Scopes: openid, profile, w_member_social, r_basicprofile, rw_organization_admin, w_organization_social, r_organization_social."
   },
   {
    "id": "input-sheet",

@@ -6,6 +6,9 @@ from datetime import timedelta
 
 import pytest
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))   # media_fixture
 from smm import approval, registry, runner
 
 PROFILE_FILL = [
@@ -32,13 +35,13 @@ def full_setup(a):
     for k, v in PROFILE_FILL:
         t = t.replace(k, v)
     p.write_text(t.replace("|  |  |", "| @a | x |\n| @b | y |\n| @c | z |"))
-    (a.dir / ".env").write_text("IG_USER_ID=1784\nIG_ACCESS_TOKEN=FAKE_tok\nBUFFER_API_KEY=FAKE_buf\nBUFFER_CHANNEL_ID=ch\n"
+    (a.dir / ".env").write_text("IG_USER_ID=1784\nIG_ACCESS_TOKEN=FAKE_tok\nPOSTIZ_API_URL=http://localhost:4007/api/public/v1\nPOSTIZ_API_KEY=FAKE_pz\n"
                                 "INPUT_SHEET_URL=https://script.google.com/x\nINPUT_SHEET_TOKEN=FAKE_sheet\n")
     for d in ("video", "edited"):
         (a.root / "drive" / d).mkdir(parents=True, exist_ok=True)
     (a.ig / "config.json").write_text(json.dumps({"video_inbox": str(a.root / "drive" / "video"),
-                                                  "edited_inbox": str(a.root / "drive" / "edited"),
-                                                  "media_url_template": "https://media.example.com/{name}"}))
+                                                  "edited_inbox": str(a.root / "drive" / "edited")}))
+    (a.dir / "postiz.json").write_text(json.dumps({"channels": {"instagram": {"id": "ig-ch-1", "identifier": "instagram"}}}))
 
 
 def tick(a, t):
@@ -70,7 +73,7 @@ def test_start_creates_folders_and_lists_owner_needs(acc):
     assert (acc.ig / "pack").is_dir() and not (acc.board / "capacity.json").exists()
     assert (acc.dir / "PROFILE.md").exists() and (acc.dir / ".env").exists()
     needs = runner.owner_needs(acc)
-    assert any("Meta token" in n for n in needs) and any("Buffer" in n for n in needs)
+    assert any("Meta token" in n for n in needs) and any("Postiz" in n for n in needs)
     assert any("Account type" in n for n in needs) and any("Competitors" in n for n in needs)
 
 
@@ -92,8 +95,8 @@ def test_start_copies_knowledge_templates_once(acc):
 
 
 def test_env_strips_quotes(acc):
-    (acc.dir / ".env").write_text('BUFFER_CHANNEL_ID="abc"\nX=\'y\'\n')
-    assert acc.env() == {"BUFFER_CHANNEL_ID": "abc", "X": "y"}
+    (acc.dir / ".env").write_text('POSTIZ_API_URL="abc"\nX=\'y\'\n')
+    assert acc.env() == {"POSTIZ_API_URL": "abc", "X": "y"}
 
 
 def test_fake_refuses_an_account_with_real_secrets(acc):
@@ -236,17 +239,19 @@ def test_caps_three_ai_per_tick(acc):
 
 # ---------- pause ----------
 
-def test_pause_stops_only_sending_and_lists_buffer_posts(acc):
+def test_pause_stops_only_sending_and_lists_postiz_posts(acc):
     full_setup(acc)
-    log = acc.board / "buffer_log.csv"
-    log.write_text("time,file,channel,buffer_post_id,mode,sha256\n2026-12-21T08:00,x.md,ch,77,queue,abc\n")
+    log = acc.board / "postiz_log.csv"
+    log.write_text("time,file,sha256,platform,channel,postiz_post_id,scheduled_at,mode,note\n"
+                   "2026-12-21T08:00,x.md,abc,instagram,ch,77,2026-12-22T19:00+05:30,queue,\n"
+                   "2026-12-20T08:00,y.md,def,instagram,ch,55,2026-12-20T19:00+05:30,queue,\n")      # already past: not listed
     n = runner.do_pause(acc, runner.now_ist("2026-12-21T09:00:00+05:30"), "owner said stop")
-    assert n == 1 and "77" in (acc.board / "buffer_to_cancel.csv").read_text()
+    assert n == 1 and "77" in (acc.board / "postiz_to_cancel.csv").read_text() and "55" not in (acc.board / "postiz_to_cancel.csv").read_text()
     done = [d["id"] for d in tick(acc, "2026-12-21T09:30:00+05:30")]
     assert "publish-due" not in done and "community-send" not in done
     assert "sheet-pull" in done and ("research-weekly" in done or "first-audit" in done)
     rep = runner.report(acc, runner.now_ist("2026-12-21T09:40:00+05:30"))
-    assert "Pause Queue" in rep and "PAUSE" in rep
+    assert "postiz_publish.py --account demo cancel" in rep and "PAUSE" in rep
 
 
 def test_sheet_mode_pause(acc):
@@ -401,8 +406,9 @@ def _post(a, week="2026-W52", n=1, text=None):
     post = a.ig / "pack" / week / f"post_{n}.md"
     post.parent.mkdir(parents=True, exist_ok=True)
     post.write_text(text or runner._fake_pack_post(n))
-    (a.root / "drive" / "edited" / f"post_{n}.mp4").write_bytes(b"v%d" % n)
-    (a.root / "drive" / "edited" / f"post_{n}_cover.jpg").write_bytes(b"c")
+    from media_fixture import image_bytes, video_bytes
+    (a.root / "drive" / "edited" / f"post_{n}.mp4").write_bytes(video_bytes(n))       # real media: the spec check is strict
+    (a.root / "drive" / "edited" / f"post_{n}_cover.jpg").write_bytes(image_bytes(n))
     rev = a.ig / "checks" / f"IG_pack_{n}.md"
     rev.write_text(f"{week}/post_{n}.md: PASS score 8\n")
     return post
@@ -420,7 +426,7 @@ def test_publish_only_approved_version_and_continue_past_a_bad_row(acc):
     assert all(not r["path"].startswith("/") for r in approval.rows(acc.ig))     # relative paths
     p1.write_text(p1.read_text() + "\nchanged\n")                                 # bad row first
     ok, kind, note = runner.publish_due(acc, fake=True, now=runner.now_ist("2026-12-21T10:00:00+05:30"))
-    assert ok and note.startswith("1 queued") and "changed after the yes" in note
+    assert ok and note.startswith("dry run: 1 would be scheduled") and "changed after the yes" in note
     rows = list(csv.DictReader((acc.board / "published_dryrun.csv").open()))
     assert [r["path"] for r in rows] == ["pack/2026-W52/post_2.md"] and not (acc.board / "published.csv").exists()
     assert "dobara haan" in runner.report(acc, runner.now_ist("2026-12-21T10:30:00+05:30"))

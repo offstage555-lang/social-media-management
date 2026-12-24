@@ -1,6 +1,6 @@
 # Incident Playbook (Instagram)
 
-In every incident: `smm.runner pause` (no new posts or replies are sent; the posts already in Buffer are listed for the owner to pause in the Buffer app), tell IG-00 at once, IG-00 tells CUE (main manager), CUE (main manager) tells the owner. Agents prepare facts and options; only the owner decides and acts in the account.
+In every incident: `smm.runner pause` (no new posts or replies are sent; the posts already waiting in Postiz are listed for the owner to cancel with `tools/postiz_publish.py --account <a> cancel`), tell IG-00 at once, IG-00 tells CUE (main manager), CUE (main manager) tells the owner. Agents prepare facts and options; only the owner decides and acts in the account.
 
 | Incident | Signs | First steps (prepared by the team, done by the owner) |
 |---|---|---|

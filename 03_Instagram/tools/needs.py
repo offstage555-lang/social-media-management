@@ -35,8 +35,8 @@ NEEDS = {
     # name: (check(root, acct) -> bool, setup step, plain message for CUE)
     "IG_TOKEN": (lambda r, a: _has(r, a, "IG_USER_ID", "IG_ACCESS_TOKEN"), "S04",
                  "Instagram connect nahi hai (token + account ID). Setup step S04: CUE 5 step mein karwayega."),
-    "BUFFER_KEY": (lambda r, a: _has(r, a, "BUFFER_API_KEY"), "S06",
-                   "Buffer connect nahi hai. Setup step S06: Buffer mein API key banao aur set_secret.py se daalo."),
+    "POSTIZ_KEY": (lambda r, a: _has(r, a, "POSTIZ_API_URL", "POSTIZ_API_KEY"), "S06",
+                   "Postiz connect nahi hai (D-20). Setup step S06: Postiz mein API key banao aur set_secret.py se daalo (smm.setup_tools karwayega)."),
     "EDITOR_FOLDER": (lambda r, a: bool(_env(r, a).get("EDITOR_FOLDER")) and Path(_env(r, a)["EDITOR_FOLDER"]).exists(), "S10",
                       "Editor ka folder attach nahi hai. Setup step S10: editor environment ka folder do."),
     "BRAND_KIT": (lambda r, a: (Path(r) / "accounts" / a / "brand" / "brand.json").exists(), "S12",

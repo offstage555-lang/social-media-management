@@ -78,7 +78,7 @@
     "IG-21",
     "IG-28"
    ],
-   "Nothing (approval on Thursday is enough; Buffer posts at the slot)",
+   "Nothing (approval on Thursday is enough; Postiz posts at the slot)",
    "Activity Log"
   ],
   [
@@ -4153,9 +4153,9 @@
    ],
    "kpi": "100% of published posts match the approved version; 0 posts without approval.",
    "box": {
-    "does": "Aapke approve kiye post ko Buffer mein schedule karta hai, aur Buffer calendar ke time par khud post kar deta hai. Log rakhta hai. Ye Python hai, AI nahi.",
-    "give": "Setup par ek baar: Buffer API key apne terminal mein, aur Buffer ki queue ke time calendar ke time (IST) par set. Har post par: sirf aapki haan.",
-    "get": "Approve karne ke baad post Buffer queue mein jaata hai aur Buffer slot par post karta hai. CUE ki report mein dikhta hai.",
+    "does": "Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20).",
+    "give": "Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, IST). Har post par: sirf aapki haan.",
+    "get": "Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai.",
     "approval": "**Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14).",
     "tell": "Publish fail ho: same hour. Approval 48 ghante purani: expire."
    },
@@ -4181,13 +4181,13 @@
      "Yes"
     ],
     [
-     "Public media URL",
-     "config.json media_url_template or media_urls",
+     "Slot",
+     "post's 'Publish at:' line, else accounts/<a>/postiz.json slots, else Postiz find-slot (IST)",
      "Yes"
     ],
     [
-     "Buffer key",
-     "accounts/<a>/.env",
+     "Postiz API URL + key, Instagram channel id",
+     "accounts/<a>/.env (POSTIZ_API_URL, POSTIZ_API_KEY) and accounts/<a>/postiz.json",
      "Yes"
     ]
    ],
@@ -4198,8 +4198,8 @@
      "Thursday onwards"
     ],
     [
-     "Buffer key (hidden input)",
-     "set_secret.py",
+     "Postiz API key (hidden input) and Instagram connected in Postiz",
+     "smm.setup_tools (set_secret.py)",
      "Setup"
     ]
    ],
@@ -4207,7 +4207,7 @@
    "out_format": [
     "date, time_ist, format, slug, live_link, approval_sha256, status"
    ],
-   "code_check": "smm.publisher.prepare: checker pass (niche) + valid owner yes for this sha256 + media unchanged + not sent + public media URL; tools/buffer_publish.py checks the same ledger and buffer_log.csv",
+   "code_check": "smm.publisher.prepare: checker pass (niche) + valid owner yes for this sha256 + media unchanged + not sent + spec check + slot not passed; tools/postiz_publish.py re-runs it, checks board/postiz_log.csv (never twice), uploads the file and schedules; reconcile reads Postiz's state (published/error)",
    "approvals": [
     [
      "Each post",
@@ -4235,15 +4235,15 @@
      "Start snapshots"
     ]
    ],
-   "sources": "src/smm/publisher.py, approval.py; tools/buffer_publish.py; PLATFORM_FACTS F12.",
+   "sources": "src/smm/publisher.py, approval.py; tools/postiz_publish.py (Postiz public API, docs.postiz.com/public-api); PLATFORM_FACTS F12; D-20.",
    "id": "IG-29",
    "steps": [
     "Check the post passed the checker and the post pack check, and that the owner approved this exact file version (sha256).",
     "Check file specs: ratio, length (reel 180 s or less), size, cover attached.",
     "Check caption, hashtags, alt text, tags and location match the approved file exactly.",
     "Check board/PAUSE does not exist and the live publish limit has room.",
-    "Add the approved version to the Buffer queue (default, D-14); Buffer posts it at the calendar slot. The owner does not press publish.",
-    "Record the live link and time in the publish log and start IG-09's snapshots."
+    "Every scheduled post goes through Postiz via tools/postiz_publish.py (D-20): upload the approved media file from the edited inbox and schedule the approved version at its slot; Postiz posts it. The owner does not press publish (D-14).",
+    "Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Dikkat, never resent automatically) and start IG-09's snapshots."
    ],
    "done": [
     "Every approved item is scheduled, verified in preview, published and logged.",
@@ -4258,7 +4258,7 @@
     "Hitting the publishing limit or retrying failures in a loop.",
     "Publishing without checking the link in bio / story link works."
    ],
-   "never": "No posting outside the approved slot without approval. No 'small fixes' to approved text. No deleting or archiving posts.",
+   "never": "No posting outside the approved slot without approval. No 'small fixes' to approved text. No deleting or archiving posts. Schedule any other way than tools/postiz_publish.py: no Postiz MCP, CLI or app posting by an agent, no other scheduler (D-20).",
    "not_do": [
     "Edit captions or files, choose times, reply to comments, or delete posts."
    ],

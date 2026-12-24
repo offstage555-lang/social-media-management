@@ -1,0 +1,626 @@
+#!/usr/bin/env python3
+"""Schedule an OWNER-APPROVED post in Postiz (self-hosted, decision D-20). The only sender of posts; Python, never an agent.
+
+  python3 postiz_publish.py --account A channels                        Postiz channels: id, platform, name
+  python3 postiz_publish.py --account A channels --save instagram=<id>  store the channel id in accounts/A/postiz.json
+  python3 postiz_publish.py --account A send --file <post.md> [--platform instagram] [--niche igaming] [--dry-run]
+  python3 postiz_publish.py --account A reconcile                       ask Postiz what happened to our posts (JSON lines)
+  python3 postiz_publish.py --account A cancel                          OWNER ONLY (PAUSE): delete our future posts in Postiz
+  python3 postiz_publish.py --account A withdraw                        delete versions the owner said no to / edited (board/postiz_withdraw.csv)
+  python3 postiz_publish.py --account A health                          one API call: is Postiz up and is the key good (exit 0/1/3)
+
+Keys: POSTIZ_API_URL (e.g. http://localhost:4007/api/public/v1) and POSTIZ_API_KEY live only in accounts/A/.env
+(01_Main_Manager/setup/set_secret.py); never printed. Postiz public API (docs.postiz.com/public-api): header
+`Authorization: <key>` (no "Bearer"), POST /upload (multipart "file"), POST /posts, GET /posts, GET /integrations,
+GET /find-slot/{id}, DELETE /posts/{id}. Create-post calls are rate limited per hour (API_LIMIT on the Postiz server).
+
+Safety (constitution C1, C2; D-14, D-16, D-20, D-21):
+- refused inside an agent run (SMM_AGENT_RUN / HIVE_AGENT_RUN): agents never get Postiz access;
+- smm.publisher.prepare must say READY: checker pass, a valid owner yes for this exact file version (full sha256),
+  media in the edited inbox unchanged since the yes, media spec check, slot not passed;
+- refused while board/PAUSE exists (every entry point: prepare checks it);
+- board/postiz_log.csv: a version already in Postiz is never sent twice. Our idempotency key is (channel id, our slot):
+  the slot is written to the log BEFORE the create call and we never give one slot of a channel to two posts. A send that
+  stopped mid-call is looked up in Postiz by that key (and the caption, HTML removed) at the next tick: found = recorded,
+  never sent again; nothing at our slot = Postiz did not make it, so it is sent again (counted in the retry cap);
+- media: regular files of an allowed type inside the edited inbox (no symlinks), strict spec check, and the bytes uploaded
+  must still have the sha256 of the owner's yes; for Instagram the uploaded media URL must be public (not localhost);
+- media files are uploaded once (board/postiz_media.csv, by file sha256) and reused on a retry;
+- --dry-run runs every check and prints the request it would send: no network, nothing written.
+Exit 0 = done (last line is JSON); 2 = refused (never retried); 3 = NEED (setup missing); 1 = Postiz error (retried next tick).
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import html
+import io
+import json
+import mimetypes
+import os
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+TEAM = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(TEAM / "src"))
+from smm import approval, publisher  # noqa: E402  (the one ledger, the one set of guards)
+
+LOG_FIELDS = ["time", "file", "sha256", "platform", "channel", "postiz_post_id", "scheduled_at", "mode", "note"]
+MEDIA_FIELDS = ["time", "name", "media_sha256", "postiz_id", "path"]
+DEFAULT_TYPE = {"instagram": "instagram", "youtube": "youtube", "facebook": "facebook", "linkedin": "linkedin"}
+PULL_PLATFORMS = {"instagram", "tiktok", "threads"}     # the platform downloads the media from Postiz's URL: it must be public
+
+
+class Refused(Exception):
+    pass
+
+
+class PostizError(Exception):
+    def __init__(self, msg: str, code: int = 0):
+        super().__init__(msg)
+        self.code = code
+
+
+# ---------- files ----------
+
+def root_dir() -> Path:
+    return Path(os.environ.get("SMM_ROOT") or os.environ.get("HIVE_ROOT") or os.getcwd())
+
+
+def env(root: Path, acct: str) -> dict:
+    p = root / "accounts" / acct / ".env"
+    out = {}
+    if p.exists():
+        for line in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    return out
+
+
+def board(root: Path, acct: str, platform: str = "instagram") -> Path:
+    return root / "accounts" / acct / platform / "board"
+
+
+def read_csv(p: Path) -> list[dict]:
+    if not p.exists():
+        return []
+    with p.open(newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def append_csv(p: Path, fields: list[str], row: dict) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    new = not p.exists()
+    with p.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
+        if new:
+            w.writeheader()
+        w.writerow(row)
+
+
+def latest_by_sha(rows: list[dict]) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    for r in rows:
+        if r.get("sha256"):
+            out[r["sha256"]] = r
+    return out
+
+
+def cfg_path(root: Path, acct: str) -> Path:
+    return root / "accounts" / acct / "postiz.json"
+
+
+def channel(root: Path, acct: str, platform: str) -> tuple[str, str]:
+    """(channel id, settings __type) for a platform from accounts/<a>/postiz.json."""
+    c = (publisher.postiz_cfg(root / "accounts" / acct / platform).get("channels") or {}).get(platform)
+    if isinstance(c, dict):
+        return str(c.get("id", "")), str(c.get("identifier") or DEFAULT_TYPE.get(platform, platform))
+    return (str(c) if c else ""), DEFAULT_TYPE.get(platform, platform)
+
+
+NOW: datetime | None = None                     # --now (the runner's clock; tests)
+
+
+def now_utc() -> datetime:
+    return (NOW or datetime.now(timezone.utc)).astimezone(timezone.utc)
+
+
+def stamp() -> str:
+    return datetime.now(publisher.IST).isoformat(timespec="minutes")
+
+
+def utc_z(d: datetime) -> str:
+    return d.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+
+# ---------- HTTP ----------
+
+class _Multipart(io.RawIOBase):
+    """head + file bytes + tail, read in chunks (big reels are not loaded into memory)."""
+    def __init__(self, head: bytes, path: Path, tail: bytes):
+        self.parts = [io.BytesIO(head), open(path, "rb"), io.BytesIO(tail)]
+        self.size = len(head) + path.stat().st_size + len(tail)
+
+    def __len__(self) -> int:
+        return self.size
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, n: int = -1) -> bytes:
+        out = b""
+        while self.parts and (n < 0 or len(out) < n):
+            chunk = self.parts[0].read(-1 if n < 0 else n - len(out))
+            if not chunk:
+                self.parts.pop(0).close()
+                continue
+            out += chunk
+        return out
+
+
+def norm_text(v: str) -> str:
+    """Caption as Postiz may store it (HTML paragraphs, entities): tags removed, unescaped, whitespace collapsed."""
+    v = re.sub(r"<br\s*/?>|</p>", "\n", v or "", flags=re.I)
+    v = html.unescape(re.sub(r"<[^>]+>", "", v))
+    return re.sub(r"\s+", " ", v).strip()
+
+
+def same_minute(a: str, b: str) -> bool:
+    try:
+        x = datetime.fromisoformat(a.replace("Z", "+00:00"))
+        y = datetime.fromisoformat(b.replace("Z", "+00:00"))
+        return abs((x - y).total_seconds()) < 60
+    except (AttributeError, ValueError):
+        return False
+
+
+def our_post(p: dict, cid: str, slot: str, caption: str | None) -> bool:
+    """Idempotency key: same channel and our slot (we never give one slot to two posts); the caption must not differ."""
+    if (p.get("integration") or {}).get("id") != cid or not same_minute(p.get("publishDate", ""), slot):
+        return False
+    return caption is None or not p.get("content") or norm_text(p["content"]) == norm_text(caption)
+
+
+class Client:
+    def __init__(self, base: str, key: str, timeout: int = 120):
+        self.base, self.key, self.timeout = base.rstrip("/"), key, timeout
+
+    def _req(self, method: str, path: str, body=None, ctype: str = "application/json", query: dict | None = None, length: int | None = None):
+        url = self.base + path + ("?" + urllib.parse.urlencode(query) if query else "")
+        req = urllib.request.Request(url, data=body, method=method, headers={"Authorization": self.key, "Accept": "application/json"})
+        if body is not None:
+            req.add_header("Content-Type", ctype)
+            if length is not None:
+                req.add_header("Content-Length", str(length))
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+                raw = r.read()
+        except urllib.error.HTTPError as e:
+            detail = ""
+            try:
+                detail = json.loads(e.read() or b"{}").get("message", "")
+            except Exception:
+                pass
+            hint = {401: "API key wrong or missing", 403: "key does not own this channel", 404: "not found (URL or id)",
+                    413: "file too large for Postiz", 429: "Postiz hourly limit reached (API_LIMIT); retried next tick"}.get(e.code, "")
+            raise PostizError(f"Postiz HTTP {e.code}" + (f": {hint}" if hint else "") + (f" ({str(detail)[:120]})" if detail else ""), e.code)
+        except urllib.error.URLError as e:
+            raise PostizError(f"Postiz not reachable at {self.base} ({e.reason.__class__.__name__ if hasattr(e, 'reason') else 'URLError'}); "
+                              "is the stack up? python3 -m smm.postiz_stack status")
+        except (TimeoutError, OSError) as e:
+            raise PostizError(f"Postiz call failed: {e.__class__.__name__}")
+        try:
+            return json.loads(raw or b"null")
+        except json.JSONDecodeError:
+            raise PostizError("Postiz answered with something that is not JSON (wrong POSTIZ_API_URL? it ends in /api/public/v1)")
+
+    def integrations(self) -> list[dict]:
+        r = self._req("GET", "/integrations")
+        return r if isinstance(r, list) else (r or {}).get("integrations", [])
+
+    def find_slot(self, cid: str) -> datetime:
+        r = self._req("GET", f"/find-slot/{urllib.parse.quote(cid)}")
+        d = (r or {}).get("date", "")
+        try:
+            return datetime.fromisoformat(d.replace("Z", "+00:00"))
+        except ValueError:
+            raise PostizError("Postiz find-slot gave no date")
+
+    def upload(self, path: Path) -> dict:
+        boundary = "----smm" + uuid.uuid4().hex
+        ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+        head = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"{path.name}\"\r\n"
+                f"Content-Type: {ctype}\r\n\r\n").encode()
+        tail = f"\r\n--{boundary}--\r\n".encode()
+        body = _Multipart(head, path, tail)                      # streamed from disk, never read into memory whole
+        r = self._req("POST", "/upload", body, ctype=f"multipart/form-data; boundary={boundary}", length=len(body))
+        if not isinstance(r, dict) or not r.get("id") or not r.get("path"):
+            raise PostizError("Postiz upload gave no id/path")
+        return r
+
+    def create(self, payload: dict) -> list[dict]:
+        r = self._req("POST", "/posts", json.dumps(payload).encode())
+        if not isinstance(r, list) or not r or not r[0].get("postId"):
+            raise PostizError("Postiz create-post gave no postId")
+        return r
+
+    def posts(self, start: datetime, end: datetime) -> list[dict]:
+        r = self._req("GET", "/posts", query={"startDate": utc_z(start), "endDate": utc_z(end)})
+        return (r or {}).get("posts", []) if isinstance(r, dict) else (r or [])
+
+    def delete(self, pid: str) -> None:
+        try:
+            self._req("DELETE", f"/posts/{urllib.parse.quote(pid)}")
+        except PostizError as e:
+            if e.code != 404:                   # 404 = already deleted
+                raise
+
+
+def client(root: Path, acct: str) -> Client:
+    e = env(root, acct)
+    base, key = e.get("POSTIZ_API_URL", ""), e.get("POSTIZ_API_KEY", "")
+    if not base or not key:
+        print("NEED POSTIZ: POSTIZ_API_URL and POSTIZ_API_KEY are not set (cd 03_Instagram && python3 -m smm.setup_tools "
+              f"--account {acct}; the key is made in Postiz: Settings > Public API)")
+        sys.exit(3)
+    host = urllib.parse.urlparse(base).hostname or ""
+    if not (base.startswith("https://") or host in ("localhost", "127.0.0.1", "::1")):
+        print("NEED POSTIZ_HTTPS: POSTIZ_API_URL must be https:// (or http://localhost); the key is never sent in clear text")
+        sys.exit(3)
+    return Client(base, key)
+
+
+# ---------- send ----------
+
+def build_payload(prep: dict, cid: str, ptype: str, media: list[dict], when: datetime, platform: str) -> dict:
+    alt = prep.get("alt_text", "")[:1000]
+    images = [{"id": m["id"], "path": m["path"], **({"alt": alt} if alt and prep["media_kind"] == "images" else {})} for m in media]
+    if images and prep["media_kind"] == "video" and prep.get("cover_frame_ms") is not None:
+        images[0]["thumbnailTimestamp"] = prep["cover_frame_ms"]
+    settings: dict = {"__type": ptype}
+    if platform == "instagram":
+        settings.update(post_type="post", made_with_ai=bool(prep.get("ai_media")), collaborators=[])
+    return {"type": "schedule", "date": utc_z(when), "shortLink": False, "tags": [],
+            "posts": [{"integration": {"id": cid}, "value": [{"content": prep["caption"], "image": images}], "settings": settings}]}
+
+
+def file_sha(f: Path) -> str:
+    h = hashlib.sha256()
+    with open(f, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def upload_media(cl: Client, mlog: Path, files: list[Path], approved: str = "") -> list[dict]:
+    """Upload each file once. approved: the yes's media sha256 ("name:sha;..."): the bytes must still match it."""
+    want = dict(x.split(":", 1) for x in approved.split(";") if ":" in x)
+    have = {r["media_sha256"]: r for r in read_csv(mlog) if r.get("postiz_id")}
+    out = []
+    for f in files:
+        sha = file_sha(f)
+        if want and want.get(f.name) != sha:
+            raise Refused(f"media {f.name} changed after the owner's yes (sha256 differs): needs a new yes")
+        if sha in have:
+            out.append({"id": have[sha]["postiz_id"], "path": have[sha]["path"]})
+            continue
+        r = cl.upload(f)
+        append_csv(mlog, MEDIA_FIELDS, {"time": stamp(), "name": f.name, "media_sha256": sha, "postiz_id": r["id"], "path": r["path"]})
+        out.append({"id": r["id"], "path": r["path"]})
+    return out
+
+
+def find_in_postiz(cl: Client, cid: str, caption: str | None, slot: str) -> dict | None:
+    """Our post already in Postiz, by our idempotency key (channel + our slot; caption compared without HTML)."""
+    try:
+        t = datetime.fromisoformat(slot)
+    except (TypeError, ValueError):
+        return None
+    return next((p for p in cl.posts(t - timedelta(hours=1), t + timedelta(hours=1)) if our_post(p, cid, slot, caption)), None)
+
+
+def send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry: bool, now: datetime | None = None) -> int:
+    ig = root / "accounts" / acct / platform
+    post = root / rel
+    if not post.is_file():
+        print(f"REFUSED: no file {rel}")
+        return 2
+    try:
+        post.resolve().relative_to(ig.resolve())
+    except ValueError:
+        print(f"REFUSED: {rel} is not inside accounts/{acct}/{platform}")
+        return 2
+    sha = approval.file_hash(post)
+    log = board(root, acct, platform) / "postiz_log.csv"
+    last = latest_by_sha(read_csv(log)).get(sha)
+    if last and last.get("mode") in ("queue", "published", "error"):
+        print(json.dumps({"status": "already", "post_id": last.get("postiz_post_id", ""), "scheduled_at": last.get("scheduled_at", ""),
+                          "note": "this exact version is already in Postiz (board/postiz_log.csv): never sent twice"}))
+        return 0
+    prep = publisher.prepare(ig, post, niche, now or NOW, check_sent=False, strict_media=not dry)
+    if not prep.ok:
+        print(f"REFUSED: {prep.reason}")
+        return 3 if prep.reason.startswith("NEED") else 2
+    p = prep.payload
+    cid, ptype = channel(root, acct, platform)
+    if not cid and not dry:
+        print(f"NEED POSTIZ_CHANNEL: no {platform} channel id in accounts/{acct}/postiz.json "
+              f"(python3 03_Instagram/tools/postiz_publish.py --account {acct} channels, then --save {platform}=<id>)")
+        return 3
+    files = [Path(f) for f in p["media_files"]]
+    if dry:
+        when = p["scheduled_at"] or "(Postiz find-slot)"
+        fake = [{"id": f"<upload {f.name}>", "path": f"<postiz path of {f.name}>"} for f in files]
+        body = build_payload(p, cid or "<channel id>", ptype, fake, datetime.fromisoformat(p["scheduled_at"]) if p["scheduled_at"] else now_utc(), platform)
+        if not p["scheduled_at"]:
+            body["date"] = when
+        print("DRY RUN: would upload " + ", ".join(f.name for f in files) + " and POST /posts:")
+        print(json.dumps(body, ensure_ascii=False)[:1500])
+        print(json.dumps({"status": "dry-run", "scheduled_at": p["scheduled_at"], "slot_from": p["slot_from"]}))
+        return 0
+    cl = client(root, acct)
+    try:
+        if last and last.get("mode") == "sending":       # an earlier send stopped mid-call: look before sending again
+            found = find_in_postiz(cl, cid, p["caption"], last.get("scheduled_at", ""))
+            if found:
+                append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "postiz_post_id": found.get("id", ""), "mode": "queue",
+                                             "note": "found in Postiz after a stopped send"})
+                print(json.dumps({"status": "queued", "post_id": found.get("id", ""), "scheduled_at": last.get("scheduled_at", ""),
+                                  "note": "found in Postiz after a stopped send"}))
+                return 0
+            append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "mode": "failed",
+                                         "note": "earlier create got no answer and Postiz has no post at our slot: sending again"})
+        when = datetime.fromisoformat(p["scheduled_at"]) if p["scheduled_at"] else cl.find_slot(cid)
+        if when < now_utc() + timedelta(minutes=5):
+            print(f"REFUSED: slot {when.isoformat()} is in the past")
+            return 2
+        media = upload_media(cl, board(root, acct, platform) / "postiz_media.csv", files, p.get("media_sha256", ""))
+        if platform in PULL_PLATFORMS and not os.environ.get("SMM_POSTIZ_ALLOW_LOCAL_MEDIA"):
+            bad = [m["path"] for m in media if (urllib.parse.urlparse(m["path"]).hostname or "") in ("localhost", "127.0.0.1", "::1", "")]
+            if bad:
+                print(f"NEED POSTIZ_PUBLIC_URL: Postiz gave a local media URL ({bad[0][:60]}); {platform} downloads the media from it and "
+                      "cannot reach localhost. Set the public HTTPS address (python3 -m smm.postiz_stack set-url https://...; up) or R2 storage.")
+                return 3
+        body = build_payload(p, cid, ptype, media, when, platform)
+        row = {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": "",
+               "scheduled_at": when.astimezone(publisher.IST).isoformat(timespec="minutes"), "mode": "sending", "note": ""}
+        append_csv(log, LOG_FIELDS, row)
+        try:
+            res = cl.create(body)
+        except PostizError as e:
+            if e.code and e.code < 500:                  # Postiz said no: nothing was created
+                append_csv(log, LOG_FIELDS, {**row, "time": stamp(), "mode": "failed", "note": str(e)[:150]})
+            raise                                        # 5xx / no answer: stays 'sending', looked up before the next try
+    except Refused as e:
+        print(f"REFUSED: {e}")
+        return 2
+    except PostizError as e:
+        print(f"Postiz failed: {e}")
+        return 1
+    pid = res[0]["postId"]
+    append_csv(log, LOG_FIELDS, {**row, "time": stamp(), "postiz_post_id": pid, "mode": "queue"})
+    print(json.dumps({"status": "queued", "post_id": pid, "scheduled_at": row["scheduled_at"], "slot_from": p["slot_from"],
+                      "warnings": p.get("warnings", [])[:3]}))
+    return 0
+
+
+# ---------- reconcile and cancel ----------
+
+def reconcile(root: Path, acct: str, platform: str) -> int:
+    """For every version whose last state is 'sending' or 'queue' (slot passed): ask Postiz. One GET /posts call.
+    Prints one JSON line per version: {"sha256", "state": queued|published|error|not_sent, "post_id", "url", "error"}."""
+    log = board(root, acct, platform) / "postiz_log.csv"
+    last = latest_by_sha(read_csv(log))
+    cut = now_utc()
+    todo = [r for r in last.values() if r.get("mode") == "sending" or
+            (r.get("mode") == "queue" and r.get("scheduled_at") and datetime.fromisoformat(r["scheduled_at"]) <= cut)]
+    if not todo:
+        print(json.dumps({"reconciled": 0}))
+        return 0
+    cl = client(root, acct)
+    times = [datetime.fromisoformat(r["scheduled_at"]) for r in todo if r.get("scheduled_at")] or [cut]
+    try:
+        posts = cl.posts(min(times) - timedelta(days=2), max(times) + timedelta(days=2))
+    except PostizError as e:
+        print(f"Postiz failed: {e}")
+        return 1
+    by_id = {p.get("id"): p for p in posts}
+    n = 0
+    for r in todo:
+        p = by_id.get(r.get("postiz_post_id")) if r.get("postiz_post_id") else None
+        if p is None and r.get("mode") == "sending":
+            p = next((x for x in posts if our_post(x, r.get("channel", ""), r.get("scheduled_at", ""), _caption_of(root / r["file"]))), None)
+        if p is None:
+            state = "not_sent" if r.get("mode") == "sending" else "missing"
+            if state == "not_sent":
+                append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "failed", "note": "no answer and nothing at our slot in Postiz"})
+            print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": state, "post_id": r.get("postiz_post_id", "")}))
+            n += 1
+            continue
+        st = (p.get("state") or "").upper()
+        mode = {"PUBLISHED": "published", "ERROR": "error"}.get(st, "queue")
+        if mode != r.get("mode") or not r.get("postiz_post_id"):
+            append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": p.get("id", ""), "mode": mode,
+                                         "note": (p.get("error") or p.get("releaseURL") or "")[:150]})
+        print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": {"queue": "queued"}.get(mode, mode), "post_id": p.get("id", ""),
+                          "url": p.get("releaseURL") or "", "error": (p.get("error") or "")[:150],
+                          "scheduled_at": r.get("scheduled_at", "")}))
+        n += 1
+    return 0
+
+
+def _caption_of(post: Path) -> str | None:
+    try:
+        from smm import checker
+        return checker.sections(post.read_text(encoding="utf-8")).get("Caption", "")
+    except OSError:
+        return None
+
+
+def cancel(root: Path, acct: str, platform: str) -> int:
+    """PAUSE (owner): delete our posts still waiting in Postiz; the log marks them 'cancelled' (a valid yes may resend them)."""
+    log = board(root, acct, platform) / "postiz_log.csv"
+    cut = now_utc()
+    todo = [r for r in latest_by_sha(read_csv(log)).values() if r.get("mode") == "queue" and r.get("postiz_post_id")
+            and r.get("scheduled_at") and datetime.fromisoformat(r["scheduled_at"]) > cut]
+    if not todo:
+        print("nothing waiting in Postiz")
+        return 0
+    cl = client(root, acct)
+    bad = 0
+    for r in todo:
+        try:
+            cl.delete(r["postiz_post_id"])
+            append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "cancelled", "note": "deleted from Postiz on PAUSE"})
+            pub = board(root, acct, platform) / "published.csv"           # the runner's log: may be sent again while the yes is valid
+            if pub.exists():
+                with pub.open(newline="", encoding="utf-8") as f:
+                    head = next(csv.reader(f), [])
+                path = Path(r["file"]).relative_to(Path("accounts") / acct / platform).as_posix() if r["file"].startswith("accounts/") else r["file"]
+                append_csv(pub, head, {"time": stamp(), "path": path, "sha256": r["sha256"], "mode": "cancelled",
+                                       "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": r["postiz_post_id"], "note": "deleted on PAUSE"})
+            print(f"cancelled {r['file']} (slot {r['scheduled_at']})")
+        except PostizError as e:
+            bad += 1
+            print(f"not cancelled {r['file']}: {e}")
+    return 1 if bad else 0
+
+
+def _mark_pub(root: Path, acct: str, platform: str, r: dict, mode: str, note: str) -> None:
+    """Mirror a state into the runner's board/published.csv (same header)."""
+    pub = board(root, acct, platform) / "published.csv"
+    head = next(csv.reader(pub.open(newline="", encoding="utf-8")), []) if pub.exists() else \
+        ["time", "path", "sha256", "mode", "scheduled_at", "postiz_post_id", "note"]
+    pre = f"accounts/{acct}/{platform}/"
+    path = r["file"][len(pre):] if r.get("file", "").startswith(pre) else r.get("file", r.get("path", ""))
+    append_csv(pub, head, {"time": stamp(), "path": path, "sha256": r["sha256"], "mode": mode,
+                           "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": r.get("postiz_post_id", ""), "note": note})
+
+
+def withdraw(root: Path, acct: str, platform: str) -> int:
+    """Delete from Postiz the versions the owner said no to or replaced (board/postiz_withdraw.csv, written by smm.approve).
+    One post per version, never two live: the new version of an edited post waits until this is done."""
+    ig = root / "accounts" / acct / platform
+    todo = approval.pending_withdraws(ig)
+    if not todo:
+        print(json.dumps({"withdrawn": 0}))
+        return 0
+    log = board(root, acct, platform) / "postiz_log.csv"
+    wlog = board(root, acct, platform) / "postiz_withdraw.csv"
+    last = latest_by_sha(read_csv(log))
+    cl = None
+    bad = 0
+    for w in todo:
+        r = last.get(w["sha256"])
+        status, note = "done", "not in Postiz"
+        try:
+            if r and r.get("mode") in ("queue", "sending"):
+                cl = cl or client(root, acct)
+                pid = r.get("postiz_post_id", "")
+                if not pid:
+                    found = find_in_postiz(cl, r.get("channel", ""), None, r.get("scheduled_at", ""))
+                    pid = (found or {}).get("id", "")
+                if pid:
+                    slot = datetime.fromisoformat(r["scheduled_at"]) if r.get("scheduled_at") else now_utc()
+                    if slot <= now_utc():
+                        status, note = "too_late", "its slot has passed: it may be live; delete it in Instagram by hand if needed"
+                    else:
+                        cl.delete(pid)
+                        append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": pid, "mode": "withdrawn", "note": w.get("why", "")[:100]})
+                        _mark_pub(root, acct, platform, {**r, "postiz_post_id": pid}, "withdrawn", w.get("why", "")[:100])
+                        note = f"deleted from Postiz ({pid})"
+                elif r.get("mode") == "sending":
+                    status, note = "pending", "send in progress: retried next tick"
+                else:
+                    append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "withdrawn", "note": "not found in Postiz"})
+                    _mark_pub(root, acct, platform, r, "withdrawn", "not found in Postiz")
+        except PostizError as e:
+            status, note, bad = "pending", f"Postiz: {e}"[:150], bad + 1
+        if status != "pending" or note != w.get("note"):
+            append_csv(wlog, approval.WITHDRAW_FIELDS, {**w, "time": stamp(), "status": status, "note": note})
+        print(json.dumps({"sha256": w["sha256"], "path": w["path"], "status": status, "note": note}))
+    return 1 if bad else 0
+
+
+def health(root: Path, acct: str) -> int:
+    cl = client(root, acct)
+    try:
+        n = len(cl.integrations())
+    except PostizError as e:
+        print(f"Postiz failed: {e}")
+        return 3 if e.code in (401, 403) else 1
+    print(json.dumps({"ok": True, "channels": n}))
+    return 0
+
+
+def channels(root: Path, acct: str, save: str | None) -> int:
+    cl = client(root, acct)
+    try:
+        items = cl.integrations()
+    except PostizError as e:
+        print(f"Postiz failed: {e}")
+        return 1
+    for it in items:
+        flag = "  (DISABLED: reconnect in Postiz)" if it.get("disabled") else ("  (reconnect suggested)" if it.get("reconnectSuggested") else "")
+        print(f"{it.get('id')}  {it.get('identifier') or it.get('providerIdentifier', '?')}  {it.get('name', '')}{flag}")
+    if save:
+        plat, _, cid = save.partition("=")
+        hit = next((i for i in items if str(i.get("id")) == cid), None)
+        if not plat or not hit:
+            print(f"not saved: no channel with id {cid!r} in Postiz")
+            return 1
+        p = cfg_path(root, acct)
+        cfg = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+        cfg.setdefault("channels", {})[plat] = {"id": cid, "identifier": hit.get("identifier") or hit.get("providerIdentifier") or plat,
+                                               "name": hit.get("name", "")}
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(json.dumps(cfg, indent=1, ensure_ascii=False), encoding="utf-8")
+        print(f"saved {plat} channel {cid} in accounts/{acct}/postiz.json")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--account", required=True)
+    ap.add_argument("--now", help="ISO time with offset (the runner passes its clock)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    c = sub.add_parser("channels"); c.add_argument("--save")
+    s = sub.add_parser("send"); s.add_argument("--file", required=True); s.add_argument("--platform", default="instagram")
+    s.add_argument("--niche", default="igaming"); s.add_argument("--dry-run", action="store_true")
+    r = sub.add_parser("reconcile"); r.add_argument("--platform", default="instagram")
+    x = sub.add_parser("cancel"); x.add_argument("--platform", default="instagram")
+    w = sub.add_parser("withdraw"); w.add_argument("--platform", default="instagram")
+    sub.add_parser("health")
+    a = ap.parse_args(argv)
+    if not a.account.replace("_", "").replace("-", "").isalnum():
+        ap.error("bad account name")
+    if (os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN")) and not (a.cmd == "send" and a.dry_run):
+        print("REFUSED: agents never use Postiz; only the publisher step (IG-29, after the owner's yes) schedules a post (C-43, D-14, D-20).")
+        return 2
+    global NOW
+    if a.now:
+        NOW = datetime.fromisoformat(a.now)
+    root = root_dir()
+    if a.cmd == "channels":
+        return channels(root, a.account, a.save)
+    if a.cmd == "send":
+        return send(root, a.account, Path(a.file).as_posix(), a.platform, a.niche or None, a.dry_run)
+    if a.cmd == "reconcile":
+        return reconcile(root, a.account, a.platform)
+    if a.cmd == "withdraw":
+        return withdraw(root, a.account, a.platform)
+    if a.cmd == "health":
+        return health(root, a.account)
+    return cancel(root, a.account, a.platform)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

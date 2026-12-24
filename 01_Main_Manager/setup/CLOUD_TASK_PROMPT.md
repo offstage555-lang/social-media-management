@@ -7,7 +7,7 @@ and turn the Mac's launchd job off first (one runner per account). Caveats:
 - **Media:** there is no Drive for Desktop in the cloud, so the video inbox, transcription and the edited inbox do not work there;
   the cloud run is research, drafts and approved replies only.
 
-Create a scheduled task in Claude, **hourly**. Attach two repositories: this repo (read is enough) and the account's private state repo (push). Store the secrets as the task's credentials (never in the prompt): `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `BUFFER_API_KEY`, `BUFFER_CHANNEL_ID`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`. Network allowlist: `graph.facebook.com` or `graph.instagram.com`, `api.buffer.com`, `script.google.com`, `script.googleusercontent.com`, plus the news feed hosts.
+Create a scheduled task in Claude, **hourly**. Attach two repositories: this repo (read is enough) and the account's private state repo (push). Store the secrets as the task's credentials (never in the prompt): `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`. Network allowlist: `graph.facebook.com` or `graph.instagram.com`, your Postiz public HTTPS host (D-20; the cloud task can only reach Postiz through its public address, and `accounts/<ACCOUNT>/postiz.json` must be in the state repo), `script.google.com`, `script.googleusercontent.com`, plus the news feed hosts.
 
 Run only one runner per account: turn off any local hourly run when the cloud task is on.
 

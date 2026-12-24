@@ -91,6 +91,7 @@ A "breakout" is 2x our median views. Insights now shows skip, share, like, save,
 - Posts per 24 h by API: Meta's own doc says 100 in one place and 50 in another. Read `content_publishing_limit` live. [V #13]
 - Collabs can't be set by our scheduler; the owner adds them in the app after publishing. (IG2 N13)
 - Buffer's API can publish reels, posts and stories to professional accounts; personal accounts only get reminders. Free plan: 600 requests a day. [Verified, V #27]
+- We do not use Buffer: every scheduled post on every platform goes through our self-hosted Postiz (owner decision D-20, 25 Dec 2026; `03_Instagram/tools/postiz_publish.py`, `INSTALL_GUIDE.md`). The Buffer line above is kept as research.
 - Clickable links: none in posts/reels without a paid Meta One plan, which may not be offered to gambling-category accounts. Stay on link-in-bio and DMs. [V #19]
 - Comment-to-DM automation works today but Instagram's head called it a hack; use one keyword per post, on at most 1 in 3 posts, with an honest "automated" line and a human answering. [Official view + Creator] (IG2 N9)
 - Scheduled and API posts may not get the Edits "optimised upload" path; compare one API reel with one Edits upload (unverified). (IG1 N15)

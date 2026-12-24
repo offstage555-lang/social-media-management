@@ -77,6 +77,11 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setenv("SMM_NO_BROWSER", "1")
     monkeypatch.setenv("SMM_BREW_DIRS", str(tmp_path / "opt_homebrew_bin"))
     monkeypatch.delenv("CLAUDE_CODE_OAUTH_TOKEN", raising=False)
+    monkeypatch.setenv("SMM_OS", "macos")                       # the owner's MacBook (Linux has its own test)
+    monkeypatch.setenv("SMM_POSTIZ_DIR", str(tmp_path / "postiz"))
+    monkeypatch.setenv("SMM_POSTIZ_LOCAL_URL", "http://127.0.0.1:9")   # nothing listens: Postiz is "down"
+    monkeypatch.setenv("SMM_POSTIZ_WAIT", "0")
+    monkeypatch.delenv("SMM_PLATFORMS", raising=False)
     (tmp_path / "root" / "accounts" / "demo").mkdir(parents=True)
     return tmp_path
 
@@ -95,14 +100,19 @@ def test_tools_json_has_every_audit_tool_and_required_fields():
     d = toolbox.load()
     ids = {t["id"] for t in d["tools"]}
     for need in ("ffmpeg", "faster-whisper", "scenedetect", "opencv", "pillow", "playwright", "chromium", "pyloudnorm", "tesseract",
-                 "pytesseract", "matplotlib", "google-api-client", "claude-login", "meta-graph", "meta-app-review", "buffer", "input-sheet",
-                 "drive-folders", "youtube-api", "homebrew", "smm-agents"):
+                 "pytesseract", "matplotlib", "google-api-client", "claude-login", "meta-graph", "meta-app-review", "input-sheet",
+                 "drive-folders", "youtube-api", "homebrew", "smm-agents", "docker", "postiz-stack", "postiz-api",
+                 "postiz-meta-app", "postiz-channel-instagram", "postiz-public-url", "postiz-youtube-app", "postiz-linkedin-app"):
         assert need in ids, need
     for t in d["tools"]:
         assert t["kind"] in ("system", "python", "api", "claude-skill", "login")
         assert t["priority"] in ("must", "should", "nice") and t["check"] and "macos" in t["install"]
         if t["kind"] in ("login", "api"):
             assert t["login"]["steps"]
+    assert "buffer" not in ids                                         # D-20: Postiz replaced Buffer
+    for t in d["tools"]:
+        if t["id"].startswith("postiz-") and t["kind"] == "login" and t.get("platforms"):
+            assert any("integrations/social/" in st or "callbacks" in st for st in t["login"]["steps"]) or t["id"].startswith("postiz-channel"), t["id"]
     banned = json.dumps(d).lower()
     for x in ("pip install instagrapi", "pip install instaloader", "pip install yt-dlp", "pip install pytrends"):
         assert x not in banned
@@ -133,7 +143,7 @@ def test_with_brew_system_tools_install_then_recheck(env):
     assert "install ffmpeg" in brew and "install --cask claude-code" in brew
     doc2, _, _ = run(yes=True)                                         # idempotent: nothing installed twice
     assert "\n".join(l for l in (env / "state" / "brew.log").read_text().splitlines() if l.startswith("install")) == brew
-    assert all(r["action"] in ("ok", "need", "failed", "login_needed") for r in doc2["tools"])
+    assert all(r["action"] in ("ok", "need", "failed", "login_needed", "later", "n/a") for r in doc2["tools"]), {r["id"]: r["action"] for r in doc2["tools"]}
 
 
 def test_logins_are_need_lines_in_yes_mode_and_status_has_no_secrets(env):
@@ -143,19 +153,21 @@ def test_logins_are_need_lines_in_yes_mode_and_status_has_no_secrets(env):
     doc, out, _ = run(yes=True)
     rows = {r["id"]: r for r in doc["tools"]}
     assert rows["meta-graph"]["ready"]
-    assert rows["buffer"]["action"] == "login_needed" and "./install.sh demo" in rows["buffer"]["note"]
-    assert "cd 03_Instagram && python3 -m smm.setup_tools --account demo" in rows["buffer"]["note"]
+    assert rows["postiz-api"]["action"] == "login_needed" and "./install.sh demo" in rows["postiz-api"]["note"]
+    assert "cd 03_Instagram && python3 -m smm.setup_tools --account demo" in rows["postiz-api"]["note"]
+    assert rows["docker"]["action"] == "need" and "NEED DOCKER" in rows["docker"]["note"]          # Docker Desktop: owner's typed yes
+    assert rows["postiz-youtube-app"]["action"] == "later" and "postiz-youtube-app" not in doc["must_missing"]
     st = (acc / "instagram" / "board" / "tools_status.json").read_text() + (acc / "instagram" / "board" / "tools_status.md").read_text()
     assert "supersecretvalue" not in st and "\n".join(out).count("supersecretvalue") == 0
     assert "taiyaar" in (acc / "instagram" / "board" / "tools_status.md").read_text()
-    assert "buffer" in doc["must_missing"]
+    assert "postiz-api" in doc["must_missing"] and "postiz-stack" in doc["must_missing"]
 
 
 def test_check_only_changes_nothing(env):
     with_brew(env)
     doc, out, _ = run(yes=False, check=True)
     assert "install" not in (env / "state" / "brew.log").read_text() and not (env / "state" / "calls.log").read_text().count("pip install")
-    assert {r["action"] for r in doc["tools"]} <= {"ok", "missing", "login_needed"}
+    assert {r["action"] for r in doc["tools"]} <= {"ok", "missing", "login_needed", "later", "n/a"}
 
 
 def test_interactive_homebrew_needs_a_typed_yes(env, monkeypatch):
@@ -181,17 +193,20 @@ def test_interactive_login_walks_drive_folders_and_secrets(env, monkeypatch):
         envf.write_text(envf.read_text() + f"{key}=FAKE_{key}\n" if envf.exists() else f"{key}=FAKE_{key}\n")
     monkeypatch.setattr(S, "set_secret", fake_secret)
     monkeypatch.setitem(S.VERIFY, "meta", lambda ctx: (True, "Meta OK: @demo"))
-    monkeypatch.setitem(S.VERIFY, "buffer", lambda ctx: (True, "Buffer channels: ch1"))
+    monkeypatch.setitem(S.VERIFY, "postiz", lambda ctx: (True, "Postiz channels: ch1"))
     monkeypatch.setitem(S.VERIFY, "sheet", lambda ctx: (True, "sheet pull OK"))
     monkeypatch.setitem(S.VERIFY, "youtube", lambda ctx: (True, "ok"))
     monkeypatch.setitem(S.VERIFY, "meta_permissions", lambda ctx: (False, "not granted yet"))
     monkeypatch.setattr(S.subprocess, "run", _passthrough(S.subprocess.run))
-    answers = ["n",                       # homebrew already there: not asked; first question = claude login Enter
-               ] + ["", "", "y", "https://media.example.com/{name}"] + [""] * 40
+    answers = ["n",                       # homebrew already there: not asked; first question = Docker Desktop install (no)
+               "",                        # claude login Enter
+               ] + ["", "y"] + [""] * 40   # Drive sign-in Enter, Drive folders "y"
     doc, out, ctx = run(yes=False, answers=answers)
     cfg = json.loads((ctx.ig / "config.json").read_text())
     assert cfg["video_inbox"].endswith("01_VIDEO") and cfg["photo_inbox"].endswith("03_PHOTO")
-    assert "IG_ACCESS_TOKEN" in asked_keys and "BUFFER_API_KEY" in asked_keys and "INPUT_SHEET_URL" in asked_keys
+    assert "IG_ACCESS_TOKEN" in asked_keys and "INPUT_SHEET_URL" in asked_keys
+    assert "POSTIZ_API_KEY" not in asked_keys            # Postiz is not running (Docker declined): its key waits, a clear NEED
+    assert {r["id"]: r for r in doc["tools"]}["postiz-api"]["note"].startswith("NEED POSTIZ_API: first postiz-stack")
     rows = {r["id"]: r for r in doc["tools"]}
     assert rows["meta-graph"]["ready"] and rows["meta-graph"].get("verified") is True
 
@@ -291,8 +306,8 @@ def test_brew_installed_during_the_run_is_used_for_the_rest(env, monkeypatch):
 
 
 def test_only_secret_keys_are_called_hidden():
-    assert S.hidden("IG_ACCESS_TOKEN") and S.hidden("INPUT_SHEET_URL") and S.hidden("BUFFER_API_KEY")
-    assert not S.hidden("IG_USER_ID") and not S.hidden("BUFFER_CHANNEL_ID")
+    assert S.hidden("IG_ACCESS_TOKEN") and S.hidden("INPUT_SHEET_URL") and S.hidden("POSTIZ_API_KEY") and S.hidden("FACEBOOK_APP_SECRET")
+    assert not S.hidden("IG_USER_ID")
     src = (TEAM.parent / "01_Main_Manager" / "setup" / "set_secret.py").read_text()
     assert "URL|WEBHOOK" in src
 

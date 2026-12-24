@@ -2,13 +2,18 @@
 
 Everything below is done once. After this the owner only records videos and approves. Times are IST.
 
+This is the Instagram checklist on the MacBook. The one guide for the final installation of the whole project (MacBook or
+server, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooting) is **`INSTALL_GUIDE.md`** at the repo root.
+
 ## 0. What you need
 
 | Item | Why | Cost |
 | --- | --- | --- |
 | Claude Code (logged in) and Python 3.10+, git | runs the team | your Claude plan |
 | Instagram professional account (Business or Creator), and the Meta app already made | numbers, comments, DMs, publishing | free |
-| Buffer account with the Instagram channel connected | scheduling and posting | free plan (check its post limits) |
+| Docker Desktop and the self-hosted Postiz stack (D-20) | every scheduled post on every platform goes through Postiz | free (open source, AGPL-3.0); 2 vCPU / 2 GB RAM minimum for Postiz |
+| A public HTTPS address for Postiz (Cloudflare Tunnel or a reverse proxy, your domain) | Meta fetches the video from Postiz and sends the OAuth callback | free (domain aside) |
+| Meta developer app for Postiz with `instagram_content_publish` (App Review + Business Verification) | Postiz posts to Instagram | free; **can take weeks: start on day one** |
 | Google Drive for Desktop (on the MacBook) | video inbox (INPUT/01_VIDEO) and edited media (INPUT/02_EDITED) | free |
 | The owner's MacBook, awake for most of the day | runs the hourly tick (D-15) | free |
 | Input Master Google Sheet | inputs and live status (approvals are in chat with CUE, D-17) | free |
@@ -24,7 +29,8 @@ cd social-media-management
 `install.sh` does, in order: finds Python 3.10+ (installs it with Homebrew if missing), makes a private `.venv`,
 `pip install -e "03_Instagram[all]"`, puts the agents and skills into Claude Code (`smm.install`), creates
 `accounts/<name>/` (`smm.runner start`), runs `smm.setup_tools` (every tool in `03_Instagram/team/tools.json`: check,
-install the free ones, then the logins one at a time), and loads the hourly launchd job (step 8). Safe to run again.
+install the free ones, then the logins one at a time; this also installs Docker with your yes and starts the Postiz stack,
+`python3 -m smm.postiz_stack up`), and loads the hourly launchd job (step 8). Safe to run again.
 
 What installs itself (free, D-05): ffmpeg, Tesseract, Google Drive for Desktop, Claude Code CLI, faster-whisper and its
 model, PySceneDetect, OpenCV, Pillow, Playwright + Chromium, pyloudnorm, pytesseract, matplotlib, google-api-python-client.
@@ -32,13 +38,15 @@ Homebrew itself needs your typed yes (official script; it asks for your Mac pass
 /opt/homebrew/bin, which install.sh and setup_tools add to PATH themselves. The Google Drive installer is a macOS package, so macOS
 may ask for your Mac password once.
 What needs you (logins only): Claude Code login, Google Drive sign-in, Meta token (+ App Review for hashtags and DMs),
-Input sheet web app URL, Buffer key and channel, optional YouTube key and news feeds. Secrets go only into the hidden
+Input sheet web app URL, Docker Desktop (your yes; open it once and accept its terms), Postiz: your admin sign-up, its public HTTPS
+address, the Meta app keys (hidden prompt into Postiz's own `stack.env`), Instagram connected inside Postiz, the Postiz API key
+and the channel id; optional YouTube key and news feeds. Secrets go only into the hidden
 prompt of `set_secret.py`, which `setup_tools` opens for you; each login is verified with a live call.
 
 ```
 cd 03_Instagram
 python3 -m smm.setup_tools --account <name> --check     # any time: what is ready (accounts/<name>/instagram/board/tools_status.md)
-python3 -m smm.setup_tools --account <name> --verify    # live calls for Meta, Buffer, sheet, YouTube, Claude
+python3 -m smm.setup_tools --account <name> --verify    # live calls for Meta, Postiz, sheet, YouTube, Claude
 python3 -m pytest -q                                     # every test must pass
 ```
 
@@ -59,39 +67,47 @@ python3 01_Main_Manager/setup/set_secret.py --account <name>
 | --- | --- |
 | `IG_USER_ID`, `IG_ACCESS_TOKEN` | Meta app: long-lived token with insights, comments and messages permissions. Instagram Login: set `IG_GRAPH_HOST=graph.instagram.com` |
 | `IG_API_VERSION` | check the current Graph API version |
-| `BUFFER_API_KEY`, `BUFFER_CHANNEL_ID` | Buffer settings; channel ID: `python3 03_Instagram/tools/buffer_publish.py --account <name> channels` |
+| `POSTIZ_API_URL`, `POSTIZ_API_KEY` | `http://localhost:4007/api/public/v1`; key: Postiz > Settings > Public API. Channel id (not a secret): `python3 03_Instagram/tools/postiz_publish.py --account <name> channels --save instagram=<id>` writes `accounts/<name>/postiz.json` |
 | `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN` | step 5 (`setup_tools` runs `input_master.py init`, which writes the token) |
 | `YOUTUBE_API_KEY` (optional) | Google Cloud console, YouTube Data API v3 (free quota) |
 
 The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Dikkat.
 
-## 4. Buffer queue times
+## 4. Posting slots (Postiz, D-20)
 
-In Buffer, set the Instagram channel's posting schedule to the calendar slots (IST) from `accounts/<name>/instagram/WORKFLOW.md` (until the first audit: 3 reels + 1 carousel a week, evenings IST). Approved posts go into this queue and Buffer posts them (decision D-14). You never press publish.
+Every scheduled post goes through Postiz via `tools/postiz_publish.py`. Write the calendar slots (IST) from
+`accounts/<name>/instagram/WORKFLOW.md` into `accounts/<name>/postiz.json`:
+
+```
+{"channels": {"instagram": {"id": "<from channels --save>", "identifier": "instagram"}},
+ "slots": {"instagram": ["10:00", "13:00", "16:00", "19:00", "21:00"]},
+ "max_per_tick": 10}
+```
+
+A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time; otherwise the next free slot; with no `slots` the
+publisher asks Postiz for the channel's next free time (Postiz's own time table). Approved posts are uploaded and scheduled
+within the hour; Postiz posts them (decision D-14). You never press publish. Do not schedule our posts by hand in Postiz.
 
 ## 5. Input Master sheet
 
 Follow `01_Main_Manager/input_master/SETUP_INPUT_MASTER.md` (Apps Script web app), then `python3 01_Main_Manager/scripts/input_master.py --account <name> init`. The runner writes one Live Activity row per job (job id and status only). The sheet's Start Here "Mode" = Pause pauses the team at the next hourly sheet-pull. Approvals do not go through the sheet: the owner answers CUE in chat (D-17).
 
-## 6. Video inbox, edited media and the media link (D-16)
+## 6. Video inbox and edited media (D-16, D-21)
 
-Sync the Drive folders `INPUT/01_VIDEO` (raw recordings) and `INPUT/02_EDITED` (final reels and covers from you or the editor)
-with Drive for Desktop, then write their local paths and how Buffer gets a public link to an edited file:
+Sync the Drive folders `INPUT/01_VIDEO` (raw recordings) and `INPUT/02_EDITED` (finished clips cut by your own model, and
+covers; one subfolder per platform, e.g. `02_EDITED/instagram`) with Drive for Desktop, then write their local paths:
 
 ```
 accounts/<name>/instagram/config.json
 {
   "video_inbox":  "/Users/<you>/Google Drive/.../INPUT/01_VIDEO",
-  "edited_inbox": "/Users/<you>/Google Drive/.../INPUT/02_EDITED",
-  "media_url_template": "https://<public host>/<folder>/{name}",
-  "media_urls": {"week-one.mp4": "https://drive.google.com/uc?export=download&id=<file id>"}
+  "edited_inbox": "/Users/<you>/Google Drive/.../INPUT/02_EDITED/instagram"
 }
 ```
 
-Each post pack says `Media: <file name>`; the editor drops that file in `INPUT/02_EDITED`. Buffer needs a public URL: either a
-host where the file name is in the link (`media_url_template`, `{name}` is filled in), or one Drive share link per file in
-`media_urls` (Drive links use file IDs, so the template cannot build them). Without either, posts wait with a clear NEED; the
-system never uploads anything on its own. `setup_tools` finds these folders under `~/Library/CloudStorage` by itself and asks only
+Each post pack says `Media: <file name>`; that file must be in the edited inbox. After your yes, `tools/postiz_publish.py`
+uploads exactly that file (its sha256 was stored with your yes) to our own Postiz and schedules it; no public link is needed
+any more. `setup_tools` finds these folders under `~/Library/CloudStorage` by itself and asks only
 for your yes; it also sets `photo_inbox` (Drive `INPUT/03_PHOTO`: retention screenshots, named `retention_<reel code>_drop<seconds>.png`
 when you know the second). New videos are transcribed every hour (faster-whisper is installed by `install.sh`).
 
@@ -106,6 +122,7 @@ python3 -m smm.runner start --account <name>_test             # test account; fi
 python3 -m smm.runner tick --account <name>_test --fake       # whole loop, nothing sent, no model call
 python3 tools/ig_collect.py --account <name> --facts          # real account: numbers arrive (read only)
 python3 tools/community_send.py --account <name> --dry-run    # what would be sent (nothing yet)
+python3 tools/postiz_publish.py --account <name> channels     # Postiz answers with your Instagram channel (live, read only)
 python3 -m smm.runner tick --account <name>                   # real agents; posting and replies still wait for your yes
 python3 -m smm.runner report --account <name>
 ```
@@ -146,8 +163,8 @@ turn on the cloud task. Optional fallback with the Mac off: `CLOUD_TASK_PROMPT.m
 
 ## 9. First post
 
-Thursday: CUE shows the pack; approve the first post in chat (CUE runs `python3 -m smm.approve --account <name> yes <id>`). Within the hour it appears in the Buffer queue at the right time; check it there once.
+Thursday: CUE shows the pack; approve the first post in chat (CUE runs `python3 -m smm.approve --account <name> yes <id>`). Within the hour it is scheduled in Postiz at its slot; check it once in Postiz's calendar. After the slot, CUE's report says "live" (or shows Instagram's error in Dikkat).
 
 ## Stop at any time
 
-Tell CUE "pause" (or run `python3 -m smm.runner pause --account <name> --why "..."`, or set the sheet's Mode to Pause). Publishing and reply sending stop; research continues. Posts already in the Buffer queue are listed in `board/buffer_to_cancel.csv`: tap "Pause Queue" in Buffer. Only you resume.
+Tell CUE "pause" (or run `python3 -m smm.runner pause --account <name> --why "..."`, or set the sheet's Mode to Pause). Publishing and reply sending stop; research continues. Posts already waiting in Postiz are listed in `board/postiz_to_cancel.csv`: run `python3 03_Instagram/tools/postiz_publish.py --account <name> cancel` (or delete them in Postiz). Only you resume.

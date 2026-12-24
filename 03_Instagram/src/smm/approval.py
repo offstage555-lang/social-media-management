@@ -1,6 +1,6 @@
 """The approval ledger: the one record of the owner's yes and no (constitution C1, decision D-17).
 
-One file, one format, used by every sender: the publisher (posts to the Buffer queue), tools/buffer_publish.py and
+One file, one format, used by every sender: the publisher (schedules posts in Postiz, D-20), tools/postiz_publish.py and
 tools/community_send.py (comment and DM replies).
 
     accounts/<a>/instagram/board/approvals.csv
@@ -27,6 +27,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 import re
 import shutil
 from datetime import datetime, timedelta, timezone
@@ -141,19 +142,86 @@ def media_names(text: str) -> list[str]:
     return out
 
 
+MEDIA_TYPES = {".mp4", ".mov", ".m4v", ".jpg", ".jpeg", ".png"}
+
+
+def media_file(inbox: Path | str, name: str) -> tuple[Path | None, str]:
+    """(path, "") for a media file that may be sent, else (None, why). It must be a plain name of an allowed type, a
+    regular readable file directly inside the edited inbox, and not a symlink (D-16: nothing from outside the inbox)."""
+    from smm.checker import safe_name
+    if not inbox or not Path(inbox).is_dir():
+        return None, "no edited inbox"
+    if not safe_name(name):
+        return None, "not a plain file name"
+    if Path(name).suffix.lower() not in MEDIA_TYPES:
+        return None, f"type {Path(name).suffix or '?'} not allowed (mp4, mov, m4v, jpg, jpeg, png)"
+    f = Path(inbox) / name
+    if f.is_symlink():
+        return None, "a symlink (refused)"
+    if not f.is_file():
+        return None, "missing"
+    if f.resolve().parent != Path(inbox).resolve():
+        return None, "outside the edited inbox"
+    if not os.access(f, os.R_OK):
+        return None, "not readable"
+    return f, ""
+
+
 def media_state(ig: Path, text: str) -> tuple[list[str], str]:
-    """(missing file names, joined sha256 of the present ones) for a post's media in the edited inbox (D-16)."""
+    """(missing or refused file names, joined sha256 of the good ones) for a post's media in the edited inbox (D-16)."""
     names = media_names(text)
     inbox = _cfg(ig).get("edited_inbox", "")
     missing, shas = [], []
-    from smm.checker import safe_name
     for n in names:
-        f = Path(inbox) / n if inbox and safe_name(n) else None
-        if not f or not f.is_file():
-            missing.append(n)
+        f, why = media_file(inbox, n)
+        if f is None:
+            missing.append(n if why == "missing" else f"{n} ({why})")
         else:
             shas.append(f"{n}:{file_hash(f)}")
     return missing, ";".join(shas)
+
+
+WITHDRAW_FIELDS = ["time", "path", "sha256", "why", "status", "note"]
+
+
+def _in_postiz(ig: Path, sha: str) -> bool:
+    """True when this version is (or may be) waiting in Postiz: its last board/postiz_log.csv row is queue or sending."""
+    log = Path(ig) / "board" / "postiz_log.csv"
+    last = ""
+    if log.exists():
+        with log.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                if r.get("sha256") == sha:
+                    last = r.get("mode", "")
+    return last in ("queue", "sending")
+
+
+def request_withdraw(ig: Path, path: str, sha: str, why: str, t: datetime) -> bool:
+    """The owner said no to, or edited, a version that is already in Postiz: list it in board/postiz_withdraw.csv.
+    tools/postiz_publish.py withdraw deletes it from Postiz (smm.approve runs it at once; every tick retries). Returns True
+    when a withdraw was listed."""
+    if not _in_postiz(ig, sha):
+        return False
+    p = Path(ig) / "board" / "postiz_withdraw.csv"
+    new = not p.exists()
+    with p.open("a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=WITHDRAW_FIELDS)
+        if new:
+            w.writeheader()
+        w.writerow({"time": t.isoformat(timespec="seconds"), "path": path, "sha256": sha, "why": why, "status": "pending", "note": ""})
+    journal.note(Path(ig).parent, p)
+    return True
+
+
+def pending_withdraws(ig: Path) -> list[dict]:
+    """Latest row per sha in board/postiz_withdraw.csv whose status is pending."""
+    p = Path(ig) / "board" / "postiz_withdraw.csv"
+    last: dict[str, dict] = {}
+    if p.exists():
+        with p.open(newline="", encoding="utf-8") as f:
+            for r in csv.DictReader(f):
+                last[r["sha256"]] = r
+    return [r for r in last.values() if r.get("status") == "pending"]
 
 
 def _review_says_pass(ig: Path, glob: str, needle: str, newer_than: float) -> str:
@@ -297,7 +365,10 @@ def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_te
         row = {"at": t.isoformat(timespec="seconds"), "id": item["id"], "kind": item["kind"], "path": item["path"],
                "sha256": item["sha256"], "decision": "no", "by": by, "why": why[:300]}
         _write(ig, row)
+        if item["kind"] == "post":
+            row["withdraw"] = request_withdraw(ig, item["path"], item["sha256"], "owner said no", t)
         return row
+    old_post = (item["path"], item["sha256"]) if item["kind"] == "post" and decision == "edit" else None
     if decision == "edit":
         if new_text is None:
             raise Refused("edit needs the new text (--file)")
@@ -343,6 +414,8 @@ def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_te
            "expires_at": (plan_expiry(t) if item["kind"] == "plan" else t + VALID_FOR[item["kind"]]).isoformat(timespec="seconds"),
            "why": why[:300]}
     _write(ig, row)
+    if old_post and old_post[1] != row["sha256"]:
+        row["withdraw"] = request_withdraw(ig, old_post[0], old_post[1], f"owner edited it (new version {row['id']})", t)
     return row
 
 

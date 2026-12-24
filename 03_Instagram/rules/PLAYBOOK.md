@@ -113,6 +113,7 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 
 ## 10. Timing (IG-I)
 
+- Every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). The slot is the post's `Publish at: YYYY-MM-DD HH:MM` line (IST, set from IG-28), else the next free time in `accounts/<a>/postiz.json` `slots`, else Postiz's own time table for the channel. A slot that has passed is never moved silently: it needs a new slot and a new yes.
 - Posting times are set for Europe/UK, LatAm and North America. Run a 2-week test of 2-3 time slots before fixing the schedule.
 - More volume goes through Trial Reels, not the main grid. Stay in one niche.
 

@@ -17,6 +17,8 @@ Never asked, because never done: spending money, boosting posts, following or un
 
 Any change after approval (even one word, or a new cut of the video) needs a new approval: the publisher checks the exact file version and its media (sha256). All answers go to one ledger, `accounts/<a>/instagram/board/approvals.csv`, written only by `python3 -m smm.approve` (CUE, after the owner's words in chat; a Telegram bot later) — D-17.
 
+After the yes the owner does nothing more (D-14): every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20), which only takes a version that `smm.publisher` finds approved, unchanged and unsent. Agents never get Postiz (API, MCP or CLI); nobody posts from the Postiz app or MCP for us.
+
 ## By agent
 
 | ID | Agent | Item | Approval |

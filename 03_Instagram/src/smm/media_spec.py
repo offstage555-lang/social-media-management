@@ -4,13 +4,14 @@ probe(path)     -> {"duration", "width", "height", "ratio", "fps", "size_mb", "h
 loudness(path)  -> integrated LUFS (pyloudnorm when installed, else ffmpeg's loudnorm filter) or None
 check(files)    -> (fails, warns): hard limits refuse the post; soft limits are warnings in the publish note
 
-Limits (Instagram Content Publishing through Buffer; check Meta's page during setup, they change):
+Limits (Instagram Content Publishing, sent through Postiz (D-20); check Meta's page during setup, they change):
   reel video: 3 s to 15 min, at most 300 MB; 9:16 recommended (other ratios are cropped: warning)
   team rule: reels over 90 s are not recommended (compliance_check F14 already fails them)
   image: JPEG/PNG at most 8 MB, aspect 4:5 (0.8) to 1.91:1; carousel 1080x1350 recommended
   cover: 9:16, at least 1080x1920 recommended (warning)
   loudness: about -14 LUFS integrated; outside -18..-10 is a warning
-ffprobe missing or a file it cannot read = a warning, never a silent pass (NEED FFMPEG in the note).
+strict=True (the publisher before a real upload): ffprobe missing, or a file it cannot read or with no video/image
+stream, is a FAIL (NEED FFMPEG / not a media file). strict=False (dry runs): the same is a warning, never a silent pass.
 """
 from __future__ import annotations
 
@@ -102,14 +103,14 @@ def loudness(path: Path) -> float | None:
     return None
 
 
-def check_file(path: Path, role: str = "media") -> tuple[list[str], list[str], dict]:
-    """role: 'media' (the reel or an image of the post) or 'cover'."""
+def check_file(path: Path, role: str = "media", strict: bool = False) -> tuple[list[str], list[str], dict]:
+    """role: 'media' (the reel or an image of the post) or 'cover'. strict: an unreadable file fails (see module doc)."""
     path = Path(path)
     fails, warns = [], []
     info = probe(path)
     name = path.name
     if "error" in info:
-        warns.append(f"{name}: spec not checked ({info['error']})")
+        (fails if strict else warns).append(f"{name}: spec not checked ({info['error']})")
         return fails, warns, info
     ext = path.suffix.lower()
     if ext in VIDEO and role == "media":
@@ -146,10 +147,10 @@ def check_file(path: Path, role: str = "media") -> tuple[list[str], list[str], d
     return fails, warns, info
 
 
-def check(files: list[tuple[Path, str]]) -> tuple[list[str], list[str]]:
+def check(files: list[tuple[Path, str]], strict: bool = False) -> tuple[list[str], list[str]]:
     fails, warns = [], []
     for p, role in files:
-        f, w, _ = check_file(p, role)
+        f, w, _ = check_file(p, role, strict)
         fails += f
         warns += w
     return fails, warns

@@ -19,7 +19,7 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `playwright` (python, should): Playwright (Python) — Renders our own HTML brand template (templates/design/) to PNG when a brief says "template"; agent-written HTML is never rendered.
 - `chromium` (python, should): Chromium for Playwright — The browser Playwright renders with (headless, local files only).
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
-- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
 - `hashtag-search` (job): Hashtag search (Meta ig_hashtag_search) — data/IG_hashtags.csv, data/IG_hashtag_summary.csv, data/hashtag_budget.json (30 unique / 7 days)
 - `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
@@ -62,6 +62,8 @@ Media: <file name the editor drops in Drive INPUT/02_EDITED, e.g. week-one.mp4; 
 Cover: <cover file name, or none>
 AI media: <yes or no>
 AI label: <yes, required when AI media is yes (C5)>
+Publish at: <optional: YYYY-MM-DD HH:MM IST from the plan / IG-28; leave the line out to use the next free slot>
+Cover frame: <optional: second of the reel to use as its cover frame, e.g. 2.5 (Instagram gets this frame; the Cover image is for review only)>
 ## Hooks
 1. <chosen spoken hook>
 2. <second option, a different archetype>
@@ -83,7 +85,7 @@ AI label: <yes, required when AI media is yes (C5)>
 ```
 
 ## Rules
-- One file per post (`pack/<week>/post_1.md`, `post_2.md`, ...). The `Media:` name is how the publisher finds the edited video (D-16); the owner's yes covers this text and that media file.
+- One file per post (`pack/<week>/post_1.md`, `post_2.md`, ...). The `Media:` name is how the publisher finds the edited video (D-16); the owner's yes covers this text and that media file. The publisher schedules it in Postiz (D-20) at `Publish at:` when given; a time that has passed is refused (new slot, new yes).
 - A pack REJECT from the IG Manager (`checks/IG_pack_<date>.md`) gets one rewrite: change only the rejected posts, as the review says.
 - Hook in the first 1-3 seconds. No greeting. "You", not "I".
 - Reels: default 30-60 s, target 45-60 s; 60-90 s only for a strong story; 90-180 s only as a test; never over 180 s (RR-87).

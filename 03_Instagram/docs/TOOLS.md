@@ -15,14 +15,15 @@ The Instagram API cannot change the bio, name field, highlights or profile pictu
 | Highlights | none (app only) | System lists which stories go into which highlight, with the cover image |
 | Lives | none (app only) | System writes the plan: topic, guest, questions, time (IST) |
 
-## Scheduling and publishing (pick one)
+## Scheduling and publishing (decided: Postiz, D-20)
 
-| Tool | Why | Watch |
+| Tool | Status | Why / watch |
 | --- | --- | --- |
-| Buffer | Simple, API, free plan; used in the old kit | Free plan posts-per-channel limit |
-| Metricool | Scheduling plus analytics, free plan | Free plan limits |
-| Meta Business Suite | Official, free, stories and posts | No public API for our code; manual or browser use |
-| Instagram Graph API directly | Free, no middle tool | Needs publish permission on the Meta app (D-01) |
+| **Postiz (self-hosted)** | **used for every platform** (D-20, 25 Dec 2026) | Open source (AGPL-3.0), Docker Compose, public API (upload, schedule, state); no plan limits at 400-500 videos a month per platform. Watch: its hourly `API_LIMIT` (we set 300), the public HTTPS address Meta needs, each platform's developer app approval. `tools/postiz_publish.py`, `INSTALL_GUIDE.md` |
+| Buffer | replaced (was D-14) | Free plan limits were too small for the volume; code removed (git history v0.9.0) |
+| Metricool | not used | Free plan limits |
+| Meta Business Suite | manual only | No public API for our code |
+| Instagram Graph API directly | not used for posting | Postiz already wraps it; we keep the Graph API for data, comments and DMs |
 
 ## Community
 

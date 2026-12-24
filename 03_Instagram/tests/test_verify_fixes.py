@@ -81,7 +81,7 @@ def test_b2_scripts_wait_for_this_weeks_plan(acc):
     assert js["last_ok"].startswith("2026-12-21") and js["status"] == "need"
 
 
-def test_b3_buffer_error_is_retried_next_tick_and_reported(acc, monkeypatch):
+def test_b3_postiz_error_is_retried_next_tick_and_reported(acc, monkeypatch):
     T._post(acc, n=1)
     now = runner.now_ist("2026-12-21T09:00:00+05:30")
     approval.decide(acc.ig, approval.pending(acc.ig, "igaming", now)[0]["id"], "yes", "o", now=now)
@@ -90,23 +90,27 @@ def test_b3_buffer_error_is_retried_next_tick_and_reported(acc, monkeypatch):
     class P:
         def __init__(self, rc, out): self.returncode, self.stdout, self.stderr = rc, out, ""
     def fake_run(cmd, **k):
+        if "health" in cmd:
+            return P(0, '{"ok": true, "channels": 1}')
         calls.append(cmd)
-        return P(1, "Buffer refused: rate limit") if len(calls) == 1 else P(0, "QUEUED in Buffer: post 9")
+        return P(1, "Postiz failed: Postiz HTTP 429: Postiz hourly limit reached (API_LIMIT); retried next tick") if len(calls) == 1 \
+            else P(0, '{"status": "queued", "post_id": "9", "scheduled_at": "2026-12-21T19:00+05:30"}')
     monkeypatch.setattr(runner.subprocess, "run", fake_run)
     ok, kind, note = runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T10:00:00+05:30"))
-    assert not ok and kind == "publish_failed" and "rate limit" in note
+    assert not ok and kind == "need" and "hourly limit" in note            # a wait under Dikkat, never a loop freeze
+    assert "postiz_publish.py" in " ".join(calls[0]) and "--now" in calls[0]
     ok, kind, note = runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T11:00:00+05:30"))
-    assert ok and note.startswith("1 queued") and len(calls) == 2
+    assert ok and note.startswith("1 scheduled in Postiz") and len(calls) == 2
     assert publisher.send_state(acc.ig, approval.rows(acc.ig)[0]["sha256"]) == "queued"
 
 
-def test_b3_a_send_that_stopped_midway_is_never_resent_and_is_reported(acc):
+def test_b3_a_send_that_stopped_midway_is_never_resent_blindly_and_is_reported(acc):
     p = T._post(acc, n=1)
     now = runner.now_ist("2026-12-21T09:00:00+05:30")
     approval.decide(acc.ig, approval.pending(acc.ig, "igaming", now)[0]["id"], "yes", "o", now=now)
     (acc.board / "published.csv").write_text(f"time,path,sha256,mode\nt,pack/2026-W52/post_1.md,{approval.file_hash(p)},sending\n")
     assert publisher.already_sent(acc.ig, approval.file_hash(p))
-    assert "haath se dekho" in runner.report(acc, now)
+    assert "Postiz ko bhejte waqt run ruk gaya" in runner.report(acc, now)
 
 
 def test_b4_sandbox_covers_git_hooks_claude_settings_home_and_cli_is_restricted(acc, monkeypatch):
@@ -147,11 +151,12 @@ def test_b5_refused_and_expired_approved_posts_show_in_the_report(acc):
     p = T._post(acc, n=1)
     now = runner.now_ist("2026-12-21T09:00:00+05:30")
     approval.decide(acc.ig, approval.pending(acc.ig, "igaming", now)[0]["id"], "yes", "o", now=now)
-    (acc.ig / "config.json").write_text(json.dumps({"edited_inbox": str(acc.root / "drive" / "edited")}))   # no media URL
+    for f in (acc.root / "drive" / "edited").iterdir():                       # the editor took the file away
+        f.unlink()
     rep = runner.report(acc, runner.now_ist("2026-12-21T10:00:00+05:30"))
-    assert "approve hai par Buffer mein nahi gaya" in rep and "MEDIA_URL" in rep
+    assert "approve hai par Postiz mein nahi gaya" in rep and "media missing" in rep
     rep = runner.report(acc, runner.now_ist("2026-12-23T12:00:00+05:30"))
-    assert "expire ho gayi aur post Buffer mein nahi gaya" in rep
+    assert "expire ho gayi aur post Postiz mein nahi gaya" in rep
     now2 = runner.now_ist("2026-12-23T13:00:00+05:30")
     p2 = T._post(acc, n=2)
     approval.decide(acc.ig, [i for i in approval.pending(acc.ig, "igaming", now2) if "post_2" in i["path"]][0]["id"], "yes", "o", now=now2)

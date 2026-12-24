@@ -42,8 +42,8 @@ auditor reviews the IG Manager's own plan (RR-146: nobody approves their own wor
 
 The owner answers in chat with CUE; CUE records each answer with `python3 -m smm.approve` (one ledger). The plan yes on Sunday
 is a 7-day pass and the scripts wait for it. Each post is approved as one exact version (file and media sha256); an unanswered
-item expires after 48 h. Only `smm.publisher` sends, and only that version, to the Buffer queue (D-14); the owner never presses
-publish. Under `board/PAUSE` nothing is sent and the posts already in Buffer are listed for the owner to pause in the Buffer app.
+item expires after 48 h. Only `smm.publisher` + `tools/postiz_publish.py` send, and only that version, to Postiz (D-14, D-20); the owner never presses
+publish. Under `board/PAUSE` nothing is sent and the posts already waiting in Postiz are listed (`board/postiz_to_cancel.csv`) for the owner to cancel (`postiz_publish.py cancel`).
 
 ## Run by hand (no fixed slot)
 
