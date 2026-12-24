@@ -584,6 +584,11 @@
      "Platform watch file",
      "@/board/platform_watch.md",
      "Yes (Monday)"
+    ],
+    [
+     "Feed items of the last 24 h",
+     "@/data/news_latest.md (tools/news_pull.py)",
+     "When feeds are set"
     ]
    ],
    "own_in": [
@@ -743,6 +748,21 @@
     [
      "Hook results",
      "@/knowledge/hook_results.csv",
+     "Optional"
+    ],
+    [
+     "YouTube search results (titles, views)",
+     "@/data/YT_search.csv (tools/youtube_search.py)",
+     "Optional"
+    ],
+    [
+     "Hashtag top/recent media (captions as hooks)",
+     "@/data/IG_hashtags.csv (tools/hashtag_search.py)",
+     "When Meta App Review is done"
+    ],
+    [
+     "Our reels' first 3 seconds and transcripts",
+     "@/media/<id>/frames/t00..t03.jpg, transcript.txt (tools/media_frames.py)",
      "Optional"
     ]
    ],
@@ -1008,6 +1028,11 @@
      "Hashtag lookup log",
      "@/research/hashtags/lookup_log.csv",
      "Yes"
+    ],
+    [
+     "Hashtag search results (top/recent media, active in 24 h)",
+     "@/data/IG_hashtags.csv, @/data/IG_hashtag_summary.csv (tools/hashtag_search.py; ask for tags in @/research/hashtag_requests.txt, 30 a week)",
+     "When Meta App Review is done"
     ]
    ],
    "own_in": [
@@ -1298,6 +1323,11 @@
      "Draft scripts and recording briefs",
      "@/scripts/IG_reel_*.md, IG_carousel_*.md, IG_record_*.md (ig-22)",
      "Yes, for draft review"
+    ],
+    [
+     "Our reels' frames (first 3 s, one per shot), transcript, loudness",
+     "@/media/<id>/ and @/media/INDEX.md (tools/media_frames.py)",
+     "Yes when set up; else 'not available'"
     ]
    ],
    "own_in": [
@@ -1729,6 +1759,16 @@
      "Scripts and calendar (what each reel tried)",
      "@/scripts/, @/plans/",
      "Yes"
+    ],
+    [
+     "Numbers block (written before the run)",
+     "the report file itself (tools/analytics.py, C-67)",
+     "Yes"
+    ],
+    [
+     "Frames of winners and losers",
+     "@/media/<id>/frames/",
+     "Optional"
     ]
    ],
    "own_in": [
@@ -1858,14 +1898,19 @@
     ],
     [
      "Retention screenshots",
-     "Drive INPUT/03_PHOTO",
+     "@/inputs/photos/ and @/data/retention_screenshots.csv (copied from Drive INPUT/03_PHOTO by tools/photo_inbox.py; OCR numbers in <file>.ocr.txt are estimates)",
      "For graph claims"
+    ],
+    [
+     "Frame at the drop second",
+     "@/media/<id>/frames/drop_<s>.jpg",
+     "Optional"
     ]
    ],
    "own_in": [
     [
      "Retention graph screenshots (best and worst reel)",
-     "Drive INPUT/03_PHOTO",
+     "Drive INPUT/03_PHOTO, named retention_<reel code>_drop<seconds>.png when you know the second",
      "Friday"
     ]
    ],
@@ -2558,6 +2603,11 @@
      "Target markets",
      "PROFILE.md",
      "Yes"
+    ],
+    [
+     "Demographics and online hours",
+     "@/data/IG_audience.csv, @/data/IG_online_followers.csv (numbers block)",
+     "Yes (100+ followers)"
     ]
    ],
    "own_in": [
@@ -3410,7 +3460,7 @@
     ],
     [
      "Renderer",
-     "docs/SLIDE_RENDER.md (Playwright + Chrome)",
+     "tools/render.py: write @/designs/<date>_<slug>/brief.json (kind carousel, slides); Python renders slide_NN.png and render_report.md",
      "Yes for PNG"
     ]
    ],
@@ -3541,6 +3591,16 @@
      "Brand kit",
      "accounts/<a>/brand/",
      "Yes"
+    ],
+    [
+     "Cover frame candidates with a clear face",
+     "@/media/edited_<file>/cover_candidates/ (tools/media_frames.py)",
+     "Yes"
+    ],
+    [
+     "Renderer",
+     "tools/render.py: write @/designs/<date>_<slug>/brief.json (kind cover, title, frame); Python renders cover_a/cover_b and grid_preview.png",
+     "Yes for PNG"
     ]
    ],
    "own_in": [
@@ -3661,6 +3721,11 @@
      "Brand kit",
      "accounts/<a>/brand/",
      "Yes"
+    ],
+    [
+     "Renderer",
+     "tools/render.py: write @/designs/stories/<date>/brief.json (kind story, slides); Python renders frame_NN.png",
+     "Yes for PNG"
     ]
    ],
    "own_in": [

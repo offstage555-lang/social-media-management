@@ -27,7 +27,7 @@
 | IG-08 | Audience Question Researcher | Questions from calls or DMs (without names) | Chat to CUE or All Inputs tab | Any time |
 | IG-09 | Metrics Collector (Python) | Meta token (hidden input, own terminal) | python3 01_Main_Manager/setup/set_secret.py --account <a> | Setup, then every ~60 days |
 | IG-09 | Metrics Collector (Python) | Weekly Account Status check and retention-graph screenshots of best and worst reel (no API) | Instagram app -> Drive INPUT/03_PHOTO | Friday |
-| IG-11 | Retention Analyst | Retention graph screenshots (best and worst reel) | Drive INPUT/03_PHOTO | Friday |
+| IG-11 | Retention Analyst | Retention graph screenshots (best and worst reel) | Drive INPUT/03_PHOTO, named retention_<reel code>_drop<seconds>.png when you know the second | Friday |
 | IG-12 | Spike Analyst | Outside shares he did | Chat to CUE | When asked |
 | IG-18 | Growth Tracker | 90-day goal | Sheet Account Brief (Target for the next 3 months) | Once |
 | IG-19 | Content Strategist | Yes or changes to the plan | Sheet (Plan row) or chat | Sunday by 20:00 |

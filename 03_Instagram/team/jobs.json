@@ -103,6 +103,107 @@
    ]
   },
   {
+   "id": "media-frames",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 6,
+   "cmd": [
+    "tools/media_frames.py"
+   ],
+   "skills": [
+    "ig-07-own-content-audit",
+    "ig-24-reel-cover"
+   ]
+  },
+  {
+   "id": "photo-inbox",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 1,
+   "cmd": [
+    "tools/photo_inbox.py"
+   ],
+   "needs": [
+    "PHOTO_INBOX"
+   ],
+   "skills": [
+    "ig-11-retention"
+   ]
+  },
+  {
+   "id": "hashtag-search",
+   "kind": "py",
+   "priority": 5,
+   "times": [
+    "07:00"
+   ],
+   "cmd": [
+    "tools/hashtag_search.py"
+   ],
+   "needs": [
+    "IG_TOKEN",
+    "HASHTAG_LIST"
+   ],
+   "skills": [
+    "ig-05-keyword-hashtag"
+   ]
+  },
+  {
+   "id": "news-pull",
+   "kind": "py",
+   "priority": 5,
+   "times": [
+    "07:30",
+    "11:30",
+    "15:30",
+    "19:30"
+   ],
+   "cmd": [
+    "tools/news_pull.py"
+   ],
+   "needs": [
+    "NEWS_FEEDS"
+   ],
+   "skills": [
+    "ig-02-news-scout"
+   ]
+  },
+  {
+   "id": "youtube-search",
+   "kind": "py",
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "07:00",
+   "cmd": [
+    "tools/youtube_search.py"
+   ],
+   "needs": [
+    "YOUTUBE_KEY"
+   ],
+   "skills": [
+    "ig-01-trend-scout"
+   ]
+  },
+  {
+   "id": "render",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 1,
+   "cmd": [
+    "tools/render.py"
+   ],
+   "needs": [
+    "NEW_BRIEFS"
+   ],
+   "skills": [
+    "ig-23-post-design",
+    "ig-24-reel-cover",
+    "ig-25-story-design"
+   ]
+  },
+  {
    "id": "first-audit",
    "kind": "ai",
    "agent": "auditor",
@@ -234,7 +335,19 @@
    "after": [
     "research-weekly"
    ],
-   "output": "analysis/IG_competitors_{date}.md"
+   "output": "analysis/IG_competitors_{date}.md",
+   "numbers": {
+    "id": "IG-15",
+    "title": "Competitor outliers",
+    "blocks": [
+     "comp:reel",
+     "comp:feed"
+    ],
+    "receivers": [
+     "IG-19"
+    ]
+   },
+   "check": "analytics_check"
   },
   {
    "id": "monthly-audience",
@@ -253,7 +366,19 @@
    "needs": [
     "FOLLOWERS_100"
    ],
-   "output": "analysis/IG_audience_{date}.md"
+   "output": "analysis/IG_audience_{date}.md",
+   "numbers": {
+    "id": "IG-17",
+    "title": "Audience and timing",
+    "blocks": [
+     "audience",
+     "timing"
+    ],
+    "receivers": [
+     "IG-21"
+    ]
+   },
+   "check": "analytics_check"
   },
   {
    "id": "research-brief",
@@ -375,7 +500,16 @@
    "needs": [
     "SPIKES"
    ],
-   "output": "analysis/IG_spike_{date}.md"
+   "output": "analysis/IG_spike_{date}.md",
+   "numbers": {
+    "id": "IG-12",
+    "title": "Spike check",
+    "blocks": [
+     "spike"
+    ],
+    "receivers": []
+   },
+   "check": "analytics_check"
   },
   {
    "id": "reel-check",
@@ -392,7 +526,19 @@
    "needs": [
     "S72"
    ],
-   "output": "analysis/IG_reel72_{date}.md"
+   "output": "analysis/IG_reel72_{date}.md",
+   "numbers": {
+    "id": "IG-10",
+    "title": "Reel 72-hour check",
+    "blocks": [
+     "perf:reel",
+     "retention"
+    ],
+    "receivers": [
+     "IG-19"
+    ]
+   },
+   "check": "analytics_check"
   },
   {
    "id": "crisis-check",
@@ -750,7 +896,21 @@
    "needs": [
     "DATA"
    ],
-   "output": "analysis/IG_week_{date}.md"
+   "output": "analysis/IG_week_{date}.md",
+   "numbers": {
+    "id": "IG-10",
+    "title": "Weekly numbers",
+    "blocks": [
+     "perf:reel",
+     "retention",
+     "perf:feed",
+     "stories"
+    ],
+    "receivers": [
+     "IG-19"
+    ]
+   },
+   "check": "analytics_check"
   },
   {
    "id": "growth-report",
@@ -770,7 +930,16 @@
    "needs": [
     "DATA"
    ],
-   "output": "reports/IG_growth_{date}.md"
+   "output": "reports/IG_growth_{date}.md",
+   "numbers": {
+    "id": "IG-18",
+    "title": "Growth report",
+    "blocks": [
+     "growth"
+    ],
+    "receivers": []
+   },
+   "check": "analytics_check"
   },
   {
    "id": "growth-month",
@@ -785,7 +954,16 @@
    "needs": [
     "DATA"
    ],
-   "output": "reports/IG_growth_month_{date}.md"
+   "output": "reports/IG_growth_month_{date}.md",
+   "numbers": {
+    "id": "IG-18",
+    "title": "Monthly growth",
+    "blocks": [
+     "growth"
+    ],
+    "receivers": []
+   },
+   "check": "analytics_check"
   }
  ]
 }

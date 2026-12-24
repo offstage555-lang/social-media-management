@@ -25,3 +25,6 @@ INPUT/*
 # Real account data (accounts/<account>/instagram, .env, leads) stays on the owner's machine or the private state repo
 /accounts/*
 !/accounts/README.md
+
+# Python environment made by ./install.sh
+.venv/

@@ -48,6 +48,14 @@ description: IG-09 Metrics Collector (Python). Pull the raw numbers for every po
 | IG_USER_ID, IG_ACCESS_TOKEN, host, version | accounts/<a>/.env | Yes |
 | Published posts list | accounts/<a>/instagram/logs/IG_publish-log.csv | Yes |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `python` (system, must): Python 3.10+ — Runs the runner, collectors, checkers and every Python job.
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+<!-- tools:end -->
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

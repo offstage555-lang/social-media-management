@@ -45,12 +45,21 @@ description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag
 | Audience questions | IG-08 file | Yes |
 | Topics of the week | Plan draft | Optional |
 | Hashtag lookup log | accounts/<a>/instagram/research/hashtags/lookup_log.csv | Yes |
+| Hashtag search results (top/recent media, active in 24 h) | accounts/<a>/instagram/data/IG_hashtags.csv, accounts/<a>/instagram/data/IG_hashtag_summary.csv (tools/hashtag_search.py; ask for tags in accounts/<a>/instagram/research/hashtag_requests.txt, 30 a week) | When Meta App Review is done |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
 | Knowledge it must read (repo root paths) | Used for |
 | --- | --- |
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
+- `hashtag-search` (job): Hashtag search (Meta ig_hashtag_search) — data/IG_hashtags.csv, data/IG_hashtag_summary.csv, data/hashtag_budget.json (30 unique / 7 days)
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

@@ -43,7 +43,8 @@ description: IG-11 Retention Analyst. Find how long people watch our reels, the 
 | Input | Where | Needed? |
 | --- | --- | --- |
 | Skip rate, average watch | accounts/<a>/instagram/data/IG_metrics.csv | Yes |
-| Retention screenshots | Drive INPUT/03_PHOTO | For graph claims |
+| Retention screenshots | accounts/<a>/instagram/inputs/photos/ and accounts/<a>/instagram/data/retention_screenshots.csv (copied from Drive INPUT/03_PHOTO by tools/photo_inbox.py; OCR numbers in <file>.ocr.txt are estimates) | For graph claims |
+| Frame at the drop second | accounts/<a>/instagram/media/<id>/frames/drop_<s>.jpg | Optional |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -53,13 +54,28 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
 | `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `tesseract` (system, nice): Tesseract OCR — Reads numbers from retention screenshots as a cross-check (the analyst still looks at the image).
+- `pytesseract` (python, nice): pytesseract — Python link to Tesseract for the photo inbox job.
+- `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `numbers` (job): Analytics numbers blocks — the hash-locked numbers block at the top of each analyst report
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
+- `photo-inbox` (job): Photo inbox copy (+ OCR) — inputs/photos/<file> (+ .ocr.txt), data/retention_screenshots.csv
+<!-- tools:end -->
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
 
 | What | Where | When |
 | --- | --- | --- |
-| Retention graph screenshots (best and worst reel) | Drive INPUT/03_PHOTO | Friday |
+| Retention graph screenshots (best and worst reel) | Drive INPUT/03_PHOTO, named retention_<reel code>_drop<seconds>.png when you know the second | Friday |
 
 ## 6. Steps
 

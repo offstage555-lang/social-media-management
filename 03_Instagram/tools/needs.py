@@ -21,7 +21,7 @@ def _renderer():
     if os.environ.get("HIVE_FAKE_RENDER"): return True
     try:
         import importlib.util
-        return importlib.util.find_spec("playwright") is not None
+        return importlib.util.find_spec("PIL") is not None
     except Exception:
         return False
 
@@ -42,7 +42,7 @@ NEEDS = {
     "BRAND_KIT": (lambda r, a: (Path(r) / "accounts" / a / "brand" / "brand.json").exists(), "S12",
                   "Brand kit nahi hai (rang, font, logo). Setup step S12: CUE aapse logo aur rang poochkar brand.json banayega."),
     "RENDERER": (lambda r, a: _renderer(), "S13",
-                 "Design ko image banane wala tool (Playwright + Chrome) install nahi hai. Setup step S13: ek command apne terminal mein."),
+                 "Design ko image banane wala tool (Pillow) install nahi hai. Chalao: cd 03_Instagram && python3 -m smm.setup_tools --account <a> --only pillow"),
     "INPUT_SHEET": (lambda r, a: _has(r, a, "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN"), "S05",
                     "Input Master sheet judi nahi hai. Setup step S05."),
 }

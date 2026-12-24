@@ -6,7 +6,7 @@ One master repository for the AI social media team. Each folder is one team, on 
 | --- | --- | --- |
 | `01_Main_Manager/` | CUE, the main manager: the only one who talks to the owner, manages every platform team | setup scripts, Input Master and CUE skills ported; CUE's instructions still in `03_Instagram/CLAUDE.md` |
 | `02_Common_Teams/` | Teams shared by all platforms (video editing, design, research) and the core rules every team follows | core rules ported; teams planned |
-| `03_Instagram/` | Instagram team: IG Manager, 6 agents, 33 skills, rules, Python checks | v0.3.1, being built |
+| `03_Instagram/` | Instagram team: IG Manager, 6 agents, 33 skills, rules, Python checks and tools (`team/tools.json`) | v0.9.0, being built |
 | `04_YouTube/` | YouTube team | planned |
 | `05_Facebook/` | Facebook team | planned |
 | `06_LinkedIn/` | LinkedIn team | planned |
@@ -17,16 +17,15 @@ One master repository for the AI social media team. Each folder is one team, on 
 
 ## Install
 
-See `03_Instagram/README.md` (Install). In short:
+On the owner's MacBook, one command (installs every free tool, then asks only for logins):
 
 ```
 git clone https://github.com/offstage555-lang/social-media-management.git
-cd social-media-management/03_Instagram
-pip install -e ".[dev]" && pytest
-python -m smm.install
+cd social-media-management
+./install.sh <account>
 ```
 
-Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE sets up the rest with you and the team starts working. Full checklist: `01_Main_Manager/setup/DEPLOY.md`.
+Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Full checklist: `01_Main_Manager/setup/DEPLOY.md`. Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
 
 ## Safety
 

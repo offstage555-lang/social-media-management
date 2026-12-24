@@ -1,12 +1,18 @@
 [project]
 name = "smm"
-version = "0.8.0"
+version = "0.9.0"
 description = "Lean AI team that grows one Instagram account: few agents, rules in code, owner approves every post."
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+# free local media tools (team/tools.json); the core stays standard-library only
+media = ["faster-whisper>=1.0", "scenedetect[opencv-headless]>=0.6", "opencv-python-headless>=4.8", "pillow>=10",
+         "playwright>=1.40", "pyloudnorm>=0.1", "soundfile>=0.12", "pytesseract>=0.3", "matplotlib>=3.7"]
+youtube = ["google-api-python-client>=2.100"]
+all = ["pytest>=7", "faster-whisper>=1.0", "scenedetect[opencv-headless]>=0.6", "opencv-python-headless>=4.8", "pillow>=10",
+       "playwright>=1.40", "pyloudnorm>=0.1", "soundfile>=0.12", "pytesseract>=0.3", "matplotlib>=3.7", "google-api-python-client>=2.100"]
 
 [build-system]
 requires = ["setuptools>=61"]

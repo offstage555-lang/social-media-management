@@ -5,14 +5,14 @@
   python3 01_Main_Manager/setup/set_secret.py --account <account> --set IG_ACCESS_TOKEN   # replace one value
   python3 01_Main_Manager/setup/set_secret.py --claude-token               # server login token from `claude setup-token`
 
-Secret-looking values (TOKEN/SECRET/KEY/PASSWORD) are typed hidden. Nothing is printed back except the length.
+Secret-looking values (TOKEN/SECRET/KEY/PASSWORD/URL/WEBHOOK) are typed hidden. Nothing is printed back except the length.
 Files are written with owner-only permissions (macOS/Linux) and are git-ignored.
 """
 import argparse, getpass, os, re, stat, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root
-SECRET = re.compile(r"TOKEN|SECRET|KEY|PASSWORD", re.I)
+SECRET = re.compile(r"TOKEN|SECRET|KEY|PASSWORD|URL|WEBHOOK", re.I)   # private web-app URLs are typed hidden too
 
 def read_env(p):
     d = {}

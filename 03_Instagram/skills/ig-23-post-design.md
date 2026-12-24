@@ -43,7 +43,7 @@ description: IG-23 Post and Carousel Designer. Design feed posts and carousels f
 | --- | --- | --- |
 | Slide text | accounts/<a>/instagram/scripts/IG_carousel_*.md | Yes |
 | Brand kit | accounts/<a>/brand/brand.json (from the Brand Kit tab) | Yes (NEED if missing) |
-| Renderer | docs/SLIDE_RENDER.md (Playwright + Chrome) | Yes for PNG |
+| Renderer | tools/render.py: write accounts/<a>/instagram/designs/<date>_<slug>/brief.json (kind carousel, slides); Python renders slide_NN.png and render_report.md | Yes for PNG |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -51,6 +51,15 @@ Knowledge it must read before working (the research the team learned from; see `
 | --- | --- |
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
 | `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `pillow` (python, should): Pillow — Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.
+- `playwright` (python, should): Playwright (Python) — Renders our own HTML brand template (templates/design/) to PNG when a brief says "template"; agent-written HTML is never rendered.
+- `chromium` (python, should): Chromium for Playwright — The browser Playwright renders with (headless, local files only).
+- `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

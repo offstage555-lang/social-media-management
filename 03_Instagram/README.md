@@ -44,7 +44,8 @@ rules/               The constitution (never-break rules) and the growth playboo
 docs/                Architecture, roadmap, research sources
 accounts/_template/  The form to fill for a new account (real accounts stay out of git)
 src/smm/             Python: checker, approval ledger, publisher, queue, registry, install
-tools/               Ported scripts: collector, metrics, compliance and research/script checkers, Buffer
+tools/               Collector, metrics, checkers, Buffer, media frames, photo inbox, hashtag search, news, renderer
+team/tools.json      Every tool: purpose, users, install, check, login (setup reads it)
 examples/            Good and bad example outputs per agent
 workflows/           Daily, weekly, first 30 days, incident, post lifecycle
 tests/               Tests for every rule that code enforces
@@ -52,17 +53,16 @@ tests/               Tests for every rule that code enforces
 
 ## Install (new account)
 
-1. Get the code: `git clone https://github.com/offstage555-lang/social-media-management.git`, then `cd social-media-management/03_Instagram`.
-2. Python 3.10 or newer: `pip install -e ".[dev]"`, then `pytest` (all tests should pass).
-3. Install the team into Claude Code: `python -m smm.install` (writes `.claude/` at the repo root; run again after every `git pull`).
-4. Copy `accounts/_template/` to `accounts/<your-account>/` and fill `PROFILE.md`, or link your Input Master sheet (`docs/INPUT_SHEET.md`).
-5. Open the repo root (`social-media-management/`) in Claude Code. CUE (the main manager) walks you through the rest: Meta app, Drive folders, publishing tool, editor folder, schedule. Tokens go only into your own machine's `.env`, never into chat.
+1. On the MacBook: `git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management && ./install.sh <account>`.
+   It makes a `.venv`, installs this package with every free tool (`pip install -e "03_Instagram[all]"`, ffmpeg, Whisper, OpenCV, Pillow, Playwright...), installs the team into Claude Code, creates `accounts/<account>/`, walks you through each login and loads the hourly job. The tool list: `team/tools.json`.
+2. Developers: `pip install -e ".[dev]"` then `pytest` (all tests must pass); `python -m smm.install` after every `git pull`.
+3. Open the repo root (`social-media-management/`) in Claude Code and say "start, account <name>". CUE introduces itself and the tools, fills `PROFILE.md` with you, and asks only for logins and approvals. Tokens go only into your own machine's `.env` (hidden prompt), never into chat.
 
 Nothing account-specific is ever stored in this repository, so the same repo installs for any account.
 
 ## Status
 
-Version 0.8: one approval ledger and command (`smm.approve`), media from Drive `INPUT/02_EDITED` with public links, comment and DM collection and approved-reply sending, hourly runner on the owner's MacBook with lock, sandbox, retry/loop policy and checkers on every step. Not yet run on a live account: follow `01_Main_Manager/setup/DEPLOY.md`.
+Version 0.9: every tool in `team/tools.json`, one-command install (`install.sh`, `smm.setup_tools`), media frames/transcripts/cover candidates, photo inbox, hashtag search, news pull, renderer, Python numbers blocks for the analyst, publish spec check. Version 0.8: one approval ledger and command (`smm.approve`), media from Drive `INPUT/02_EDITED` with public links, comment and DM collection and approved-reply sending, hourly runner on the owner's MacBook with lock, sandbox, retry/loop policy and checkers on every step. Not yet run on a live account: follow `01_Main_Manager/setup/DEPLOY.md`.
 
 ## Safety
 

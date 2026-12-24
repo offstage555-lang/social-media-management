@@ -53,18 +53,22 @@ SLOT_WINDOW = timedelta(hours=12)
 LOCK_MAX_AGE = timedelta(hours=2)          # since the last heartbeat (refreshed before each job)
 CHECK_TOOLS = ["script_check", "research_check", "compliance_check", "pack_check", "plan_check", "verdict_check",
                "community_check", "analytics_check"]          # read-only checkers; no tool that takes an --out path
-AI_TOOLS = "Read,Glob,Grep,Write,Edit,WebSearch,WebFetch,Bash"     # Bash only for the check tools in --allowedTools
+AI_TOOLS = "Read,Glob,Grep,Write,Edit,WebSearch,WebFetch,Bash"     # the most any agent gets; Bash only for the check tools
+                                                                   # in --allowedTools. Each run gets agent_tools(): this list
+                                                                   # AND the agent's own frontmatter, so a frontmatter edit
+                                                                   # cannot widen a run beyond AI_TOOLS.
 SECRET_KEYS = ["IG_ACCESS_TOKEN", "BUFFER_API_KEY", "INPUT_SHEET_TOKEN", "FACEBOOK_APP_SECRET", "OUTPUT_WEBHOOK_TOKEN"]
 SUBDIRS = ["board", "board/lessons", "board/updates", "board/upskill", "board/edits", "research", "research/competitors",
            "audits", "clips", "episodes", "scripts", "captions", "designs", "checks", "analysis", "reports", "plans", "pack",
-           "community", "leads", "data", "knowledge", "logs", "hive"]
+           "community", "leads", "data", "knowledge", "logs", "hive", "media", "inputs/photos"]
 FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", "plan-review", "scripts"]
 # files inside accounts/<a>/instagram that only Python writes: an AI job that changes one fails and is reverted
 PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/errors.csv",
              "board/published.csv", "board/published_dryrun.csv", "board/buffer_log.csv", "board/buffer_to_cancel.csv",
              "board/PAUSE", "board/tick.lock", "board/token.json", "config.json", "community/sent.csv",
              "community/sent_dryrun.csv", "community/collect_state.json", "community/comments_new.csv",
-             "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits"]
+             "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits", "board/tools_status.json",
+             "board/tools_status.md", "board/meta_permissions.json", "media", "inputs"]
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "venv"}   # .git/hooks, config, info are added back
 KIND_HI = {"check_failed": "checker ne FAIL kiya", "no_output": "file nahi bani", "timeout": "30 minute mein jawab nahi",
            "agent_error": "agent chala hi nahi", "blocked": "agent ne BLOCKED bola", "sandbox": "apne folder ke bahar file badli (wapas kar di)",
@@ -203,6 +207,14 @@ NEEDS = {
     "S72": (lambda a, s, n: int(facts(a).get("new_reels_s72", 0) or 0) > 0, ""),
     "POSTED_7D": (lambda a, s, n: int(facts(a).get("posts_7d", 0) or 0) > 0, ""),
     "FOLLOWERS_100": (lambda a, s, n: int(facts(a).get("followers", 0) or 0) >= 100, ""),
+    "PHOTO_INBOX": (lambda a, s, n: bool(_cfg(a).get("photo_inbox")) and Path(_cfg(a)["photo_inbox"]).is_dir(),
+                    "Screenshots ka Drive folder (INPUT/03_PHOTO) ka path config.json mein 'photo_inbox' par dena hai (cd 03_Instagram && python3 -m smm.setup_tools --account <a> khud dhoondhega)."),
+    "NEWS_FEEDS": (lambda a, s, n: bool(_cfg(a).get("news_feeds")),
+                   "News ke RSS links config.json 'news_feeds' mein chahiye (cd 03_Instagram && python3 -m smm.setup_tools --account <a>); tab tak news scout sirf web search se chalega."),
+    "HASHTAG_LIST": (lambda a, s, n: bool(_cfg(a).get("hashtags")) or (a.ig / "research" / "hashtag_requests.txt").exists(), ""),
+    "YOUTUBE_KEY": (lambda a, s, n: bool(a.env().get("YOUTUBE_API_KEY") and _cfg(a).get("youtube_queries")), ""),
+    "NEW_BRIEFS": (lambda a, s, n: any(not (b.parent / "render_report.md").exists() or (b.parent / "render_report.md").stat().st_mtime < b.stat().st_mtime
+                                       for b in (a.ig / "designs").glob("*/brief.json")), ""),
 }
 
 
@@ -523,6 +535,33 @@ def sandbox_verify(acc: Account, before: dict) -> list[str]:
     return sorted(rel(p) for p in changed)
 
 
+def agent_tools(agent: str) -> str:
+    """The run's --tools: the agent's frontmatter `tools:` line AND AI_TOOLS (never wider than AI_TOOLS; no Agent tool)."""
+    allowed = AI_TOOLS.split(",")
+    f = TEAM / "agents" / f"{agent}.md"
+    want: list[str] = []
+    if f.exists():
+        head = f.read_text(encoding="utf-8").split("---", 2)
+        for line in (head[1] if len(head) > 2 else "").splitlines():
+            if line.strip().startswith("tools:"):
+                want = [t.strip() for t in line.split(":", 1)[1].split(",") if t.strip()]
+    return ",".join(t for t in allowed if t in want) or "Read"
+
+
+def tool_outputs(agent: str) -> str:
+    """One line for the prompt: the Python tools' outputs this agent can read (team/tools.json jobs)."""
+    try:
+        from smm import toolbox
+        jobs_ = [j for j in toolbox.load().get("jobs", []) if agent in j.get("used_by", {}).get("agents", [])]
+    except (OSError, ValueError):
+        return ""
+    if not jobs_:
+        return ""
+    return ("Python tool outputs you can read (0 tokens, team/tools.json; open images with Read): "
+            + "; ".join(f"{j['name']}: {j['writes']}" for j in jobs_) + ". A missing file means the tool is not set up yet: "
+            "write 'not available' with the reason, never guess. ")
+
+
 def allowed_tools(acc: Account) -> tuple[str, str]:
     a = f"accounts/{acc.name}/instagram"
     allow = ["Read", "Glob", "Grep", "WebSearch", "WebFetch", f"Write({a}/**)", f"Edit({a}/**)"]
@@ -555,6 +594,12 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
         extra = f"Rewrite only what the review rejected, following its fixes: {', '.join(src)}. This is the only rewrite this week. "
     elif reason.startswith(("input changed", "new clips")):
         extra = f"Your input changed ({reason}): redo your output from the new input. "
+    if job.get("numbers"):
+        extra += (f"The output file already starts with Python's numbers block (C-67). Keep its title line, the receivers line and "
+                  "everything between <!-- numbers:start ... --> and <!-- numbers:end --> exactly as they are; add your sections "
+                  "below it with Edit (## Findings, ## Why (evidence), ## Data gaps, one '## For <ID>' per receiver, "
+                  "## Counter-point / risk, ## Next step). Use only numbers that are in the block, or mark '(estimate: <method>)'. ")
+    extra += tool_outputs(job.get("agent", ""))
     return (f"Account: {acc.name}. Job: {job['id']}. Read and follow these skills: {skills}. {review}{extra}"
             f"Read 03_Instagram/rules/CONSTITUTION.md, accounts/{acc.name}/PROFILE.md and your lessons file "
             f"accounts/{acc.name}/instagram/board/lessons/<your name>.md if it exists. "
@@ -648,6 +693,11 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
                 blocks.append(f"## item {iid}\nkind: comment_reply\ntarget: {iid}\nreceived: {r['timestamp']}\nlabel: question\n"
                               "template: T-01\ndraft: Good question. We cover it in the full episode; what is your biggest blocker today?")
         out.write_text("\n\n".join(blocks) + "\n", encoding="utf-8")
+    elif job.get("numbers") and out.exists():
+        sys.path.insert(0, str(TEAM / "tools"))
+        import analytics
+        text = out.read_text(encoding="utf-8")
+        out.write_text(text + analytics.fake_sections(None, text, job["numbers"].get("receivers", [])), encoding="utf-8")
     elif jid == "workflow-build":
         for name in ("WORKFLOW.md", "MILESTONES.md", "ROADMAP.md"):
             (acc.ig / name).write_text(f"# {name[:-3].title()} (dry run) — {date}\n3 reels + 1 carousel a week, evenings IST.\n", encoding="utf-8")
@@ -662,6 +712,8 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
     eps = new_transcripts(acc, s) if job.get("event") == "new_transcript" else []
     ep = eps[0] if eps else ""
     pats = out_patterns(job, acc, now, ep)
+    if job.get("numbers"):
+        write_numbers(job, acc, now)
     started = time.time()
     snap = _walk(acc)
     if fake:
@@ -679,7 +731,7 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
         allow, deny = allowed_tools(acc)
         # --restricted: user/project/local settings files are ignored, file tools are confined to the working directory
         # (the repo root), and writes to settings, git and tool-configuration files need a person (none here: denied).
-        cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agent", job["agent"], "--restricted", "--tools", AI_TOOLS,
+        cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agent", job["agent"], "--restricted", "--tools", agent_tools(job["agent"]),
                "--permission-prompts", "none", "--permission-mode", "default", "--allowedTools", allow,
                "--disallowedTools", deny, "--output-format", "json"]
         try:
@@ -718,6 +770,33 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
     return True, "ok", ", ".join(rels)[:300], rels
 
 
+def write_numbers(job: dict, acc: Account, now: datetime) -> Path:
+    """C-67: Python writes the numbers block into the report before the analyst runs (tools/analytics.py)."""
+    sys.path.insert(0, str(TEAM / "tools"))
+    import analytics
+    out = out_path(job, acc, now)
+    seen_f = acc.ig / "hive" / "numbers_seen.json"
+    try:
+        seen = json.loads(seen_f.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        seen = {}
+    prof = (acc.dir / "PROFILE.md").read_text(encoding="utf-8", errors="ignore") if (acc.dir / "PROFILE.md").exists() else ""
+    text, keys = analytics.prefill(acc.ig, job["numbers"], now.date().isoformat(), seen.get(job["id"], []), prof)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(text, encoding="utf-8")
+    old = time.time() - 30
+    os.utime(out, (old, old))                       # the analyst must add its part: an untouched prefill is "no output"
+    seen[job["id"]] = sorted(set(seen.get(job["id"], [])) | set(keys))[-500:]
+    seen_f.parent.mkdir(parents=True, exist_ok=True)
+    seen_f.write_text(json.dumps(seen), encoding="utf-8")
+    if "growth" in job["numbers"]["blocks"]:
+        chart = analytics.chart_followers(acc.ig, acc.ig / "reports" / "charts" / f"followers_{now.date().isoformat()}.png")
+        if isinstance(chart, str):                     # said, not silent: the analyst and CUE see why there is no chart
+            (acc.ig / "reports" / "charts").mkdir(parents=True, exist_ok=True)
+            (acc.ig / "reports" / "charts" / "NO_CHART.txt").write_text(chart + "\n", encoding="utf-8")
+    return out
+
+
 def quality_gate(job: dict, acc: Account, out: Path) -> str:
     """Run the job's Python checker (jobs.json "check") on one output file. Returns '' on PASS, else the first failures."""
     tool = job.get("check")
@@ -730,7 +809,8 @@ def quality_gate(job: dict, acc: Account, out: Path) -> str:
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=120)
     if p.returncode == 0:
         return ""
-    fails = [l.strip() for l in (p.stdout + p.stderr).splitlines() if "FAIL" in l][:5]
+    fails = [l.strip() for l in (p.stdout + p.stderr).splitlines()
+             if "FAIL" in l and l.strip() not in ("ANALYTICS CHECK: FAIL",) or l.startswith("- ")][:5]
     return f"{tool}: " + ("; ".join(fails) or (p.stdout or p.stderr)[-300:])
 
 
@@ -751,7 +831,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     """Queue every approved, unsent post in Buffer. One bad post never blocks the others; each refusal is in the note."""
     from smm import publisher
     now = now or datetime.now(IST)
-    sent, refused, failed = 0, [], []
+    sent, refused, failed, warned = 0, [], [], []
     log = acc.board / ("published_dryrun.csv" if fake else "published.csv")
     dry_done = {r["sha256"] for r in (csv.DictReader(log.open(encoding="utf-8")) if fake and log.exists() else [])}
     for row in approval.approved(acc.ig, "post", now):
@@ -773,6 +853,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         if fake:
             _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "dry-run"})
             sent += 1
+            warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
             continue
         _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "sending"})
         cmd = [sys.executable, str(TEAM / "tools" / "buffer_publish.py"), "--account", acc.name, "draft",
@@ -791,7 +872,9 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
             continue
         _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": r.payload["sha256"], "mode": "queue"})
         sent += 1
-    note = f"{sent} queued" + (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; Buffer failed: {'; '.join(failed)}" if failed else "")
+        warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
+    note = f"{sent} queued" + (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; Buffer failed: {'; '.join(failed)}" if failed else "") + \
+        (f"; spec warnings: {'; '.join(warned)}" if warned else "")
     return (not failed), ("ok" if not failed else "publish_failed"), note
 
 
@@ -820,6 +903,15 @@ def _fake_py(job: dict, acc: Account, now: datetime) -> str:
                          "fake1,https://example.invalid/p/1,2026-12-20T15:00:00,reel,S72,72,1200,1500,60,4,9,12,0,30,6,11.2,0.41,"
                          "not available,not available,check,fixture,,2026-12-23T15:00Z\n", encoding="utf-8")
         return "dry run: fixture facts and metrics"
+    if jid in ("render", "photo-inbox", "media-frames"):          # local files only: the real tool runs in a dry run too
+        args = ["--max", "2"] if jid == "media-frames" else []
+        env = dict(os.environ, SMM_ROOT=str(acc.root), SMM_HIDE_MODULES="faster_whisper", SMM_OFFLINE="1")   # no model download in dry runs
+        p = subprocess.run([sys.executable, str(TEAM / job["cmd"][0]), "--account", acc.name, *args], cwd=acc.root,
+                           capture_output=True, text=True, timeout=900, env=env)
+        out = (p.stdout.strip().splitlines() or [""])[-1]
+        return "dry run: " + (out if p.returncode == 0 or out.startswith("NEED") else f"{jid} failed: {(p.stderr.strip().splitlines() or [''])[-1][:150]}")
+    if jid in ("hashtag-search", "news-pull", "youtube-search"):
+        return f"dry run: {jid} would read official sources (no network in dry runs)"
     if jid == "community-send":
         r = community.send(acc.root, acc.name, dry_run=True, now=now)
         return f"dry run: would send {r['sent']} reply(ies)" + (f"; skipped: {'; '.join(r['skipped'])}" if r["skipped"] else "")
@@ -1279,6 +1371,14 @@ def report(acc: Account, now: datetime) -> str:
     days = _token_days(acc)
     if days is not None and days <= 7:
         lines.append(f"- Aap: Meta token {days} din mein khatam hoga: set_secret.py se naya token daalo.")
+    ts = acc.board / "tools_status.json"
+    try:
+        tsd = json.loads(ts.read_text(encoding="utf-8")) if ts.exists() else {}
+    except json.JSONDecodeError:
+        tsd = {}
+    if tsd.get("must_missing"):
+        lines.append(f"- Aap: zaroori tools/logins baaki ({', '.join(tsd['must_missing'][:6])}): apne terminal mein "
+                     f"`cd 03_Instagram && python3 -m smm.setup_tools --account {acc.name}` (ya repo root se `./install.sh {acc.name}`) (details: board/tools_status.md)")
     lines += [f"- Team: {k} (pehla run baaki)" for k in st["first_run_pending"]]
 
     lines += ["", "## Kaise hoga"]
@@ -1343,6 +1443,8 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--fake", action="store_true", help="dry run: no model call, no network")
     ap.add_argument("--now", help="ISO time (tests)")
     a = ap.parse_args(argv)
+    if not re.match(r"^[A-Za-z0-9_-]{1,40}$", a.account):
+        ap.error("account name: letters, digits, _ and - only (1-40)")
     acc, now = Account(a.account), now_ist(a.now)
     fake = a.fake or os.environ.get("SMM_FAKE_MODEL") == "1"
     if a.cmd == "start":

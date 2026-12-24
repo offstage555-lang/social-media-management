@@ -64,6 +64,14 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip reels: in-point on the strongest line, one point per clip |
 | `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | A GOOD and a BAD example to copy from and avoid |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
+- `transcribe` (job): Episode transcripts — episodes/<video>/transcript.txt (word-level end times)
+- `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
+<!-- tools:end -->
+
 ## 5. Inputs from the owner
 
 | What | Where | When |

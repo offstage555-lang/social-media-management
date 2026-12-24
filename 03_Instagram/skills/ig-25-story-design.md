@@ -44,12 +44,22 @@ description: IG-25 Story Designer. Design story sequences, interactive stickers 
 | --- | --- | --- |
 | Story idea | Plan | Yes |
 | Brand kit | accounts/<a>/brand/ | Yes |
+| Renderer | tools/render.py: write accounts/<a>/instagram/designs/stories/<date>/brief.json (kind story, slides); Python renders frame_NN.png | Yes for PNG |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
 | Knowledge it must read (repo root paths) | Used for |
 | --- | --- |
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `pillow` (python, should): Pillow — Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.
+- `playwright` (python, should): Playwright (Python) — Renders our own HTML brand template (templates/design/) to PNG when a brief says "template"; agent-written HTML is never rendered.
+- `chromium` (python, should): Chromium for Playwright — The browser Playwright renders with (headless, local files only).
+- `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

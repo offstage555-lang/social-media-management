@@ -46,6 +46,7 @@ description: IG-02 Trending News Scout. Find fresh, verified industry news and e
 | Approved RSS and site list | accounts/<a>/instagram/research/rss_sources.txt (from Content Sources tab) | Yes |
 | Event days | accounts/<a>/PROFILE.md | Optional |
 | Platform watch file | accounts/<a>/instagram/board/platform_watch.md | Yes (Monday) |
+| Feed items of the last 24 h | accounts/<a>/instagram/data/news_latest.md (tools/news_pull.py) | When feeds are set |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -53,6 +54,13 @@ Knowledge it must read before working (the research the team learned from; see `
 | --- | --- |
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
 | `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `news-feeds` (api, nice): News feeds (RSS/Atom) — Trusted niche feeds for the news scout, read by news_pull.py every 4 hours.
+- `news-pull` (job): RSS news pull — data/news_items.csv, data/news_latest.md
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

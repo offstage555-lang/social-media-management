@@ -47,6 +47,20 @@ description: IG-01 Trend Scout. Finds reel formats and themes rising in the acco
 | Last trend report | `accounts/<a>/instagram/research/IG_trends_<last date>.md` | Optional (needed for the stage change) |
 | Google search interest | Google Trends check (web) | Optional, second signal |
 | Platform facts | `rules/PLATFORM_FACTS.md` (F1, F3, F11, F18) | Yes |
+| Niche hashtag reels (top/recent, active in 24 h) | `accounts/<a>/instagram/data/IG_hashtags.csv`, `IG_hashtag_summary.csv` (`tools/hashtag_search.py`; ask for tags in `research/hashtag_requests.txt`, 30 a week) | Optional until Meta App Review |
+| YouTube niche videos of the last 30 days | `accounts/<a>/instagram/data/YT_search.csv` (`tools/youtube_search.py`) | Optional |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research.
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
+- `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `hashtag-search` (job): Hashtag search (Meta ig_hashtag_search) — data/IG_hashtags.csv, data/IG_hashtag_summary.csv, data/hashtag_budget.json (30 unique / 7 days)
+- `youtube-search` (job): YouTube search (Data API) — data/YT_search.csv
+<!-- tools:end -->
 
 ## 5. Inputs from the owner
 

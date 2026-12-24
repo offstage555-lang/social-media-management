@@ -53,6 +53,13 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip choice, in/out points, packaging (CL-xx) |
 | `03_Instagram/rules/PLAYBOOK.md` | Our Instagram playbook |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `buffer` (api, must): Buffer API — Puts owner-approved posts in the Buffer queue (D-14); Buffer posts at the slot.
+- `input-sheet` (api, must): Input Master Google Sheet (Apps Script web app) — Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).
+<!-- tools:end -->
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

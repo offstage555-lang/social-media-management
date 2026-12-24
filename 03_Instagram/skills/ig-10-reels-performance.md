@@ -44,6 +44,8 @@ description: IG-10 Own Reels Performance Analyst. Explain how each of our reels 
 | --- | --- | --- |
 | Metrics | accounts/<a>/instagram/data/IG_metrics.csv | Yes |
 | Scripts and calendar (what each reel tried) | accounts/<a>/instagram/scripts/, accounts/<a>/instagram/plans/ | Yes |
+| Numbers block (written before the run) | the report file itself (tools/analytics.py, C-67) | Yes |
+| Frames of winners and losers | accounts/<a>/instagram/media/<id>/frames/ | Optional |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -51,6 +53,16 @@ Knowledge it must read before working (the research the team learned from; see `
 | --- | --- |
 | `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` | Draft check, posted-video decision tree, verdict format |
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `numbers` (job): Analytics numbers blocks — the hash-locked numbers block at the top of each analyst report
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

@@ -45,6 +45,9 @@ description: IG-03 Hook Researcher. Build and keep a bank of proven opening hook
 | Our reels with 3-second hold and skip rate | accounts/<a>/instagram/data/IG_metrics.csv | Yes (after first posts) |
 | Competitor outlier reels | accounts/<a>/instagram/research/competitors/ | Yes |
 | Hook results | accounts/<a>/instagram/knowledge/hook_results.csv | Optional |
+| YouTube search results (titles, views) | accounts/<a>/instagram/data/YT_search.csv (tools/youtube_search.py) | Optional |
+| Hashtag top/recent media (captions as hooks) | accounts/<a>/instagram/data/IG_hashtags.csv (tools/hashtag_search.py) | When Meta App Review is done |
+| Our reels' first 3 seconds and transcripts | accounts/<a>/instagram/media/<id>/frames/t00..t03.jpg, transcript.txt (tools/media_frames.py) | Optional |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -54,6 +57,20 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
 | `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip choice, in/out points, packaging (CL-xx) |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
+- `whisper-model` (python, should): Whisper model (small) — Downloads the speech model once so the first hourly run does not stall.
+- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research.
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `hashtag-search` (job): Hashtag search (Meta ig_hashtag_search) — data/IG_hashtags.csv, data/IG_hashtag_summary.csv, data/hashtag_budget.json (30 unique / 7 days)
+- `youtube-search` (job): YouTube search (Data API) — data/YT_search.csv
+- `transcribe` (job): Episode transcripts — episodes/<video>/transcript.txt (word-level end times)
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

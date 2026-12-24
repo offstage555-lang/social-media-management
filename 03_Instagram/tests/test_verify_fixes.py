@@ -130,7 +130,9 @@ def test_b4_sandbox_covers_git_hooks_claude_settings_home_and_cli_is_restricted(
     assert not (home / "Library" / "LaunchAgents" / "x.plist").exists() and (home / ".zshrc").read_text() == "ok\n"
     assert "metrics_calc" not in runner.CHECK_TOOLS
     src = (TEAM / "src" / "smm" / "runner.py").read_text()
-    assert '"--restricted", "--tools", AI_TOOLS' in src
+    assert '"--restricted", "--tools", agent_tools(job["agent"])' in src
+    for ag in ("ig-manager", "researcher", "auditor", "analyst", "writer", "clip-finder", "community"):
+        assert set(runner.agent_tools(ag).split(",")) <= set(runner.AI_TOOLS.split(",")), ag
 
 
 def test_b4_owner_files_dropped_in_the_inbox_during_a_run_are_never_deleted(acc, monkeypatch):

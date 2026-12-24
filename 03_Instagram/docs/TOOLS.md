@@ -1,5 +1,7 @@
 # Tools
 
+The machine-readable list of every tool the team uses (purpose, which skills and agents use it, install, check, login) is `team/tools.json`; `python3 -m smm.setup_tools` installs and checks from it, and each skill's section 4 lists its tools from it. The 24 Dec 2026 audit behind it: `docs/TOOLS_AUDIT_2026-12-24.md`. This page covers the owner-facing choices (D-08).
+
 Free plans first (decision D-05). Each user connects their own accounts; agents never take passwords. Check each tool's current plan limits during setup, because they change.
 
 ## Profile work (bio, highlights, stories, lives)
@@ -34,7 +36,7 @@ The Instagram API cannot change the bio, name field, highlights or profile pictu
 
 | Job | Tool |
 | --- | --- |
-| Transcript | Whisper (free, local or cloud task) |
+| Transcript | faster-whisper (free, local; `tools/transcribe.py`, own reels in `tools/media_frames.py`) |
 | Clip cutting | Owner's editor environment folder (D-03), ffmpeg |
-| Carousel and cover design | HTML to PNG renderer (phase 3), or Canva by the owner |
+| Carousel and cover design | `tools/render.py` from the writer's `brief.json` (Pillow; Playwright for HTML), or Canva by the owner |
 | Storage | Google Drive (owner's), GitHub for code only |

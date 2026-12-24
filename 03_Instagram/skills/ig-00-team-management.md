@@ -70,6 +70,19 @@ Knowledge it must read before working (the research the team learned from; see `
 | `03_Instagram/rules/PLAYBOOK.md` | Our Instagram playbook |
 | `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `smm-core` (python, must): smm package (this repo) — The team's own code: runner, approvals, publisher, checkers.
+- `claude-code` (system, must): Claude Code CLI — Runs every AI agent headless (claude -p --agent ...).
+- `claude-login` (login, must): Claude Code login — Lets the hourly runner start agents without anyone at the Mac.
+- `smm-agents` (claude-skill, must): Agents and skills in Claude Code — Copies the 7 agents, 33 Instagram skills and CUE's skills into .claude/ so `claude --agent` finds them.
+- `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `input-sheet` (api, must): Input Master Google Sheet (Apps Script web app) — Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).
+- `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
+- `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
+<!-- tools:end -->
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

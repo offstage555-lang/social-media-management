@@ -77,6 +77,7 @@ def check(text):
 
 def main():
     p = argparse.ArgumentParser(); p.add_argument("--file", required=True); p.add_argument("--account"); p.add_argument("--root", help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
+    p.add_argument("--niche", help="accepted for the runner's uniform checker call; not used")
     a = p.parse_args()
     fails = check(open(a.file, encoding="utf-8").read())
     print("ANALYTICS CHECK: PASS" if not fails else "ANALYTICS CHECK: FAIL\n" + "\n".join(f"- {x}" for x in fails))

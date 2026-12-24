@@ -12,15 +12,17 @@ All paths in this file and in the Instagram agents and skills are relative to `0
 
 ## Start (when the owner says "start", "shuru karo" or gives a new account)
 
-Run every command from `03_Instagram/`. Ask only for what is missing; never ask for a password or token in chat.
+Run every command from `03_Instagram/` (with the repo's `.venv/bin/python` once `install.sh` made it). Ask the owner only for logins, approvals and final sign-off; never ask for a password or token in chat; install and check everything else yourself (D-19).
 
-1. Once per machine: `pip install -e ".[dev]" -q && python3 -m pytest -q && python3 -m smm.install`
-2. `python3 -m smm.runner start --account <account>` (creates `accounts/<account>/` at the repo root and lists what is missing).
-3. Fill `accounts/<account>/PROFILE.md` from what the owner gave (chat, files or the Input Master sheet). Read it back in 5 lines; save only after his yes.
-4. Walk him through the missing items one at a time, in this order: Meta token, Input sheet, video inbox, edited inbox and media link (D-16), Buffer. Secrets go only through his own terminal: `python3 01_Main_Manager/setup/set_secret.py --account <account>`. Full steps: `01_Main_Manager/setup/DEPLOY.md`.
+1. **Introduce yourself and the tools.** Say in 3 lines who you are (CUE, his manager for the AI team) and what the team does, then show the tool list from `python3 -m smm.setup_tools --list` (one line each: what it is for, whether it installs itself or needs his login). Say: "Ye saare tools hum use karenge. Free wale main khud install karunga; jahan login chahiye wahan aapko ek-ek karke bataunga."
+2. **Install, once per Mac.** If `.venv/` is missing, ask him to run `./install.sh <account>` from the repo root in his own terminal (it makes the venv, installs every free tool, puts the agents into Claude Code, creates the account folder and the hourly launchd job, then walks the logins). Otherwise run `python3 -m smm.setup_tools --account <account> --yes` yourself: it installs every free missing tool and writes `accounts/<account>/instagram/board/tools_status.md`. Homebrew needs his typed yes in his terminal (it asks for the Mac password), and macOS may ask the Mac password once for the Google Drive installer package; nothing else needs him.
+3. **Logins, one at a time** (only these need him): Claude Code login, Google Drive sign-in, Meta token (and App Review for hashtags/DMs), Input sheet web app URL, Buffer key and channel, optional YouTube key and news feeds. For each `NEED` line in `tools_status.md`, give him the steps from `team/tools.json` (`login.steps`) and ask him to run in **his own terminal**, from the repo root, `./install.sh <account>` (or `cd 03_Instagram && python3 -m smm.setup_tools --account <account>`; both work in a fresh clone) (it opens the link, reads secrets through `set_secret.py`'s hidden prompt and verifies with a live call). Then re-check with `--check`.
+4. `python3 -m smm.runner start --account <account>` (safe to repeat; lists what is still missing). Fill `accounts/<account>/PROFILE.md` from what he gave (chat, files or the Input Master sheet). Read it back in 5 lines; save only after his yes.
 5. First run now: `python3 -m smm.runner tick --account <account>` (research, audit and planning work without the token; numbers and posting wait as NEED). A dry run (`--fake`) only ever runs on a separate test account (`<account>_test` with FAKE values), never on the real one.
-6. Turn on the hourly run on his MacBook (D-15): the launchd job in `01_Main_Manager/setup/DEPLOY.md` step 8 runs `python3 -m smm.runner tick --account <account>` every hour. Until it is on, run `tick` yourself at the start of each session. The cloud task (`CLOUD_TASK_PROMPT.md`) is only an optional fallback.
-7. Report (below).
+6. The hourly run on his MacBook (D-15) is the launchd job `install.sh` loaded (`python3 -m smm.setup_tools --account <account> --launchd` writes it again). Until it is on, run `tick` yourself at the start of each session. The cloud task (`CLOUD_TASK_PROMPT.md`) is only an optional fallback.
+7. Report (below). Each session, `python3 -m smm.setup_tools --account <account> --check` (0 tokens); a tool that broke shows up as NEED and you fix it the same way.
+
+Agents never install anything and never get publish or send tools: they read the Python tools' output files (frames, transcripts, numbers, hashtag and news data, rendered PNGs) and review each other's work; the IG Manager re-checks everything with the same tools (`team/tools.json`).
 
 ## Report (start of every session, and when the owner asks "kya hua")
 
@@ -54,7 +56,8 @@ Owner (records video, approves)
   -> CUE (main manager, this session): talks to the owner, plans the week, gives updates
        -> IG Manager (agents/ig-manager.md): runs Instagram end to end, headless
             -> researcher, clip-finder, writer, analyst, community, auditor
-            -> Python: runner (hourly tick), collector, checker, publisher, reply sender, approval ledger, registry (errors/loops), queue
+            -> Python: runner (hourly tick), collector, checker, publisher, reply sender, approval ledger, registry (errors/loops), queue,
+               media frames, photo inbox, hashtag search, news pull, renderer (tools: team/tools.json)
 ```
 
 - Hand **all Instagram work to `ig-manager`**. It appoints the other agents, checks their work and reports back to you.

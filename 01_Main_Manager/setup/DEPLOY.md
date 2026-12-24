@@ -13,17 +13,37 @@ Everything below is done once. After this the owner only records videos and appr
 | The owner's MacBook, awake for most of the day | runs the hourly tick (D-15) | free |
 | Input Master Google Sheet | inputs and live status (approvals are in chat with CUE, D-17) | free |
 
-## 1. Get the code and install (5 minutes)
+## 1. Get the code and install everything (one command)
 
 ```
 git clone https://github.com/offstage555-lang/social-media-management.git
-cd social-media-management/03_Instagram
-pip install -e ".[dev]"
-python3 -m pytest -q          # every test must pass
-python3 -m smm.install        # puts the agents and skills into .claude/
+cd social-media-management
+./install.sh <name>              # or: ./install.sh <name> --yes   (no questions; logins are listed as NEED)
 ```
 
-Open the `social-media-management` folder in Claude Code and say: **"start, account <name>"**, with the company and account details (or point to the Input sheet). CUE runs the rest of this list with you.
+`install.sh` does, in order: finds Python 3.10+ (installs it with Homebrew if missing), makes a private `.venv`,
+`pip install -e "03_Instagram[all]"`, puts the agents and skills into Claude Code (`smm.install`), creates
+`accounts/<name>/` (`smm.runner start`), runs `smm.setup_tools` (every tool in `03_Instagram/team/tools.json`: check,
+install the free ones, then the logins one at a time), and loads the hourly launchd job (step 8). Safe to run again.
+
+What installs itself (free, D-05): ffmpeg, Tesseract, Google Drive for Desktop, Claude Code CLI, faster-whisper and its
+model, PySceneDetect, OpenCV, Pillow, Playwright + Chromium, pyloudnorm, pytesseract, matplotlib, google-api-python-client.
+Homebrew itself needs your typed yes (official script; it asks for your Mac password); on Apple Silicon it lives in
+/opt/homebrew/bin, which install.sh and setup_tools add to PATH themselves. The Google Drive installer is a macOS package, so macOS
+may ask for your Mac password once.
+What needs you (logins only): Claude Code login, Google Drive sign-in, Meta token (+ App Review for hashtags and DMs),
+Input sheet web app URL, Buffer key and channel, optional YouTube key and news feeds. Secrets go only into the hidden
+prompt of `set_secret.py`, which `setup_tools` opens for you; each login is verified with a live call.
+
+```
+cd 03_Instagram
+python3 -m smm.setup_tools --account <name> --check     # any time: what is ready (accounts/<name>/instagram/board/tools_status.md)
+python3 -m smm.setup_tools --account <name> --verify    # live calls for Meta, Buffer, sheet, YouTube, Claude
+python3 -m pytest -q                                     # every test must pass
+```
+
+Open the `social-media-management` folder in Claude Code and say: **"start, account <name>"**, with the company and account
+details (or point to the Input sheet). CUE introduces itself, shows the tool list, and asks you only for logins and approvals.
 
 ## 2. Account folder and profile
 
@@ -40,7 +60,8 @@ python3 01_Main_Manager/setup/set_secret.py --account <name>
 | `IG_USER_ID`, `IG_ACCESS_TOKEN` | Meta app: long-lived token with insights, comments and messages permissions. Instagram Login: set `IG_GRAPH_HOST=graph.instagram.com` |
 | `IG_API_VERSION` | check the current Graph API version |
 | `BUFFER_API_KEY`, `BUFFER_CHANNEL_ID` | Buffer settings; channel ID: `python3 03_Instagram/tools/buffer_publish.py --account <name> channels` |
-| `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN` | step 5 |
+| `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN` | step 5 (`setup_tools` runs `input_master.py init`, which writes the token) |
+| `YOUTUBE_API_KEY` (optional) | Google Cloud console, YouTube Data API v3 (free quota) |
 
 The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Dikkat.
 
@@ -70,7 +91,9 @@ accounts/<name>/instagram/config.json
 Each post pack says `Media: <file name>`; the editor drops that file in `INPUT/02_EDITED`. Buffer needs a public URL: either a
 host where the file name is in the link (`media_url_template`, `{name}` is filled in), or one Drive share link per file in
 `media_urls` (Drive links use file IDs, so the template cannot build them). Without either, posts wait with a clear NEED; the
-system never uploads anything on its own. Install free Whisper once: `pip install faster-whisper`. New videos are transcribed every hour.
+system never uploads anything on its own. `setup_tools` finds these folders under `~/Library/CloudStorage` by itself and asks only
+for your yes; it also sets `photo_inbox` (Drive `INPUT/03_PHOTO`: retention screenshots, named `retention_<reel code>_drop<seconds>.png`
+when you know the second). New videos are transcribed every hour (faster-whisper is installed by `install.sh`).
 
 ## 7. Read-only checks before anything is posted
 
@@ -89,7 +112,9 @@ python3 -m smm.runner report --account <name>
 
 ## 8. Hourly run on the MacBook (D-15)
 
-Create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist` (replace the paths and `<name>`), then load it:
+`install.sh` writes and loads this job for you (`python3 -m smm.setup_tools --account <name> --launchd` does it again; it uses the
+`.venv` python and a PATH with Homebrew and `~/.local/bin`). By hand: create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist`
+(replace the paths and `<name>`), then load it:
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>

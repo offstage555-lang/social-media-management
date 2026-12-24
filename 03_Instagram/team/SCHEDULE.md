@@ -6,8 +6,8 @@
 
 | Day | What happens | Owner |
 | --- | --- | --- |
-| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
-| Monday | 06:00 competitors pulled; 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
+| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
+| Monday | 06:00 competitors pulled; 07:00 YouTube search (if set up); 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
 | Tuesday | 10:00 scripts and recording brief (after the plan yes; again whenever new clips land); Clip Finder on every new transcript | Record from the brief |
 | Wednesday | 10:00 draft review (auditor); 14:00 captions and SEO as one post pack file per post; 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; editor drops edited reels in INPUT/02_EDITED |
 | Thursday | 09:00 trend and audio refresh; 10:00 pack review (IG Manager); from 12:00 the pack is in CUE's report | Approve each post in chat |

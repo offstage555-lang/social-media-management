@@ -48,6 +48,13 @@ description: IG-30 Comment Responder. Sorts every new comment, drafts short repl
 | Spam rules | `PROFILE.md` (spam rules) | Optional; without them, spam is only flagged |
 | Lessons | `board/lessons/community.md` | Yes |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
+<!-- tools:end -->
+
 ## 5. Inputs from the owner
 
 | What | Where | When |

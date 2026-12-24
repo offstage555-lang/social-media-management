@@ -253,3 +253,104 @@ def fake_sections(ctx, block, receivers):
         s += ["", f"## For {r}", f"- Use the rows marked ★ above for your next piece of work."]
     s += ["", "## Counter-point / risk", "- Few posts so far: treat this as a signal, not a pattern.", "", "## Next step", "- Re-check at the next snapshot."]
     return "\n".join(s) + "\n"
+
+
+def timing_block(ctx):
+    """IG-28: median S24 reach by IST day and 3-hour slot per format, plus followers online per IST hour (when Meta gives it)."""
+    from zoneinfo import ZoneInfo
+    ist = ZoneInfo("Asia/Kolkata")
+    s24 = on_time(rows(ctx.base / "data" / "IG_metrics.csv"), "S24")
+    buckets = {}
+    for r in s24:
+        reach = M.num(r.get("reach"))
+        try:
+            t = dt.datetime.fromisoformat(r["published_at"][:19]).replace(tzinfo=dt.timezone.utc).astimezone(ist)
+        except (ValueError, KeyError):
+            continue
+        if reach is None:
+            continue
+        key = (r.get("format"), t.strftime("%a"), f"{t.hour // 3 * 3:02d}-{t.hour // 3 * 3 + 3:02d}")
+        buckets.setdefault(key, []).append(reach)
+    data = [[f, d, h, len(v), f1(statistics.median(v), 0)] for (f, d, h), v in sorted(buckets.items(), key=lambda kv: (kv[0][0] or "", -statistics.median(kv[1])))]
+    lines = ["Source: data/IG_metrics.csv (IG-09) S24 on-time rows, published time in IST; median reach per slot. Fewer than 3 posts in a slot = a signal, not a rule.", ""]
+    lines += table(["Format", "Day (IST)", "Hours (IST)", "Posts", "Median reach S24"], data[:20])
+    online = rows(ctx.base / "data" / "IG_online_followers.csv")
+    ist_rows = []
+    for o in online:
+        try:
+            h = (int(o["hour_utc"]) * 60 + 330) // 60 % 24
+        except (ValueError, KeyError):
+            continue
+        ist_rows.append([f"{h:02d}:00", o.get("followers")])
+    lines += ["", "### Followers online per hour (IST, Meta online_followers)"] + table(["Hour (IST)", "Followers online"], sorted(ist_rows))
+    g, n = gaps(ctx, days=31, kinds={"audience", "snapshot"})
+    lines += g
+    return lines, {"n": len(data), "gaps": n}
+
+
+def audience_extra(base):
+    """{section name: [[value, followers], ...]} from data/IG_audience.csv, latest month, biggest first."""
+    rs = rows(Path(base) / "data" / "IG_audience.csv")
+    if not rs:
+        return {}
+    month = max(r["month"] for r in rs)
+    out = {}
+    for r in rs:
+        if r["month"] != month:
+            continue
+        name = f"{'Followers' if r['metric'] == 'follower_demographics' else 'Engaged audience'} by {r['breakdown']} ({month})"
+        out.setdefault(name, []).append([r["value"], r["followers"]])
+    for k in out:
+        out[k].sort(key=lambda x: -(M.num(x[1]) or 0))
+    return out
+
+
+def chart_followers(base, out_png):
+    """Followers per day as a PNG for CUE's report (matplotlib, optional). Returns the path, or a 'NEED ...' / 'skip' reason."""
+    try:
+        import matplotlib
+        matplotlib.use("Agg")
+        import matplotlib.pyplot as plt
+    except ImportError:
+        return "NEED MATPLOTLIB: no follower chart (cd 03_Instagram && python3 -m smm.setup_tools --only matplotlib)"
+    acct = [a for a in rows(Path(base) / "data" / "IG_account_daily.csv") if M.num(a.get("followers")) is not None][-90:]
+    if len(acct) < 2:
+        return "skip: fewer than 2 days of follower data"
+    fig, ax = plt.subplots(figsize=(8, 3.5), dpi=120)
+    ax.plot([a["date"][5:] for a in acct], [M.num(a["followers"]) for a in acct], color="#1f6feb", linewidth=2)
+    ax.set_title("Followers per day"); ax.grid(alpha=0.3)
+    ax.set_xticks(ax.get_xticks()[:: max(1, len(acct) // 8)])
+    Path(out_png).parent.mkdir(parents=True, exist_ok=True)
+    fig.tight_layout(); fig.savefig(out_png); plt.close(fig)
+    return out_png
+
+
+BLOCKS = {
+    "perf:reel": lambda c: perf_block(c, ["reel"], "S72", "Own reels"),
+    "perf:feed": lambda c: perf_block(c, ["post", "carousel"], "S72", "Own posts and carousels"),
+    "retention": retention_block, "spike": spike_block, "stories": stories_block,
+    "comp:reel": lambda c: comp_block(c, True), "comp:feed": lambda c: comp_block(c, False),
+    "audience": lambda c: audience_block(c, audience_extra(c.base)), "timing": timing_block, "growth": growth_block,
+}
+BLOCK_TITLE = {"perf:reel": "Reels", "perf:feed": "Posts and carousels", "retention": "Retention", "spike": "Spikes", "stories": "Stories",
+               "comp:reel": "Competitor reels", "comp:feed": "Competitor posts", "audience": "Audience", "timing": "Timing", "growth": "Growth"}
+
+
+class Ctx:
+    def __init__(self, base, seen=(), profile_text=""):
+        self.base, self.seen, self.profile_text = Path(base), set(seen), profile_text
+
+
+def prefill(base, spec, date, seen=(), profile_text=""):
+    """The report file's start, written by Python before the analyst runs: title, receivers, one sealed numbers block.
+    spec = {"id": "IG-10", "title": "...", "blocks": [...], "receivers": [...]}. Returns (text, new_keys)."""
+    ctx = Ctx(base, seen, profile_text)
+    lines, keys = [], []
+    for b in spec["blocks"]:
+        bl, info = BLOCKS[b](ctx)
+        lines += ["", f"## Numbers: {BLOCK_TITLE[b]}", ""] + bl
+        keys += info.get("new_keys", [])
+    head = f"# {spec['title']} — {spec['id']} — {date}\n"
+    if spec.get("receivers"):
+        head += f"<!-- receivers: {', '.join(spec['receivers'])} -->\n"
+    return head + "\n" + seal(lines) + "\n", keys

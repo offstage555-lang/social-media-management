@@ -48,6 +48,7 @@ description: IG-07 Own Content Quality Auditor. Give an honest quality score to 
 | Profile fields | Collector (profile) | Yes |
 | Rubric | agents/auditor.md | Yes |
 | Draft scripts and recording briefs | accounts/<a>/instagram/scripts/IG_reel_*.md, IG_carousel_*.md, IG_record_*.md (ig-22) | Yes, for draft review |
+| Our reels' frames (first 3 s, one per shot), transcript, loudness | accounts/<a>/instagram/media/<id>/ and accounts/<a>/instagram/media/INDEX.md (tools/media_frames.py) | Yes when set up; else 'not available' |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -57,6 +58,23 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
 | `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md` | Curated good/bad examples; full table in library/GOOD_BAD_EXAMPLES.csv |
 | `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | Hook patterns HK-xx with when they backfire |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
+- `whisper-model` (python, should): Whisper model (small) — Downloads the speech model once so the first hourly run does not stall.
+- `scenedetect` (python, should): PySceneDetect — Cut points in our reels, so the auditor sees one frame per shot.
+- `opencv` (python, should): OpenCV (headless) — Face detection to pick cover frames with a clear face (ig-24).
+- `pyloudnorm` (python, should): pyloudnorm — Integrated loudness (LUFS) of our reels: audit audio clarity and the publish spec warning (about -14 LUFS).
+- `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
+- `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

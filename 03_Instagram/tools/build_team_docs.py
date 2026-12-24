@@ -15,6 +15,9 @@ from pathlib import Path
 
 TEAM = Path(__file__).resolve().parents[1]          # 03_Instagram
 ROSTER = TEAM / "team" / "roster.json"
+TOOLS = TEAM / "team" / "tools.json"
+T_START = "<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->"
+T_END = "<!-- tools:end -->"
 ACC = "accounts/<a>/instagram/"
 AGENT_FILES = {"ig-manager", "researcher", "clip-finder", "writer", "analyst", "community", "auditor"}
 
@@ -43,6 +46,46 @@ Knowledge it must read before working (the research the team learned from; see `
 
 {body}
 """
+
+
+def tool_rows(skill: str | None = None, agent: str | None = None) -> list[dict]:
+    d = json.loads(TOOLS.read_text(encoding="utf-8"))
+    out = []
+    for t in d["tools"] + d.get("jobs", []):
+        u = t.get("used_by", {})
+        if (skill and skill in u.get("skills", [])) or (agent and agent in u.get("agents", [])):
+            out.append(t)
+    return out
+
+
+def tools_block(skill: str | None = None, agent: str | None = None) -> str:
+    rows = tool_rows(skill, agent)
+    who = "this skill" if skill else "this agent"
+    lines = [T_START, f"Tools {who} uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; "
+             "jobs are Python runs whose output files the agent reads):", ""]
+    if not rows:
+        lines.append("- None beyond the Claude Code tools in the agent's frontmatter.")
+    for t in rows:
+        kind = t.get("kind", "job")
+        lines.append(f"- `{t['id']}` ({kind}{', ' + t['priority'] if t.get('priority') else ''}): {t['name']} — {t.get('purpose') or t.get('writes', '')}")
+    lines.append(T_END)
+    return "\n".join(lines)
+
+
+def inject(text: str, block: str, before: str | None = None, after_para: str | None = None) -> str:
+    """Replace the tools block, or insert it before a heading / after the paragraph that starts with `after_para`."""
+    if T_START in text:
+        a, rest = text.split(T_START, 1)
+        return a + block + rest.split(T_END, 1)[1]
+    if before and before in text:
+        i = text.index(before)
+        return text[:i].rstrip("\n") + "\n\n" + block + "\n" + text[i:]
+    if after_para and after_para in text:
+        i = text.index(after_para)
+        j = text.find("\n\n", i)
+        j = len(text) if j < 0 else j
+        return text[:j] + "\n\n" + block + text[j:]
+    return text.rstrip("\n") + "\n\n" + block + "\n"
 
 
 def spec(a: dict, gd_names: dict) -> str:
@@ -94,6 +137,8 @@ description: {desc}
 
 {table(["Input", "Where", "Needed?"], a["sys_in"])}
 {knowledge(a)}
+{tools_block(skill=a['skill'])}
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner
@@ -188,8 +233,8 @@ def schedule(agents: dict) -> str:
 
 | Day | What happens | Owner |
 | --- | --- | --- |
-| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
-| Monday | 06:00 competitors pulled; 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
+| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
+| Monday | 06:00 competitors pulled; 07:00 YouTube search (if set up); 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
 | Tuesday | 10:00 scripts and recording brief (after the plan yes; again whenever new clips land); Clip Finder on every new transcript | Record from the brief |
 | Wednesday | 10:00 draft review (auditor); 14:00 captions and SEO as one post pack file per post; 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; editor drops edited reels in INPUT/02_EDITED |
 | Thursday | 09:00 trend and audio refresh; 10:00 pack review (IG Manager); from 12:00 the pack is in CUE's report | Approve each post in chat |
@@ -364,6 +409,66 @@ def cross_check(r: dict) -> list[str]:
     return errs
 
 
+TOOL_REF = re.compile(r"(?<![\w/])(?:03_Instagram/)?tools/([a-z_]+\.py)")
+
+
+def tools_check(r: dict, built: dict | None = None) -> list[str]:
+    """tools.json agrees with itself, the skills, the agents and the files on disk (as they will be after this build)."""
+    errs = []
+    d = json.loads(TOOLS.read_text(encoding="utf-8"))
+    ids = [t["id"] for t in d["tools"] + d.get("jobs", [])]
+    known = set(ids)
+    if len(ids) != len(known):
+        errs.append("tools.json: duplicate id")
+    skills = {a["skill"] for a in r["agents"].values()}
+    for t in d["tools"]:
+        for k in ("id", "name", "kind", "purpose", "used_by", "free", "licence", "install", "check", "priority", "notes"):
+            if k not in t:
+                errs.append(f"tools.json {t.get('id')}: missing {k}")
+        if t.get("kind") not in ("system", "python", "api", "claude-skill", "login"):
+            errs.append(f"tools.json {t['id']}: unknown kind {t.get('kind')}")
+        if t.get("kind") in ("login", "api") and not t.get("login"):
+            errs.append(f"tools.json {t['id']}: a {t['kind']} tool needs login steps")
+        for x in t.get("requires", []):
+            if x not in known:
+                errs.append(f"tools.json {t['id']}: requires unknown {x}")
+    for j in d.get("jobs", []):
+        if not (TEAM / j["file"]).exists():
+            errs.append(f"tools.json job {j['id']}: file missing {j['file']}")
+        for x in j.get("needs", []) + j.get("optional", []):
+            if x not in known:
+                errs.append(f"tools.json job {j['id']}: needs unknown {x}")
+    mgr = set()
+    for t in d["tools"] + d.get("jobs", []):
+        for sk in t.get("used_by", {}).get("skills", []):
+            if sk not in skills:
+                errs.append(f"tools.json {t['id']}: unknown skill {sk}")
+        for ag in t.get("used_by", {}).get("agents", []):
+            if ag not in AGENT_FILES:
+                errs.append(f"tools.json {t['id']}: unknown agent {ag}")
+        u = t.get("used_by", {}).get("agents", [])
+        if u and "ig-manager" not in u:
+            errs.append(f"tools.json {t['id']}: used by {', '.join(u)} but not by ig-manager (the manager re-checks every agent's work with the same tools)")
+    files = [TEAM / "skills" / f"{sk}.md" for sk in sorted(skills)] + [TEAM / "agents" / f"{ag}.md" for ag in sorted(AGENT_FILES)]
+    for f in files:
+        if f in (built or {}):
+            t = built[f]
+        elif f.exists():
+            t = f.read_text(encoding="utf-8")
+        else:
+            continue
+        if T_START not in t:
+            errs.append(f"{f.relative_to(TEAM)}: tools block missing")
+        else:
+            for x in re.findall(r"^- `([a-z0-9-]+)`", t.split(T_START, 1)[1].split(T_END, 1)[0], re.M):
+                if x not in known:
+                    errs.append(f"{f.relative_to(TEAM)}: tool `{x}` is not in team/tools.json")
+        for x in TOOL_REF.findall(t):
+            if not (TEAM / "tools" / x).exists():
+                errs.append(f"{f.relative_to(TEAM)}: names tools/{x}, which does not exist")
+    return errs
+
+
 def build() -> dict[Path, str]:
     r = json.loads(ROSTER.read_text(encoding="utf-8"))
     names = {g[0]: g[1] for g in r["deliverables"]}
@@ -378,6 +483,14 @@ def build() -> dict[Path, str]:
     files[TEAM / "team" / "OWNER_IO.md"] = owner_io(ag)
     files[TEAM / "team" / "ESCALATION.md"] = escalation(ag)
     files[TEAM / "skills" / "README.md"] = skills_index(ag)
+    for a in ag.values():                                   # hand-written skills: only their tools block is generated
+        f = TEAM / "skills" / f"{a['skill']}.md"
+        if a.get("hand") and f.exists():
+            files[f] = inject(f.read_text(encoding="utf-8"), tools_block(skill=a["skill"]), before="\n## 5. ")
+    for name in sorted(AGENT_FILES):
+        f = TEAM / "agents" / f"{name}.md"
+        if f.exists():
+            files[f] = inject(f.read_text(encoding="utf-8"), tools_block(agent=name), after_para="**Skills:**")
     return files
 
 
@@ -385,6 +498,7 @@ def main(argv: list[str]) -> int:
     r = json.loads(ROSTER.read_text(encoding="utf-8"))
     errs = cross_check(r)
     files = build()
+    errs += tools_check(r, files)
     if "--check" in argv:
         stale = [str(f.relative_to(TEAM)) for f, t in files.items() if not f.exists() or f.read_text(encoding="utf-8") != t]
         for e in errs + [f"out of date: {s}" for s in stale]:

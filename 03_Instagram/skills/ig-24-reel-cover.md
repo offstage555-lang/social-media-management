@@ -44,6 +44,8 @@ description: IG-24 Reel Cover Designer. Design the cover image for each reel so 
 | Edited reel frame | Editor output on Drive | Yes |
 | Hook and title | Script | Yes |
 | Brand kit | accounts/<a>/brand/ | Yes |
+| Cover frame candidates with a clear face | accounts/<a>/instagram/media/edited_<file>/cover_candidates/ (tools/media_frames.py) | Yes |
+| Renderer | tools/render.py: write accounts/<a>/instagram/designs/<date>_<slug>/brief.json (kind cover, title, frame); Python renders cover_a/cover_b and grid_preview.png | Yes for PNG |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -52,6 +54,20 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/retention/RETENTION_RULES.md` | Retention rules by zone (RR-xx) |
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
 | `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `scenedetect` (python, should): PySceneDetect — Cut points in our reels, so the auditor sees one frame per shot.
+- `opencv` (python, should): OpenCV (headless) — Face detection to pick cover frames with a clear face (ig-24).
+- `pillow` (python, should): Pillow — Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.
+- `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
+- `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).
+- `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
+- `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
+- `spec-check` (job): Publish spec check — refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

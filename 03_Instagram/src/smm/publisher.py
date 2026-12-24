@@ -5,7 +5,8 @@ Guards, in order:
   2. the exact file version has a valid owner yes in the one approval ledger (board/approvals.csv, smm.approval);
   3. its media files are in the edited inbox and unchanged since the yes (media sha256 in the ledger, D-16);
   4. it has not been sent before (board/published.csv, and tools/buffer_publish.py also checks board/buffer_log.csv);
-  5. every media file has a public URL from config.json ("media_urls" map or "media_url_template"); Buffer needs a
+  5. the media files meet Instagram's specs (smm.media_spec: length, size, ratio; loudness and crop are warnings);
+  6. every media file has a public URL from config.json ("media_urls" map or "media_url_template"); Buffer needs a
      public URL. The publisher never uploads a file anywhere: no URL = a clear NEED.
 
 The runner's publish-due job calls prepare() and then tools/buffer_publish.py (Buffer queue: Buffer posts at the slot).
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
-from smm import approval, checker
+from smm import approval, checker, media_spec
 
 VIDEO = {".mp4", ".mov", ".m4v"}
 
@@ -98,6 +99,11 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
     names = [n.strip() for n in checker.field(text, "Media").split(",") if n.strip()]
     if not all(checker.safe_name(n) for n in names):
         return Result(False, "media name with a path in it: refused (D-16)")
+    inbox = Path(approval._cfg(account).get("edited_inbox", ""))
+    cover = [n.strip() for n in checker.field(text, "Cover").split(",") if n.strip() and n.strip().lower() not in ("none", "-")]
+    fails, warns = media_spec.check([(inbox / n, "media") for n in names] + [(inbox / n, "cover") for n in cover if checker.safe_name(n)])
+    if fails:
+        return Result(False, "media spec: " + "; ".join(fails[:3]))
     urls, no_url = media_urls(account, names)
     if no_url:
         return Result(False, "NEED MEDIA_URL: no public URL for " + ", ".join(no_url) +
@@ -105,7 +111,8 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
     return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,
-                                  "media_kind": kind, "media_urls": urls, "approval_id": yes["id"]})
+                                  "media_kind": kind, "media_urls": urls, "approval_id": yes["id"],
+                                  "warnings": warns})
 
 
 def main(argv: list[str]) -> int:

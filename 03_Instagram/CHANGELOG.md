@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 — 24 Dec 2026 (tools for every skill, one-command install, D-19)
+
+- `team/tools.json`: the one list of tools (27) and Python tool jobs (11) with purpose, skills/agents, licence, macOS install, check, login steps, priority, limits. Skills' section 4 and every agent file list their tools from it; `build_team_docs.py --check` cross-checks ids, files, skills, agents, and that the IG Manager has every tool any agent has.
+- `python3 -m smm.setup_tools` (+ `01_Main_Manager/setup/bootstrap.py`, `./install.sh`): check, auto-install the free tools, Homebrew only with a typed yes, logins one at a time through `set_secret.py`'s hidden prompt with live verification, `board/tools_status.json/.md`, launchd job; `--check`, `--yes`, `--verify`, `--list`.
+- New Python jobs: `media-frames` (own reels via official media_url and edited reels: first-3-second frames, shot frames, drop-second frames, face-based cover candidates, transcript, loudness), `photo-inbox` (INPUT/03_PHOTO into the sandbox, OCR estimate, retention_screenshots.csv), `hashtag-search` (ig_hashtag_search, 30/7-day budget), `news-pull` (RSS), `youtube-search` (Data API), `render` (brief.json to PNG with checks, grid mock-up).
+- Analyst jobs get Python's hash-locked numbers block before the model runs and `analytics_check` after (C-67); new `timing_block`, audience data from `ig_collect` (demographics, online followers), profile fields, own media URLs; follower chart (matplotlib).
+- Publisher: media spec check (length, size, ratio refuse; crop, cover size, loudness warn). Transcripts keep word end times.
+- Least privilege: runner passes `--tools` per agent from its frontmatter; `Agent` removed from ig-manager, `WebFetch` from auditor; checker-only Bash for auditor and writer; Edit for analyst.
+
 ## 0.8.1 (24 December 2026)
 
 Fixes from the independent verification (/tmp/VERIFY_REPORT.md, 12 bugs):

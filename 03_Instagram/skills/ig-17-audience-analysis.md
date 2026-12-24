@@ -43,12 +43,21 @@ description: IG-17 Audience Analyst. Show who the audience really is and when it
 | --- | --- | --- |
 | Audience insights | accounts/<a>/instagram/data/ (100+ followers) | Yes |
 | Target markets | PROFILE.md | Yes |
+| Demographics and online hours | accounts/<a>/instagram/data/IG_audience.csv, accounts/<a>/instagram/data/IG_online_followers.csv (numbers block) | Yes (100+ followers) |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
 | Knowledge it must read (repo root paths) | Used for |
 | --- | --- |
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | What is different on Instagram, verified vs claimed |
+
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
+- `numbers` (job): Analytics numbers blocks — the hash-locked numbers block at the top of each analyst report
+- `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+<!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

@@ -12,6 +12,10 @@ Writes (accounts/<A>/instagram/data/):
   IG_stories.csv          latest numbers of every story we saw while it was live
   IG_account_daily.csv    followers, reach, profile views per day
   IG_competitors.csv      competitors' public posts (Business Discovery), latest pull per post — shared by IG-06/15/16
+  IG_audience.csv         follower_demographics + engaged_audience_demographics (monthly, 100+ followers, top 45 rows)
+  IG_online_followers.csv followers online per hour (UTC hour, latest read; "try, gap if refused")
+  IG_profile.json         profile fields for the auditor (username, name, biography, website, counts)
+  IG_media_urls.json      own media_url / thumbnail_url of the last 35 days (URLs expire; media_frames.py reads it)
   IG_data_gaps.csv        every number we could not read, with the reason in plain words (§5.1)
   gap_alerts.json         repeated gaps / corrupt files for the router to alert once (E-16, E-20)
 Reads IG_USER_ID, IG_ACCESS_TOKEN, IG_GRAPH_HOST, IG_API_VERSION from accounts/<A>/.env. Never prints the token (C3).
@@ -98,7 +102,7 @@ fmt = kind_of            # old name (hashtag_lookup and older callers)
 
 def media_list(env, days):
     since = utcnow() - dt.timedelta(days=days)
-    out, params = [], {"fields": "id,permalink,timestamp,media_type,media_product_type", "limit": 50}
+    out, params = [], {"fields": "id,permalink,timestamp,media_type,media_product_type,media_url,thumbnail_url", "limit": 50}
     page = get(env, f"{env['IG_USER_ID']}/media", params)
     while True:
         if "error" in page:
@@ -341,6 +345,62 @@ class Collector:
         self.write_rows(cp, COMP_COLS, sorted(rows.values(), key=lambda x: (x["account"], x["published_at"])))
         self.st["comp_pulled"] = self.now.isoformat()
 
+    # ---------- audience (monthly; Meta needs 100+ followers) ----------
+    AUD_COLS = ["month", "metric", "breakdown", "value", "followers", "pulled_at"]
+    ONLINE_COLS = ["date", "hour_utc", "followers", "pulled_at"]
+
+    def audience(self, followers=None):
+        month = self.now.strftime("%Y-%m")
+        if self.st.get("audience_month") == month: return
+        if followers is not None and followers < 100:
+            if self.st.get("audience_small") != month:            # said once a month, not every run
+                self.gap("audience", month, f"not available: demographics need 100+ followers (now {followers})")
+                self.st["audience_small"] = month
+            return
+        ap = self.d / "IG_audience.csv"
+        rows = [r for r in self.safe_rows(ap, self.AUD_COLS) if r["month"] != month]
+        got = 0
+        for metric, extra in (("follower_demographics", {}), ("engaged_audience_demographics", {"timeframe": "this_month"})):
+            for b in ("country", "city", "age", "gender"):
+                r = self.call(f"{self.env['IG_USER_ID']}/insights", dict({"metric": metric, "period": "lifetime", "metric_type": "total_value", "breakdown": b}, **extra))
+                if "error" in r:
+                    self.gap("audience", f"{metric} {b}", f"not read: {r['error'][:150]}"); continue
+                for it in r.get("data", []):
+                    for bd in it.get("total_value", {}).get("breakdowns", []):
+                        for res in bd.get("results", []):
+                            rows.append({"month": month, "metric": metric, "breakdown": b, "value": "/".join(res.get("dimension_values", [])),
+                                         "followers": res.get("value", NA), "pulled_at": self.now.isoformat(timespec="minutes") + "Z"}); got += 1
+        self.write_rows(ap, self.AUD_COLS, rows)
+        r = self.call(f"{self.env['IG_USER_ID']}/insights", {"metric": "online_followers", "period": "lifetime"})
+        if "error" in r:
+            self.gap("audience", "online_followers", f"not read: {r['error'][:150]} (Meta lists it only in its limits section)")
+        else:
+            orows = []
+            for it in r.get("data", []):
+                for v in it.get("values", [])[-1:]:
+                    for h, n in sorted((v.get("value") or {}).items(), key=lambda x: int(x[0])):
+                        orows.append({"date": (v.get("end_time") or "")[:10], "hour_utc": int(h), "followers": n, "pulled_at": self.now.isoformat(timespec="minutes") + "Z"})
+            if orows: self.write_rows(self.d / "IG_online_followers.csv", self.ONLINE_COLS, orows)
+        if got: self.st["audience_month"] = month
+
+    # ---------- profile fields (auditor, ig-07) and own media URLs (media_frames.py) ----------
+    def profile(self):
+        r = self.call(self.env["IG_USER_ID"], {"fields": "username,name,biography,website,followers_count,follows_count,media_count,profile_picture_url"})
+        if "error" in r:
+            self.gap("profile", "profile", f"not read: {r['error'][:150]}"); return
+        r.pop("id", None); r["pulled_at"] = self.now.isoformat(timespec="minutes") + "Z"
+        (self.d / "IG_profile.json").write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
+
+    def media_urls(self):
+        try:
+            media = media_list(self.env, 35)
+        except RuntimeError as e:
+            self.gap("posts", "media urls", f"not read: {e}"); return
+        out = [{k: m.get(k) for k in ("id", "permalink", "timestamp", "media_type", "media_product_type", "media_url", "thumbnail_url")} for m in media]
+        tmp = self.d / "IG_media_urls.json.tmp"
+        tmp.write_text(json.dumps({"pulled_at": self.now.isoformat(timespec="minutes") + "Z", "media": out}, indent=1), encoding="utf-8")
+        os.replace(tmp, self.d / "IG_media_urls.json")
+
     # ---------- facts + gaps ----------
     def facts(self):
         path = Path("accounts") / self.acct / "instagram" / "hive" / "facts.json"; path.parent.mkdir(parents=True, exist_ok=True)
@@ -460,8 +520,11 @@ def run_due(a, env):
     c = Collector(a.account, env)
     c.new_rows = []
     try:
-        c.posts(); c.stories(); c.account_daily(); c.competitors()
+        c.posts(); c.stories(); c.account_daily(); c.competitors(); c.media_urls()
+        if c.st.get("profile_day") != c.now.date().isoformat():
+            c.profile(); c.st["profile_day"] = c.now.date().isoformat()
         f = c.facts()
+        c.audience(f.get("followers"))
     finally:
         c.flush_gaps(); c.save()
     print(f"DONE: {len(c.new_rows)} snapshot row(s), {c.calls} API call(s), {len(c.gaps)} gap(s); "

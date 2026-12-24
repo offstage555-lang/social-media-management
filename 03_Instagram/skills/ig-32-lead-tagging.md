@@ -44,6 +44,12 @@ description: IG-32 Lead Tagger. Find the people in comments and DMs who could be
 | Flagged comments and DMs | IG-30 / IG-31 hand-off | Yes |
 | What counts as a lead | PROFILE.md | Yes |
 
+<!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
+Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
+
+- None beyond the Claude Code tools in the agent's frontmatter.
+<!-- tools:end -->
+
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 
 ## 5. Inputs from the owner

@@ -1,0 +1,1268 @@
+{
+ "version": 1,
+ "note": "Single source of truth for every tool the Instagram team uses. `python3 -m smm.setup_tools --account <a>` installs and checks them in this order; build_team_docs.py writes each skill's and agent's tool list from here. Placeholders: {python} = the python running setup, {team} = 03_Instagram, {root} = repo root, {account}. kind: system | python | api | claude-skill | login. Free only (D-05), official APIs only (C-21).",
+ "not_used": [
+  "instagrapi",
+  "instaloader",
+  "yt-dlp",
+  "youtube-transcript-api",
+  "pytrends",
+  "scrapers (Apify, ScrapeCreators, HasData)",
+  "Instagram MCP servers that can publish",
+  "WebFetch on instagram.com",
+  "AI image generators for covers"
+ ],
+ "tools": [
+  {
+   "id": "homebrew",
+   "name": "Homebrew",
+   "kind": "system",
+   "purpose": "Installs the free system tools below (ffmpeg, tesseract, Google Drive, Claude Code).",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "BSD-2-Clause",
+   "install": {
+    "macos": "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"",
+    "shell": true,
+    "confirm": true
+   },
+   "check": [
+    "brew --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Official script only, and only after the owner types yes in his terminal (it asks for the Mac password itself). --yes never installs Homebrew: it prints a NEED line instead."
+  },
+  {
+   "id": "python",
+   "name": "Python 3.10+",
+   "kind": "system",
+   "purpose": "Runs the runner, collectors, checkers and every Python job.",
+   "used_by": {
+    "skills": [
+     "ig-09-metrics-collector",
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "PSF",
+   "install": {
+    "macos": "brew install python@3.12"
+   },
+   "check": [
+    "{python} -c \"import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\""
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "install.sh makes a private .venv with it (macOS system Python is 3.9 and Homebrew Python refuses global pip installs)."
+  },
+  {
+   "id": "smm-core",
+   "name": "smm package (this repo)",
+   "kind": "python",
+   "purpose": "The team's own code: runner, approvals, publisher, checkers.",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management",
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "macos": "{python} -m pip install -q -e {team}[all]"
+   },
+   "check": [
+    "{python} -c \"import smm.runner\""
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Installed in editable mode, so a git pull updates it."
+  },
+  {
+   "id": "claude-code",
+   "name": "Claude Code CLI",
+   "kind": "system",
+   "purpose": "Runs every AI agent headless (claude -p --agent ...).",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "ig-manager",
+     "researcher",
+     "auditor",
+     "analyst",
+     "writer",
+     "clip-finder",
+     "community"
+    ]
+   },
+   "free": true,
+   "licence": "Anthropic (your Claude plan)",
+   "install": {
+    "macos": "brew install --cask claude-code"
+   },
+   "check": [
+    "claude --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Alternative: the native installer from Anthropic's Claude Code setup page. Uses the owner's Claude plan (D-05: no API spend)."
+  },
+  {
+   "id": "claude-login",
+   "name": "Claude Code login",
+   "kind": "login",
+   "purpose": "Lets the hourly runner start agents without anyone at the Mac.",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Anthropic (your Claude plan)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe claude-login"
+   ],
+   "login": {
+    "steps": [
+     "Terminal mein `claude` chalao.",
+     "Browser khulega: apne Claude account se login karo (Pro/Max plan).",
+     "Login ho jaaye to `/exit` likho."
+    ],
+    "link": "https://claude.ai/login",
+    "secrets": [],
+    "command": "claude",
+    "verify": "claude"
+   },
+   "priority": "must",
+   "requires": [
+    "claude-code"
+   ],
+   "auto_install": false,
+   "notes": "Interactive login is kept in the macOS keychain. For launchd, a long-lived token from `claude setup-token` saved with set_secret.py --claude-token also works."
+  },
+  {
+   "id": "smm-agents",
+   "name": "Agents and skills in Claude Code",
+   "kind": "claude-skill",
+   "purpose": "Copies the 7 agents, 33 Instagram skills and CUE's skills into .claude/ so `claude --agent` finds them.",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "macos": "{python} -m smm.install"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe smm-agents"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "smm-core"
+   ],
+   "auto_install": true,
+   "notes": "Run again after every git pull (setup does it each time).",
+   "cwd": "{team}"
+  },
+  {
+   "id": "ffmpeg",
+   "name": "FFmpeg and ffprobe",
+   "kind": "system",
+   "purpose": "Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.",
+   "used_by": {
+    "skills": [
+     "ig-07-own-content-audit",
+     "ig-10-reels-performance",
+     "ig-11-retention",
+     "ig-24-reel-cover",
+     "ig-29-publishing",
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "auditor",
+     "analyst",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "LGPL/GPL",
+   "install": {
+    "macos": "brew install ffmpeg"
+   },
+   "check": [
+    "ffmpeg -version",
+    "ffprobe -version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Local only."
+  },
+  {
+   "id": "faster-whisper",
+   "name": "faster-whisper",
+   "kind": "python",
+   "purpose": "Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).",
+   "used_by": {
+    "skills": [
+     "ig-03-hook-research",
+     "ig-07-own-content-audit",
+     "ig-22-script-writing"
+    ],
+    "agents": [
+     "clip-finder",
+     "auditor",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "macos": "{python} -m pip install -q faster-whisper"
+   },
+   "check": [
+    "{python} -c \"import faster_whisper\""
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "CPU on a Mac: model 'small', int8."
+  },
+  {
+   "id": "whisper-model",
+   "name": "Whisper model (small)",
+   "kind": "python",
+   "purpose": "Downloads the speech model once so the first hourly run does not stall.",
+   "used_by": {
+    "skills": [
+     "ig-03-hook-research",
+     "ig-07-own-content-audit"
+    ],
+    "agents": [
+     "clip-finder",
+     "auditor",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "macos": "{python} {team}/tools/transcribe.py --warm --model small"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe whisper-model"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "faster-whisper"
+   ],
+   "auto_install": true,
+   "notes": "About 500 MB in ~/.cache/huggingface."
+  },
+  {
+   "id": "scenedetect",
+   "name": "PySceneDetect",
+   "kind": "python",
+   "purpose": "Cut points in our reels, so the auditor sees one frame per shot.",
+   "used_by": {
+    "skills": [
+     "ig-07-own-content-audit",
+     "ig-24-reel-cover"
+    ],
+    "agents": [
+     "auditor",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "BSD-3-Clause",
+   "install": {
+    "macos": "{python} -m pip install -q scenedetect[opencv-headless]"
+   },
+   "check": [
+    "{python} -c \"import scenedetect\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Falls back to ffmpeg's scene filter if missing."
+  },
+  {
+   "id": "opencv",
+   "name": "OpenCV (headless)",
+   "kind": "python",
+   "purpose": "Face detection to pick cover frames with a clear face (ig-24).",
+   "used_by": {
+    "skills": [
+     "ig-24-reel-cover",
+     "ig-07-own-content-audit"
+    ],
+    "agents": [
+     "writer",
+     "auditor",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0",
+   "install": {
+    "macos": "{python} -m pip install -q opencv-python-headless"
+   },
+   "check": [
+    "{python} -c \"import cv2\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Uses the face model bundled with OpenCV (no extra download). MediaPipe is not needed."
+  },
+  {
+   "id": "pillow",
+   "name": "Pillow",
+   "kind": "python",
+   "purpose": "Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-24-reel-cover",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT-CMU",
+   "install": {
+    "macos": "{python} -m pip install -q pillow"
+   },
+   "check": [
+    "{python} -c \"import PIL\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Fonts: brand.json font files, else a system font."
+  },
+  {
+   "id": "playwright",
+   "name": "Playwright (Python)",
+   "kind": "python",
+   "purpose": "Renders our own HTML brand template (templates/design/) to PNG when a brief says \"template\"; agent-written HTML is never rendered.",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0",
+   "install": {
+    "macos": "{python} -m pip install -q playwright"
+   },
+   "check": [
+    "{python} -c \"import playwright\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": ""
+  },
+  {
+   "id": "chromium",
+   "name": "Chromium for Playwright",
+   "kind": "python",
+   "purpose": "The browser Playwright renders with (headless, local files only).",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "BSD-3-Clause",
+   "install": {
+    "macos": "{python} -m playwright install chromium"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe chromium"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "playwright"
+   ],
+   "auto_install": true,
+   "notes": "About 150 MB."
+  },
+  {
+   "id": "pyloudnorm",
+   "name": "pyloudnorm",
+   "kind": "python",
+   "purpose": "Integrated loudness (LUFS) of our reels: audit audio clarity and the publish spec warning (about -14 LUFS).",
+   "used_by": {
+    "skills": [
+     "ig-07-own-content-audit",
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "auditor",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "macos": "{python} -m pip install -q pyloudnorm soundfile"
+   },
+   "check": [
+    "{python} -c \"import pyloudnorm\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python",
+    "ffmpeg"
+   ],
+   "auto_install": true,
+   "notes": "Without it ffmpeg's loudnorm measures the same."
+  },
+  {
+   "id": "tesseract",
+   "name": "Tesseract OCR",
+   "kind": "system",
+   "purpose": "Reads numbers from retention screenshots as a cross-check (the analyst still looks at the image).",
+   "used_by": {
+    "skills": [
+     "ig-11-retention"
+    ],
+    "agents": [
+     "analyst",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0",
+   "install": {
+    "macos": "brew install tesseract"
+   },
+   "check": [
+    "tesseract --version"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Weak on charts: OCR numbers are marked (estimate)."
+  },
+  {
+   "id": "pytesseract",
+   "name": "pytesseract",
+   "kind": "python",
+   "purpose": "Python link to Tesseract for the photo inbox job.",
+   "used_by": {
+    "skills": [
+     "ig-11-retention"
+    ],
+    "agents": [
+     "analyst",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0",
+   "install": {
+    "macos": "{python} -m pip install -q pytesseract"
+   },
+   "check": [
+    "{python} -c \"import pytesseract\""
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "python",
+    "tesseract"
+   ],
+   "auto_install": true,
+   "notes": ""
+  },
+  {
+   "id": "matplotlib",
+   "name": "matplotlib",
+   "kind": "python",
+   "purpose": "Follower and reach charts (PNG) next to the growth report for CUE.",
+   "used_by": {
+    "skills": [
+     "ig-18-growth-tracking"
+    ],
+    "agents": [
+     "analyst",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "PSF-style",
+   "install": {
+    "macos": "{python} -m pip install -q matplotlib"
+   },
+   "check": [
+    "{python} -c \"import matplotlib\""
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": ""
+  },
+  {
+   "id": "google-api-client",
+   "name": "google-api-python-client",
+   "kind": "python",
+   "purpose": "YouTube Data API calls for cross-platform hook research.",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-03-hook-research"
+    ],
+    "agents": [
+     "researcher",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0",
+   "install": {
+    "macos": "{python} -m pip install -q google-api-python-client"
+   },
+   "check": [
+    "{python} -c \"import googleapiclient\""
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "youtube_search.py also works with the standard library."
+  },
+  {
+   "id": "google-drive",
+   "name": "Google Drive for Desktop",
+   "kind": "system",
+   "purpose": "Syncs the Drive INPUT folders to the Mac (video, edited media, photos).",
+   "used_by": {
+    "skills": [
+     "ig-07-own-content-audit",
+     "ig-11-retention",
+     "ig-24-reel-cover",
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "auditor",
+     "analyst",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (Google)",
+   "install": {
+    "macos": "brew install --cask google-drive"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe google-drive"
+   ],
+   "login": {
+    "steps": [
+     "Google Drive app kholo (Applications).",
+     "Apne Google account se sign in karo.",
+     "Drive ka INPUT folder 'Stream' ya 'Mirror' mode mein dikhna chahiye."
+    ],
+    "link": "https://www.google.com/drive/download/",
+    "secrets": [],
+    "command": "open -a \"Google Drive\""
+   },
+   "priority": "must",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Owner signs in inside the app once. The cask is a macOS installer package: macOS may ask for the Mac password once."
+  },
+  {
+   "id": "drive-folders",
+   "name": "Drive INPUT folders",
+   "kind": "login",
+   "purpose": "Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on the Mac, and how Buffer gets a public media link (D-16).",
+   "used_by": {
+    "skills": [
+     "ig-03-hook-research",
+     "ig-07-own-content-audit",
+     "ig-11-retention",
+     "ig-24-reel-cover",
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "clip-finder",
+     "auditor",
+     "analyst",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe drive-folders --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "Setup khud Drive ke INPUT folders dhoondhega aur dikhayega.",
+     "Sahi ho to 'y' likho; warna folder ka path paste karo.",
+     "Buffer ke liye public link: media_url_template ya media_urls (DEPLOY.md step 6)."
+    ],
+    "link": "https://drive.google.com",
+    "secrets": [],
+    "config": [
+     "video_inbox",
+     "edited_inbox",
+     "photo_inbox"
+    ]
+   },
+   "priority": "must",
+   "requires": [
+    "google-drive"
+   ],
+   "auto_install": false,
+   "notes": "Setup finds the folders under ~/Library/CloudStorage by itself and asks only for a yes."
+  },
+  {
+   "id": "meta-graph",
+   "name": "Meta Graph API (Instagram)",
+   "kind": "api",
+   "purpose": "All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-05-keyword-hashtag",
+     "ig-06-competitor-research",
+     "ig-07-own-content-audit",
+     "ig-08-audience-questions",
+     "ig-09-metrics-collector",
+     "ig-10-reels-performance",
+     "ig-11-retention",
+     "ig-12-spike-analysis",
+     "ig-13-posts-carousels",
+     "ig-14-stories",
+     "ig-15-competitor-reels",
+     "ig-16-competitor-posts",
+     "ig-17-audience-analysis",
+     "ig-18-growth-tracking",
+     "ig-28-timing",
+     "ig-30-comment-response",
+     "ig-31-dm-response",
+     "ig-27-seo-optimization"
+    ],
+    "agents": [
+     "researcher",
+     "auditor",
+     "analyst",
+     "community",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe meta-graph --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "Meta app (D-01) kholo: developers.facebook.com > My Apps > apna app.",
+     "Tools > Graph API Explorer: apna app chuno, 'Get User Access Token'.",
+     "Permissions tick karo: instagram_basic, instagram_manage_insights, instagram_manage_comments, instagram_manage_messages, pages_show_list, pages_read_engagement, business_management.",
+     "Generate Token, phir Access Token Debugger mein 'Extend Access Token' (60 din wala).",
+     "Instagram account ID: Explorer mein `me/accounts?fields=instagram_business_account` chalao; woh number IG_USER_ID hai.",
+     "Neeche hidden prompt mein token aur ID paste karo (screen par nahi dikhega)."
+    ],
+    "link": "https://developers.facebook.com/tools/explorer/",
+    "secrets": [
+     "IG_USER_ID",
+     "IG_ACCESS_TOKEN",
+     "FACEBOOK_APP_ID",
+     "FACEBOOK_APP_SECRET"
+    ],
+    "verify": "meta"
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Token lasts about 60 days; the runner refreshes it weekly (tools/refresh_token.py). Limits: Business Discovery 10 accounts x 25 media; demographics need 100+ followers."
+  },
+  {
+   "id": "meta-app-review",
+   "name": "Meta App Review (advanced features)",
+   "kind": "login",
+   "purpose": "Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-05-keyword-hashtag",
+     "ig-27-seo-optimization",
+     "ig-31-dm-response",
+     "ig-30-comment-response"
+    ],
+    "agents": [
+     "researcher",
+     "community",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe meta-app-review --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "developers.facebook.com > apna app > App Review > Permissions and Features.",
+     "Request karo: 'Instagram Public Content Access' (hashtag search), 'instagram_manage_messages' (DMs), 'instagram_manage_comments' (replies, private replies).",
+     "Har ek ke liye use-case likho: 'own brand account: read hashtag top/recent media for research; reply to our own comments and DMs after owner approval' aur screencast upload karo.",
+     "Approve hone par naya token banao (meta-graph step) taaki nayi permissions token mein aa jaayein."
+    ],
+    "link": "https://developers.facebook.com/apps/",
+    "secrets": [],
+    "verify": "meta_permissions"
+   },
+   "priority": "should",
+   "requires": [
+    "meta-graph"
+   ],
+   "auto_install": false,
+   "notes": "Hashtag Search: 30 unique hashtags per rolling 7 days, no stories; top_media capped at 200 from 16 Feb 2027. Private reply: one message within 7 days of the comment. Until approved, the hashtag job and DM sends wait as NEED; everything else works. Ready = instagram_manage_messages and instagram_manage_comments granted (setup reads me/permissions into board/meta_permissions.json); hashtag access is proven by the first successful hashtag search (data/hashtag_budget.json access: ok)."
+  },
+  {
+   "id": "buffer",
+   "name": "Buffer API",
+   "kind": "api",
+   "purpose": "Puts owner-approved posts in the Buffer queue (D-14); Buffer posts at the slot.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free plan (API included)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe buffer --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "buffer.com par login karo (free plan), Instagram channel connect karo.",
+     "Settings > API (publish.buffer.com/settings/api): 'Create key'.",
+     "Neeche hidden prompt mein key paste karo.",
+     "Setup khud channel list dikhayega; Instagram wala channel ID copy karke BUFFER_CHANNEL_ID mein do.",
+     "Buffer mein posting schedule = calendar slots (IST)."
+    ],
+    "link": "https://publish.buffer.com/settings/api",
+    "secrets": [
+     "BUFFER_API_KEY",
+     "BUFFER_CHANNEL_ID"
+    ],
+    "verify": "buffer"
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Free plan: 1,000 requests per channel per 30 days. Buffer's post-metrics queries are experimental: numbers come only from the Graph API."
+  },
+  {
+   "id": "input-sheet",
+   "name": "Input Master Google Sheet (Apps Script web app)",
+   "kind": "api",
+   "purpose": "Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management",
+     "ig-06-competitor-research",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (Google)",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe input-sheet --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "01_Main_Manager/input_master/SETUP_INPUT_MASTER.md follow karo: sheet copy, Extensions > Apps Script mein InputMaster.gs paste.",
+     "Deploy > New deployment > Web app (Execute as: Me, Access: Anyone with the link) > Deploy, Google login allow karo.",
+     "Web app URL (/exec par khatam) neeche paste karo; setup khud init chalayega."
+    ],
+    "link": "https://sheets.google.com",
+    "secrets": [
+     "INPUT_SHEET_URL"
+    ],
+    "after": "{python} {root}/01_Main_Manager/scripts/input_master.py --account {account} init",
+    "verify": "sheet"
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "The token is created by `input_master.py init`; only the web app URL is typed."
+  },
+  {
+   "id": "youtube-api",
+   "name": "YouTube Data API key",
+   "kind": "api",
+   "purpose": "Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-03-hook-research"
+    ],
+    "agents": [
+     "researcher",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free quota",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe youtube-api --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "console.cloud.google.com > naya project > APIs & Services > Library > 'YouTube Data API v3' Enable.",
+     "Credentials > Create credentials > API key; key ko 'YouTube Data API v3' tak restrict karo.",
+     "Neeche hidden prompt mein key paste karo."
+    ],
+    "link": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    "secrets": [
+     "YOUTUBE_API_KEY"
+    ],
+    "verify": "youtube"
+   },
+   "priority": "nice",
+   "requires": [
+    "google-api-client"
+   ],
+   "auto_install": false,
+   "notes": "Default about 10,000 units a day; verify in Google Cloud console."
+  },
+  {
+   "id": "news-feeds",
+   "name": "News feeds (RSS/Atom)",
+   "kind": "api",
+   "purpose": "Trusted niche feeds for the news scout, read by news_pull.py every 4 hours.",
+   "used_by": {
+    "skills": [
+     "ig-02-news-scout"
+    ],
+    "agents": [
+     "researcher",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {
+    "macos": ""
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe news-feeds --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "Apne niche ke 3-10 trusted news sites ke RSS links do (comma se alag).",
+     "Setup unhe config.json 'news_feeds' mein likhega."
+    ],
+    "link": "",
+    "secrets": [],
+    "config": [
+     "news_feeds"
+    ]
+   },
+   "priority": "nice",
+   "requires": [],
+   "auto_install": false,
+   "notes": "The researcher can propose feeds; only the owner's list is read."
+  }
+ ],
+ "jobs": [
+  {
+   "id": "numbers",
+   "name": "Analytics numbers blocks",
+   "file": "tools/analytics.py",
+   "job": "runner (before analyst jobs)",
+   "needs": [
+    "smm-core"
+   ],
+   "writes": "the hash-locked numbers block at the top of each analyst report",
+   "used_by": {
+    "skills": [
+     "ig-10-reels-performance",
+     "ig-11-retention",
+     "ig-12-spike-analysis",
+     "ig-13-posts-carousels",
+     "ig-14-stories",
+     "ig-15-competitor-reels",
+     "ig-16-competitor-posts",
+     "ig-17-audience-analysis",
+     "ig-18-growth-tracking",
+     "ig-28-timing",
+     "ig-19-content-strategy"
+    ],
+    "agents": [
+     "analyst",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "ig-collect",
+   "name": "Metrics collector",
+   "file": "tools/ig_collect.py",
+   "job": "collect-facts",
+   "needs": [
+    "meta-graph"
+   ],
+   "writes": "data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv",
+   "used_by": {
+    "skills": [
+     "ig-06-competitor-research",
+     "ig-07-own-content-audit",
+     "ig-09-metrics-collector",
+     "ig-10-reels-performance",
+     "ig-15-competitor-reels",
+     "ig-16-competitor-posts",
+     "ig-17-audience-analysis",
+     "ig-28-timing",
+     "ig-01-trend-scout",
+     "ig-03-hook-research",
+     "ig-11-retention",
+     "ig-12-spike-analysis",
+     "ig-13-posts-carousels",
+     "ig-14-stories",
+     "ig-18-growth-tracking"
+    ],
+    "agents": [
+     "researcher",
+     "auditor",
+     "analyst",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "media-frames",
+   "name": "Own media frames, transcript, cover candidates",
+   "file": "tools/media_frames.py",
+   "job": "media-frames",
+   "needs": [
+    "ffmpeg",
+    "meta-graph"
+   ],
+   "optional": [
+    "scenedetect",
+    "opencv",
+    "faster-whisper",
+    "pyloudnorm"
+   ],
+   "writes": "media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md",
+   "used_by": {
+    "skills": [
+     "ig-07-own-content-audit",
+     "ig-10-reels-performance",
+     "ig-11-retention",
+     "ig-19-content-strategy",
+     "ig-24-reel-cover",
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "auditor",
+     "analyst",
+     "writer",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "photo-inbox",
+   "name": "Photo inbox copy (+ OCR)",
+   "file": "tools/photo_inbox.py",
+   "job": "photo-inbox",
+   "needs": [
+    "drive-folders"
+   ],
+   "optional": [
+    "pytesseract"
+   ],
+   "writes": "inputs/photos/<file> (+ .ocr.txt), data/retention_screenshots.csv",
+   "used_by": {
+    "skills": [
+     "ig-11-retention",
+     "ig-14-stories"
+    ],
+    "agents": [
+     "analyst",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "hashtag-search",
+   "name": "Hashtag search (Meta ig_hashtag_search)",
+   "file": "tools/hashtag_search.py",
+   "job": "hashtag-search",
+   "needs": [
+    "meta-graph",
+    "meta-app-review"
+   ],
+   "writes": "data/IG_hashtags.csv, data/IG_hashtag_summary.csv, data/hashtag_budget.json (30 unique / 7 days)",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-03-hook-research",
+     "ig-05-keyword-hashtag",
+     "ig-27-seo-optimization"
+    ],
+    "agents": [
+     "researcher",
+     "writer",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "news-pull",
+   "name": "RSS news pull",
+   "file": "tools/news_pull.py",
+   "job": "news-pull",
+   "needs": [
+    "news-feeds"
+   ],
+   "writes": "data/news_items.csv, data/news_latest.md",
+   "used_by": {
+    "skills": [
+     "ig-02-news-scout"
+    ],
+    "agents": [
+     "researcher",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "youtube-search",
+   "name": "YouTube search (Data API)",
+   "file": "tools/youtube_search.py",
+   "job": "youtube-search",
+   "needs": [
+    "youtube-api"
+   ],
+   "writes": "data/YT_search.csv",
+   "used_by": {
+    "skills": [
+     "ig-01-trend-scout",
+     "ig-03-hook-research"
+    ],
+    "agents": [
+     "researcher",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "render",
+   "name": "Design renderer (covers, slides, stories)",
+   "file": "tools/render.py",
+   "job": "render",
+   "needs": [
+    "pillow"
+   ],
+   "optional": [
+    "playwright",
+    "chromium"
+   ],
+   "writes": "designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-24-reel-cover",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "transcribe",
+   "name": "Episode transcripts",
+   "file": "tools/transcribe.py",
+   "job": "transcribe",
+   "needs": [
+    "faster-whisper",
+    "drive-folders"
+   ],
+   "writes": "episodes/<video>/transcript.txt (word-level end times)",
+   "used_by": {
+    "skills": [
+     "ig-03-hook-research",
+     "ig-22-script-writing"
+    ],
+    "agents": [
+     "clip-finder",
+     "writer",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "spec-check",
+   "name": "Publish spec check",
+   "file": "src/smm/media_spec.py",
+   "job": "publish-due",
+   "needs": [
+    "ffmpeg"
+   ],
+   "optional": [
+    "pyloudnorm"
+   ],
+   "writes": "refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-24-reel-cover"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "checkers",
+   "name": "Read-only checkers (Bash allow-list)",
+   "file": "tools/script_check.py",
+   "job": "every AI job with a check",
+   "needs": [
+    "smm-core"
+   ],
+   "writes": "PASS/FAIL on stdout only",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management",
+     "ig-07-own-content-audit",
+     "ig-22-script-writing",
+     "ig-26-caption-writing",
+     "ig-27-seo-optimization"
+    ],
+    "agents": [
+     "auditor",
+     "writer",
+     "ig-manager"
+    ]
+   }
+  }
+ ]
+}
