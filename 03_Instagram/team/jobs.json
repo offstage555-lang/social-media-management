@@ -127,7 +127,16 @@
    "after": [
     "research-weekly"
    ],
-   "output": "research/IG_brief_{date}.md"
+   "output": "research/IG_brief_{date}.md",
+   "review_skills": [
+    "ig-01-trend-scout",
+    "ig-03-hook-research",
+    "ig-04-audio-scout",
+    "ig-05-keyword-hashtag",
+    "ig-06-competitor-research",
+    "ig-08-audience-questions",
+    "ig-02-news-scout"
+   ]
   },
   {
    "id": "upskill",
@@ -141,7 +150,42 @@
     "Mon"
    ],
    "time": "15:00",
-   "output": "board/upskill/{date}.md"
+   "output": "board/upskill/{date}.md",
+   "review_skills": [
+    "ig-00-team-management",
+    "ig-01-trend-scout",
+    "ig-02-news-scout",
+    "ig-03-hook-research",
+    "ig-04-audio-scout",
+    "ig-05-keyword-hashtag",
+    "ig-06-competitor-research",
+    "ig-07-own-content-audit",
+    "ig-08-audience-questions",
+    "ig-09-metrics-collector",
+    "ig-10-reels-performance",
+    "ig-11-retention",
+    "ig-12-spike-analysis",
+    "ig-13-posts-carousels",
+    "ig-14-stories",
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts",
+    "ig-17-audience-analysis",
+    "ig-18-growth-tracking",
+    "ig-19-content-strategy",
+    "ig-20-differentiation",
+    "ig-21-content-planning",
+    "ig-22-script-writing",
+    "ig-23-post-design",
+    "ig-24-reel-cover",
+    "ig-25-story-design",
+    "ig-26-caption-writing",
+    "ig-27-seo-optimization",
+    "ig-28-timing",
+    "ig-29-publishing",
+    "ig-30-comment-response",
+    "ig-31-dm-response",
+    "ig-32-lead-tagging"
+   ]
   },
   {
    "id": "clips",
@@ -223,7 +267,14 @@
    "after": [
     "captions"
    ],
-   "output": "checks/IG_pack_{date}.md"
+   "output": "checks/IG_pack_{date}.md",
+   "review_skills": [
+    "ig-22-script-writing",
+    "ig-07-own-content-audit",
+    "ig-26-caption-writing",
+    "ig-27-seo-optimization",
+    "ig-03-hook-research"
+   ]
   },
   {
    "id": "analysis-weekly",
@@ -286,7 +337,22 @@
     "research-weekly",
     "first-audit"
    ],
-   "output": "plans/IG_plan_{date}.md"
+   "output": "plans/IG_plan_{date}.md",
+   "review_skills": [
+    "ig-10-reels-performance",
+    "ig-11-retention",
+    "ig-13-posts-carousels",
+    "ig-14-stories",
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts",
+    "ig-18-growth-tracking",
+    "ig-01-trend-scout",
+    "ig-03-hook-research",
+    "ig-04-audio-scout",
+    "ig-05-keyword-hashtag",
+    "ig-06-competitor-research",
+    "ig-08-audience-questions"
+   ]
   },
   {
    "id": "comments",
@@ -337,7 +403,30 @@
    "times": [
     "20:00"
    ],
-   "output": "board/updates/{date}.md"
+   "output": "board/updates/{date}.md",
+   "review_skills": [
+    "ig-01-trend-scout",
+    "ig-02-news-scout",
+    "ig-03-hook-research",
+    "ig-04-audio-scout",
+    "ig-05-keyword-hashtag",
+    "ig-06-competitor-research",
+    "ig-07-own-content-audit",
+    "ig-08-audience-questions",
+    "ig-10-reels-performance",
+    "ig-11-retention",
+    "ig-13-posts-carousels",
+    "ig-14-stories",
+    "ig-15-competitor-reels",
+    "ig-16-competitor-posts",
+    "ig-18-growth-tracking",
+    "ig-22-script-writing",
+    "ig-26-caption-writing",
+    "ig-27-seo-optimization",
+    "ig-30-comment-response",
+    "ig-31-dm-response",
+    "ig-32-lead-tagging"
+   ]
   }
  ]
 }

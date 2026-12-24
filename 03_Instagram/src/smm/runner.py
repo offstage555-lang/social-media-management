@@ -226,7 +226,13 @@ def out_path(job: dict, acc: Account, now: datetime, episode: str = "") -> Path:
 
 def prompt_for(job: dict, acc: Account, out: Path) -> str:
     skills = ", ".join(f"03_Instagram/skills/{s}.md" for s in job.get("skills", []))
-    return (f"Account: {acc.name}. Job: {job['id']}. Read and follow these skills: {skills}. "
+    review = ""
+    if job.get("review_skills"):
+        rs = ", ".join(f"03_Instagram/skills/{s}.md" for s in job["review_skills"])
+        review = (f"You are the reviewer for this job: before you accept or reject any agent's output, read the skill that made it "
+                  f"({rs}), its section 8 checks and the knowledge files in its section 4, and review with rule IDs "
+                  f"(agents/ig-manager.md section 5, review map). ")
+    return (f"Account: {acc.name}. Job: {job['id']}. Read and follow these skills: {skills}. {review}"
             f"Read 03_Instagram/rules/CONSTITUTION.md, accounts/{acc.name}/PROFILE.md and your lessons file "
             f"accounts/{acc.name}/instagram/board/lessons/<your name>.md if it exists. "
             f"Write your main output to {out.relative_to(acc.root).as_posix()}. "

@@ -65,6 +65,8 @@ Knowledge it must read before working (the research the team learned from; see `
 | `03_Instagram/skills/README.md` | All 33 job skills: the manager reviews each job against its own skill |
 | `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
 | `02_Common_Teams/knowledge/proposals/RESEARCH_PROPOSALS_A_F.md` | The owner-approved research changes and what is still waiting for his decision |
+| `03_Instagram/rules/PLAYBOOK.md` | Our Instagram playbook |
+| `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
 

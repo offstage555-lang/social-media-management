@@ -134,3 +134,15 @@ def test_heartbeat_and_status(acc):
     tick(acc, "2026-12-21T09:30:00+05:30")
     st = runner.status(acc, runner.now_ist("2026-12-21T13:00:00+05:30"))
     assert st["runner_stopped"] is True and st["last_tick_hours_ago"] == 3.5
+
+
+def test_manager_review_jobs_carry_the_skills_they_review(acc):
+    by = {j["id"]: j for j in runner.jobs()}
+    all_skills = {f.stem for f in (runner.TEAM / "skills").glob("ig-*.md")}
+    assert set(by["upskill"]["review_skills"]) == all_skills          # the manager holds all 33
+    assert "ig-22-script-writing" in by["pack"]["review_skills"]
+    out = acc.ig / "checks" / "x.md"
+    p = runner.prompt_for(by["pack"], acc, out)
+    assert "03_Instagram/skills/ig-26-caption-writing.md" in p and "reviewer" in p
+    worker = set().union(*(j.get("skills", []) for j in runner.jobs() if j.get("agent") != "ig-manager"))
+    assert worker <= set(by["daily-update"]["review_skills"])
