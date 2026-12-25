@@ -125,7 +125,7 @@ def main(argv=None):
     say("2/7 .venv and Python packages")
     py = Path(make_venv())
     pip_install(py, extras)
-    env = dict(os.environ, PYTHONPATH=str(TEAM / "src") + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""),
+    env = dict(os.environ, SMM_EXTRAS=extras, PYTHONPATH=str(TEAM / "src") + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""),
                SMM_SETUP_PYTHON=os.environ.get("SMM_SETUP_PYTHON") or str(py), PYTHONIOENCODING="utf-8")
     say("3/7 agents and skills (Claude Code, .claude/ at the repo root)")
     run([py, "-m", "smm.install"], cwd=TEAM, env=env, check=True)

@@ -43,7 +43,7 @@ description: "IG-29 Publisher (Python). Schedule only approved posts, in the rig
 | --- | --- | --- |
 | Approved post + approval ledger | accounts/<a>/instagram/board/approvals.csv | Yes |
 | Edited reel and cover | INPUT/02_EDITED (config.json edited_inbox, D-16) | Yes |
-| Slot | post's 'Publish at:' line, else accounts/<a>/postiz.json slots, else Postiz find-slot (IST) | Yes |
+| Slot | post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 IST, 16 a day, D-24); a slot missed while the PC was off moves to the next free one | Yes |
 | Postiz API URL + key, Instagram channel id | accounts/<a>/.env (POSTIZ_API_URL, POSTIZ_API_KEY) and accounts/<a>/postiz.json | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):

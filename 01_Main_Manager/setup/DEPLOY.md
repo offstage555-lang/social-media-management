@@ -2,8 +2,9 @@
 
 Everything below is done once. After this the owner only records videos and approves. Times are IST.
 
-This is the Instagram checklist (written for a Mac; a Linux server, Windows or the Claude Code cloud task (D-22) use the same
-steps with the commands in `INSTALL_GUIDE.md` section 0). The one guide for the final installation of the whole project (any
+This is the Instagram checklist (written for the owner's Mac, the main target since D-24: no 24-hour server; the hourly run,
+Postiz and the Tailscale Funnel run on the owner's own PC while it is on. A Windows or Linux PC uses the same steps with the
+commands in `INSTALL_GUIDE.md` section 0; the Claude Code cloud task is optional and also needs the PC on, because Postiz lives there). The one guide for the final installation of the whole project (any
 machine, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooting) is **`INSTALL_GUIDE.md`** at the repo root.
 
 ## 0. What you need
@@ -13,10 +14,10 @@ machine, every platform in one go, Postiz, HTTPS, backups, updates, troubleshoot
 | Claude Code (logged in) and Python 3.10+, git | runs the team | your Claude plan |
 | Instagram professional account (Business or Creator), and the Meta app already made | numbers, comments, DMs, publishing | free |
 | Docker Desktop and the self-hosted Postiz stack (D-20) | every scheduled post on every platform goes through Postiz | free (open source, AGPL-3.0); 2 vCPU / 2 GB RAM minimum for Postiz |
-| A public HTTPS address for Postiz (Cloudflare Tunnel or a reverse proxy, your domain) | Meta fetches the video from Postiz and sends the OAuth callback | free (domain aside) |
+| A public HTTPS address for Postiz (Tailscale Funnel on the PC, free and no domain; or Cloudflare Tunnel) | Meta fetches the video from Postiz and sends the OAuth callback | free |
 | Meta developer app for Postiz with `instagram_content_publish` (App Review + Business Verification) | Postiz posts to Instagram | free; **can take weeks: start on day one** |
 | Google Drive for Desktop (on the MacBook) | video inbox (INPUT/01_VIDEO) and edited media (INPUT/02_EDITED) | free |
-| A machine for the hourly tick: Claude Code cloud task (D-22, main), or a Mac/Linux/Windows machine that stays awake (D-15) | runs the hourly tick | free |
+| The owner's PC (Mac first; Windows/Linux too) for the hourly tick and Postiz, only while it is on (D-24); the Claude Code cloud task is optional | runs the hourly tick; off = nothing runs, it catches up when it wakes | free |
 | Input Master Google Sheet | inputs and live status (approvals are in chat with CUE, D-17) | free |
 
 ## 1. Get the code and install everything (one command)
@@ -74,19 +75,21 @@ python3 01_Main_Manager/setup/set_secret.py --account <name>
 
 The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Dikkat.
 
-## 4. Posting slots (Postiz, D-20)
+## 4. Posting window and slots (Postiz, D-20, D-24)
 
-Every scheduled post goes through Postiz via `tools/postiz_publish.py`. Write the calendar slots (IST) from
-`accounts/<name>/instagram/WORKFLOW.md` into `accounts/<name>/postiz.json`:
+Every scheduled post goes through Postiz via `tools/postiz_publish.py`. `smm.runner start` writes the posting window into
+`accounts/<name>/postiz.json` (10:00-23:00 IST, 16 slots a day spread evenly; no night slots):
 
 ```
 {"channels": {"instagram": {"id": "<from channels --save>", "identifier": "instagram"}},
- "slots": {"instagram": ["10:00", "13:00", "16:00", "19:00", "21:00"]},
+ "window": {"instagram": "10:00-23:00"}, "per_day": {"instagram": 16},
  "max_per_tick": 10}
 ```
 
-A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time; otherwise the next free slot; with no `slots` the
-publisher asks Postiz for the channel's next free time (Postiz's own time table). Approved posts are uploaded and scheduled
+Change `window` / `per_day` (max 16) per account, or give your own `"slots": {"instagram": ["10:00", "13:00", ...]}` (kept
+inside the window). A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time; otherwise the next free slot in the
+window. When the PC was off at a slot, that post moves to the next free slot inside the window when the PC wakes (only
+while your yes is valid; never two at one slot) and CUE's report lists what moved (`INSTALL_GUIDE.md` 0.0). Approved posts are uploaded and scheduled
 within the hour; Postiz posts them (decision D-14). You never press publish. Do not schedule our posts by hand in Postiz.
 
 ## 5. Input Master sheet
@@ -128,7 +131,7 @@ python3 -m smm.runner tick --account <name>                   # real agents; pos
 python3 -m smm.runner report --account <name>
 ```
 
-## 8. Hourly run (D-15 Mac shown; D-22 cloud: `CLOUD_TASK_PROMPT.md`)
+## 8. Hourly run (the owner's PC, D-24; Mac shown; optional cloud task: `CLOUD_TASK_PROMPT.md`)
 
 `install.py` writes and loads this job for you (`python3 -m smm.host --install <name>` on any OS) (`python3 -m smm.setup_tools --account <name> --launchd` does it again; it uses the
 `.venv` python and a PATH with Homebrew and `~/.local/bin`). By hand: create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist`
@@ -159,12 +162,17 @@ launchctl start com.offstage.smm.<name>                       # one tick now; ch
 Use the python that has `smm` installed (`which python3` after `pip install -e .`) and make sure `claude` is on that PATH.
 launchd runs a missed hour when the Mac wakes; `board/tick.lock` stops two ticks overlapping. A cron line works too:
 `2 * * * * cd /Users/<you>/social-media-management/03_Instagram && python3 -m smm.runner tick --account <name> >> ../accounts/<name>/instagram/logs/tick.log 2>&1`.
-While the Mac sleeps nothing runs; CUE's report says "Runner N ghante se nahi chala". Only one runner per account: do not also
-turn on the cloud task. Optional fallback with the Mac off: `CLOUD_TASK_PROMPT.md` (read its token caveat first).
+While the Mac sleeps or is off nothing runs (D-24); CUE's report says "Runner N ghante se nahi chala". When it wakes: posts whose
+Postiz slot passed get the next free slots inside the window, a missed weekly job runs once, and the report says which posts
+moved. Suggested (not forced): System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
+display is off". Only one runner per account: do not also turn on the cloud task. The cloud task is optional and also needs the
+Mac on (Postiz lives on it): `CLOUD_TASK_PROMPT.md` (read its token caveat first).
 
 ## 9. First post
 
-Thursday: CUE shows the pack; approve the first post in chat (CUE runs `python3 -m smm.approve --account <name> yes <id>`). Within the hour it is scheduled in Postiz at its slot; check it once in Postiz's calendar. After the slot, CUE's report says "live" (or shows Instagram's error in Dikkat).
+CUE shows the day's pack (bulk approval is the policy, D-23): say yes to the whole list in chat and CUE runs
+`python3 -m smm.approve --account <name> yes --pack <pack id>` (each post still gets its own row and sha256; say no to any single
+post, or leave it out, and CUE records that too). Within the hour it is scheduled in Postiz at its slot; check it once in Postiz's calendar. After the slot, CUE's report says "live" (or shows Instagram's error in Dikkat).
 
 ## Stop at any time
 

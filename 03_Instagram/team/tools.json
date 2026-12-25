@@ -251,6 +251,7 @@
   },
   {
    "id": "faster-whisper",
+   "extra": "media",
    "name": "faster-whisper",
    "kind": "python",
    "purpose": "Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).",
@@ -285,6 +286,7 @@
   },
   {
    "id": "whisper-model",
+   "extra": "media",
    "name": "Whisper model (small)",
    "kind": "python",
    "purpose": "Downloads the speech model once so the first hourly run does not stall.",
@@ -317,6 +319,7 @@
   },
   {
    "id": "scenedetect",
+   "extra": "media",
    "name": "PySceneDetect",
    "kind": "python",
    "purpose": "Cut points in our reels, so the auditor sees one frame per shot.",
@@ -349,6 +352,7 @@
   },
   {
    "id": "opencv",
+   "extra": "media",
    "name": "OpenCV (headless)",
    "kind": "python",
    "purpose": "Face detection to pick cover frames with a clear face (ig-24).",
@@ -381,6 +385,7 @@
   },
   {
    "id": "pillow",
+   "extra": "media",
    "name": "Pillow",
    "kind": "python",
    "purpose": "Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.",
@@ -413,6 +418,7 @@
   },
   {
    "id": "playwright",
+   "extra": "media",
    "name": "Playwright (Python)",
    "kind": "python",
    "purpose": "Renders our own HTML brand template (templates/design/) to PNG when a brief says \"template\"; agent-written HTML is never rendered.",
@@ -444,6 +450,7 @@
   },
   {
    "id": "chromium",
+   "extra": "media",
    "name": "Chromium for Playwright",
    "kind": "python",
    "purpose": "The browser Playwright renders with (headless, local files only).",
@@ -475,6 +482,7 @@
   },
   {
    "id": "pyloudnorm",
+   "extra": "media",
    "name": "pyloudnorm",
    "kind": "python",
    "purpose": "Integrated loudness (LUFS) of our reels: audit audio clarity and the publish spec warning (about -14 LUFS).",
@@ -507,6 +515,7 @@
   },
   {
    "id": "tesseract",
+   "extra": "media",
    "name": "Tesseract OCR",
    "kind": "system",
    "purpose": "Reads numbers from retention screenshots as a cross-check (the analyst still looks at the image).",
@@ -540,6 +549,7 @@
   },
   {
    "id": "pytesseract",
+   "extra": "media",
    "name": "pytesseract",
    "kind": "python",
    "purpose": "Python link to Tesseract for the photo inbox job.",
@@ -571,6 +581,7 @@
   },
   {
    "id": "matplotlib",
+   "extra": "media",
    "name": "matplotlib",
    "kind": "python",
    "purpose": "Follower and reach charts (PNG) next to the growth report for CUE.",
@@ -827,6 +838,7 @@
      "Finished clips (aapke model se kate hue) INPUT/02_EDITED mein aate hain; platform ke hisaab se subfolder bhi chalega (02_EDITED/instagram)."
     ],
     "link": "https://drive.google.com",
+    "link_linux": "https://rclone.org/drive/",
     "secrets": [],
     "config": [
      "video_inbox",

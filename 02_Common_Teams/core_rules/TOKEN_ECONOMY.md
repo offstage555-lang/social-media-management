@@ -8,8 +8,8 @@ stopping. Every agent and the Main Manager follow this file (R70).
 ## 1. Who does what (cheapest tool first)
 | Work | Done by | Claude usage |
 |---|---|---|
-| Pulling Instagram numbers, metrics maths, file moves, sheet rows | Python scripts / Apps Script (`ig_collect.py`, `metrics_calc.py`, `outbox.py`, `input_master.py`) | none |
-| Deciding what to run, routing, dedupe, retries, parking, budgets | `hive.py` router | none |
+| Pulling Instagram numbers, metrics maths, file moves, sheet rows | Python scripts / Apps Script (`ig_collect.py`, `metrics_calc.py`, `input_master.py`) | none |
+| Deciding what to run, routing, dedupe, retries, parking, budgets | `smm.runner` (hourly tick) | none |
 | Routine checks and short drafts (captions from a brief, tag lists, QC checklists) | smaller model (today: one `model` for all runs in hive config; per-job model is planned, Phase 1) | low |
 | Strategy, weekly review, hard creative calls, owner replies | Main Manager / strategist on the strong model | high, so rare |
 Never ask an agent to do what a script already does.

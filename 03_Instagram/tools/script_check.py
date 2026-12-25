@@ -300,6 +300,12 @@ def check(text, account="", root=".", niche=""):
         warns += [f"compliance: {x}" for x in cw]
     except Exception as e:  # never silently skip: report
         W(f"compliance check not run: {e}")
+    # PLAYBOOK §6a (owner preference): the host's name travels with every video he is in (WARN, never blocks)
+    talent = field(text, "Talent").lower()
+    if (not talent or "host" in talent or "harsh" in talent) and \
+            not re.search(r"\bHarsh( Raj)? Pandey\b", field(text, "Name keywords") + " " + field(text, "Main keyword"), re.I):
+        W("'Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh' missing (the host is in this video: caption, description "
+          "and tags carry his name, #HarshRajPandey #HarshPandey; PLAYBOOK §6a)")
     return fails, warns
 
 

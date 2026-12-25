@@ -37,4 +37,4 @@ by CUE, one item at a time, at the moment the work needs it.
 | Input Master sheet web app URL + init code | When the live sheet is wanted | SETUP_INPUT_MASTER.md, then input_master.py init |
 | The hourly run | After the first manual tick works | `python3 -m smm.host --install <a>` (or the cloud scheduled task, CLOUD_TASK_PROMPT.md) |
 | Recordings | When a recording brief asks | He uploads to INPUT/01_VIDEO with the brief's file names |
-| Approvals | Whenever items wait | Chat with CUE: one item at a time, or a whole day's pack he was shown (`smm.approve yes --pack`), never a yes he did not give |
+| Approvals | Whenever items wait | Chat with CUE: a day's or week's pack he was shown (bulk approval is the policy, D-23: `smm.approve yes --pack`; single posts can still be rejected or left out); the weekly plan, pillars and replies one by one; never a yes he did not give |

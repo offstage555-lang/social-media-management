@@ -800,6 +800,7 @@
     "Tue"
    ],
    "time": "12:00",
+   "event": "first_run",
    "after": [
     "scripts"
    ],
@@ -822,10 +823,8 @@
    "priority": 3,
    "time": "14:00",
    "after": [
-    "draft-review"
-   ],
-   "needs": [
-    "DRAFT_REVIEW_PASS"
+    "research-weekly",
+    "weekly-plan"
    ],
    "rerun_on_input": true,
    "redo_on": {

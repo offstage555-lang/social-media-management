@@ -186,7 +186,7 @@ def compact(ig: Path, now: datetime | None = None, keep_days: int = KEEP_DAYS) -
 # ---------- items waiting for the owner ----------
 
 def _cfg(ig: Path) -> dict:
-    return fileio.load_json(Path(ig) / "config.json", {})
+    return fileio.load_config(Path(ig))              # inbox paths resolved for this checkout (M4)
 
 
 def media_names(text: str) -> list[str]:
@@ -504,6 +504,24 @@ def relist(ig: Path, item_id: str, now: datetime | None = None) -> str:
     seen[i["sha256"]] = {"first_seen": _now(now).isoformat(timespec="seconds"), "id": i["id"]}
     _save_seen(ig, seen)
     return i["id"]
+
+
+def relist_pack(ig: Path, key: str, niche: str | None = None, now: datetime | None = None) -> list[str]:
+    """M5: restart the 48 h clock of every expired post of one day (YYYY-MM-DD) or week (YYYY-Www) pack, so CUE can offer
+    the pack again in one line. Nothing is approved by this."""
+    key = key.strip()
+    if not re.fullmatch(r"\d{4}-W\d{2}|\d{4}-\d{2}-\d{2}", key):
+        raise Refused("pack key: a day YYYY-MM-DD or a week YYYY-Www")
+    t = _now(now)
+    its = [i for i in pending(ig, niche, t) if i["kind"] == "post" and key in i.get("pack", []) and i["expired"]
+           and i.get("expired_why") != "window"]
+    if not its:
+        raise Refused(f"no expired post in pack {key}")
+    seen = _load_seen(ig)
+    for i in its:
+        seen[i["sha256"]] = {"first_seen": t.isoformat(timespec="seconds"), "id": i["id"]}
+    _save_seen(ig, seen)
+    return [i["id"] for i in its]
 
 
 def _first_seen_of(ig: Path, sha: str) -> datetime | None:

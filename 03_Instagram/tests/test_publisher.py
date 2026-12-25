@@ -45,7 +45,9 @@ def test_ready_after_approval_with_the_file_from_the_edited_inbox(tmp_path):
     r = publisher.prepare(acct, post)
     assert r.ok and r.payload["mode"] == "queue"                     # D-20: no public link; Postiz gets the file uploaded
     assert r.payload["media_kind"] == "video" and r.payload["media_files"] == [str(tmp_path / "edited" / "week-one.mp4")]
-    assert r.payload["scheduled_at"] == "" and r.payload["slot_from"] == "postiz find-slot"
+    # D-24: no slot list = 16 slots spread over the posting window 10:00-23:00 IST (never Postiz find-slot, never at night)
+    assert r.payload["scheduled_at"] and r.payload["slot_from"] == "posting window"
+    assert "10:00" <= r.payload["scheduled_at"][11:16] <= "23:00"
 
 
 def test_edit_after_approval_needs_new_yes(tmp_path):

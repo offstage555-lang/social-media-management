@@ -13,6 +13,12 @@ community/sent.csv (never send twice) and collect_state.json go. SMM_STATE_SYNC_
 Before init and push the remote must be PRIVATE: checked with `gh repo view --json visibility` (GitHub) when gh is
 there; SMM_STATE_PRIVATE_OK=1 confirms it by hand for other hosts. Every git call has a timeout and never opens a
 credential prompt (GIT_TERMINAL_PROMPT=0), so the hourly run cannot hang; a failed rebase is aborted and reported.
+
+Two writers at once (H1: a CUE chat session recording the owner's yes and the hourly tick) never lose rows: the state repo
+gets a .gitattributes with `*.csv merge=union` (ledgers and logs are append-only) and `*.json merge=smm-json` (a key-wise
+3-way merge done by this file: `state_sync.py merge-json %O %A %B`; runner_state.json, queues, caches). A push that meets
+someone else's push pulls with these drivers and retries up to 3 times; if it still fails it exits 1 and writes
+instagram/board/sync_conflict.json, which the CUE report shows under Dikkat (nothing is thrown away silently).
 Standard library only; works on macOS, Linux, Windows and in the Claude Code cloud.
 """
 import argparse
@@ -60,6 +66,11 @@ cache/
 *.mp3
 """
 TIMEOUT = 120
+ATTRS = """# written by state_sync.py (H1): append-only CSV ledgers/logs merge as a union; JSON state merges key by key
+*.csv merge=union
+*.json merge=smm-json
+"""
+PUSH_TRIES = 3
 
 
 def git(d, *args, check=True, timeout=TIMEOUT):
@@ -97,6 +108,70 @@ def write_ignore(d):
     fileio.atomic_write_text(d / ".gitignore", text)
 
 
+def write_attrs(d):
+    """.gitattributes plus the merge driver in .git/config (a fresh cloud clone has no driver: set it on every call)."""
+    fileio.atomic_write_text(d / ".gitattributes", ATTRS)
+    if (d / ".git").exists():
+        me = Path(__file__).resolve().as_posix()
+        git(d, "config", "merge.smm-json.name", "smm key-wise JSON merge", check=False)
+        git(d, "config", "merge.smm-json.driver", f'"{Path(sys.executable).as_posix()}" "{me}" merge-json %O %A %B', check=False)
+
+
+def _merge(base, ours, theirs):
+    """3-way merge of JSON values: a side that did not change gives way; dicts merge per key; lists keep both sides'
+    items (order of ours first); when both changed a scalar, the newer tick wins (ours: the side being written)."""
+    if ours == theirs:
+        return ours
+    if theirs == base:
+        return ours
+    if ours == base:
+        return theirs
+    if isinstance(ours, dict) and isinstance(theirs, dict):
+        b = base if isinstance(base, dict) else {}
+        out = {}
+        for k in list(ours) + [k for k in theirs if k not in ours]:
+            if k in ours and k in theirs:
+                out[k] = _merge(b.get(k), ours[k], theirs[k])
+            elif k in ours:
+                if k in b and b[k] == ours[k]:
+                    continue                                # theirs deleted it and we did not touch it
+                out[k] = ours[k]
+            else:
+                if k in b and b[k] == theirs[k]:
+                    continue                                # we deleted it
+                out[k] = theirs[k]
+        return out
+    if isinstance(ours, list) and isinstance(theirs, list):
+        out = list(ours)
+        out += [x for x in theirs if x not in out]
+        return out
+    if isinstance(ours, str) and isinstance(theirs, str) and re.match(r"\d{4}-\d{2}-\d{2}T", ours) and re.match(r"\d{4}-\d{2}-\d{2}T", theirs):
+        return max(ours, theirs)                            # two timestamps: the later one
+    return ours
+
+
+def merge_json(base_f, ours_f, theirs_f) -> int:
+    """git merge driver: writes the merged JSON into ours_f (%A). Exit 1 (conflict) only if a side is not JSON."""
+    import json
+
+    def load(f):
+        try:
+            t = Path(f).read_text(encoding="utf-8")
+            return json.loads(t) if t.strip() else None
+        except (OSError, ValueError):
+            raise SystemExit(1) from None
+    b, o, t = load(base_f), load(ours_f), load(theirs_f)
+    m = _merge(b, o, t)
+    Path(ours_f).write_text(json.dumps(m, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    return 0
+
+
+def _conflict_note(d, msg):
+    b = d / "instagram" / "board"
+    if b.is_dir():
+        fileio.atomic_write_json(b / "sync_conflict.json", {"at": datetime.now().isoformat(timespec="minutes"), "why": msg[:300]})
+
+
 def untrack_ignored(d):
     """Files an older .gitignore let in (DMs, .env.tmp ...) are removed from the index (kept on disk)."""
     r = git(d, "ls-files", "-ci", "--exclude-standard", check=False)
@@ -111,6 +186,9 @@ def remote_of(d):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["merge-json"] and len(argv) == 4:
+        return merge_json(*argv[1:])
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--account", required=True)
     s = p.add_subparsers(dest="cmd", required=True)
@@ -135,6 +213,7 @@ def main(argv=None):
         write_ignore(d)
         if not (d / ".git").exists():
             git(d, "init", "-b", "main")
+        write_attrs(d)
         if git(d, "remote", check=False).stdout.strip():
             git(d, "remote", "set-url", "origin", a.remote)
         else:
@@ -150,6 +229,7 @@ def main(argv=None):
     if not (d / ".git").exists():
         sys.exit("not initialised: run init first (INSTALL_GUIDE.md, Deploy targets)")
     write_ignore(d)
+    write_attrs(d)
     if a.cmd == "pull":
         r = git(d, "pull", "--rebase", "--autostash", "origin", "main", check=False)
         if r.returncode != 0 and ((d / ".git" / "rebase-merge").exists() or (d / ".git" / "rebase-apply").exists()):
@@ -171,15 +251,25 @@ def main(argv=None):
             print("nothing changed")
             return 0
         r = git(d, "push", "-u", "origin", "main", check=False)
-        if r.returncode != 0:                               # someone else pushed first: rebase once, then retry
+        tries = 0
+        while r.returncode != 0 and tries < PUSH_TRIES:      # someone else pushed first: pull with the merge drivers, retry
+            tries += 1
             rb = git(d, "pull", "--rebase", "origin", "main", check=False)
             if rb.returncode != 0:
                 git(d, "rebase", "--abort", check=False)
-                print(f"PUSH CONFLICT: rebase aborted; local state kept, nothing lost: {rb.stderr.strip()[:160]}")
-                return 1
-            r = git(d, "push", "origin", "main", check=False)
-        print("pushed" if r.returncode == 0 else f"push failed: {r.stderr.strip()[:200]}")
-        return 0 if r.returncode == 0 else 1
+                rb = git(d, "pull", "--no-rebase", "--no-edit", "origin", "main", check=False)     # a real merge, same drivers
+                if rb.returncode != 0:
+                    git(d, "merge", "--abort", check=False)
+                    continue
+            r = git(d, "push", "-u", "origin", "main", check=False)
+        if r.returncode != 0:
+            msg = f"PUSH CONFLICT after {tries} tries: state kept in this checkout only; {(r.stderr or '').strip()[:160]}"
+            _conflict_note(d, msg)
+            print(msg)
+            return 1
+        (d / "instagram" / "board" / "sync_conflict.json").unlink(missing_ok=True)
+        print("pushed")
+        return 0
     print(git(d, "status", "--short", "--branch", check=False).stdout)
     return 0
 

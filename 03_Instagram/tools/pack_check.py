@@ -25,9 +25,12 @@ def main():
     ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default="")
     ap.add_argument("--niche", default="")
     a = ap.parse_args()
-    fails = check(Path(a.file).read_text(encoding="utf-8"), a.root, a.account, a.niche)
+    text = Path(a.file).read_text(encoding="utf-8")
+    fails = check(text, a.root, a.account, a.niche)
     for f in fails:
         print("FAIL", f)
+    for w in checker.name_warnings(text):                # PLAYBOOK §6a: the host's name (WARN, never blocks)
+        print("WARN", w)
     print("PACK CHECK:", "PASS" if not fails else f"FAIL ({len(fails)})")
     return 1 if fails else 0
 

@@ -23,7 +23,7 @@ The owner asked for every agent to become a master, one at a time. An agent is a
 1. Read the current agent files and list the gaps against the 10 points.
 2. Research the role's craft (current year, dated sources, official sources first, vendor blogs labelled as such).
 3. Rewrite the playbook and the agent file. Keep the honeycomb routes and file paths unchanged, so the other agents do not break.
-4. Build the checker and the golden tests. Wire the checker into the router (`hive.py send`).
+4. Build the checker and the golden tests. Wire the checker into the runner (`team/jobs.json` "check", run by `smm.runner`).
 5. Run all tests. Update MASTER_PROGRESS.md and the CHANGELOG. Commit and push.
 6. Tell the owner in plain words what changed, and what he will see differently.
 7. After 5 real outputs, review them and mark the agent "Master v1 (proven)", or fix it.

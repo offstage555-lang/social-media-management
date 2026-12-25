@@ -45,6 +45,7 @@ Source keys (under `../research/`): A1 = `youtube/A1_algorithm.md` · A2 = `yout
 
 ## 5. Hashtags
 - The top 3 description hashtags show above the title; more than 60 means all are ignored; misleading tags risk removal. Use 2-3 precise ones at the end of the description, none in the title. [Official] (A1 F14; A3 R16)
+- **Host's name (owner rule, 25 Dec 2026, PLAYBOOK §6a).** Every long video and Short that Harsh hosts or appears in carries his name: "Harsh Raj Pandey", "Harsh Pandey" and "Harsh" in the description (line 1-2 with the guest's name, natural) and in the video tags, plus #HarshRajPandey #HarshPandey in the description hashtags (they count in YouTube's top-3 display, so put the topic tag first). Goal: his LinkedIn and the channel rank for his name. [Owner rule]
 
 ## 6. Mentions and Collabs
 - Collabs: up to 10 collaborators per video; the video shows in every collaborator's Subscriptions feed and audiences. YouTube's own study: about 25-30% first-week uplift. Invite the guest's (or their company's) channel on each episode. [Official] (A1 F16; A4 §7 item 2)
@@ -107,3 +108,4 @@ Source keys (under `../research/`): A1 = `youtube/A1_algorithm.md` · A2 = `yout
 
 ## Change log
 - 24 Dec 2026: created from A1-A4, RYP, YSE, V, RP.
+- 25 Dec 2026: host's name keywords and hashtags (owner rule, PLAYBOOK §6a).

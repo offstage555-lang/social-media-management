@@ -6,6 +6,7 @@
     python3 -m smm.approve --account A no   <id> --why "..."      (a no after a yes revokes it)
     python3 -m smm.approve --account A edit <id> --file new.md    the owner's own version, approved as given
     python3 -m smm.approve --account A relist <id>                restart the 48 h clock of an expired item
+    python3 -m smm.approve --account A relist --pack <day|week>   the same for every expired post of one pack (M5)
     python3 -m smm.approve --account A list --pack <YYYY-MM-DD | YYYY-Www>   one day's or one week's ready posts, with a pack id
     python3 -m smm.approve --account A yes --pack <pack id> [--skip <id>,<id>]
           the owner's one yes for exactly the list he was shown: one ledger row PER POST, each with its own sha256;
@@ -94,7 +95,7 @@ def main(argv: list[str]) -> int:
                 print(f"         to:   {i['recipient']}")
                 print(f"         text: {i['text']}")
         return 0
-    if not a.id:
+    if not a.id and not (a.cmd == "relist" and a.pack):
         ap.error("this command needs an item id (see list)")
     if a.cmd == "show":
         try:
@@ -111,6 +112,14 @@ def main(argv: list[str]) -> int:
         for p in i["problems"]:
             print("PROBLEM", p)
         print(i["text"])
+        return 0
+    if a.cmd == "relist" and a.pack:
+        try:
+            ids = approval.relist_pack(ig, a.pack, niche, now)
+        except approval.Refused as e:
+            print(f"REFUSED: {e}")
+            return 1
+        print(f"{len(ids)} expired post(s) of {a.pack} listed again (48 h clock restarted); show it: list --pack {a.pack}")
         return 0
     if a.cmd == "relist":
         try:

@@ -17,8 +17,8 @@ auditor reviews the IG Manager's own plan (RR-146: nobody approves their own wor
 | Mon 14:00 | research-brief | ig-manager | ig-00 | One brief for the week |
 | Mon 15:00 | upskill | ig-manager | ig-00 | Proposals only (`board/upskill/`); a person applies them after the owner's yes |
 | Tue 10:00 | scripts | writer | ig-22 | Reel and carousel scripts + recording brief (`script_check`); waits for the plan yes; re-runs when new clips land |
-| Tue 12:00 | draft-review | auditor | ig-07 (reviews ig-22) | Part A + PREDICTED verdict (`verdict_check`); FAIL = one rewrite of the script, captions wait |
-| Daily 14:00 | captions | writer | ig-26, ig-27 | Daily batch (D-23): one post pack file per post for the next day, `pack/<week>/<date>/post_<n>.md` with `Media:` (`pack_check`); up to 16-17 posts a day |
+| Tue 12:00 | draft-review | auditor | ig-07 (reviews ig-22) | Part A + PREDICTED verdict (`verdict_check`); FAIL = one rewrite of the script (the clip captions do not wait for it, H3) |
+| Daily 14:00 | captions | writer | ig-26, ig-27 | Daily batch (D-23), after research and the plan only (H3): one post pack file per post for the next day, `pack/<week>/<date>/post_<n>.md` with `Media:` (`pack_check`); up to 16-17 posts a day |
 | Wed 16:00 | designs | writer | ig-23, ig-24, ig-25 | Carousel, cover and story briefs for the editor or Canva |
 | Wed 20:00 | (owner) | - | - | Recording deadline; editor drops the edited reels and covers in Drive `INPUT/02_EDITED` |
 | Thu 09:00 | trend-refresh | researcher | ig-01, ig-04 | Refresh of early or rising trends and audio |

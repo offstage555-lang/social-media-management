@@ -1,4 +1,4 @@
-"""Claude Code cloud mode (decision D-22): the main deploy target.
+"""Claude Code cloud mode (decision D-22; optional since D-24: the owner's PC is the main target, and Postiz lives on it).
 
 A cloud session is ephemeral: the repo is cloned fresh for every scheduled run and thrown away after it. So:
   - state (accounts/<a>/ minus secrets and followers' data) is pulled from and pushed to a PRIVATE state repo by
@@ -89,7 +89,7 @@ def prepare_inboxes(acc_dir: Path) -> list[str]:
     (only folders inside accounts/<a>/cache/drive/), so the inbox checks of transcribe, media and approvals see a folder
     and drive-fetch fills it in the same tick. Returns the keys created."""
     acc_dir = Path(acc_dir)
-    cfg = fileio.load_json(acc_dir / "instagram" / "config.json", {}) or {}
+    cfg = fileio.load_config(acc_dir / "instagram")      # M4: relative or old-checkout paths land under this checkout
     base = (acc_dir / "cache" / "drive").resolve()
     made = []
     for k in ("video_inbox", "edited_inbox", "photo_inbox"):

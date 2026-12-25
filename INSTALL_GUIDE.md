@@ -1,15 +1,18 @@
 # INSTALL_GUIDE: final installation of the whole project (every platform, one go)
 
-This is the one guide for installing the OFFSTAGE social media system on its final machine. It runs anywhere (D-22):
-**Claude Code in the cloud (the main target)**, a Linux server, the owner's Mac terminal, or a Windows PC. One Python
-installer does the same steps on each (`python3 install.py <account>`); section 0 gives the exact steps per target.
+This is the one guide for installing the OFFSTAGE social media system on its final machine. **Main target (D-24): the
+owner's own PC** (the MacBook first; a Windows or Linux PC works the same). There is no 24-hour server: the hourly run,
+Postiz (Docker) and the Tailscale Funnel address run on the PC **only while it is on**; when it is off, nothing runs, and
+when it wakes the system catches up by itself (section 0.0). A Linux server and a Claude Code cloud task stay possible
+(optional). One Python installer does the same steps on each (`python3 install.py <account>`); section 0 gives the steps.
 It covers every platform team in one pass. Instagram is ready now. The YouTube, Facebook and LinkedIn sections are filled
 in when those teams are built.
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
 - Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
   D-16/D-21 media from Drive, D-17 approvals in chat, D-19 auto-install, **D-20 Postiz for all scheduling**, **D-21 clips from the
-  owner's model**, **D-22 deploy anywhere, Claude Code cloud first**, **D-23 volume: daily batches and pack approvals**).
+  owner's model**, D-22 deploy anywhere, **D-23 volume: bulk (pack) approval is the policy**, **D-24 no 24-hour server: the
+  owner's PC while it is on; posting window 10:00-23:00 IST**).
 - Lines marked **verify on install** could not be confirmed from the official docs on 25 Dec 2026. Check them when you install,
   then fix this guide.
 
@@ -28,19 +31,45 @@ detected: OS, deploy target, scheduler, Python.
 
 | Target | Hourly run | State | Secrets | Media | Postiz |
 | --- | --- | --- | --- | --- | --- |
-| **Claude Code cloud** (main) | Claude Code scheduled task, hourly (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`) | private state repo (`state_sync.py pull/push`) | the task's environment variables | Drive API or rclone (`tools/drive_fetch.py`, job `drive-fetch`) | on a server or VPS, reached by https |
-| Linux server | systemd user timer (or cron) | local disk (+ private state repo as backup) | `accounts/<a>/.env` | rclone (`drive_fetch.py` or the cron in 4.2) | the same server (Docker Engine) |
-| Mac | launchd LaunchAgent | local disk (Time Machine) | `accounts/<a>/.env` | Drive for Desktop | Docker Desktop on the Mac |
-| Windows | Task Scheduler (schtasks), hourly | local disk | `accounts\<a>\.env` | Drive for Desktop (`G:\My Drive\INPUT`) | Docker Desktop (WSL 2) on the PC, or a server |
+| **Owner's Mac** (main, D-24) | launchd LaunchAgent (a slot missed in sleep runs at wake) | local disk (Time Machine) | `accounts/<a>/.env` | Drive for Desktop | Docker Desktop on the Mac + Tailscale Funnel |
+| **Owner's Windows PC** (main, D-24) | Task Scheduler (schtasks), hourly | local disk | `accounts\<a>\.env` | Drive for Desktop (`G:\My Drive\INPUT`) | Docker Desktop (WSL 2) on the PC + Tailscale Funnel |
+| **Owner's Linux PC** (main, D-24) | systemd user timer (`Persistent=true`: runs once after wake) or cron | local disk | `accounts/<a>/.env` | rclone (`drive_fetch.py` or the cron in 4.2) | Docker Engine on the PC + Tailscale Funnel |
+| Linux server (optional) | systemd user timer (or cron) | local disk (+ private state repo as backup) | `accounts/<a>/.env` | rclone | the same server (Docker Engine) |
+| Claude Code cloud (optional) | Claude Code scheduled task, hourly (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`) | private state repo (`state_sync.py pull/push`) | the task's environment variables | Drive API or rclone (`tools/drive_fetch.py`, job `drive-fetch`) | still the owner's PC (its Funnel URL): works only while the PC is on |
 
-### 0.1 Claude Code cloud (main target)
+### 0.0 The PC is the server (D-24): on = it works, off = nothing runs
 
-A cloud session is cloned fresh for every run and thrown away after it, so nothing may live only on its disk.
+- **While the PC is on** (awake): the hourly tick, Postiz and the Funnel address run; posts go out at their slots.
+- **While it is off or asleep**: nothing runs, nothing posts, nothing is lost. Nothing is sent "blind" either.
+- **When it wakes** (the first tick after a gap of more than 75 minutes is recorded in `board/runner_state.json` `offline`):
+  1. posts already in Postiz whose slot passed while the PC was off are found (`postiz_publish.py reconcile --offline`), taken
+     back from Postiz, and given the **next free slots inside the posting window** (never two at one slot, never outside the
+     window, and only while the owner's yes is still valid: an expired yes waits for a new one);
+  2. approved posts that never reached Postiz simply take the next free slots the same way;
+  3. a weekly or monthly job whose slot fell in the gap (Monday research, Sunday plan, Friday numbers ...) runs **once**;
+  4. CUE's report says which posts moved and from which slot to which ("PC band hone se ... post ... agle khaali slot par").
+- **Posting window**: 10:00-23:00 IST by default, slots spread evenly, up to 16 a day per platform (`accounts/<a>/postiz.json`
+  `"window": {"instagram": "10:00-23:00"}`, `"per_day": {"instagram": 16}`; or the owner's own `"slots"` list, which is
+  kept inside the window). No night slots.
+- **Suggested, not forced: no sleep while plugged in**, so posts go at their own times:
+  - Mac: System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the display is off" (or
+    `sudo pmset -c sleep 0` in your terminal). The lid can stay closed only with an external display.
+  - Windows: Settings > System > Power & battery > Screen and sleep > "When plugged in, put my device to sleep after: Never"
+    (or `powercfg /change standby-timeout-ac 0`).
+  - Linux: Settings > Power > Automatic Suspend: off when plugged in (or `systemd-inhibit` around a session).
 
-1. **Postiz on a server first** (it cannot run in the cloud session; the setup in the cloud lists docker, the Postiz stack, its
-   public URL and the Meta app as `n/a` because they are done on that server): any small Linux VPS (2 vCPU, 4 GB) with section 0.2
-   steps 1-4, its public https address (section 7), the Meta app keys and Instagram connected in Postiz (section 4.1 steps 2-6).
-   Note its API URL `https://<postiz host>/api/public/v1` and its API key.
+### 0.1 Claude Code cloud (optional since D-24)
+
+Optional: the owner's PC is the main target (section 0.0). The cloud task is kept for when the owner wants the AI work to run
+in Claude Code's cloud, but **it also needs the PC on**, because Postiz lives on the PC (D-24: no server); with the PC off the
+cloud task's sends simply wait (a Postiz outage is a wait, never a failure). The hourly cloud session installs only the
+pip extras it is given (`--extras youtube`): the media tools (Whisper, OpenCV, Playwright ...) stay on the PC (M1).
+A cloud session is cloned fresh for every run and thrown away after it, so nothing may live only on its disk; two writers at
+once (a CUE chat and the hourly task) merge without losing rows (`state_sync.py`: CSV union merge, JSON key merge, 3 retries).
+
+1. **Postiz on the owner's PC** (section 4.1 steps 2-6 and its Tailscale Funnel address, section 7; it cannot run in the cloud
+   session, so the setup in the cloud lists docker, the Postiz stack, its public URL and the Meta app as `n/a`). Note its API
+   URL `https://<machine>.<tailnet>.ts.net/api/public/v1` and its API key. (A VPS with section 0.2 also works, if the owner ever wants one.)
 2. **Private state repo**: `gh repo create <you>/<account>-state --private`. On any machine with the repo and the account
    folder: `python3 01_Main_Manager/setup/state_sync.py --account <a> init --remote https://github.com/<you>/<account>-state.git`
    (it refuses a public remote; `.env*`, tokens, logs, media, comments, DMs and leads are never pushed).
@@ -65,7 +94,7 @@ A cloud session is cloned fresh for every run and thrown away after it, so nothi
 6. **Check**: run the task once by hand; `python3 -m smm.setup_tools --account <a> --check` in the task shows `deploy: cloud`
    and the cloud-only tools; `python3 -m smm.runner report --account <a>` after the run.
 
-### 0.2 Linux server (Ubuntu 22.04/24.04 or Debian 12; Fedora with dnf)
+### 0.2 Linux PC or server (Ubuntu 22.04/24.04 or Debian 12; Fedora with dnf)
 
 ```
 sudo apt-get update && sudo apt-get install -y git python3 python3-venv python3-pip ffmpeg tesseract-ocr rclone
@@ -81,15 +110,17 @@ sudo loginctl enable-linger $USER                       # the user timer keeps r
 `install.py` step 6 writes and enables `~/.config/systemd/user/offstage-smm-<a>.{service,timer}` (or a crontab line where
 there is no user systemd). Media: section 4.2 (rclone). Postiz: `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack up`, then section 7.
 
-### 0.3 Mac (the owner's MacBook, D-15)
+### 0.3 Mac (the owner's MacBook: the main target, D-15, D-24)
 
 ```
 git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management
 ./install.sh <account>      # finds or installs Python 3.10+ (Homebrew, your typed yes), then runs python3 install.py <account>
 ```
 
-Then section 4.1. The launchd job is `~/Library/LaunchAgents/com.offstage.smm.<a>.plist` (minute 2 of every hour). Keep the Mac
-awake at each posting slot when Postiz runs on it.
+Then section 4.1. The launchd job is `~/Library/LaunchAgents/com.offstage.smm.<a>.plist` (minute 2 of every hour; a run missed
+while the Mac slept runs once when it wakes). Docker Desktop: Settings > General > "Start Docker Desktop when you sign in", so
+Postiz is back after a restart. Off or asleep = nothing runs; section 0.0 says what happens when it wakes and how to stop sleep
+while plugged in (a suggestion).
 
 ### 0.4 Windows 10/11
 
@@ -328,7 +359,7 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 | Where | Names | Set by |
 | --- | --- | --- |
 | `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY` | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
-| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `slots.<platform>` (IST `HH:MM` list), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
+| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` IST, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (IST `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
 | `~/.offstage/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
 | `~/.config/offstage-smm/claude.env` (server only; Windows `%APPDATA%\offstage-smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
@@ -342,18 +373,21 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
 
 - Every scheduled post on every platform goes through Postiz via `03_Instagram/tools/postiz_publish.py`, run by the hourly
   `publish-due` job, only for a version with the owner's valid yes (48 h), unchanged text and media, passing the checker and the media spec check.
-- Slot: the post's `Publish at: YYYY-MM-DD HH:MM` (IST); else the next free `slots` time in `postiz.json`; else Postiz's own
-  next free time for the channel (`GET /find-slot/{id}`) [P5]. A passed slot is refused (new slot, new yes).
+- Slot: the post's `Publish at: YYYY-MM-DD HH:MM` (IST); else the next free slot inside the posting window (D-24: default
+  10:00-23:00 IST, 16 a day spread evenly, `postiz.json` `window` / `per_day`, or the owner's `slots` list kept inside the
+  window). Postiz's own find-slot (`GET /find-slot/{id}`) [P5] is only a fallback that the window normally never needs. A
+  passed `Publish at` is refused (new slot, new yes).
 - The tool uploads the file (`POST /upload`, multipart `file`; jpeg/png/gif/webp/avif/bmp/tiff/mp4) [P12], then
   `POST /posts` with `type: schedule`, the UTC `date`, the integration id, the caption and `settings.__type` (`instagram`,
   `post_type: post`; a Reel is a single video with `post_type: post`) [P13][P14]. Auth header: `Authorization: <key>`, no "Bearer" [P5].
-- Never twice: `board/postiz_log.csv` (+ `board/published.csv`); a lost answer is looked up in Postiz (`GET /posts`) before any resend [P15].
+- Never twice: `board/postiz_log.csv` (+ `board/published.csv`); before **every** create the tool looks for the same post
+  (channel + caption) in Postiz (`GET /posts`, one call), so even a lost log row never sends it again [P15].
 - After the slot, `reconcile` reads each post's state (`QUEUE`, `PUBLISHED` with `releaseURL`, `ERROR` with `error`) [P15]:
   live links appear in CUE's report; errors go to **Dikkat** and are never resent automatically.
 - Volume (D-23): ~400-500 shorts a month per platform ≈ 15-17 a day per platform. The caption job writes a daily batch
-  (`pack/<week>/<date>/`), `postiz.json` starts with 16 IST slots a day per platform, and the owner can answer a whole day's
-  pack he was shown in one go (`smm.approve list --pack <date>`, `yes --pack <id>`: one ledger row per post, each with its own
-  sha256). Postiz limits create-post calls per hour
+  (`pack/<week>/<date>/`), `postiz.json` starts with the posting window (16 slots a day per platform), and **bulk approval is
+  the policy**: CUE offers a day's (or a week's) pack and the owner answers it in one go (`smm.approve list --pack <date>`,
+  `yes --pack <id>`: one ledger row per post, each with its own sha256; single posts can still be rejected or left out). Postiz limits create-post calls per hour
   (`API_LIMIT`; default 90 self-hosted per the docs, the shipped compose sets 30, **we set 300**) [P5][P16]; the runner sends at
   most `max_per_tick` (10) posts per tick per account, so a backlog drains over a few hours. The platforms' own daily publishing
   limits still apply (Instagram's content publishing limit: verify on install in Meta's docs).
@@ -366,7 +400,8 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
   by itself; nothing is frozen. A create call with a lost answer is looked up at the next tick by our key (channel + our slot,
   caption compared without HTML): found = recorded, never sent twice; nothing at our slot = sent again (counts in the 3 tries).
 - Under `board/PAUSE` every entry point refuses to send (runner and a direct `postiz_publish.py send`).
-- The Mac must be **awake at each slot**: Postiz posts from it and Instagram downloads the video from it then.
+- Postiz posts from the PC, and Instagram downloads the video from it at the slot, so a post goes out only while the PC is on.
+  A slot that passes while it is off is moved to the next free slot inside the window when it wakes (section 0.0, D-24).
 - Nobody posts through the Postiz app, its MCP server or its CLI for us; agents have no access.
 
 ---
@@ -478,6 +513,8 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `NEED DOCKER_RUNNING` | Docker Desktop not started / terms not accepted | open Docker, wait for "Engine running", run setup again |
+| Report: "PC band hone se N post ... agle khaali slot par" | the PC was off or asleep at those slots (D-24) | nothing to do: they moved inside the posting window; to avoid it, keep the PC awake while plugged in (section 0.0) |
+| Report: "State repo push nahi hua" (cloud only) | two sessions pushed at once and 3 merges failed | run `state_sync.py --account <a> push` once more; nothing was deleted |
 | `Postiz did not answer on http://localhost:4007` | first image download, low RAM, a failed container | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack status`; `docker compose logs postiz` in `~/.offstage/postiz/postiz-docker-compose`; give Docker 4 GB+ |
 | Login page loops back | HTTP on a non-localhost address (Secure cookie) | use the HTTPS address; `NOT_SECURED` only on a trusted LAN [P4] |
 | `NEED POSTIZ` / HTTP 401 | key missing or wrong | new key in Postiz > Settings > Public API; `set_secret.py --account <a> --set POSTIZ_API_KEY` |

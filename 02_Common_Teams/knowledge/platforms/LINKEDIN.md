@@ -45,6 +45,7 @@ Source keys (under `../research/`): L1 = `linkedin/L1_algorithm_policy_api.md` ย
 
 ## 5. Hashtags
 - Posts without hashtags do slightly better; 10+ is reported to cost visibility. Use 0-2 neutral tags (#iGaming, #Payments, #Compliance), never promotional ones (#FreeSpins, #CasinoBonus). [Data] (L1 F19, ยง5 item 5; L3 R8)
+- **Host's name (owner rule, 25 Dec 2026, PLAYBOOK ยง6a).** Every post where Harsh hosts or appears names him in the copy ("Harsh Raj Pandey"; "Harsh Pandey" or "Harsh" once more where natural) and adds #HarshRajPandey #HarshPandey. These two name tags are not topic tags and do not count in the 0-2 above (at most 4 in all). Tag his LinkedIn profile on episode posts from the company page. [Owner rule]
 
 ## 6. Mentions, tags and Collaborative Posts
 - Tag only people really in the post (guest and their company); 1-3 others at most. No evidence for a penalty when tagged people ignore it, but mass tagging looks spammy. Company mentions need the exact Page name. [Data + Opinion] (L1 F20)
@@ -107,3 +108,4 @@ Source keys (under `../research/`): L1 = `linkedin/L1_algorithm_policy_api.md` ย
 
 ## Change log
 - 24 Dec 2026: created from L1, L2, L3, RLI, V, R3D.
+- 25 Dec 2026: host's name keywords and hashtags (owner rule, PLAYBOOK ยง6a).

@@ -67,7 +67,8 @@ AGENT_ENV_DROP = re.compile(r"(POSTIZ_|BUFFER_|^IG_|^FACEBOOK_|^INSTAGRAM_|^YOUT
 SUBDIRS = ["board", "board/lessons", "board/updates", "board/upskill", "board/edits", "research", "research/competitors",
            "audits", "clips", "episodes", "scripts", "captions", "designs", "checks", "analysis", "reports", "plans", "pack",
            "community", "leads", "data", "knowledge", "logs", "hive", "media", "inputs/photos", "board/requests"]
-FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", "plan-review", "scripts"]
+FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", "plan-review", "scripts", "draft-review"]
+# H3: the clip lane (captions for the edited_inbox clips, D-21) depends only on research and the plan, never on draft-review
 # files inside accounts/<a>/instagram that only Python writes: an AI job that changes one fails and is reverted
 PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/errors.csv",
              "board/published.csv", "board/published_dryrun.csv", "board/postiz_log.csv", "board/postiz_media.csv", "board/postiz_to_cancel.csv",
@@ -188,7 +189,7 @@ def profile_missing(acc: Account) -> list[str]:
 
 
 def _cfg(acc: "Account") -> dict:
-    d = acc._cached("cfg", acc.ig / "config.json", lambda p: fileio.load_json(p, {}))
+    d = acc._cached("cfg", acc.ig / "config.json", lambda p: fileio.load_config(p.parent))    # M4: inboxes resolved
     return dict(d) if isinstance(d, dict) else {}
 
 
@@ -315,10 +316,22 @@ def start(acc: Account, now: datetime) -> dict:
         shutil.copy(tpl, acc.ig / "community" / "TEMPLATES.md")
     pz = acc.dir / "postiz.json"                                     # a default IST slot table per platform (owner edits it)
     cfg = fileio.load_json(pz, {})
-    if isinstance(cfg, dict) and not (cfg.get("slots") or {}).get("instagram"):
-        cfg.setdefault("slots", {})["instagram"] = list(DEFAULT_SLOTS)
-        cfg.setdefault("max_per_tick", 10)
-        fileio.atomic_write_json(pz, cfg)
+    if isinstance(cfg, dict):
+        own = (cfg.get("slots") or {}).get("instagram")
+        changed = False
+        if own and tuple(sorted(own)) == OLD_DEFAULT_SLOTS:          # M8: the old night table goes, the window takes over
+            cfg["slots"].pop("instagram")
+            if not cfg["slots"]:
+                cfg.pop("slots")
+            own, changed = None, True
+        if not own and not (cfg.get("window") or {}).get("instagram"):
+            cfg.setdefault("window", {})["instagram"] = DEFAULT_WINDOW
+            cfg.setdefault("per_day", {})["instagram"] = DEFAULT_PER_DAY
+            changed = True
+        if "max_per_tick" not in cfg:
+            cfg["max_per_tick"], changed = 10, True
+        if changed:
+            fileio.atomic_write_json(pz, cfg)
     s = acc.state()
     if not s.get("started"):
         s["started"] = now.isoformat()
@@ -367,6 +380,41 @@ def current_slot(job: dict, now: datetime) -> datetime | None:
         if DAYS[day.weekday()] not in days or not month_ok(job, day):
             continue
         hits += [_slot(day, t) for t in times_of(job) if _slot(day, t) <= now < _slot(day, t) + SLOT_WINDOW]
+    return max(hits) if hits else None
+
+
+OFFLINE_GAP = timedelta(minutes=75)      # D-24: no tick for longer than this = the PC was off or asleep
+OFFLINE_KEEP = timedelta(days=14)
+CATCH_UP_DAYS = 8
+
+
+def offline_gaps(s: dict, since: datetime | None = None) -> list[tuple[datetime, datetime]]:
+    out = []
+    for g in s.get("offline", []) or []:
+        a, b = _ts(g.get("from", "")), _ts(g.get("to", ""))
+        if a and b and (since is None or b >= since):
+            out.append((a, b))
+    return out
+
+
+def missed_slot(job: dict, s: dict, now: datetime) -> datetime | None:
+    """D-24: the newest slot of a weekly or monthly job in the last 8 days that fell while the PC was off (inside a
+    recorded gap with no tick) and is past its normal 12 h window. Such a job runs once when the PC is back."""
+    days = job.get("days") or DAYS
+    if not (job.get("monthly") or len(days) < 7) or not times_of(job):
+        return None
+    gaps = offline_gaps(s, now - timedelta(days=CATCH_UP_DAYS))
+    if not gaps:
+        return None
+    hits = []
+    for back in range(CATCH_UP_DAYS + 1):
+        day = now - timedelta(days=back)
+        if DAYS[day.weekday()] not in days or not month_ok(job, day):
+            continue
+        for t in times_of(job):
+            sl = _slot(day, t)
+            if sl + SLOT_WINDOW <= now and any(a < sl <= b for a, b in gaps):
+                hits.append(sl)
     return max(hits) if hits else None
 
 
@@ -421,6 +469,11 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
         first_today = js.get("reason") == "first run" and mine and mine.date() == now.date()   # the first run covers today's slot
         if slot and (not last or last < slot) and not first_today:
             reason, scheduled = f"{DAYS[now.weekday()]} {slot.strftime('%H:%M')} IST", True
+        elif not slot:
+            ms = missed_slot(job, s, now)
+            begun = _ts(s.get("started") or "")
+            if ms and (not last or last < ms) and (last or (begun and begun < ms)):
+                reason, scheduled = f"missed slot (PC off) {DAYS[ms.weekday()]} {ms.strftime('%d %b %H:%M')} IST: once now", True
     if not reason and job.get("redo_on"):
         r = job["redo_on"]
         rok = _last(s, r["job"], "last_ok")
@@ -741,6 +794,9 @@ def agent_env() -> dict:
     like a token, secret, password or API key (D-20; secrets live in .env only). The Claude CLI's own login stays, and on
     a server it is loaded from ~/.config/offstage-smm/claude.env (set_secret.py --claude-token; old aiteam-hive path read too)."""
     env = {k: v for k, v in os.environ.items() if AGENT_ENV_KEEP.match(k) or not AGENT_ENV_DROP.search(k)}
+    vdir = str(Path(sys.executable).parent)              # L6: the venv's python first (python / python3 / py)
+    rest = [p for p in env.get("PATH", "").split(os.pathsep) if p and p != vdir]
+    env["PATH"] = os.pathsep.join([vdir, *rest])
     tok = host.claude_env_file()
     if not env.get("CLAUDE_CODE_OAUTH_TOKEN") and tok:
         v = fileio.read_env(tok).get("CLAUDE_CODE_OAUTH_TOKEN")
@@ -762,15 +818,33 @@ def secret_read_denies() -> list[str]:
     return out
 
 
-def allowed_tools(acc: Account) -> tuple[str, str]:
+COMMUNITY_AGENTS = {"community"}         # the only agent that reads comments, DMs and leads (and it has no web tools)
+
+
+def py_cmds() -> list[str]:
+    """L6: how an agent may call the check tools. Windows: python3 is often only the Store alias, so `python` (the venv's
+    python.exe is first on the agent's PATH) and `py` work too."""
+    return ["python3", "python", "py"] if host.os_name() == "windows" else ["python3", "python"]
+
+
+def py_cmd() -> str:
+    return "python" if host.os_name() == "windows" else "python3"
+
+
+def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
     a = f"accounts/{acc.name}/instagram"
     allow = ["Read(./**)", "Glob", "Grep", "WebSearch", "WebFetch", f"Write({a}/**)", f"Edit({a}/**)"]   # Read: the repo only
-    allow += [f"Bash(python3 03_Instagram/tools/{t}.py:*)" for t in CHECK_TOOLS]
+    allow += [f"Bash({c} 03_Instagram/tools/{t}.py:*)" for c in py_cmds() for t in CHECK_TOOLS]
     deny = ["Read(**/.env)", "Read(**/.env.*)", "Read(**/.owner_key)", *secret_read_denies(), "Edit(**/owner_journal.csv)", "Write(**/owner_journal.csv)",
             "Bash(curl:*)", "Bash(wget:*)",
             # D-20: agents never get Postiz (API, MCP or CLI) or Docker; only tools/postiz_publish.py schedules, after the owner's yes
             "Bash(postiz:*)", "Bash(npx postiz:*)", "Bash(docker:*)", "Bash(python3 03_Instagram/tools/postiz_publish.py:*)", "mcp__postiz"]
     deny += [f"{tool}({a}/{p})" for p in PROTECTED for tool in ("Write", "Edit")]
+    # M7: followers' data (comments, DMs, leads) only for the community agent; other accounts' folders for nobody
+    if agent not in COMMUNITY_AGENTS:
+        deny += ["Read(accounts/*/instagram/community/**)", "Read(accounts/*/instagram/leads/**)", "Read(accounts/*/instagram/leads*.csv)"]
+    deny += [f"Read(accounts/{o.name}/**)" for o in _other_accounts(acc)]
+    deny += ["Bash(python3 03_Instagram/tools/postiz_publish.py:*)".replace("python3", c) for c in py_cmds() if c != "python3"]
     return " ".join(allow), " ".join(deny)
 
 
@@ -789,7 +863,13 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
     multi = " One file per item: replace * with 1, 2, 3 ..." if any("*" in p for p in pats) else ""
     extra = ""
     js = (s or {}).get("jobs", {}).get(job["id"], {})
-    if reason == "retry" and js.get("note"):
+    if reason == "retry" and js.get("retry_only"):
+        rj = js.get("rejected_items") or {}
+        extra = (f"This is the one retry, ONLY for the items the checker rejected: {', '.join(js['retry_only'][:20])} "
+                 f"(moved to accounts/{acc.name}/instagram/{rj.get('dir', 'rejected')}/, each with a .why.txt). Write each one "
+                 f"again under its own name in the same day folder, fixing exactly that: {rj.get('why', '')[:200]}. "
+                 "Do not touch the posts that passed. ")
+    elif reason == "retry" and js.get("note"):
         extra = f"This is the one retry. The last run failed with: {js['note'][:300]}. Fix exactly that. "
     elif reason.startswith("redo"):
         src = (s or {}).get("jobs", {}).get(job["redo_on"]["job"], {}).get("outputs", [])
@@ -802,6 +882,8 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
                   "below it with Edit (## Findings, ## Why (evidence), ## Data gaps, one '## For <ID>' per receiver, "
                   "## Counter-point / risk, ## Next step). Use only numbers that are in the block, or mark '(estimate: <method>)'. ")
     extra += tool_outputs(job.get("agent", ""))
+    if py_cmd() != "python3":
+        extra += f"On this machine run the check tools as `{py_cmd()} 03_Instagram/tools/<tool>.py ...` (not python3). "
     return (f"Account: {acc.name}. Job: {job['id']}. Read and follow these skills: {skills}. {review}{extra}"
             f"Read 03_Instagram/rules/CONSTITUTION.md, accounts/{acc.name}/PROFILE.md and your lessons file "
             f"accounts/{acc.name}/instagram/board/lessons/<your name>.md if it exists. "
@@ -822,7 +904,11 @@ def _fake_pack_post(n: int, week: str = "") -> str:
     ledger keys decisions by sha256, so identical files in two weeks would share one yes and one Postiz send."""
     text = (TEAM / "tests" / "fixtures" / "good_post.md").read_text(encoding="utf-8").replace(
         "Media: week-one.mp4", f"Media: post_{n}.mp4").replace("week-one_cover.jpg", f"post_{n}_cover.jpg")
-    return text.replace("# Reel: why operators lose players in week one", f"# Reel: why operators lose players in week one ({week} #{n})", 1) if week else text
+    if not week:
+        return text
+    text = text.replace("# Reel: why operators lose players in week one", f"# Reel: why operators lose players in week one ({week} #{n})", 1)
+    head, sep, rest = text.partition("## Caption\n")          # each fixture post its own caption (real captions differ)
+    return head + sep + f"Post {n} of {week.strip()}. " + rest if sep else text
 
 
 FAKE_PLAN = """# Weekly Plan — IG-19 — {week}
@@ -925,7 +1011,7 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
             return False, "need", "Claude Code CLI not found on this machine", []
         if not (acc.root / ".claude" / "agents" / f"{job['agent']}.md").exists():
             return False, "need", "Agents install nahi hain: python3 -m smm.install (03_Instagram folder se)", []
-        allow, deny = allowed_tools(acc)
+        allow, deny = allowed_tools(acc, job.get("agent", ""))
         # --restricted: user/project/local settings files are ignored, file tools are confined to the working directory
         # (the repo root), and writes to settings, git and tool-configuration files need a person (none here: denied).
         cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agent", job["agent"], "--restricted", "--tools", agent_tools(job["agent"]),
@@ -961,16 +1047,41 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
         return False, "no_output", f"DONE without output file {', '.join(pats + missing_also)}", []
     rels = [o.relative_to(acc.root).as_posix() for o in outs]
     stub = fake and all(o.read_text(encoding="utf-8", errors="ignore").startswith("# DRY RUN") for o in outs)
+    rejected = []
     for o in ([] if stub else outs):
         bad = quality_gate(job, acc, o)
+        if bad and job.get("batch") and len(outs) > 1:
+            rejected.append((o, bad))                     # M6: one bad post never stops the day's batch
+            continue
         if bad:
             return False, "check_failed", bad, rels
+    if rejected:
+        if len(rejected) == len(outs):
+            return False, "check_failed", rejected[0][1], rels
+        moved = []
+        for o, bad in rejected:
+            d = o.parent / "rejected"
+            d.mkdir(parents=True, exist_ok=True)
+            dest = d / o.name
+            os.replace(o, dest)
+            fileio.atomic_write_text(d / (o.stem + ".why.txt"), bad + "\n")
+            moved.append(o.name)
+        outs = [o for o in outs if o.exists()]
+        rels = [o.relative_to(acc.root).as_posix() for o in outs]
+        if s is not None:
+            s.setdefault("jobs", {}).setdefault(job["id"], {})["rejected_items"] = {
+                "at": now.isoformat(timespec="minutes"), "files": moved, "why": rejected[0][1][:200],
+                "dir": rejected[0][0].parent.relative_to(acc.ig).as_posix() + "/rejected"}
     if job.get("numbers"):                                           # the seal is kept here, not next to the block
         want = (acc.cache.get("numbers_block") or {}).get(str(out_path(job, acc, now)))
         got = numbers_block(out_path(job, acc, now).read_text(encoding="utf-8", errors="ignore")) if out_path(job, acc, now).exists() else None
         if want is not None and got != want:
             return False, "check_failed", "analytics: the Python numbers block was changed by the analyst (C-67)", rels
     extra = f"; others wrote meanwhile (not reverted): {', '.join(noted[:3])}" if noted else ""
+    if rejected:
+        extra = f"; {len(rejected)} failed the checker, moved to rejected/ (retried alone): {', '.join(o.name for o, _ in rejected[:5])}" + extra
+        rels_note = ", ".join(rels[:6]) + (f" (+{len(rels) - 6})" if len(rels) > 6 else "")
+        return True, "ok", (rels_note + extra)[:300], rels
     return True, "ok", (", ".join(rels) + extra)[:300], rels
 
 
@@ -1073,9 +1184,12 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
               and (_ts(r["scheduled_at"]) or now) > now - timedelta(days=7))]
     if not open_:
         return []
-    rc, out = _postiz(acc, "reconcile", timeout=300, now=now)
-    if rc != 0:
-        return [f"reconcile: {(out.splitlines() or [''])[-1][:150]}"]
+    gaps = []
+    for a, b in offline_gaps(acc.state(), now - timedelta(days=8)):
+        gaps += ["--offline", f"{a.isoformat(timespec='minutes')}/{b.isoformat(timespec='minutes')}"]
+    rc, out = _postiz(acc, "reconcile", *gaps, timeout=300, now=now)
+    if rc != 0:                      # L3: Postiz not answering is a wait, not a platform error
+        return [f"WAIT: {(out.splitlines() or [''])[-1][:150]}"]
     states = {d["sha256"]: d for d in _json_lines(out) if d.get("sha256")}
     notes, stamp = [], now.isoformat(timespec="minutes")
     for r in open_:
@@ -1083,12 +1197,13 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
         if d is None and r.get("mode") == "queue":
             continue                                            # still waiting in Postiz
         state = (d or {}).get("state", "not_sent")          # not_sent: the sender never started this create: safe to send
-        mode = {"queued": "queue", "published": "published", "error": "error", "missing": "withdrawn"}.get(state, "failed")
+        mode = {"queued": "queue", "published": "published", "error": "error", "missing": "withdrawn", "missed": "missed"}.get(state, "failed")
         if mode == r.get("mode") and mode == "queue":
             continue
         _append(acc.board / "published.csv", PUB_FIELDS, {"time": stamp, "path": r["path"], "sha256": r["sha256"], "mode": mode,
                                                         "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": (d or {}).get("post_id", ""),
-                                                        "note": ((d or {}).get("url") or (d or {}).get("error") or state)[:150]})
+                                                        "note": ("PC band tha: slot nikal gaya; agle khaali slot par dobara" if mode == "missed" else
+                                                                 ((d or {}).get("url") or (d or {}).get("error") or state))[:150]})
         if mode == "error":
             notes.append(f"{r['path']}: platform refused at the slot: {(d or {}).get('error', '')[:120]}")
         elif mode == "withdrawn":
@@ -1096,11 +1211,25 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
     return notes
 
 
+EXPIRED_SHOW = timedelta(hours=72)          # M5: an expired item stays in the report this long (counted from first seen)
+
+
+def _moved_posts(acc: Account, pub_rows: list[dict], since: datetime) -> list[dict]:
+    """D-24: posts whose Postiz slot passed while the PC was off ('missed'), with the new slot they got (or '')."""
+    out = []
+    for i, r in enumerate(pub_rows):
+        if r.get("mode") != "missed" or (r.get("time", "") < since.isoformat()[:16]):
+            continue
+        new = next((x.get("scheduled_at", "") for x in pub_rows[i + 1:] if x.get("sha256") == r["sha256"] and x.get("mode") == "queue"), "")
+        out.append({"path": r["path"], "old": r.get("scheduled_at", ""), "new": new})
+    return out
+
+
 RETRY_CAP = 3                    # failed sends of one version (since its latest yes) before it is final for that version
-# 16 IST slots a day (400-500 posts a month per platform = 15-17 a day), spread over the audience's waking hours
-# (EU/UK, Americas, C18). Written once into accounts/<a>/postiz.json "slots"; the owner changes them there.
-DEFAULT_SLOTS = ("00:30", "02:30", "04:30", "06:30", "12:30", "13:30", "14:30", "15:30", "16:30", "17:30", "18:30",
-                 "19:30", "20:30", "21:30", "22:30", "23:30")
+# D-24 (replaces the night table of v0.11, M8): 16 slots a day spread evenly over the posting window 10:00-23:00 IST,
+# configurable per account in accounts/<a>/postiz.json ("window", "per_day", or the owner's own "slots").
+from smm.publisher import DEFAULT_PER_DAY, DEFAULT_WINDOW, OLD_DEFAULT_SLOTS, even_slots  # noqa: E402
+DEFAULT_SLOTS = tuple(even_slots(600, 1380, DEFAULT_PER_DAY))
 
 
 def _outage(acc: Account) -> dict:
@@ -1175,6 +1304,8 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
             elif d.get("status") == "too_late":
                 problems.append(f"{d.get('path')}: owner said no/edited after its slot: {d.get('note', '')}")
     errors = [] if fake else reconcile(acc, base_now)
+    rec_wait = [e[5:].strip() for e in errors if e.startswith("WAIT:")]
+    errors = [e for e in errors if not e.startswith("WAIT:")]
     cap = int(publisher.postiz_cfg(acc.ig).get("max_per_tick", 10) or 10)
     dry_done = {r["sha256"] for r in fileio.read_rows(log)} if fake else set()
     niche = niche_of(acc)
@@ -1260,7 +1391,8 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     note = (f"dry run: {sent} would be scheduled in Postiz (nothing sent)" if fake else f"{sent} scheduled in Postiz") + \
         (f"; {waiting} wait for the next tick (max {cap} per tick)" if waiting else "") + \
         (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; problems: {'; '.join(problems)}" if problems else "") + \
-        (f"; platform errors: {'; '.join(errors)}" if errors else "") + (f"; notes: {'; '.join(warned)}" if warned else "")
+        (f"; platform errors: {'; '.join(errors)}" if errors else "") + (f"; notes: {'; '.join(warned)}" if warned else "") + \
+        (f"; Postiz se haal abhi nahi mila (band/bigda, agle tick par phir poochenge): {rec_wait[0][:120]}" if rec_wait else "")
     return True, "ok", note
 
 
@@ -1605,6 +1737,12 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         acc.cache.clear()
     s = acc.state()
     done = []
+    # 0. D-24: a gap with no tick = the PC was off or asleep. Recorded (14 days) for catch-up, Postiz rescue and the report.
+    prev = _ts(s.get("last_tick") or "")
+    if prev and now - prev > OFFLINE_GAP:
+        s.setdefault("offline", []).append({"from": prev.isoformat(timespec="minutes"), "to": now.isoformat(timespec="minutes")})
+    if s.get("offline"):
+        s["offline"] = [g for g in s["offline"] if (_ts(g.get("to", "")) or now) > now - OFFLINE_KEEP][-60:]
     # 1. watchdog (the lock guarantees no other tick is running, so a "running" job is left over from a stopped tick)
     by_id = {j["id"]: j for j in jobs()}
     for jid, j in s["jobs"].items():
@@ -1706,6 +1844,12 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
                 s["redo"][key] = s["redo"].get(key, 0) + 1
             if job["id"] in s["first_run_pending"]:
                 s["first_run_pending"].remove(job["id"])
+            rj = j.get("rejected_items") or {}
+            if rj.get("at") == now.isoformat(timespec="minutes") and reason != "retry":
+                j["retry_at"] = (now + timedelta(minutes=55)).isoformat()     # M6: one retry, for the rejected items only
+                j["retry_only"] = rj["files"]
+            elif reason == "retry":
+                j.pop("retry_only", None)
         elif kind != "need":
             j["fail_kind"] = kind
             _after_failure(job, acc, s, j, kind, note, reason, now)
@@ -1715,6 +1859,14 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
                                                                       "note": note[:150]})
         if not fake and need_ok("SHEET", acc, s, now) and job["id"] != "sheet-pull":
             sheet_activity(acc, job.get("agent", "python"), job["id"], "done" if ok else kind)
+    # H3: a script that fails its review after the one rewrite goes to the IG Manager / owner (logged once a week); the
+    # clip captions (owner's model, D-21) never wait for it
+    dr = s["jobs"].setdefault("draft-review", {})
+    wk = week_of(now)
+    if dr.get("escalated") != wk and _review_failed(acc, s, "draft-review") and \
+            s["redo"].get(f"scripts:{wk}", 0) >= by_id["scripts"].get("redo_on", {}).get("max", 1):
+        registry.log(acc.board / "errors.csv", "draft-review", "review_failed_twice", "draft review failed after the one rewrite", 2, at=now)
+        dr["escalated"] = wk
     # 6. note when each item first waited for the owner (the 48 h expiry counts from here), housekeeping, heartbeat
     try:
         approval.pending(acc.ig, niche_of(acc), now)
@@ -1887,6 +2039,16 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(f"- {n_pub} post(s) Postiz mein schedule hue (Postiz slot par khud post karega).")
     if n_live:
         lines.append(f"- {n_live} post(s) Instagram par live (Postiz ne confirm kiya).")
+    moved = _moved_posts(acc, pub_rows, now - timedelta(hours=48))
+    for g_from, g_to in [(a, b) for a, b in offline_gaps(s, now - timedelta(hours=48))][-3:]:
+        lines.append(f"- PC band/so raha tha {g_from.strftime('%a %d %b %H:%M')} se {g_to.strftime('%a %d %b %H:%M')} IST tak (D-24: tab kuch nahi chalta).")
+    if moved:
+        lines.append(f"- PC band hone se {len(moved)} post apne slot par nahi gaye; posting window ke andar agle khaali slot par lag gaye (ek bhi do baar nahi):")
+        lines += [f"  - {m['path']}: {m['old'][5:16].replace('T', ' ')} -> {m['new'][5:16].replace('T', ' ') if m['new'] else 'abhi baaki (haan valid ho to agle tick par)'}"
+                  for m in moved[:12]]
+    caught = [k for k, v in jobs_s.items() if str(v.get("reason", "")).startswith("missed slot") and v.get("last_ok", "") >= (now - timedelta(hours=48)).isoformat()]
+    if caught:
+        lines.append(f"- PC band tha, isliye ye weekly kaam wapas aate hi ek baar chale: {', '.join(caught)}")
     sent = acc.ig / "community" / "sent.csv"
     n_sent = sum(1 for r in fileio.read_rows(sent) if r.get("status") == "sent" and r["time"] >= cut.astimezone(timezone.utc).isoformat()[:16])
     if n_sent:
@@ -1899,30 +2061,46 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(f"- Aap: P1 par system ne khud PAUSE lagaya ({ap.get('job')}, {ap.get('at', '')[:16]}): {ap['why'][:120]}. "
                      f"Dekh kar sirf aap resume karoge: `python3 -m smm.runner resume --account {acc.name}`")
     pend = approval.pending(acc.ig, niche, now)
-    packs: dict[str, int] = {}
-    for i in pend:
-        if i["kind"] == "post" and not i["expired"] and not i["missing_media"]:
-            for k in i.get("pack", []):
-                packs[k] = packs.get(k, 0) + 1
-    for k, n in sorted(packs.items()):
-        if n >= 3:
-            pid, _ = approval.pack_items(acc.ig, k, niche, now)
-            lines.append(f"- Aap: pack {k} mein {n} post taiyaar: CUE poori list dikhayega; aapki ek haan = "
-                         f"`python3 -m smm.approve --account {acc.name} yes --pack {pid}` (har post ki apni sha256 ke saath; "
-                         "koi post chhodna ho to --skip <id>)")
+    ready_posts = [i for i in pend if i["kind"] == "post" and not i["expired"] and not i["missing_media"]]
+    packs: dict[str, list] = {}
+    for i in ready_posts:
+        for k in i.get("pack", []):
+            packs.setdefault(k, []).append(i["sha256"])
+    shown: set[str] = set()                  # L2: one line per pack; its posts are not listed again one by one
+    for k in sorted(packs, key=lambda k: ("W" in k, k)):          # day packs first, then a week pack only for what is left
+        rest = [x for x in packs[k] if x not in shown]
+        if len(rest) >= 3 and (len(rest) == len(packs[k]) or "W" not in k):
+            pid, its = approval.pack_items(acc.ig, k, niche, now)
+            lines.append(f"- Aap: pack {k} mein {len(its)} post taiyaar (D-23: ek haan poore pack ke liye): CUE poori list dikhayega; "
+                         f"aapki haan = `python3 -m smm.approve --account {acc.name} yes --pack {pid}` (har post ki apni sha256; "
+                         "koi post chhodna ho to --skip <id>, mana karna ho to no <id> --why ...)")
+            shown |= set(packs[k])
+    expired_packs: dict[str, int] = {}
     for i in pend:
         cmd = f"`python3 -m smm.approve --account {acc.name} yes {i['id']}`"
         if i["expired"]:
+            age = now - (_ts(i.get("first_seen", "")) or now)
+            if age > EXPIRED_SHOW:
+                continue                                     # M5: expired items leave the report after 72 h
             if i.get("expired_why") == "window":
                 lines.append(f"- {i['id']} (reply): Instagram ki reply window band ho gayi (DM 24 h / private reply 7 din); ab ye bheja nahi ja sakta.")
+            elif i["kind"] == "post" and i.get("pack"):
+                key = next((k for k in i["pack"] if "W" not in k), i["pack"][0])
+                expired_packs[key] = expired_packs.get(key, 0) + 1
             else:
-                lines.append(f"- Aap: {i['id']} ({i['kind']}) 48 ghante se pending tha, expire ho gaya: IG Manager agle pack mein dobara dikhayega (relist).")
+                lines.append(f"- Aap: {i['id']} ({i['kind']}) 48 ghante se pending tha, expire ho gaya. Dobara dikhane ke liye CUE: "
+                             f"`python3 -m smm.approve --account {acc.name} relist {i['id']}`.")
         elif i["missing_media"]:
             lines.append(f"- Editor/aap: {i['id']} ke liye {', '.join(i['missing_media'])} INPUT/02_EDITED mein daalo, phir approve.")
+        elif i["sha256"] in shown:
+            continue
         else:
             what = {"post": "Post", "plan": "Weekly plan (haan = 7 din ka pass)", "pillars": "Monthly pillars", "reply": "Reply"}[i["kind"]]
             text = f" ({i['recipient_short'][:90]}): \"{i['text'][:120]}\"" if i["kind"] == "reply" else f": {i['title'][:70]}"
             lines.append(f"- Aap approve karo: {i['id']} {what}{text} (CUE: {cmd})")
+    for k, n in sorted(expired_packs.items()):
+        lines.append(f"- Aap: pack {k} ke {n} post 48 ghante tak bina jawab rahe, expire ho gaye (kuch post nahi hua). CUE dobara "
+                     f"dikhayega: `python3 -m smm.approve --account {acc.name} relist --pack {k}`, phir `list --pack {k}` aur aapki ek haan.")
     if not approval.plan_pass(acc.ig, now):
         late = now.weekday() == 0 and now.hour >= 12 or now.weekday() in (1, 2, 3, 4, 5)
         if any(i["kind"] == "plan" for i in pend):
@@ -1933,6 +2111,7 @@ def report(acc: Account, now: datetime) -> str:
         if f.exists() and approval.file_hash(f) != r["sha256"] and not approval.superseded(acc.ig, r):
             lines.append(f"- Aap: {r['path']} approve hone ke baad badla; naye version par dobara haan chahiye (list mein dikhega).")
     from smm import publisher
+    held = 0
     for r in approval.approved(acc.ig, "post", now):                  # approved but not scheduled in Postiz: say why
         f = acc.ig / r["path"]
         if not f.exists():
@@ -1940,10 +2119,15 @@ def report(acc: Account, now: datetime) -> str:
             continue
         if approval.file_hash(f) != r["sha256"] or publisher.send_state(acc.ig, r["sha256"]) in ("queued", "stuck", "error"):
             continue
+        if st["paused"]:
+            held += 1                                                # L2: one PAUSE line, not one per post
+            continue
         pr = publisher.prepare(acc.ig, f, niche, now, spec=False)
         if not pr.ok:
             lines.append(f"- Aap/editor: {r['id']} approve hai par Postiz mein nahi gaya: {pr.reason[:160]}")
-    sent_shas = {x.get("sha256") for x in pub_rows if x.get("mode") in ("queue", "published", "error")}
+    if held:
+        lines.append(f"- {held} approved post PAUSE ki wajah se ruke hain (resume ke baad, haan valid ho to, khud Postiz mein jayenge).")
+    sent_shas = {k for k, x in _pub_latest(acc).items() if x.get("mode") in ("queue", "published", "error")}   # latest row (D-24: 'missed')
     seen_exp = set()
     for r in reversed(approval.rows(acc.ig)):
         if r["kind"] != "post" or r["sha256"] in seen_exp:
@@ -1998,6 +2182,18 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(f"- Runner {st['last_tick_hours_ago']} ghante se nahi chala (MacBook band/so raha? launchd check karo).")
     if st["paused"]:
         lines.append("- Emergency PAUSE laga hai: posting aur replies band hain; research chal rahi hai. Sirf aap resume karoge.")
+    if s["jobs"].get("draft-review", {}).get("escalated") == week_of(now) and _review_failed(acc, s, "draft-review"):
+        lines.append("- Is hafte ki script review mein 2 baar FAIL hui (ek rewrite ho chuka): IG Manager ya aap decide karein "
+                     "(script khud theek karein ya slot chhod dein). Clip posts (aapke model ke clips) chalte rahenge.")
+    sc = fileio.load_json(acc.board / "sync_conflict.json", {})
+    if isinstance(sc, dict) and sc.get("why"):
+        lines.append(f"- State repo push nahi hua ({sc.get('at', '')[:16]}): {sc['why'][:140]}. Is checkout ka state abhi bacha hai; "
+                     f"`python3 01_Main_Manager/setup/state_sync.py --account {acc.name} push` dobara chalao.")
+    for k, v in jobs_s.items():
+        rj = v.get("rejected_items") or {}
+        if rj.get("files") and rj.get("at", "") >= cut.isoformat()[:16]:
+            lines.append(f"- {k}: {len(rj['files'])} item checker mein fail, {rj.get('dir', 'rejected/')} mein rakhe (baaki chal rahe hain; "
+                         f"sirf inka ek retry): {', '.join(rj['files'][:5])}. Galti: {rj.get('why', '')[:100]}")
     clear_hint = f"python3 -m smm.runner clear --account {acc.name} --job "
     for k, v in jobs_s.items():
         kind_txt = KIND_HI.get(v.get("fail_kind", ""), "")

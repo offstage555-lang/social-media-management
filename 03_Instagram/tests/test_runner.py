@@ -154,11 +154,13 @@ def test_first_run_waits_for_plan_yes_then_reaches_script_and_report(acc):
     for t in ["09:30", "10:30", "11:30", "12:30", "13:30"]:
         tick(acc, f"2026-12-21T{t}:00+05:30")
     s = acc.state()
-    assert s["first_run_pending"] == ["scripts"] and s["jobs"]["scripts"]["status"] == "need"
+    assert s["first_run_pending"] == ["scripts", "draft-review"] and s["jobs"]["scripts"]["status"] == "need"   # H3
     rep = runner.report(acc, runner.now_ist("2026-12-21T14:00:00+05:30"))
     assert "Weekly plan" in rep.split("## Karna hai")[1].split("## Kaise hoga")[0]
     approve_kind(acc, "plan", "2026-12-21T14:00:00+05:30")
     tick(acc, "2026-12-21T14:30:00+05:30")
+    assert acc.state()["first_run_pending"] == ["draft-review"]
+    tick(acc, "2026-12-21T15:30:00+05:30")                    # H3: draft-review is a first-run job too (after scripts)
     assert acc.state()["first_run_pending"] == []
     assert list((acc.ig / "scripts").glob("IG_record_*.md"))
     rep = runner.report(acc, runner.now_ist("2026-12-21T15:00:00+05:30"))
@@ -183,7 +185,7 @@ def test_weekly_chain_keeps_running_after_week_one(acc):
     js = acc.state()["jobs"]
     for jid in ("weekly-plan", "plan-review", "scripts", "draft-review", "captions", "pack"):
         assert js[jid]["last_ok"] >= "2026-12-27", (jid, js[jid])
-    assert js["scripts"]["last_ok"] < js["draft-review"]["last_ok"] < js["captions"]["last_ok"] < js["pack"]["last_ok"]
+    assert js["scripts"]["last_ok"] < js["draft-review"]["last_ok"] and js["captions"]["last_ok"] < js["pack"]["last_ok"]
     assert list((acc.ig / "pack").glob("*/*/post_*.md")) and list((acc.ig / "checks").glob("IG_draft_review_*.md"))
 
 
@@ -193,7 +195,7 @@ def test_scripts_are_not_rerun_when_input_is_unchanged(acc):
     assert js["last_ok"].startswith("2026-12-21")       # Tue 10:00 skipped: same plan, no new clips
 
 
-def test_draft_review_fail_blocks_captions_and_asks_one_rewrite(acc, monkeypatch):
+def test_draft_review_fail_asks_one_rewrite_and_never_stops_the_clip_captions(acc, monkeypatch):
     real = runner.fake_output
     calls = {"scripts": 0}
 
@@ -208,11 +210,12 @@ def test_draft_review_fail_blocks_captions_and_asks_one_rewrite(acc, monkeypatch
     run_days(acc, 21, 25)
     js = acc.state()["jobs"]
     assert calls["scripts"] == 2                        # first run + exactly one redo (then the IG Manager decides)
-    assert js["captions"].get("need", "").startswith("Is hafte ki script review mein 2 baar FAIL")      # B9: escalated, not "will rewrite"
-    assert "review_failed_twice" in (acc.board / "errors.csv").read_text()
+    assert "review_failed_twice" in (acc.board / "errors.csv").read_text()              # B9: escalated, not "will rewrite"
+    assert (acc.board / "errors.csv").read_text().count("review_failed_twice") == 1     # once a week
     rep = runner.report(acc, runner.now_ist("2026-12-24T21:00:00+05:30"))
-    assert "abhi record mat karo" in rep
-    assert not list((acc.ig / "pack").glob("*/post_*.md"))
+    assert "abhi record mat karo" in rep and "2 baar FAIL" in rep.split("## Dikkat")[1]
+    # H3: the clip lane does not wait for the script review
+    assert js["captions"].get("status") != "need" and js["captions"].get("last_ok", "") >= "2026-12-21"
 
 
 def test_python_jobs_never_starve_ai_jobs(acc):

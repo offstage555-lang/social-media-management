@@ -32,7 +32,7 @@ description: "IG-26 Caption Writer. Write the caption and call to action for eve
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Caption (post pack) | Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
+| Caption (post pack) | Research and this week's plan are done (job captions: the day's batch, one post per new edited media file from the owner's model, D-21; it never waits for the script draft review, H3; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
 
 - Skip rule: -
 - Limits: 1 rewrite.
@@ -75,6 +75,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Ends with one clear CTA (save, share, comment a word, follow).
 5. Matches length to format: short for reels, longer for carousels that teach.
 6. Checks every name and term against the glossary.
+7. When Harsh hosts or appears in the post (the default for OFFSTAGE episodes; not when the header says 'Host on screen: no' or 'Talent: guest'), puts his name in the caption naturally as keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (PLAYBOOK §6a), so his LinkedIn and the channel rank for his name.
 
 ## 7. Output
 
@@ -84,6 +85,7 @@ Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — alway
 Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)
 Collab: @guest (if guest)
 Hashtags: 0-2 (from IG-27)
+Host name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh in the caption when he is in the post (PLAYBOOK §6a)
 ```
 
 ## 8. Quality checks
@@ -96,6 +98,7 @@ IG Manager review (work is rejected if any is false):
 - One CTA matching the brief's goal.
 - Voice checked against PROFILE.md; banned words absent.
 - Facts match the script and their sources.
+- Host in the post: 'Harsh Raj Pandey' (or 'Harsh Pandey') is in the caption; pack_check gives no host-name WARN.
 
 Common mistakes this role avoids:
 - First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).

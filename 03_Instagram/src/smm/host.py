@@ -5,7 +5,7 @@
     python -m smm.host --remove A      remove it
 
 Deploy targets (SMM_DEPLOY overrides the detection):
-  cloud   Claude Code cloud scheduled task (CLAUDE_CODE_REMOTE=true): the main target. Sessions are ephemeral: state goes
+  cloud   Claude Code cloud scheduled task (CLAUDE_CODE_REMOTE=true): optional since D-24 (the owner's PC is the main target). Sessions are ephemeral: state goes
           to a private state repo (01_Main_Manager/setup/state_sync.py), secrets come from the task's environment,
           media from Google Drive through the Drive API (tools/drive_fetch.py), Postiz is an external URL on a server.
   macos   launchd LaunchAgent (the user LaunchAgents folder)
@@ -208,12 +208,28 @@ def cron_line(account: str, py: str | None = None, root: Path | None = None) -> 
     py = py or python()
     logs = logs_dir(account, root)
     cmd = " ".join(shlex.quote(a) for a in tick_args(account, py))
-    return f"2 * * * * cd {shlex.quote(str(TEAM))} && {cmd} >> {shlex.quote(str(logs / 'tick.log'))} 2>&1 {CRON_TAG.format(a=account)}"
+    path = shlex.quote(_path_env(py))                   # M2: cron's PATH is /usr/bin:/bin; claude lives in ~/.local/bin
+    return (f"2 * * * * cd {shlex.quote(str(TEAM))} && PATH={path} PYTHONIOENCODING=utf-8 {cmd} >> {shlex.quote(str(logs / 'tick.log'))} 2>&1 "
+            f"{CRON_TAG.format(a=account)}")
 
 
-def schtasks_args(account: str, py: str | None = None) -> list[str]:
+def tick_cmd_path(account: str, root: Path | None = None) -> Path:
+    return logs_dir(account, root) / "tick.cmd"
+
+
+def tick_cmd(account: str, py: str | None = None, root: Path | None = None) -> str:
+    """M3: the Windows task runs this one file, so a path with spaces (C:\\Users\\Harsh Pandey\\...) is quoted once, the
+    output goes to logs\\tick.log, and /TR stays short (limit 261 characters)."""
     py = py or python()
-    tr = subprocess.list2cmdline(["cmd", "/c", f"cd /d {TEAM} && " + subprocess.list2cmdline(tick_args(account, py))])
+    log = logs_dir(account, root) / "tick.log"
+    return ("@echo off\r\n"
+            "set PYTHONIOENCODING=utf-8\r\n"
+            f'cd /d "{TEAM}"\r\n'
+            f'"{py}" -m smm.runner tick --account {account} >> "{log}" 2>&1\r\n')
+
+
+def schtasks_args(account: str, py: str | None = None, root: Path | None = None) -> list[str]:
+    tr = f'"{tick_cmd_path(account, root)}"'
     return ["schtasks", "/Create", "/F", "/SC", "HOURLY", "/MO", "1", "/ST", "00:02", "/TN", WIN_TASK.format(a=account), "/TR", tr]
 
 
@@ -287,7 +303,8 @@ def install_schedule(account: str, root: Path | None = None, dry: bool | None = 
         keep = [x for x in (cur.stdout.splitlines() if cur.returncode == 0 else []) if not x.endswith(CRON_TAG.format(a=account))]
         r = subprocess.run(["crontab", "-"], input="\n".join(keep + [line]) + "\n", capture_output=True, text=True, timeout=60)
         return "cron: hourly line installed (crontab -l)" if r.returncode == 0 else f"cron: install failed: {r.stderr.strip()[:120]}"
-    args = schtasks_args(account)
+    atomic_write_text(tick_cmd_path(account, root), tick_cmd(account, root=root))
+    args = schtasks_args(account, root=root)
     if dry or test_dir:
         f = (test_dir or temp_dir()) / f"schtasks_{account}.txt"
         atomic_write_text(f, subprocess.list2cmdline(args) + "\n")

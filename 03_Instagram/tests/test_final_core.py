@@ -482,12 +482,15 @@ def test_auto_pause_from_an_agent_request(acc):
 # ---------- volume: default slot table, distinct dry-run slots (B19), 7-day cut (B18) ----------
 
 def test_start_writes_a_16_slot_ist_table_and_dry_run_slots_are_distinct(acc):
+    # D-24 / M8: start writes the posting window (10:00-23:00 IST, 16 a day), not a night slot table
     cfg = json.loads((acc.dir / "postiz.json").read_text())
-    assert len(cfg["slots"]["instagram"]) == 16 and publisher.slot_table(acc.ig) == sorted(cfg["slots"]["instagram"])
+    assert cfg["window"]["instagram"] == "10:00-23:00" and cfg["per_day"]["instagram"] == 16 and "slots" not in cfg
+    table = publisher.slot_table(acc.ig)
+    assert len(table) == 16 and table[0] == "10:00" and table[-1] == "23:00"
     fileio.append_row(acc.board / "published_dryrun.csv", runner.PUB_FIELDS,
-                      {"time": "x", "path": "a", "sha256": "a" * 64, "mode": "dry-run", "scheduled_at": "2026-12-21T12:30+05:30"})
+                      {"time": "x", "path": "a", "sha256": "a" * 64, "mode": "dry-run", "scheduled_at": "2026-12-21T10:52+05:30"})
     s = publisher.next_slot(acc.ig, T0, dry=True)
-    assert s.isoformat()[:16] == "2026-12-21T13:30"
+    assert s.isoformat()[:16] == "2026-12-21T11:44"
 
 
 def test_an_abandoned_rejected_version_leaves_dikkat_after_7_days(acc):

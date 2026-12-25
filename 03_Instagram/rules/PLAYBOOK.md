@@ -85,7 +85,8 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 - Keyword in the profile name field, the bio, the caption's first line and the on-screen text.
 - First caption line = the way someone would search it on Google. Then one CTA.
 - Tag every person and company shown; add a Collab after publishing when the guest accepts later.
-- **Hashtags: 0 to 2.** Instagram allows 5; we do not need them.
+- **Hashtags: 0 to 2 topic hashtags.** Instagram allows 5; we do not need more. The host's two name tags (below) are extra and do not count in these 2, so a post has at most 4 hashtags.
+- **§6a The host's name, every time (owner preference, 25 Dec 2026).** Every post or video where Harsh hosts or appears (Instagram reels and posts, YouTube long videos and Shorts, LinkedIn, everywhere) carries his name so his LinkedIn and the channel rank for it: the keywords **Harsh Raj Pandey, Harsh Pandey, Harsh** in the caption or description (once each, natural, not stuffed; YouTube: description and tags) and the hashtags **#HarshRajPandey #HarshPandey**. The name tags never replace the topic tags and never count in the 0-2 topic cap (at most 2 name tags). Scripts carry a `Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh` header so the caption writer and SEO keep them. `pack_check.py` and `script_check.py` give a WARN (never a block) when they are missing; `Host on screen: no` (or `Talent: guest`) turns it off for a post he is not in.
 - Alt text describes the post. No keyword stuffing.
 - Profile SEO: name field, bio, highlights. Owner to-do: add the Instagram account to Google Search Console (Google, July 2026) to see which searches surface our posts.
 - B2B profile: a client-wins (or guest-wins) highlight first, 3 pinned posts (what we do, our story, proof), one link straight to the latest episode.

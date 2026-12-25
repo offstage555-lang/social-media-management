@@ -4,7 +4,8 @@
   python3 postiz_publish.py --account A channels                        Postiz channels: id, platform, name
   python3 postiz_publish.py --account A channels --save instagram=<id>  store the channel id in accounts/A/postiz.json
   python3 postiz_publish.py --account A send --file <post.md> [--platform instagram] [--niche igaming] [--dry-run]
-  python3 postiz_publish.py --account A reconcile                       ask Postiz what happened to our posts (JSON lines)
+  python3 postiz_publish.py --account A reconcile [--offline FROM/TO]   ask Postiz what happened to our posts (JSON lines);
+                                                                         posts missed while the PC was off are taken back (D-24)
   python3 postiz_publish.py --account A cancel                          OWNER ONLY (PAUSE): delete our future posts in Postiz
   python3 postiz_publish.py --account A withdraw                        delete versions the owner said no to / edited (board/postiz_withdraw.csv)
   python3 postiz_publish.py --account A health                          one API call: is Postiz up and is the key good (exit 0/1/3)
@@ -336,6 +337,40 @@ def find_in_postiz(cl: Client, cid: str, caption: str | None, slot: str) -> dict
     return next((p for p in cl.posts(t - timedelta(hours=1), t + timedelta(hours=1)) if our_post(p, cid, slot, caption)), None)
 
 
+def _known_media(mlog: Path, files: list[Path]) -> set[str]:
+    """Postiz paths of media we uploaded before (board/postiz_media.csv, by file sha256); empty when that log is lost."""
+    have = {r["media_sha256"]: r.get("path", "") for r in read_csv(mlog) if r.get("postiz_id")}
+    out = set()
+    for f in files:
+        try:
+            sha = file_sha(f)
+        except OSError:
+            continue
+        if have.get(sha):
+            out.add(have[sha])
+    return out
+
+
+def find_by_caption(cl: Client, cid: str, caption: str | None, media: set[str] | None = None,
+                    others: set[str] | None = None) -> dict | None:
+    """H2: our post already in Postiz at ANY slot (a lost log row, a session that stopped before its push, a restored
+    backup): same channel and the same caption (HTML removed), not deleted, from 2 days back to the look-ahead. One GET."""
+    if not caption or not norm_text(caption):
+        return None
+    t = now_utc()
+    want = norm_text(caption)
+    for p in cl.posts(t - timedelta(days=2), t + timedelta(days=publisher.LOOKAHEAD_DAYS + 2)):
+        if p.get("id") in (others or set()):
+            continue                                         # our log gives this Postiz post to another version
+        if (p.get("integration") or {}).get("id") == cid and not p.get("deletedAt") and norm_text(p.get("content", "")) == want:
+            imgs = {i.get("path", "") for v in ((p.get("request") or {}).get("posts") or [{}])[:1] for i in (v.get("value") or [{}])[0].get("image", [])} \
+                | {i.get("path", "") for i in (p.get("image") or []) if isinstance(i, dict)}
+            if media and imgs and not (media & imgs):
+                continue                                     # same caption, other media: another post
+            return p
+    return None
+
+
 def send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry: bool, now: datetime | None = None) -> int:
     """One post. Any unexpected error (a Drive file gone offline, a bad answer) is THIS post's failure: a JSON status
     line and exit 4, so the runner counts it against this post and goes on with the others."""
@@ -401,6 +436,18 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
                 return 0
             append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "mode": "failed",
                                          "note": "earlier create got no answer and Postiz has no post at our slot: sending again"})
+        others = {r.get("postiz_post_id") for r in read_csv(log) if r.get("sha256") != sha and r.get("postiz_post_id")}
+        found = find_by_caption(cl, cid, p["caption"], _known_media(board(root, acct, platform) / "postiz_media.csv", files), others)   # H2: before EVERY create, never only after a 'sending' row
+        if found:
+            at = fileio.parse_time(found.get("publishDate", "")) or now_utc()
+            st = (found.get("state") or "").upper()
+            mode = {"PUBLISHED": "published", "ERROR": "error"}.get(st, "queue")
+            row = {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": found.get("id", ""),
+                   "scheduled_at": at.astimezone(publisher.IST).isoformat(timespec="minutes"), "mode": mode,
+                   "note": "already in Postiz (same channel and caption): recorded, not sent again"}
+            append_csv(log, LOG_FIELDS, row)
+            print(json.dumps({"status": "already", "post_id": row["postiz_post_id"], "scheduled_at": row["scheduled_at"], "note": row["note"]}))
+            return 0
         when = fileio.parse_time(p["scheduled_at"]) if p["scheduled_at"] else cl.find_slot(cid)
         if when < now_utc() + timedelta(minutes=5):
             print(f"REFUSED: slot {when.isoformat()} is in the past")
@@ -437,9 +484,30 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
 
 # ---------- reconcile and cancel ----------
 
-def reconcile(root: Path, acct: str, platform: str) -> int:
+MISSED_GRACE = timedelta(minutes=20)
+
+
+def _in_gaps(t: datetime | None, gaps: list[tuple[datetime, datetime]]) -> bool:
+    return bool(t) and any(a <= t <= b for a, b in gaps)
+
+
+def parse_gaps(values: list[str] | None) -> list[tuple[datetime, datetime]]:
+    out = []
+    for v in values or []:
+        a, _, b = v.partition("/")
+        ta, tb = fileio.parse_time(a), fileio.parse_time(b)
+        if ta and tb and ta < tb:
+            out.append((ta, tb))
+    return out
+
+
+def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, datetime]] | None = None) -> int:
     """For every version whose last state is 'sending' or 'queue' (slot passed): ask Postiz. One GET /posts call.
-    Prints one JSON line per version: {"sha256", "state": queued|published|error|not_sent, "post_id", "url", "error"}."""
+    Prints one JSON line per version: {"sha256", "state": queued|published|error|not_sent|missed, "post_id", "url", "error"}.
+    D-24 (Postiz runs on the owner's PC): gaps = the times the PC was off (from the runner, --offline FROM/TO). A post
+    still waiting in Postiz whose slot fell inside a gap and passed MISSED_GRACE ago was missed: it is deleted in Postiz
+    (never two) and reported as 'missed'; the runner then gives it the next free slot inside the posting window, only
+    while its yes is still valid."""
     log = board(root, acct, platform) / "postiz_log.csv"
     last = latest_by_sha(read_csv(log))
     cut = now_utc()
@@ -476,6 +544,18 @@ def reconcile(root: Path, acct: str, platform: str) -> int:
             continue
         st = (p.get("state") or "").upper()
         mode = {"PUBLISHED": "published", "ERROR": "error"}.get(st, "queue")
+        if mode == "queue" and r.get("mode") == "queue" and t(r) and t(r) <= cut - MISSED_GRACE and _in_gaps(t(r), gaps or []):
+            try:
+                cl.delete(p.get("id", ""))
+            except PostizError as e:
+                print(f"Postiz failed: {e}")
+                return 1
+            append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": p.get("id", ""), "mode": "missed",
+                                         "note": "slot passed while the PC was off: deleted in Postiz, rescheduled"})
+            print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": "missed", "post_id": p.get("id", ""),
+                              "scheduled_at": r.get("scheduled_at", "")}))
+            n += 1
+            continue
         if mode != r.get("mode") or not r.get("postiz_post_id"):
             append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": p.get("id", ""), "mode": mode,
                                          "note": (p.get("error") or p.get("releaseURL") or "")[:150]})
@@ -501,6 +581,7 @@ def cancel(root: Path, acct: str, platform: str) -> int:
     todo = [r for r in latest_by_sha(read_csv(log)).values() if r.get("mode") == "queue" and r.get("postiz_post_id")
             and r.get("scheduled_at") and (fileio.parse_time(r["scheduled_at"]) or cut) > cut]
     if not todo:
+        _update_to_cancel(root, acct, platform)
         print("nothing waiting in Postiz")
         return 0
     cl = client(root, acct)
@@ -514,7 +595,24 @@ def cancel(root: Path, acct: str, platform: str) -> int:
         except PostizError as e:
             bad += 1
             print(f"not cancelled {r['file']}: {e}")
+    _update_to_cancel(root, acct, platform)
     return 1 if bad else 0
+
+
+def _update_to_cancel(root: Path, acct: str, platform: str) -> None:
+    """L1: board/postiz_to_cancel.csv keeps only the posts that are still waiting in Postiz (gone when none is left)."""
+    b = board(root, acct, platform)
+    f = b / "postiz_to_cancel.csv"
+    if not f.exists():
+        return
+    last = latest_by_sha(read_csv(b / "postiz_log.csv"))
+    live = {r.get("postiz_post_id") for r in last.values() if r.get("mode") == "queue" and r.get("postiz_post_id")}
+    rows = read_csv(f)
+    keep = [r for r in rows if r.get("postiz_post_id") in live]
+    if not keep:
+        f.unlink(missing_ok=True)
+    elif len(keep) != len(rows):
+        fileio.write_rows(f, list(rows[0].keys()), keep)
 
 
 def _mark_pub(root: Path, acct: str, platform: str, r: dict, mode: str, note: str) -> None:
@@ -617,6 +715,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("send"); s.add_argument("--file", required=True); s.add_argument("--platform", default="instagram")
     s.add_argument("--niche", default="igaming"); s.add_argument("--dry-run", action="store_true")
     r = sub.add_parser("reconcile"); r.add_argument("--platform", default="instagram")
+    r.add_argument("--offline", action="append", help="FROM/TO (ISO): a time the PC was off (D-24); repeatable")
     x = sub.add_parser("cancel"); x.add_argument("--platform", default="instagram")
     w = sub.add_parser("withdraw"); w.add_argument("--platform", default="instagram")
     sub.add_parser("health")
@@ -635,7 +734,7 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "send":
         return send(root, a.account, Path(a.file).as_posix(), a.platform, a.niche or None, a.dry_run)
     if a.cmd == "reconcile":
-        return reconcile(root, a.account, a.platform)
+        return reconcile(root, a.account, a.platform, parse_gaps(a.offline))
     if a.cmd == "withdraw":
         return withdraw(root, a.account, a.platform)
     if a.cmd == "health":

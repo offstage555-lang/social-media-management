@@ -132,6 +132,7 @@ Language: <English; Spanish or Portuguese only if the guest speaks it>
 Guest: <name, one credential | none (host/owner to camera)>
 Recording: <none (clip from an episode already recorded) | new (needs the owner's recording: a brief is required)>
 Talent: <host | guest | host+guest> (optional; the brief's For: must match it)
+Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (whenever the host is in the video, PLAYBOOK §6a; the caption, description and tags keep them, with #HarshRajPandey #HarshPandey)
 Source: <episode transcript + timestamps | planned topic: plans/<file> (claims to confirm on recording)>
 Clip in: <hh:mm:ss>
 Clip out: <hh:mm:ss>

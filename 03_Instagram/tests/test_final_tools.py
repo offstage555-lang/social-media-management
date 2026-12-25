@@ -352,7 +352,8 @@ def test_drive_fetch_fake_mode_copies_new_files_and_points_the_inboxes(tmp_path)
     r = subprocess.run([sys.executable, str(TOOLS / "drive_fetch.py"), "--account", "t"], capture_output=True, text=True, env=env)
     assert r.returncode == 0 and "1 new" in r.stdout, r.stdout + r.stderr
     cfg = json.loads((ig / "config.json").read_text())
-    assert Path(cfg["edited_inbox"], "clip.mp4").read_bytes() == b"v"
+    assert cfg["edited_inbox"] == "cache/drive/edited_inbox"          # M4: relative to the account, resolved at read time
+    assert Path(fileio.load_config(ig)["edited_inbox"], "clip.mp4").read_bytes() == b"v"
     r2 = subprocess.run([sys.executable, str(TOOLS / "drive_fetch.py"), "--account", "t"], capture_output=True, text=True, env=env)
     assert "0 new" in r2.stdout
     r3 = subprocess.run([sys.executable, str(TOOLS / "drive_fetch.py"), "--account", "t"], capture_output=True, text=True,

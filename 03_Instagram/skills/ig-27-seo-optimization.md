@@ -75,13 +75,14 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Adds a location tag when it fits the target market.
 5. Lists accounts to tag or collaborate with, only when the content features them and permission exists.
 6. Checks every hashtag is not banned or broken.
+7. When Harsh hosts or appears (keywords Harsh Raj Pandey, Harsh Pandey, Harsh stay in the caption): adds #HarshRajPandey #HarshPandey to the hashtags. These two name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a).
 
 ## 7. Output
 
 Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
-Hashtags: <0-2>
+Hashtags: <0-2 topic tags> + #HarshRajPandey #HarshPandey when the host is in the post (name tags not counted in the cap)
 Alt text: <plain description>
 Location: <real or none>
 Tags: <guest, collab>
@@ -97,6 +98,7 @@ IG Manager review (work is rejected if any is false):
 - ≤ 5 hashtags, each from the bank and checked live today.
 - Location set when it helps local search.
 - Tags only for people in the content with permission; collab invite noted.
+- Host in the post: #HarshRajPandey and #HarshPandey are in the hashtags, and the topic hashtags are still 0-2.
 
 Common mistakes this role avoids:
 - More than 5 hashtags (F4).

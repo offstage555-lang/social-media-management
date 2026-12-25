@@ -77,7 +77,7 @@ Each day's posts publish at their slots: every scheduled post goes through Posti
 | IG-24 | Reel Cover Designer | writer (writes brief.json; the render job makes cover_a/cover_b for review) | Cover brief | Script reviewed (job designs) | Wednesday 16:00 | per reel |
 | IG-25 | Story Designer | writer (writes brief.json; the render job makes the frames; the owner posts stories) | Story brief | Plan has stories (job designs, for the whole week) | Wednesday 16:00 | as planned |
 | IG-25 | Story Designer | writer (writes brief.json; the render job makes the frames; the owner posts stories) | Highlight covers | New highlight (manual: inside the next designs job) | on event | - |
-| IG-26 | Caption Writer | writer | Caption (post pack) | Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
+| IG-26 | Caption Writer | writer | Caption (post pack) | Research and this week's plan are done (job captions: the day's batch, one post per new edited media file from the owner's model, D-21; it never waits for the script draft review, H3; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
 | IG-27 | SEO Optimizer | writer | SEO (post pack) | Inside the captions job | Daily 14:00 | per post |
 | IG-28 | Timing Analyst | analyst | Timing review | First Monday of the month, from 100 followers (job monthly-audience) | Monday 12:30 | 1 a month |
 | IG-29 | Publisher (Python) | publisher (Python); ig-manager starts it | Publish | Owner approval recorded (job publish-due, hourly) | Every hour | per post |

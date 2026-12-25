@@ -55,7 +55,8 @@ def send_state(account: Path, digest: str, since: str = "") -> str:
     resent automatically, the owner fixes it in Postiz), 'stuck' (a 'sending' row with no result: a run stopped
     mid-call; tools/postiz_publish.py reconcile looks it up in Postiz, never resent blindly), 'failed' (Postiz refused
     or errored before taking it: retried at the next tick), 'cancelled' (deleted from Postiz on PAUSE: may be sent
-    again while the yes is valid) or '' (never tried)."""
+    again while the yes is valid), 'missed' (D-24: its slot passed while the PC was off; taken back from Postiz and sent
+    again at the next free slot while the yes is valid) or '' (never tried)."""
     state = ""
     cut = _t(since) if since else None
     for r in sent_rows(account):
@@ -66,7 +67,8 @@ def send_state(account: Path, digest: str, since: str = "") -> str:
             state = ""                                              # a newer owner yes lifts a final refusal
             continue
         state = {"queue": "queued", "published": "queued", "error": "error", "sending": "stuck", "failed": "failed",
-                 "cancelled": "cancelled", "rejected": "error", "failed_final": "error", "withdrawn": "error"}.get(m, state)              # the latest row wins
+                 "cancelled": "cancelled", "rejected": "error", "failed_final": "error", "withdrawn": "error",
+                 "missed": "missed"}.get(m, state)              # the latest row wins
     return state
 
 
@@ -114,17 +116,75 @@ def parse_at(value: str) -> datetime | None:
         return None
 
 
-def slot_table(account: Path, platform: str = PLATFORM) -> list[str]:
-    """The platform's IST slot times ("HH:MM", sorted, unique) from accounts/<a>/postiz.json "slots". Up to 24 a day
-    (15-17 posts a day per platform at 400-500 a month). Bad entries are ignored."""
+DEFAULT_WINDOW = "10:00-23:00"          # D-24: posting window (IST), per account and platform in postiz.json "window"
+DEFAULT_PER_DAY = 16                     # D-24: slots a day, spread evenly over the window (max MAX_PER_DAY)
+MAX_PER_DAY = 16
+OLD_DEFAULT_SLOTS = ("00:30", "02:30", "04:30", "06:30", "12:30", "13:30", "14:30", "15:30", "16:30", "17:30", "18:30",
+                     "19:30", "20:30", "21:30", "22:30", "23:30")     # the v0.11 night table (M8): treated as "not set"
+
+
+def _hm(t: str) -> int | None:
     import re
+    t = str(t).strip()
+    if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+        return None
+    return int(t[:2]) * 60 + int(t[3:])
+
+
+def window(account: Path, platform: str = PLATFORM) -> tuple[int, int]:
+    """(start, end) minutes of the day (IST) of the posting window: postiz.json "window": {"instagram": "10:00-23:00"}.
+    A bad or missing entry gives the default 10:00-23:00 (D-24)."""
+    raw = (postiz_cfg(account).get("window") or {})
+    v = raw.get(platform) if isinstance(raw, dict) else None
+    a, _, b = str(v or DEFAULT_WINDOW).partition("-")
+    sa, sb = _hm(a), _hm(b)
+    if sa is None or sb is None or sa >= sb:
+        a, _, b = DEFAULT_WINDOW.partition("-")
+        sa, sb = _hm(a), _hm(b)
+    return sa, sb
+
+
+def per_day(account: Path, platform: str = PLATFORM) -> int:
+    raw = postiz_cfg(account).get("per_day") or {}
+    try:
+        n = int(raw.get(platform, DEFAULT_PER_DAY) if isinstance(raw, dict) else raw)
+    except (TypeError, ValueError):
+        n = DEFAULT_PER_DAY
+    return max(1, min(MAX_PER_DAY, n))
+
+
+def even_slots(start: int, end: int, n: int) -> list[str]:
+    """n slots spread evenly from start to end (both included), as IST "HH:MM"."""
+    if n <= 1:
+        return [f"{start // 60:02d}:{start % 60:02d}"]
+    step = (end - start) / (n - 1)
+    out = []
+    for i in range(n):
+        m = int(round(start + i * step))
+        out.append(f"{m // 60:02d}:{m % 60:02d}")
+    return sorted(set(out))
+
+
+def slot_table(account: Path, platform: str = PLATFORM) -> list[str]:
+    """The platform's IST slot times ("HH:MM", sorted, unique), always inside the posting window (D-24, default
+    10:00-23:00 IST) and at most 16 a day. postiz.json "slots" (the owner's own list) is used when set: entries outside
+    the window are dropped. Without a list: postiz.json "per_day" (default 16) slots spread evenly over the window."""
     raw = (postiz_cfg(account).get("slots") or {}).get(platform, [])
-    out = set()
+    start, end = window(account, platform)
+    own = []
     for t in raw if isinstance(raw, list) else []:
-        t = str(t).strip()
-        if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
-            out.add(t)
-    return sorted(out)
+        m = _hm(t)
+        if m is not None and start <= m <= end:
+            own.append(str(t).strip())
+    if isinstance(raw, list) and tuple(sorted(str(x).strip() for x in raw)) == OLD_DEFAULT_SLOTS:
+        own = []                                         # the old night table: replaced by the window (M8)
+    if own:
+        own = sorted(set(own))
+        if len(own) > MAX_PER_DAY:
+            step = (len(own) - 1) / (MAX_PER_DAY - 1)             # keep 16, spread over the owner's list
+            own = sorted({own[int(round(i * step))] for i in range(MAX_PER_DAY)})
+        return own
+    return even_slots(start, end, per_day(account, platform))
 
 
 def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set[str] | None = None, except_sha: str = "",
@@ -203,7 +263,8 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
         slot_from = "post"
     else:
         slot = next_slot(account, now, except_sha=digest, dry=dry)
-        slot_from = "postiz.json slots" if slot else "postiz find-slot"
+        own = (postiz_cfg(account).get("slots") or {}).get(PLATFORM)
+        slot_from = ("postiz.json slots" if own else "posting window") if slot else "postiz find-slot"
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
     return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,

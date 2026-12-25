@@ -21,7 +21,7 @@ import argparse, csv, hashlib, json, os, shutil, subprocess, sys, tempfile, urll
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from smm import media_spec, toolbox  # noqa: E402
+from smm import fileio, media_spec, toolbox  # noqa: E402
 
 VIDEO = {".mp4", ".mov", ".m4v"}
 
@@ -208,7 +208,7 @@ def main():
         process(ig, m["id"], v, {"source": "instagram", "permalink": m.get("permalink", ""), "published_at": m.get("timestamp", "")}, a.keep_video)
         done += 1
     try:
-        cfg = json.loads((ig / "config.json").read_text(encoding="utf-8")) if (ig / "config.json").exists() else {}
+        cfg = fileio.load_config(ig)
     except ValueError:
         cfg = {}
     inbox = Path(cfg.get("edited_inbox", "")) if cfg.get("edited_inbox") else None

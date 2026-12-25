@@ -227,3 +227,36 @@ def utcnow() -> datetime:
 def ist_stamp(t: datetime | None = None) -> str:
     """One time format for logs a person reads: IST with offset, minute precision."""
     return (t or datetime.now(IST)).astimezone(IST).isoformat(timespec="minutes")
+
+
+# ---------- config.json inboxes (M4) ----------
+
+INBOX_KEYS = ("video_inbox", "edited_inbox", "photo_inbox")
+_CACHE_TAIL = re.compile(r"/accounts/[^/]+/(cache/drive/.+)$")
+
+
+def resolve_inbox(ig: Path, value: str) -> str:
+    """An inbox path from config.json as a usable absolute path. A relative path (drive-fetch writes `cache/drive/<key>`)
+    is relative to accounts/<a>/; an absolute drive-fetch cache path from another checkout (a cloud session's old
+    folder) is moved under this checkout. Anything else (a Drive for Desktop folder) is returned as it is."""
+    if not value:
+        return value
+    acc_dir = Path(ig).parent
+    p = Path(value)
+    if not p.is_absolute():
+        return str(acc_dir / p)
+    m = _CACHE_TAIL.search(p.as_posix())
+    if m and not p.exists():
+        return str(acc_dir / m.group(1))
+    return value
+
+
+def load_config(ig: Path) -> dict:
+    """accounts/<a>/instagram/config.json with the inbox paths resolved for this checkout (M4)."""
+    d = load_json(Path(ig) / "config.json", {})
+    if not isinstance(d, dict):
+        return {}
+    for k in INBOX_KEYS:
+        if isinstance(d.get(k), str) and d[k]:
+            d[k] = resolve_inbox(Path(ig), d[k])
+    return d

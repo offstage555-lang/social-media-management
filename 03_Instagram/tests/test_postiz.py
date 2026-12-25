@@ -83,10 +83,13 @@ def test_approved_post_is_uploaded_and_scheduled_once(acc, pz):
     r = tool(acc, "send", "--file", rel(acc, p))
     assert r.returncode == 0, r.stdout + r.stderr
     res = json.loads(r.stdout.splitlines()[-1])
-    assert res["status"] == "queued" and res["scheduled_at"] == "2026-12-22T19:00+05:30" and res["slot_from"] == "postiz find-slot"
+    # D-24: the slot comes from the posting window (10:00-23:00 IST), never from Postiz find-slot at night
+    assert res["status"] == "queued" and res["slot_from"] == "posting window" and "10:00" <= res["scheduled_at"][11:16] <= "23:00"
     post = pz.posts[res["post_id"]]
     req = post["request"]
-    assert req["type"] == "schedule" and req["date"] == "2026-12-22T13:30:00.000Z" and req["shortLink"] is False
+    from datetime import datetime, timezone
+    want = datetime.fromisoformat(res["scheduled_at"]).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    assert req["type"] == "schedule" and req["date"] == want and req["shortLink"] is False
     assert req["posts"][0]["integration"]["id"] == "ig-ch-1" and req["posts"][0]["settings"]["__type"] == "instagram"
     assert req["posts"][0]["settings"]["post_type"] == "post" and req["posts"][0]["value"][0]["image"][0]["id"] == "m1"
     assert post["content"].rstrip().endswith("?")                                  # the approved caption, exactly
@@ -370,6 +373,9 @@ def test_edit_after_scheduling_replaces_it_one_post_only(acc, pz, tmp_path):
 
 def test_edit_while_postiz_is_down_waits_until_the_old_one_is_gone(acc, pz, tmp_path):
     p = T._post(acc, n=1)
+    cfg = json.loads((acc.dir / "postiz.json").read_text())
+    cfg["slots"] = {"instagram": ["19:00", "21:00"]}                              # the old version's slot is still ahead at 11:00
+    (acc.dir / "postiz.json").write_text(json.dumps(cfg))
     approve(acc)
     runner.publish_due(acc, fake=False, now=runner.now_ist(NOW))
     i = next(i for i in approval.items(acc.ig, "igaming") if "post_1.md" in i["path"])

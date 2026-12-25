@@ -3883,7 +3883,7 @@
    "runs": [
     [
      "Caption (post pack)",
-     "Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT)",
+     "Research and this week's plan are done (job captions: the day's batch, one post per new edited media file from the owner's model, D-21; it never waits for the script draft review, H3; one rewrite after a pack REJECT)",
      "Daily 14:00",
      "per post, 15-17 a day at volume"
     ]
@@ -3918,7 +3918,8 @@
    "out_format": [
     "Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)",
     "Collab: @guest (if guest)",
-    "Hashtags: 0-2 (from IG-27)"
+    "Hashtags: 0-2 (from IG-27)",
+    "Host name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh in the caption when he is in the post (PLAYBOOK §6a)"
    ],
    "code_check": "tools/pack_check.py (smm.checker + compliance_check) on every pack file; a missing 'Media:' or 'AI media:' line fails",
    "approvals": [
@@ -3955,14 +3956,16 @@
     "Adds context or value the video or slides do not already show.",
     "Ends with one clear CTA (save, share, comment a word, follow).",
     "Matches length to format: short for reels, longer for carousels that teach.",
-    "Checks every name and term against the glossary."
+    "Checks every name and term against the glossary.",
+    "When Harsh hosts or appears in the post (the default for OFFSTAGE episodes; not when the header says 'Host on screen: no' or 'Talent: guest'), puts his name in the caption naturally as keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (PLAYBOOK §6a), so his LinkedIn and the channel rank for his name."
    ],
    "done": [
     "Caption, alternative first line and CTA are saved and checked against the glossary.",
     "Line 1 readable before '…more' and includes the topic.",
     "One CTA matching the brief's goal.",
     "Voice checked against PROFILE.md; banned words absent.",
-    "Facts match the script and their sources."
+    "Facts match the script and their sources.",
+    "Host in the post: 'Harsh Raj Pandey' (or 'Harsh Pandey') is in the caption; pack_check gives no host-name WARN."
    ],
    "mistakes": [
     "First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).",
@@ -4040,7 +4043,7 @@
    ],
    "out_path": "@/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives",
    "out_format": [
-    "Hashtags: <0-2>",
+    "Hashtags: <0-2 topic tags> + #HarshRajPandey #HarshPandey when the host is in the post (name tags not counted in the cap)",
     "Alt text: <plain description>",
     "Location: <real or none>",
     "Tags: <guest, collab>"
@@ -4076,14 +4079,16 @@
     "Writes alt text describing the image or video in plain words.",
     "Adds a location tag when it fits the target market.",
     "Lists accounts to tag or collaborate with, only when the content features them and permission exists.",
-    "Checks every hashtag is not banned or broken."
+    "Checks every hashtag is not banned or broken.",
+    "When Harsh hosts or appears (keywords Harsh Raj Pandey, Harsh Pandey, Harsh stay in the caption): adds #HarshRajPandey #HarshPandey to the hashtags. These two name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a)."
    ],
    "done": [
     "Keyword placement, hashtags, alt text and location are set and checked.",
     "Main keyword: caption L1–2, on-screen text, alt text.",
     "≤ 5 hashtags, each from the bank and checked live today.",
     "Location set when it helps local search.",
-    "Tags only for people in the content with permission; collab invite noted."
+    "Tags only for people in the content with permission; collab invite noted.",
+    "Host in the post: #HarshRajPandey and #HarshPandey are in the hashtags, and the topic hashtags are still 0-2."
    ],
    "mistakes": [
     "More than 5 hashtags (F4).",
@@ -4250,7 +4255,7 @@
     ],
     [
      "Slot",
-     "post's 'Publish at:' line, else accounts/<a>/postiz.json slots, else Postiz find-slot (IST)",
+     "post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 IST, 16 a day, D-24); a slot missed while the PC was off moves to the next free one",
      "Yes"
     ],
     [

@@ -14,7 +14,7 @@ without _drop<N> the drop second stays empty until the analyst reads the image (
 Only real image files (PNG/JPEG/HEIC/WEBP by their first bytes) are copied; links are never followed.
 Missing photo_inbox: exits with NEED PHOTO_INBOX.
 """
-import argparse, hashlib, json, os, re, shutil, sys
+import argparse, hashlib, os, re, shutil, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -50,7 +50,7 @@ def main():
     a = ap.parse_args()
     root = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[2])
     ig = root / "accounts" / a.account / "instagram"
-    cfg = json.loads((ig / "config.json").read_text(encoding="utf-8")) if (ig / "config.json").exists() else {}
+    cfg = fileio.load_config(ig)
     inbox = Path(cfg.get("photo_inbox", "")) if cfg.get("photo_inbox") else None
     if not inbox or not inbox.is_dir():
         print("NEED PHOTO_INBOX: set \"photo_inbox\" in accounts/<a>/instagram/config.json to the synced Drive folder INPUT/03_PHOTO "

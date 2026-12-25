@@ -382,7 +382,9 @@ def install_phase(ctx: Ctx, tools: list[dict], status: dict) -> None:
                                                  "NEED DOCKER_RUNNING: sudo systemctl enable --now docker; sudo usermod -aG docker $USER (phir dobara login)"))
             continue
         if not t.get("auto_install", True) or (os_name() == "linux" and t["id"] == "docker"):                # Homebrew: only with the owner's typed yes
-            if ctx.interactive and ctx.ask(f"{t['name']} install nahi hai. Official script se install karein? Mac password woh khud poochega. (y/N) ").strip().lower() in ("y", "yes", "haan", "ha"):
+            who = {"macos": "Mac password woh khud poochega", "windows": "Windows ek admin (UAC) haan maang sakta hai",
+                   "linux": "sudo password aapke terminal mein poocha jayega"}.get(os_name(), "")       # L5: per OS
+            if ctx.interactive and ctx.ask(f"{t['name']} install nahi hai. Official script se install karein? {who}. (y/N) ").strip().lower() in ("y", "yes", "haan", "ha"):
                 ok, note = install(ctx, t)
             else:
                 row.update(action="need", note=f"NEED {_nid(t)}: install once in your terminal: {_cmd_for_os(t)}")
@@ -448,9 +450,10 @@ def login_one(ctx: Ctx, t: dict) -> None:
     ctx.out(f"\n== {t['name']} ({t['priority']}) — {t['purpose']}")
     for i, s in enumerate(lg.get("steps", []), 1):
         ctx.out(f"  {i}. {s}")
-    if lg.get("link"):
-        ctx.out(f"  Link: {lg['link']}")
-        _open(ctx, lg["link"])
+    link = lg.get(f"link_{os_name()}") or lg.get("link")        # L5: Linux uses rclone, not Drive for Desktop
+    if link:
+        ctx.out(f"  Link: {link}")
+        _open(ctx, link)
     if lg.get("command") and t["id"] == "claude-login":
         ctx.out("  Ek naye terminal tab mein `claude` chalao aur login karo; phir yahan Enter dabao.")
         ctx.ask("  Login ho gaya? (Enter) ")
@@ -653,10 +656,14 @@ def run(ctx: Ctx, only: str | None = None) -> dict:
             f"Platforms: {', '.join(sorted(enabled_platforms()))}")
     active = []
     target = host.deploy_target()
+    extras = set((os.environ.get("SMM_EXTRAS") or "all").split(","))
     for t in tools:
         if (t.get("os") and os_name() not in t["os"] and not (target == "cloud" and "cloud" in t.get("deploy", []))) \
                 or (t.get("deploy") and target not in t["deploy"]):
             status[t["id"]].update(ready=True, action="n/a")
+        elif target == "cloud" and t.get("extra") and not ({t["extra"], "all"} & extras):
+            # M1: the hourly cloud session installs only what it runs (install.py --extras); media tools stay on the PC
+            status[t["id"]].update(ready=True, action="n/a", note=f"cloud: not installed (pip extra '{t['extra']}' not asked; --extras {t['extra']})")
         elif t.get("platforms") and not set(t["platforms"]) & enabled_platforms():
             status[t["id"]].update(action="later", note=f"later: {', '.join(t['platforms'])} team not built yet")
         else:

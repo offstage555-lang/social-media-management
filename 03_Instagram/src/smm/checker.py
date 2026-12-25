@@ -17,7 +17,14 @@ import sys
 from pathlib import Path
 
 REQUIRED_SECTIONS = ["Hooks", "On-screen text", "First frame", "Script", "Caption", "Hashtags", "Alt text", "Share trigger"]
-MAX_HASHTAGS = 2            # PLAYBOOK §6: 0-2 (Instagram allows 5)
+MAX_HASHTAGS = 2            # PLAYBOOK §6: 0-2 TOPIC hashtags (Instagram allows 5 in all)
+# PLAYBOOK §6a (owner preference, 25 Dec 2026): every post where the host appears carries his name as keywords and as
+# hashtags. The name tags are NOT topic tags: they do not count in MAX_HASHTAGS; at most MAX_NAME_TAGS of them, so a post
+# has at most 2 + 2 = 4 hashtags, under Instagram's limit of 5.
+HOST_NAMES = ("Harsh Raj Pandey", "Harsh Pandey", "Harsh")
+NAME_TAGS = ("#HarshRajPandey", "#HarshPandey")
+NAME_TAG_SET = {t.lower() for t in NAME_TAGS} | {"#harsh"}
+MAX_NAME_TAGS = 2
 MAX_ONSCREEN_LINES = 2      # PLAYBOOK §3
 HOOK_WORDS = (3, 12)        # PLAYBOOK §3: aim 5-8, hard limits 3-12
 MAX_CAPTION_CHARS = 2200    # Instagram limit
@@ -99,8 +106,12 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
         problems.append("on-screen text has punctuation")
 
     tags = {t.lower() for t in re.findall(r"#\w+", s.get("Hashtags", "") + " " + s.get("Caption", ""))}
-    if len(tags) > MAX_HASHTAGS:
-        problems.append(f"{len(tags)} hashtags (max {MAX_HASHTAGS})")
+    names = tags & NAME_TAG_SET
+    topic = tags - NAME_TAG_SET
+    if len(topic) > MAX_HASHTAGS:
+        problems.append(f"{len(topic)} topic hashtags (max {MAX_HASHTAGS}; the host's name tags are not counted)")
+    if len(names) > MAX_NAME_TAGS:
+        problems.append(f"{len(names)} name hashtags (max {MAX_NAME_TAGS}: {' '.join(NAME_TAGS)})")
 
     caption = s.get("Caption", "")
     if len(caption) > MAX_CAPTION_CHARS:
@@ -122,6 +133,34 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
                 problems.append(f"blocked hashtag family (C7): '{m.group(0)}'")
 
     return problems
+
+
+def host_appears(text: str) -> bool:
+    """The host (Harsh) is in this post or video: a 'Talent:' / 'For:' / 'Host:' header naming the host or Harsh, or (the
+    OFFSTAGE default: he hosts every episode) no such header at all. 'Talent: guest' or 'Host on screen: no' = not him."""
+    if field(text, "Host on screen").lower() in ("no", "n"):
+        return False
+    who = " ".join(field(text, k) for k in ("Talent", "For", "Host")).lower()
+    if not who.strip():
+        return True
+    return "host" in who or "harsh" in who
+
+
+def name_warnings(text: str) -> list[str]:
+    """WARN (never blocks): a post where the host appears must carry his name as keywords (caption) and as hashtags
+    (PLAYBOOK §6a): 'Harsh Raj Pandey' or 'Harsh Pandey' in the caption and #HarshRajPandey #HarshPandey."""
+    if not host_appears(text):
+        return []
+    s = sections(text)
+    cap = s.get("Caption", "")
+    out = []
+    if not re.search(r"\bHarsh( Raj)? Pandey\b", cap + " " + s.get("SEO", "") + " " + s.get("Keywords", ""), re.I):
+        out.append("host name missing as a keyword: add 'Harsh Raj Pandey' (or 'Harsh Pandey') to the caption (PLAYBOOK §6a)")
+    tags = {t.lower() for t in re.findall(r"#\w+", s.get("Hashtags", "") + " " + cap)}
+    miss = [t for t in NAME_TAGS if t.lower() not in tags]
+    if miss:
+        out.append(f"host name hashtags missing: {' '.join(miss)} (PLAYBOOK §6a; they do not count in the 2 topic tags)")
+    return out
 
 
 def run_script_check(path: Path) -> int:

@@ -75,7 +75,7 @@ def main():
         ap.error("--account is required")
     root = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[2])
     ig = root / "accounts" / fileio.check_account(a.account) / "instagram"
-    cfg = fileio.load_json(ig / "config.json", {})
+    cfg = fileio.load_config(ig)
     inbox = Path(cfg.get("video_inbox", "") or "")
     if not cfg.get("video_inbox") or not inbox.is_dir():
         sys.exit("NEED VIDEO_INBOX: set \"video_inbox\" in accounts/<a>/instagram/config.json to the synced Drive folder INPUT/01_VIDEO")

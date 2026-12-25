@@ -10,7 +10,7 @@
 - the Live Activity log;
 - CUE's brief, at the top.
 
-Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file covers the **system** errors (E-codes) and how the router recovers from them. All of it is code in `hive.py` (watchdog, alerts), with tests in `install/tests/test_watchdog.py`.
+Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file covers the **system** errors (E-codes) and how the router recovers from them. All of it is code in `03_Instagram/src/smm/runner.py` and `registry.py` (watchdog, alerts), with tests in `03_Instagram/tests/test_runner.py` and `test_registry.py`.
 
 ## How recovery works (the order is always the same)
 1. **Self-repair.** Retry once if a retry can help; wait if waiting helps (usage limit, rate limit).
@@ -26,7 +26,7 @@ Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file
 | E-02 | Claude usage limit reached | Run output says usage/rate limit | All runs pause for `usage_pause_hours`, then resume; the attempt is not counted | Paused until <time>, resumes by itself |
 | E-03 | Instagram numbers cannot be read (token expired, permission lost) | `ig_collect --facts` fails 3 times in a row | Retries only every 6 h (no hammering every tick); unknown facts never block work | Renew the token with set_secret.py |
 | E-04 | Zombie run: the computer slept or crashed while an agent was running, so the item stayed "running" forever | "running" older than 2× the run timeout | Reset to ready (one retry); a second time = failed + escalation | Nothing (unless it repeats, then via E-05) |
-| E-05 | A scheduled job fails again and again (it used to fail every week in silence) | 2 failed or blocked runs in a row | The job is **suspended** (no more wasted runs); IG-00 gets the escalation | Job Jxx suspended; resume with `hive.py resume-job Jxx` after the fix |
+| E-05 | A scheduled job fails again and again (it used to fail every week in silence) | 2 failed or blocked runs in a row | The job is **suspended** (no more wasted runs); IG-00 gets the escalation | Job Jxx suspended; resume with `python3 -m smm.runner clear --account <a> --job <job>` after the fix |
 | E-06 | Daily or weekly run budget used up | Budget is 0 while work is queued | Queue waits for tomorrow, highest priority first | Raise the cap if it repeats |
 | E-07 | A queue file is broken (half-written, edited by hand) | Cannot be read as JSON | Moved to `queue/_corrupt/`; the rest of the team keeps working | That task must be re-sent |
 | E-08 | A tick seems hung (3 h+) | The lock holder is alive for 3 h+ | The new tick takes over | Possible hang (once) |
@@ -37,17 +37,17 @@ Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file
 | E-13 | Something has been parked 14+ days and its condition never came true | `parked` older than 14 days | Stays parked | Which items, and their wake condition (weekly) |
 | E-14 | Backlog: work piles up or waits 48 h+ | > 25 ready items, or the oldest > 48 h | — | Budget too small or runs failing |
 
-| E-15 | Work needs a setup step that is missing (token, key, folder) | `agent.py` REQUIRES fails | Task parked as WAITING (`need:<KEY>`); wakes by itself when the step checks OK | Which step, from CUE (`mm-setup`) |
+| E-15 | Work needs a setup step that is missing (token, key, folder) | a job's `needs` check fails (`smm.runner` NEEDS) | Task parked as WAITING (`need:<KEY>`); wakes by itself when the step checks OK | Which step, from CUE (`mm-setup`) |
 | E-16 | The same data gap 3 times in 14 days (e.g. stories expire every night) | IG-09 collector gap counts | Collection continues; every report lists the gap with its reason | One alert with the fix (keep the computer awake, or the cloud task) |
 | E-17 | A snapshot was read late (computer off/asleep) | post age past the snapshot window | Row kept with its real age and `late`; never compared with on-time rows | Gap line on the activity log sheet |
 | E-18 | Instagram retires or refuses a metric | API error naming the metric | Marked unsupported for that media type and skipped from then on; other metrics continue; J40 upskill scan proposes the replacement | Alert once + proposal |
 | E-19 | The AI changed the Python numbers block in a report | hash mismatch in `analytics_check.py` | Block restored, one retry with the exact error; then D23 to IG-00 | Only if IG-00 cannot fix it |
 | E-20 | A data file is unreadable or lost a column | CSV read fails | Moved to `data/_corrupt/`, rebuilt from the daily backup; collection continues | Alert once |
 
-| E-21 | A slot step passes its deadline (production line) | slots.py: step not done at its due time | Step marked late; IG-00 gets one escalation; IG-21 may move the slot (CW-06) | The slot and step in the digest |
-| E-22 | A reel's final cut has not come from the editor folder by its due time | slots.py: no finals/<date>_<slug>.mp4 | Slot waits (`waiting:edit`); after the posting time it is re-planned, never forced | One line: which slot waits for the editor |
-| E-23 | Brand kit or design renderer missing | agent.py REQUIRES BRAND_KIT / RENDERER | Design work WAITS (NEED); wakes when setup S12/S13 checks OK | CUE guides the setup |
-| E-24 | A post pack fails the final checks twice | post_pack.py | Slot held; IG-00 decides (D23) | Only if IG-00 cannot fix it |
+| E-21 | A slot step passes its deadline (production line) | the runner: step not done at its due time (`smm.runner` waiting / due lines) | Step marked late; IG-00 gets one escalation; IG-21 may move the slot (CW-06) | The slot and step in the digest |
+| E-22 | A reel's final cut has not come from the editor folder by its due time | `smm.publisher`: the post's `Media:` file is not in `INPUT/02_EDITED` | Slot waits (`waiting:edit`); after the posting time it is re-planned, never forced | One line: which slot waits for the editor |
+| E-23 | Brand kit or design renderer missing | the job's `needs` (brand kit, renderer) in `smm.runner` | Design work WAITS (NEED); wakes when setup S12/S13 checks OK | CUE guides the setup |
+| E-24 | A post pack fails the final checks twice | `tools/pack_check.py` (captions job, retried once) | Slot held; IG-00 decides (D23) | Only if IG-00 cannot fix it |
 
 ## Dead loops that are now blocked in code
 
@@ -79,5 +79,5 @@ Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file
 10. **The event log grew without limit** and was re-read fully on every event. It is now rotated.
 
 ## Commands
-- `hive.py alerts` lists the open alerts; `hive.py alerts --clear <key>` closes one by hand.
-- `hive.py resume-job Jxx` resumes a suspended job.
+- `python3 -m smm.runner report --account <a>` lists the open alerts (Dikkat); `board/errors.csv` keeps them.
+- `python3 -m smm.runner clear --account <a> --job <job> --by owner` resumes a frozen job.

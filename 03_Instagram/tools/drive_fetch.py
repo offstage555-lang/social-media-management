@@ -175,8 +175,9 @@ def main(argv=None):
             fileio.atomic_write_json(statep, state)
             print(f"RETRY: {key}: {type(e).__name__}: {str(e)[:150]}")
             return 1
-        if cfg.get(key) != str(dest):
-            upd[key] = str(dest)
+        rel = dest.relative_to(acc).as_posix()             # M4: relative to accounts/<a>/, resolved at read time
+        if cfg.get(key) != rel:
+            upd[key] = rel
     fileio.atomic_write_json(statep, state)
     if upd:
         cfg.update(upd)

@@ -25,7 +25,7 @@ cd social-media-management
 python3 install.py <account>     # Windows: py install.py <account>; Mac/Linux shortcut: ./install.sh <account>
 ```
 
-Where it runs (D-22): the main target is a Claude Code cloud scheduled task (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`); a Mac, a Linux server or a Windows PC also work. Postiz always needs a server or VPS with Docker. Exact steps per target: `INSTALL_GUIDE.md` section 0.
+Where it runs (D-24): the owner's own PC (MacBook first; Windows and Linux PCs too). No 24-hour server: the hourly run, Postiz (Docker) and the Tailscale Funnel run only while the PC is on; off = nothing runs, and when it wakes missed posts move to the next free slots in the posting window (10:00-23:00 IST) and missed weekly jobs run once. A Claude Code cloud task (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`) is optional and also needs the PC on. Approvals: the owner approves a day's or week's pack in one go (D-23). Exact steps per target: `INSTALL_GUIDE.md` section 0.
 
 Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Instagram checklist: `01_Main_Manager/setup/DEPLOY.md`. **Final installation of the whole project (cloud, Mac, Linux server or Windows, every platform, Postiz scheduler, HTTPS, backups): [`INSTALL_GUIDE.md`](INSTALL_GUIDE.md).** Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
 
