@@ -484,7 +484,7 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
 
 # ---------- reconcile and cancel ----------
 
-MISSED_GRACE = timedelta(minutes=20)
+MISSED_GRACE = timedelta(minutes=20)        # a slot inside a recorded off gap (the PC, and Postiz on it, was off)
 
 
 def _in_gaps(t: datetime | None, gaps: list[tuple[datetime, datetime]]) -> bool:
@@ -544,7 +544,8 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
             continue
         st = (p.get("state") or "").upper()
         mode = {"PUBLISHED": "published", "ERROR": "error"}.get(st, "queue")
-        if mode == "queue" and r.get("mode") == "queue" and t(r) and t(r) <= cut - MISSED_GRACE and _in_gaps(t(r), gaps or []):
+        overdue = t(r) and t(r) <= cut - MISSED_GRACE and _in_gaps(t(r), gaps or [])
+        if mode == "queue" and r.get("mode") == "queue" and overdue:
             try:
                 cl.delete(p.get("id", ""))
             except PostizError as e:
@@ -559,7 +560,11 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
         if mode != r.get("mode") or not r.get("postiz_post_id"):
             append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": p.get("id", ""), "mode": mode,
                                          "note": (p.get("error") or p.get("releaseURL") or "")[:150]})
+        # late = Postiz fired it after the PC woke: its slot is more than an hour into a gap (a tick was missed before it,
+        # so the PC was off then); a slot in the gap's first hour may simply have been posted on time before the PC slept
+        late = mode == "published" and _in_gaps(t(r), [(a + timedelta(minutes=60), b) for a, b in (gaps or [])])
         print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": {"queue": "queued"}.get(mode, mode), "post_id": p.get("id", ""),
+                          "late": late,
                           "url": p.get("releaseURL") or "", "error": (p.get("error") or "")[:150],
                           "scheduled_at": r.get("scheduled_at", "")}))
         n += 1

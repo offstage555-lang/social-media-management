@@ -87,8 +87,10 @@ Every scheduled post goes through Postiz via `tools/postiz_publish.py`. `smm.run
 ```
 
 Change `window` / `per_day` (max 16) per account, or give your own `"slots": {"instagram": ["10:00", "13:00", ...]}` (kept
-inside the window). A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time; otherwise the next free slot in the
-window. When the PC was off at a slot, that post moves to the next free slot inside the window when the PC wakes (only
+inside the window). A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time (it must be inside the window); otherwise the next free slot in
+the window. Posts are handed to Postiz **just in time**, about 90 minutes before their slot (`"horizon_min"`, at least 75), so
+the report says "line mein hain" for approved posts that wait for their hand-off; at hand-off the yes must still be valid at the
+slot time. When the PC was off at a slot, that post moves to the next free slot inside the window when the PC wakes (only
 while your yes is valid; never two at one slot) and CUE's report lists what moved (`INSTALL_GUIDE.md` 0.0). Approved posts are uploaded and scheduled
 within the hour; Postiz posts them (decision D-14). You never press publish. Do not schedule our posts by hand in Postiz.
 

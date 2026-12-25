@@ -109,7 +109,7 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
     names = tags & NAME_TAG_SET
     topic = tags - NAME_TAG_SET
     if len(topic) > MAX_HASHTAGS:
-        problems.append(f"{len(topic)} topic hashtags (max {MAX_HASHTAGS}; the host's name tags are not counted)")
+        problems.append(f"{len(topic)} topic hashtags (at most 4 hashtags: 0-2 topic tags + the host's 2 name tags)")
     if len(names) > MAX_NAME_TAGS:
         problems.append(f"{len(names)} name hashtags (max {MAX_NAME_TAGS}: {' '.join(NAME_TAGS)})")
 

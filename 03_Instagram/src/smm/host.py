@@ -228,9 +228,50 @@ def tick_cmd(account: str, py: str | None = None, root: Path | None = None) -> s
             f'"{py}" -m smm.runner tick --account {account} >> "{log}" 2>&1\r\n')
 
 
+def task_xml_path(account: str, root: Path | None = None) -> Path:
+    return logs_dir(account, root) / "tick_task.xml"
+
+
+def task_xml(account: str, root: Path | None = None) -> str:
+    """The Windows task (Task Scheduler 1.2 XML): hourly at minute 2, runs on battery and is not stopped when the laptop is
+    unplugged, runs a missed start as soon as possible after wake (StartWhenAvailable, like launchd and systemd
+    Persistent=true), one at a time, at most 2 hours (D-24: the PC is the server)."""
+    from xml.sax.saxutils import escape as x
+    cmd = tick_cmd_path(account, root)
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo><Description>OFFSTAGE social media tick ({x(account)})</Description></RegistrationInfo>
+  <Triggers>
+    <CalendarTrigger>
+      <StartBoundary>2026-01-01T00:02:00</StartBoundary>
+      <Enabled>true</Enabled>
+      <ScheduleByDay><DaysInterval>1</DaysInterval></ScheduleByDay>
+      <Repetition><Interval>PT1H</Interval><Duration>P1D</Duration><StopAtDurationEnd>false</StopAtDurationEnd></Repetition>
+    </CalendarTrigger>
+  </Triggers>
+  <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <IdleSettings><StopOnIdleEnd>false</StopOnIdleEnd><RestartOnIdle>false</RestartOnIdle></IdleSettings>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT2H</ExecutionTimeLimit>
+    <Priority>7</Priority>
+  </Settings>
+  <Actions Context="Author"><Exec><Command>{x(str(cmd))}</Command></Exec></Actions>
+</Task>
+"""
+
+
 def schtasks_args(account: str, py: str | None = None, root: Path | None = None) -> list[str]:
-    tr = f'"{tick_cmd_path(account, root)}"'
-    return ["schtasks", "/Create", "/F", "/SC", "HOURLY", "/MO", "1", "/ST", "00:02", "/TN", WIN_TASK.format(a=account), "/TR", tr]
+    """schtasks /Create from the XML (task_xml): the battery and StartWhenAvailable settings are not in schtasks' flags."""
+    return ["schtasks", "/Create", "/F", "/TN", WIN_TASK.format(a=account), "/XML", str(task_xml_path(account, root))]
 
 
 def _run(args: list[str], **kw) -> subprocess.CompletedProcess:
@@ -304,6 +345,8 @@ def install_schedule(account: str, root: Path | None = None, dry: bool | None = 
         r = subprocess.run(["crontab", "-"], input="\n".join(keep + [line]) + "\n", capture_output=True, text=True, timeout=60)
         return "cron: hourly line installed (crontab -l)" if r.returncode == 0 else f"cron: install failed: {r.stderr.strip()[:120]}"
     atomic_write_text(tick_cmd_path(account, root), tick_cmd(account, root=root))
+    xp = task_xml_path(account, root)
+    xp.write_text(task_xml(account, root), encoding="utf-16")        # Task Scheduler reads UTF-16 XML
     args = schtasks_args(account, root=root)
     if dry or test_dir:
         f = (test_dir or temp_dir()) / f"schtasks_{account}.txt"

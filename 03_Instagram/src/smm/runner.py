@@ -1204,6 +1204,10 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
                                                         "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": (d or {}).get("post_id", ""),
                                                         "note": ("PC band tha: slot nikal gaya; agle khaali slot par dobara" if mode == "missed" else
                                                                  ((d or {}).get("url") or (d or {}).get("error") or state))[:150]})
+        if mode == "published" and (d or {}).get("late"):
+            _append(acc.board / "published.csv", PUB_FIELDS, {"time": stamp, "path": r["path"], "sha256": r["sha256"], "mode": "late",
+                                                            "scheduled_at": r.get("scheduled_at", ""), "postiz_post_id": (d or {}).get("post_id", ""),
+                                                            "note": "Postiz published it after the PC woke (its slot was while the PC was off)"})
         if mode == "error":
             notes.append(f"{r['path']}: platform refused at the slot: {(d or {}).get('error', '')[:120]}")
         elif mode == "withdrawn":
@@ -1214,13 +1218,15 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
 EXPIRED_SHOW = timedelta(hours=72)          # M5: an expired item stays in the report this long (counted from first seen)
 
 
-def _moved_posts(acc: Account, pub_rows: list[dict], since: datetime) -> list[dict]:
+def _moved_posts(acc: Account, pub_rows: list[dict], since: datetime, now: datetime | None = None) -> list[dict]:
     """D-24: posts whose Postiz slot passed while the PC was off ('missed'), with the new slot they got (or '')."""
     out = []
     for i, r in enumerate(pub_rows):
         if r.get("mode") != "missed" or (r.get("time", "") < since.isoformat()[:16]):
             continue
         new = next((x.get("scheduled_at", "") for x in pub_rows[i + 1:] if x.get("sha256") == r["sha256"] and x.get("mode") == "queue"), "")
+        if not new and not approval.valid_yes(acc.ig, r["sha256"], now):
+            continue                       # its yes ran out: it is offered again as a pack (Karna hai), not "moved"
         out.append({"path": r["path"], "old": r.get("scheduled_at", ""), "new": new})
     return out
 
@@ -1293,7 +1299,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     def clock() -> datetime:                                     # the tick's clock, moved on by the time sending took
         return base_now + timedelta(seconds=time.time() - started)
 
-    sent, refused, problems, warned, waiting = 0, [], [], [], 0
+    sent, refused, problems, warned, waiting, jit_wait = 0, [], [], [], 0, 0
     log = acc.board / ("published_dryrun.csv" if fake else "published.csv")
     stamp = base_now.isoformat(timespec="minutes")
     if not fake and approval.pending_withdraws(acc.ig):
@@ -1309,7 +1315,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     cap = int(publisher.postiz_cfg(acc.ig).get("max_per_tick", 10) or 10)
     dry_done = {r["sha256"] for r in fileio.read_rows(log)} if fake else set()
     niche = niche_of(acc)
-    todo = []
+    todo, planned = [], set()
     for row in approval.approved(acc.ig, "post", base_now):
         post = acc.ig / row["path"]
         if not post.exists():
@@ -1325,15 +1331,19 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
             waiting += 1
             continue
         try:
-            r = publisher.prepare(acc.ig, post, niche, base_now, strict_media=not fake, dry=fake)
+            r = publisher.prepare(acc.ig, post, niche, base_now, strict_media=not fake, dry=fake, extra_taken=planned)
         except Exception as e:                                    # one bad file never stops the others
             refused.append(f"{row['id']}: {type(e).__name__}: {str(e)[:120]}")
             continue
         if not r.ok:
-            if r.reason != "already sent":
+            if r.reason.startswith(publisher.WAIT_JIT):
+                jit_wait += 1                                     # D-24: handed to Postiz only shortly before its slot
+            elif r.reason != "already sent":
                 refused.append(f"{row['id']}: {r.reason}")
             continue
         todo.append((row, post, r))
+        if r.payload.get("scheduled_at"):
+            planned.add(publisher._slot_key(r.payload["scheduled_at"]))     # one slot per post inside this tick
     outage = _outage(acc)
     if todo and not fake:
         nt = _ts(outage.get("next_try", ""))
@@ -1365,6 +1375,10 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         rc, out = _postiz(acc, "send", "--file", rel, "--niche", niche or "", now=t_send)
         res = (_json_lines(out) or [{}])[-1]
         last = (out.splitlines() or [""])[-1][:150]
+        if rc == 2 and publisher.WAIT_JIT in out:                 # its slot moved on while sending: waits, never a failure
+            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "jit", "note": last})
+            jit_wait += 1
+            continue
         if rc == 0 and res.get("status") in ("queued", "already"):
             _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "queue",
                                       "scheduled_at": res.get("scheduled_at", ""), "postiz_post_id": res.get("post_id", ""),
@@ -1390,6 +1404,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         (problems if mode != "failed" else refused).append(f"{row['id']}: {why}: {last}")
     note = (f"dry run: {sent} would be scheduled in Postiz (nothing sent)" if fake else f"{sent} scheduled in Postiz") + \
         (f"; {waiting} wait for the next tick (max {cap} per tick)" if waiting else "") + \
+        (f"; {jit_wait} approved, go to Postiz shortly before their slots (just-in-time)" if jit_wait else "") + \
         (f"; refused: {'; '.join(refused)}" if refused else "") + (f"; problems: {'; '.join(problems)}" if problems else "") + \
         (f"; platform errors: {'; '.join(errors)}" if errors else "") + (f"; notes: {'; '.join(warned)}" if warned else "") + \
         (f"; Postiz se haal abhi nahi mila (band/bigda, agle tick par phir poochenge): {rec_wait[0][:120]}" if rec_wait else "")
@@ -1738,11 +1753,22 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
     s = acc.state()
     done = []
     # 0. D-24: a gap with no tick = the PC was off or asleep. Recorded (14 days) for catch-up, Postiz rescue and the report.
-    prev = _ts(s.get("last_tick") or "")
+    starts = [_ts(j.get("started", "")) for j in s["jobs"].values() if isinstance(j, dict) and j.get("started")]
+    prev = max([x for x in [_ts(s.get("last_tick") or "")] + starts if x and x <= now], default=None)   # a tick killed mid-way still counts
     if prev and now - prev > OFFLINE_GAP:
         s.setdefault("offline", []).append({"from": prev.isoformat(timespec="minutes"), "to": now.isoformat(timespec="minutes")})
     if s.get("offline"):
         s["offline"] = [g for g in s["offline"] if (_ts(g.get("to", "")) or now) > now - OFFLINE_KEEP][-60:]
+    woke = bool(prev and now - prev > OFFLINE_GAP)
+    if woke and not fake and need_ok("POSTIZ", acc, s, now):
+        acc.save(s)                       # the gap must be on disk: reconcile reads it
+        try:                              # D-24 wake cleanup, before any job: overdue posts still in Postiz are taken back
+            notes = reconcile(acc, now)
+            s = acc.state()
+            s["wake_cleanup"] = {"at": now.isoformat(timespec="minutes"), "notes": notes[:5]}
+        except Exception as e:            # never lose the tick
+            s = acc.state()
+            s["wake_cleanup"] = {"at": now.isoformat(timespec="minutes"), "notes": [f"{type(e).__name__}: {e}"[:150]]}
     # 1. watchdog (the lock guarantees no other tick is running, so a "running" job is left over from a stopped tick)
     by_id = {j["id"]: j for j in jobs()}
     for jid, j in s["jobs"].items():
@@ -2039,12 +2065,12 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(f"- {n_pub} post(s) Postiz mein schedule hue (Postiz slot par khud post karega).")
     if n_live:
         lines.append(f"- {n_live} post(s) Instagram par live (Postiz ne confirm kiya).")
-    moved = _moved_posts(acc, pub_rows, now - timedelta(hours=48))
+    moved = _moved_posts(acc, pub_rows, now - timedelta(hours=48), now)
     for g_from, g_to in [(a, b) for a, b in offline_gaps(s, now - timedelta(hours=48))][-3:]:
         lines.append(f"- PC band/so raha tha {g_from.strftime('%a %d %b %H:%M')} se {g_to.strftime('%a %d %b %H:%M')} IST tak (D-24: tab kuch nahi chalta).")
     if moved:
         lines.append(f"- PC band hone se {len(moved)} post apne slot par nahi gaye; posting window ke andar agle khaali slot par lag gaye (ek bhi do baar nahi):")
-        lines += [f"  - {m['path']}: {m['old'][5:16].replace('T', ' ')} -> {m['new'][5:16].replace('T', ' ') if m['new'] else 'abhi baaki (haan valid ho to agle tick par)'}"
+        lines += [f"  - {m['path']}: {m['old'][5:16].replace('T', ' ')} -> {m['new'][5:16].replace('T', ' ') if m['new'] else 'agle khaali slot par, slot se thoda pehle (just-in-time)'}"
                   for m in moved[:12]]
     caught = [k for k, v in jobs_s.items() if str(v.get("reason", "")).startswith("missed slot") and v.get("last_ok", "") >= (now - timedelta(hours=48)).isoformat()]
     if caught:
@@ -2088,7 +2114,7 @@ def report(acc: Account, now: datetime) -> str:
                 key = next((k for k in i["pack"] if "W" not in k), i["pack"][0])
                 expired_packs[key] = expired_packs.get(key, 0) + 1
             else:
-                lines.append(f"- Aap: {i['id']} ({i['kind']}) 48 ghante se pending tha, expire ho gaya. Dobara dikhane ke liye CUE: "
+                lines.append(f"- Aap: {i['id']} ({i['kind']}) 48 ghante se pending tha (ya haan khatam ho gayi), expire ho gaya. Dobara dikhane ke liye CUE: "
                              f"`python3 -m smm.approve --account {acc.name} relist {i['id']}`.")
         elif i["missing_media"]:
             lines.append(f"- Editor/aap: {i['id']} ke liye {', '.join(i['missing_media'])} INPUT/02_EDITED mein daalo, phir approve.")
@@ -2099,7 +2125,7 @@ def report(acc: Account, now: datetime) -> str:
             text = f" ({i['recipient_short'][:90]}): \"{i['text'][:120]}\"" if i["kind"] == "reply" else f": {i['title'][:70]}"
             lines.append(f"- Aap approve karo: {i['id']} {what}{text} (CUE: {cmd})")
     for k, n in sorted(expired_packs.items()):
-        lines.append(f"- Aap: pack {k} ke {n} post 48 ghante tak bina jawab rahe, expire ho gaye (kuch post nahi hua). CUE dobara "
+        lines.append(f"- Aap: pack {k} ke {n} post ki haan nahi bachi (48 ghante bina jawab, ya PC band rehne se haan khatam; inmein se kuch post nahi hua). CUE dobara "
                      f"dikhayega: `python3 -m smm.approve --account {acc.name} relist --pack {k}`, phir `list --pack {k}` aur aapki ek haan.")
     if not approval.plan_pass(acc.ig, now):
         late = now.weekday() == 0 and now.hour >= 12 or now.weekday() in (1, 2, 3, 4, 5)
@@ -2111,7 +2137,7 @@ def report(acc: Account, now: datetime) -> str:
         if f.exists() and approval.file_hash(f) != r["sha256"] and not approval.superseded(acc.ig, r):
             lines.append(f"- Aap: {r['path']} approve hone ke baad badla; naye version par dobara haan chahiye (list mein dikhega).")
     from smm import publisher
-    held = 0
+    held = jit_n = 0
     for r in approval.approved(acc.ig, "post", now):                  # approved but not scheduled in Postiz: say why
         f = acc.ig / r["path"]
         if not f.exists():
@@ -2123,11 +2149,19 @@ def report(acc: Account, now: datetime) -> str:
             held += 1                                                # L2: one PAUSE line, not one per post
             continue
         pr = publisher.prepare(acc.ig, f, niche, now, spec=False)
-        if not pr.ok:
+        if not pr.ok and pr.reason.startswith(publisher.WAIT_JIT):
+            jit_n += 1
+        elif not pr.ok and pr.reason.startswith("yes ends"):
+            continue                                                 # re-offered as a pack (line above)
+        elif not pr.ok:
             lines.append(f"- Aap/editor: {r['id']} approve hai par Postiz mein nahi gaya: {pr.reason[:160]}")
+    if jit_n:
+        lines.insert(lines.index("## Karna hai") - 1, f"- {jit_n} approved post line mein hain: har post apne slot se ~"
+                     f"{int(publisher.horizon(acc.ig).total_seconds() // 60)} min pehle Postiz ko jayega (just-in-time, D-24).")
     if held:
         lines.append(f"- {held} approved post PAUSE ki wajah se ruke hain (resume ke baad, haan valid ho to, khud Postiz mein jayenge).")
-    sent_shas = {k for k, x in _pub_latest(acc).items() if x.get("mode") in ("queue", "published", "error")}   # latest row (D-24: 'missed')
+    pend_shas = {i["sha256"] for i in pend}
+    sent_shas = {k for k, x in _pub_latest(acc).items() if x.get("mode") in ("queue", "published", "error", "late")}   # latest row (D-24: 'missed')
     seen_exp = set()
     for r in reversed(approval.rows(acc.ig)):
         if r["kind"] != "post" or r["sha256"] in seen_exp:
@@ -2135,7 +2169,7 @@ def report(acc: Account, now: datetime) -> str:
         seen_exp.add(r["sha256"])
         exp = _ts(r.get("expires_at", ""))
         if r["decision"] == "yes" and exp and exp <= now and r["sha256"] not in sent_shas and exp > now - timedelta(days=7) \
-                and not approval.superseded(acc.ig, r):
+                and not approval.superseded(acc.ig, r) and r["sha256"] not in pend_shas:   # re-offered: shown in its pack line
             lines.append(f"- Aap: {r['id']} ki haan 48 ghante mein expire ho gayi aur post Postiz mein nahi gaya; dobara haan chahiye.")
     briefs = sorted((acc.ig / "scripts").glob("IG_record_*.md"))
     dr = s["jobs"].get("draft-review", {})
@@ -2185,6 +2219,14 @@ def report(acc: Account, now: datetime) -> str:
     if s["jobs"].get("draft-review", {}).get("escalated") == week_of(now) and _review_failed(acc, s, "draft-review"):
         lines.append("- Is hafte ki script review mein 2 baar FAIL hui (ek rewrite ho chuka): IG Manager ya aap decide karein "
                      "(script khud theek karein ya slot chhod dein). Clip posts (aapke model ke clips) chalte rahenge.")
+    late = [r for r in pub_rows if r.get("mode") == "late" and r.get("time", "") >= (now - timedelta(hours=48)).isoformat()[:16]]
+    if late:
+        lines.append(f"- Postiz ne {len(late)} post PC on hote hi der se post kiye (unka slot PC band ke waqt tha): "
+                     f"{', '.join(r['path'] for r in late[:4])}. Just-in-time ki wajah se ye ek ghante ke slots tak hi seemit hai; "
+                     "PC plug-in par so na jaye to ye nahi hoga (INSTALL_GUIDE 0.0).")
+    wp = publisher.window_problem(acc.ig)
+    if wp:
+        lines.append(f"- accounts/{acc.name}/postiz.json: {wp}; abhi default 10:00-23:00 IST chal raha hai. Sahi karo (HH:MM-HH:MM).")
     sc = fileio.load_json(acc.board / "sync_conflict.json", {})
     if isinstance(sc, dict) and sc.get("why"):
         lines.append(f"- State repo push nahi hua ({sc.get('at', '')[:16]}): {sc['why'][:140]}. Is checkout ka state abhi bacha hai; "

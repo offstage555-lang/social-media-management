@@ -59,7 +59,9 @@ def test_systemd_units_cron_and_schtasks_are_complete(monkeypatch, tmp_path):
     line = host.cron_line("demo", py="/srv/r/.venv/bin/python", root=tmp_path)
     assert line.startswith("2 * * * * cd ") and line.endswith("# offstage-smm demo")
     args = host.schtasks_args("demo", py=r"C:\r\.venv\Scripts\python.exe")
-    assert args[:3] == ["schtasks", "/Create", "/F"] and "HOURLY" in args and "OFFSTAGE-smm-demo" in args
+    assert args[:3] == ["schtasks", "/Create", "/F"] and "/XML" in args and "OFFSTAGE-smm-demo" in args
+    xml = host.task_xml("demo", tmp_path)
+    assert "<Interval>PT1H</Interval>" in xml and "<StartWhenAvailable>true</StartWhenAvailable>" in xml
 
 
 @pytest.mark.parametrize("osn", ["macos", "linux", "windows"])

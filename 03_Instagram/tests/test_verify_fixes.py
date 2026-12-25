@@ -156,7 +156,8 @@ def test_b5_refused_and_expired_approved_posts_show_in_the_report(acc):
     rep = runner.report(acc, runner.now_ist("2026-12-21T10:00:00+05:30"))
     assert "approve hai par Postiz mein nahi gaya" in rep and "media missing" in rep
     rep = runner.report(acc, runner.now_ist("2026-12-23T12:00:00+05:30"))
-    assert "expire ho gayi aur post Postiz mein nahi gaya" in rep
+    # VERIFY_PC bug 1: a post whose yes ran out unsent is offered again (one pack line with relist), never two lines
+    assert "haan nahi bachi" in rep and "relist --pack" in rep and "expire ho gayi aur post Postiz mein nahi gaya" not in rep
     now2 = runner.now_ist("2026-12-23T13:00:00+05:30")
     p2 = T._post(acc, n=2)
     approval.decide(acc.ig, [i for i in approval.pending(acc.ig, "igaming", now2) if "post_2" in i["path"]][0]["id"], "yes", "o", now=now2)

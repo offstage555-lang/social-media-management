@@ -40,11 +40,23 @@ detected: OS, deploy target, scheduler, Python.
 ### 0.0 The PC is the server (D-24): on = it works, off = nothing runs
 
 - **While the PC is on** (awake): the hourly tick, Postiz and the Funnel address run; posts go out at their slots.
+- **Just-in-time hand-off** (by design, not by hope): a post goes to Postiz only about **90 minutes before its slot**
+  (`postiz.json` `"horizon_min"`, at least 75), never days ahead. So a sleeping PC never holds more than about the next hour
+  of posts inside Postiz: if Postiz fires overdue posts the moment Docker starts again, that can be one or two posts at most
+  (they are recorded as `late` and named in the report). At hand-off the publisher checks again: inside the posting window,
+  no PAUSE, and the owner's yes still valid **at the slot time** (not only now); otherwise the post is held and offered again.
 - **While it is off or asleep**: nothing runs, nothing posts, nothing is lost. Nothing is sent "blind" either.
-- **When it wakes** (the first tick after a gap of more than 75 minutes is recorded in `board/runner_state.json` `offline`):
-  1. posts already in Postiz whose slot passed while the PC was off are found (`postiz_publish.py reconcile --offline`), taken
-     back from Postiz, and given the **next free slots inside the posting window** (never two at one slot, never outside the
-     window, and only while the owner's yes is still valid: an expired yes waits for a new one);
+- **Docker Desktop / Postiz start with the PC** (Mac and Windows: Docker Desktop > Settings > General > "Start Docker Desktop
+  when you sign in"; Linux: `sudo systemctl enable docker`; the Postiz containers restart by themselves). The scheduler runs the
+  missed tick at wake: launchd and systemd (`Persistent=true`) do it themselves; the Windows task is created from XML with
+  `StartWhenAvailable` (and runs on battery, and is not stopped when the laptop is unplugged); Linux cron (the fallback) waits
+  for the next hour.
+- **When it wakes**, the **first tick** (a gap of more than 75 minutes is recorded in `board/runner_state.json` `offline`) does
+  the cleanup **before any job**, even under PAUSE:
+  1. posts we created in Postiz whose slot passed while the PC was off and that are still unpublished are deleted there
+     (`postiz_publish.py reconcile --offline`, state `missed`) and go back through the normal path: the **next free slots inside
+     the posting window**, just in time (never two at one slot, never outside the window, and only while the owner's yes is still
+     valid at the new slot; a post whose yes ran out comes back to the owner as a fresh pack: `relist --pack <day>`, then one yes);
   2. approved posts that never reached Postiz simply take the next free slots the same way;
   3. a weekly or monthly job whose slot fell in the gap (Monday research, Sunday plan, Friday numbers ...) runs **once**;
   4. CUE's report says which posts moved and from which slot to which ("PC band hone se ... post ... agle khaali slot par").
@@ -56,6 +68,8 @@ detected: OS, deploy target, scheduler, Python.
     `sudo pmset -c sleep 0` in your terminal). The lid can stay closed only with an external display.
   - Windows: Settings > System > Power & battery > Screen and sleep > "When plugged in, put my device to sleep after: Never"
     (or `powercfg /change standby-timeout-ac 0`).
+    The hourly task itself (`schtasks /Create /XML`, file `accounts\<a>\instagram\logs\tick_task.xml`) has StartWhenAvailable,
+    DisallowStartIfOnBatteries=false and StopIfGoingOnBatteries=false.
   - Linux: Settings > Power > Automatic Suspend: off when plugged in (or `systemd-inhibit` around a session).
 
 ### 0.1 Claude Code cloud (optional since D-24)

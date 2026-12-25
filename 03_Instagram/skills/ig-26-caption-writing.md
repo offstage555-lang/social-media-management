@@ -104,7 +104,7 @@ Common mistakes this role avoids:
 - First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).
 - Several CTAs: one CTA that fits the post's goal.
 - Voice drift from PROFILE.md.
-- Hashtag walls (max 5 total, chosen by IG-27).
+- Hashtag walls: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a), chosen by IG-27.
 
 ## 9. Approvals
 

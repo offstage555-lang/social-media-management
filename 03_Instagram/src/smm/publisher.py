@@ -68,7 +68,7 @@ def send_state(account: Path, digest: str, since: str = "") -> str:
             continue
         state = {"queue": "queued", "published": "queued", "error": "error", "sending": "stuck", "failed": "failed",
                  "cancelled": "cancelled", "rejected": "error", "failed_final": "error", "withdrawn": "error",
-                 "missed": "missed"}.get(m, state)              # the latest row wins
+                 "missed": "missed", "late": "queued", "jit": ""}.get(m, state)              # the latest row wins
     return state
 
 
@@ -116,6 +116,9 @@ def parse_at(value: str) -> datetime | None:
         return None
 
 
+DEFAULT_HORIZON_MIN = 90               # just-in-time (D-24): a post goes to Postiz only this close to its slot
+MIN_HORIZON_MIN = 75                    # with an hourly tick and 52-min slot spacing every slot still gets its hand-off
+WAIT_JIT = "waiting: just-in-time"      # prepare() reason prefix: not a refusal, the post simply waits for its hand-off
 DEFAULT_WINDOW = "10:00-23:00"          # D-24: posting window (IST), per account and platform in postiz.json "window"
 DEFAULT_PER_DAY = 16                     # D-24: slots a day, spread evenly over the window (max MAX_PER_DAY)
 MAX_PER_DAY = 16
@@ -142,6 +145,34 @@ def window(account: Path, platform: str = PLATFORM) -> tuple[int, int]:
         a, _, b = DEFAULT_WINDOW.partition("-")
         sa, sb = _hm(a), _hm(b)
     return sa, sb
+
+
+def horizon(account: Path) -> timedelta:
+    """How far ahead of its slot a post is handed to Postiz (just-in-time, D-24): postiz.json "horizon_min" (default 90,
+    at least 75). A sleeping PC can therefore never hold more than about the next hour of posts inside Postiz, so a Postiz
+    that fires overdue posts at wake can release at most those one or two. SMM_HORIZON_MIN overrides it (tests, sims)."""
+    import os
+    raw = os.environ.get("SMM_HORIZON_MIN") or postiz_cfg(account).get("horizon_min") or DEFAULT_HORIZON_MIN
+    try:
+        n = int(raw)
+    except (TypeError, ValueError):
+        n = DEFAULT_HORIZON_MIN
+    return timedelta(minutes=max(MIN_HORIZON_MIN, n))
+
+
+def window_problem(account: Path, platform: str = PLATFORM) -> str:
+    """'' when postiz.json "window" is fine or unset; else why it was ignored (the default 10:00-23:00 is used)."""
+    raw = postiz_cfg(account).get("window") or {}
+    v = raw.get(platform) if isinstance(raw, dict) else None
+    if not v:
+        return ""
+    a, _, b = str(v).partition("-")
+    sa, sb = _hm(a), _hm(b)
+    if sa is None or sb is None:
+        return f"window '{v}' is not HH:MM-HH:MM"
+    if sa >= sb:
+        return f"window '{v}' wraps past midnight or is empty (not supported)"
+    return ""
 
 
 def per_day(account: Path, platform: str = PLATFORM) -> int:
@@ -208,7 +239,8 @@ def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set
 
 
 def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datetime | None = None, check_sent: bool = True,
-            strict_media: bool = True, spec: bool = True, dry: bool = False) -> Result:
+            strict_media: bool = True, spec: bool = True, dry: bool = False, jit: bool = True,
+            extra_taken: set[str] | None = None) -> Result:
     """account = accounts/<a>/instagram. Checks run cheapest first: PAUSE, checker, the owner's yes, already sent, then
     the media hashes (cached), then the media spec (cached per file version). check_sent=False: tools/postiz_publish.py,
     which checks its own board/postiz_log.csv. spec=False: the report (no decoding)."""
@@ -260,11 +292,25 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
             return Result(False, f"'Publish at: {at[:30]}' is not a date (use YYYY-MM-DD HH:MM, IST)")
         if slot < now + MIN_LEAD:
             return Result(False, f"slot {at} has passed (or is under 15 minutes away): a new slot needs a new yes (C1)")
+        ws, we = window(account)
+        m = slot.astimezone(IST).hour * 60 + slot.astimezone(IST).minute
+        if not ws <= m <= we:
+            return Result(False, f"slot {at} is outside the posting window (D-24): give it a time inside the window, then a new yes")
         slot_from = "post"
     else:
-        slot = next_slot(account, now, except_sha=digest, dry=dry)
+        taken = taken_slots(account, digest, dry) | set(extra_taken or ())     # extra: slots given to other posts this tick
+        slot = next_slot(account, now, taken=taken, except_sha=digest, dry=dry)
         own = (postiz_cfg(account).get("slots") or {}).get(PLATFORM)
         slot_from = ("postiz.json slots" if own else "posting window") if slot else "postiz find-slot"
+    if slot is not None:
+        exp = _t(yes.get("expires_at", ""))
+        if exp and slot >= exp:               # VERIFY_PC bug 2: the yes must still be valid AT the slot, not only now
+            return Result(False, f"yes ends {exp.astimezone(IST):%d %b %H:%M} IST, before the slot {slot.astimezone(IST):%d %b %H:%M}: "
+                                 "held; the post is offered again for a new yes")
+        if jit and not dry and slot > now + horizon(account):
+            return Result(False, f"{WAIT_JIT}: slot {slot.astimezone(IST):%d %b %H:%M} IST, handed to Postiz about "
+                                 f"{int(horizon(account).total_seconds() // 60)} min before it (D-24)",
+                          {"scheduled_at": slot.isoformat(timespec="minutes")})
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
     return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,

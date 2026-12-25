@@ -194,8 +194,12 @@ def test_m3_windows_task_runs_one_quoted_cmd_file_that_logs(monkeypatch, tmp_pat
     body = cmd.read_text()
     assert f'cd /d "{runner.TEAM}"' in body and ">> \"" in body and "tick.log" in body and "2>&1" in body
     args = host.schtasks_args("demo", root=root)
-    tr = args[args.index("/TR") + 1]
-    assert tr == f'"{cmd}"' and "\\\"" not in tr and len(tr) < 261
+    xml = host.task_xml_path("demo", root).read_text(encoding="utf-16")
+    assert f"<Command>{cmd}</Command>" in xml and args[args.index("/XML") + 1] == str(host.task_xml_path("demo", root))
+    # VERIFY_PC bug 5: runs on battery, not stopped when unplugged, a missed start runs after wake, one at a time
+    for k in ("<DisallowStartIfOnBatteries>false", "<StopIfGoingOnBatteries>false", "<StartWhenAvailable>true",
+              "<MultipleInstancesPolicy>IgnoreNew"):
+        assert k in xml, k
 
 
 # ---------- M4: inbox paths survive a new checkout ----------
@@ -355,7 +359,8 @@ def test_d24_a_missed_post_whose_yes_expired_is_not_sent_again(acc, pz):  # noqa
     runner.publish_due(acc, fake=False, now=t("2026-12-23T12:05:00+05:30"))
     assert pz.creates() == 1 and not pz.posts                                  # taken back, never resent on an expired yes
     rep = runner.report(acc, t("2026-12-23T12:10:00+05:30"))
-    assert "abhi baaki" in rep and "dobara haan chahiye" in rep
+    # VERIFY_PC bug 1: offered again as a pack (relist --pack), no "moved ... abhi baaki" and no second contradicting line
+    assert "relist --pack 2026-W52" in rep and "abhi baaki" not in rep and "dobara haan chahiye" not in rep
 
 
 def test_d24_a_slot_passed_while_the_pc_was_on_is_left_to_postiz(acc, pz):  # noqa: F811

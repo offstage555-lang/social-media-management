@@ -69,10 +69,12 @@ def video_seconds(path):
 def check(text, rules, niches, video=None):
     fails, warns = [], []
     low = text.lower()
-    tags = [t.lower() for t in HASHTAG.findall(text)]
+    secs = {m.group(1).strip(): m.group(2) for m in re.finditer(r"^## ([^\n]+)\n(.*?)(?=^## |\Z)", text, re.M | re.S)}
+    scope = (secs.get("Caption", "") + " " + secs.get("Hashtags", "")) if ("Caption" in secs or "Hashtags" in secs) else text
+    tags = [t.lower() for t in HASHTAG.findall(scope)]                # only the Caption and Hashtags (a "#5" in a title is no tag)
     uniq = list(dict.fromkeys(tags))
     if len(uniq) > rules["max_hashtags"]:
-        fails.append(f"{len(uniq)} hashtags; max {rules['max_hashtags']} (F4)")
+        fails.append(f"{len(uniq)} hashtags; at most {rules['max_hashtags']} hashtags: 0-2 topic tags + the host's 2 name tags (F4, PLAYBOOK §6a)")
     for n in niches:
         cfg = rules.get("regulated_niches", {}).get(n)
         if not cfg:

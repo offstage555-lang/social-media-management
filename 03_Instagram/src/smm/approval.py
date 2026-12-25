@@ -460,6 +460,16 @@ def _first_seen(ig: Path, ready: list[dict], now: datetime, all_items: list[dict
     return seen
 
 
+def _stale_yes(ig: Path, led, item: dict, t: datetime) -> bool:
+    """VERIFY_PC bug 1: a post whose yes ran out before it ever reached Instagram (never sent, missed while the PC was off,
+    failed, cancelled) is waiting for the owner again, so list/relist/yes --pack cover it like any other post."""
+    r = led.last.get(item["sha256"])
+    if not r or item["kind"] != "post" or r["decision"] != "yes" or led.valid_yes(item["sha256"], t):
+        return False
+    from smm import publisher
+    return publisher.send_state(ig, item["sha256"]) not in ("queued", "error", "stuck")
+
+
 def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> list[dict]:
     """Items ready for the owner and not yet answered, oldest first, each with 'expired' (True after 48 h unanswered)."""
     from smm import community
@@ -467,7 +477,7 @@ def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> 
     sent = community.sent_shas(ig)
     led = ledger(ig)
     all_items = items(ig, niche)
-    ready = [i for i in all_items if i["ready"] and i["sha256"] not in led.last and i["sha256"] not in sent]
+    ready = [i for i in all_items if i["ready"] and i["sha256"] not in sent and (i["sha256"] not in led.last or _stale_yes(ig, led, i, t))]
     seen = _first_seen(ig, ready, t, all_items)
     for i in ready:
         i["first_seen"] = (seen.get(i["sha256"]) or {}).get("first_seen", t.isoformat())

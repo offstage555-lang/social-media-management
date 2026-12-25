@@ -534,7 +534,7 @@ def login_phase(ctx: Ctx, tools: list[dict], status: dict) -> None:
                 continue
         row.update(action="login_needed",
                    note=(f"NEED {_nid(t)}: " + (f"first {', '.join(blocked)}; " if blocked else "") +
-                         f"owner step: {lg.get('link') or t['name']} ({hint})"))
+                         f"owner step: {lg.get(f'link_{os_name()}') or lg.get('link') or t['name']} ({hint})"))
 
 
 # ---------- live verification (only for logins; never prints a secret) ----------

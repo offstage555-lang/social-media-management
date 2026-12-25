@@ -95,13 +95,13 @@ Code: python -m smm.checker (alt text not a keyword list, no gambling tags)
 IG Manager review (work is rejected if any is false):
 - Keyword placement, hashtags, alt text and location are set and checked.
 - Main keyword: caption L1–2, on-screen text, alt text.
-- ≤ 5 hashtags, each from the bank and checked live today.
+- At most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a); each topic tag from the bank and checked live today.
 - Location set when it helps local search.
 - Tags only for people in the content with permission; collab invite noted.
 - Host in the post: #HarshRajPandey and #HarshPandey are in the hashtags, and the topic hashtags are still 0-2.
 
 Common mistakes this role avoids:
-- More than 5 hashtags (F4).
+- More hashtags than the cap: at most 4 (0-2 topic + 2 name tags; F4, PLAYBOOK §6a).
 - Keyword stuffing that makes line 1 unreadable.
 - Default auto alt text left in place.
 - Tagging accounts that are not in the content or have not agreed.
