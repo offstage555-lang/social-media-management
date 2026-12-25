@@ -190,7 +190,7 @@ def check(text, account="", root=".", niche=""):
                 name = re.split(r"[,(|]", guest)[0].strip().lower()
                 early = " ".join(x["say"] + " " + x["screen"] + " " + x["rest"] for x in beats if x["a"] < 5).lower()
                 if not name or name not in early:
-                    W(f"guest clip: put the guest's name and one credential on screen by 0:05 (a lower third in a beat row that starts before 0:05) (RR-28, DIAGNOSIS A14)")
+                    W("guest clip: put the guest's name and one credential on screen by 0:05 (a lower third in a beat row that starts before 0:05) (RR-28, DIAGNOSIS A14)")
             for x in beats:
                 if not x["screen"] or x["screen"] in ("-", "—"):
                     F(f"beat {x['beat']} at {x['a']} s has no on-screen text")
@@ -303,13 +303,148 @@ def check(text, account="", root=".", niche=""):
     return fails, warns
 
 
+# ---------- recording briefs (B10 of the final test): one per reel that needs new footage, matching its script ----------
+
+QUOTE = re.compile(r"[\"“”'‘’]")
+BRIEF_FIELDS = ["For", "Say first (exactly)", "First frame", "Language", "For post", "Length", "Upload to"]
+
+
+def slug_of(path):
+    """IG_reel_<date>_<slug>.md -> <slug> (IG_reel_<date>_1.md -> '1')."""
+    m = re.match(r"IG_(?:reel|carousel|record)_\d{4}-\d{2}-\d{2}_(.+)\.md$", Path(path).name)
+    return m.group(1) if m else Path(path).stem
+
+
+def date_of(path):
+    m = re.match(r"IG_(?:reel|carousel|record)_(\d{4}-\d{2}-\d{2})_", Path(path).name)
+    return m.group(1) if m else ""
+
+
+def _norm(s):
+    return re.sub(r"\s+", " ", QUOTE.sub("", s or "")).strip().rstrip(".!?").lower()
+
+
+def chosen_hook(text):
+    """(spoken line, other spoken lines) of the chosen hook option."""
+    opts = table(text, "Hook options") or []
+    m = re.search(r"^\s*Chosen\s*:\s*([A-Z0-9]+)", text, re.M | re.I)
+    pick = (m.group(1).upper() if m else "A")
+    chosen, rest = "", []
+    for r in opts:
+        if len(r) <= 2:
+            continue
+        if r[0].strip().upper() == pick:
+            chosen = r[2]
+        else:
+            rest.append(r[2])
+    return chosen, rest
+
+
+def needs_brief(text):
+    """A reel needs a recording brief when it needs new footage: 'Recording: new' (or 'host'/'guest'), or a planned
+    topic with no transcript yet. A clip cut from an episode already recorded needs none."""
+    rec = field(text, "Recording").lower()
+    if rec:
+        return not NONE.match(rec)
+    return bool(re.search(r"planned topic|new footage|to record", field(text, "Source"), re.I))
+
+
+def brief_fields(text):
+    out = {}
+    for name in BRIEF_FIELDS + ["Also record (test hooks)", "Ask the guest", "To confirm on recording", "Do", "Don't", "B-roll", "Then say", "On screen (clip model adds)"]:
+        v = field(text, name)
+        if v:
+            out[name] = v
+    return out
+
+
+def check_brief(script_text, brief_text, slug):
+    """FAIL lines when the brief does not match its script (talent, first spoken line, length, file naming)."""
+    fails = []
+    b = brief_fields(brief_text)
+    for f in BRIEF_FIELDS:
+        if f not in b:
+            fails.append(f"brief: '{f}:' line missing (ig-22 section 7 brief template)")
+    if not re.match(r"^#\s*Recording brief\s*[—-]\s*" + re.escape(slug) + r"\b", brief_text.strip(), re.I):
+        fails.append(f"brief: title must be '# Recording brief — {slug} — record by <date>'")
+    lang = b.get("Language", "")
+    if lang and not lang.lower().startswith("english"):
+        fails.append("brief: Language must be English (C18); CUE explains in Hinglish but the lines are said as written")
+    who = b.get("For", "").lower()
+    guest = is_set(field(script_text, "Guest"))
+    talent = field(script_text, "Talent").lower()
+    if who.startswith("guest") and not guest:
+        fails.append("brief: For says guest interview but the script has no 'Guest:'")
+    if talent and not who.startswith(talent.split()[0].split("+")[0]):
+        fails.append(f"brief: For '{b.get('For', '')}' does not match the script's 'Talent: {talent}'")
+    say = b.get("Say first (exactly)", "")
+    hook, others = chosen_hook(script_text)
+    if who.startswith(("host", "owner")):
+        if hook and _norm(say) != _norm(hook):
+            fails.append(f"brief: 'Say first' is not the script's chosen hook ({hook[:60]})")
+    elif say and not re.match(r"^\W*none", say, re.I):
+        fails.append("brief: a guest brief never scripts the guest's words (Say first: none, the guest speaks in their own words)")
+    m1 = re.search(r"\d+", b.get("Length", ""))
+    m2 = re.search(r"\d+", field(script_text, "Length target") or "")
+    if m1 and m2 and abs(int(m1.group()) - int(m2.group())) > 5:
+        fails.append(f"brief: Length {m1.group()} s differs from the script's Length target {m2.group()} s")
+    up = b.get("Upload to", "")
+    if up and not re.search(re.escape(slug) + r"_hook[A-C]_take\d+\.mp4", up):
+        fails.append(f"brief: Upload to must name the takes '{slug}_hookA_take1.mp4' (one name per hook and take)")
+    return fails
+
+
+def brief_for(script_path):
+    p = Path(script_path)
+    return p.with_name(f"IG_record_{date_of(p)}_{slug_of(p)}.md")
+
+
+def write_brief_for(script_path, brief_path, date, post_slot=""):
+    """A brief that matches its script (dry-run fixtures and a template for the writer)."""
+    text = Path(script_path).read_text(encoding="utf-8")
+    slug = slug_of(brief_path)
+    hook, others = chosen_hook(text)
+    guest = is_set(field(text, "Guest"))
+    length = re.search(r"\d+", field(text, "Length target") or "45")
+    who = "host/owner to camera"
+    lines = [f"# Recording brief — {slug} — record by {date} 20:00 IST",
+             f"For: {who}",
+             "Language: English (say the lines exactly as written)",
+             f"For post: {post_slot or date + ' (slot from the weekly plan)'}",
+             f'Say first (exactly): "{QUOTE.sub("", hook).strip()}"',
+             "Also record (test hooks): " + " | ".join(f'"{QUOTE.sub("", o).strip()}"' for o in others[:2]),
+             "First frame: close-up, you mid-sentence, no logo",
+             f"On screen (clip model adds): {field(text, 'Hook')[:60]}",
+             "Then say: the lock-in lines of the timed script, in order",
+             "To confirm on recording: none" if not guest else "Ask the guest: the question of the clip moment -> aim: the payoff line",
+             "B-roll: proof shots named in the script (no client data)",
+             f"Length: {length.group() if length else 45} s | Takes: 2 of each hook, 1 of the rest",
+             "Do: look at the lens; start mid-energy; one idea",
+             "Don't: greet, introduce yourself, read from the phone",
+             f"Upload to: INPUT/01_VIDEO as {slug}_hookA_take1.mp4, {slug}_hookB_take1.mp4, {slug}_hookC_take1.mp4"]
+    Path(brief_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return brief_path
+
+
+def check_file(path, account="", root=".", niche=""):
+    """check() plus the script's recording brief (next to it) when the reel needs new footage."""
+    text = Path(path).read_text(encoding="utf-8")
+    fails, warns = check(text, account, root, niche)
+    if field(text, "Format").lower().startswith("reel") and needs_brief(text):
+        b = brief_for(path)
+        if not b.exists():
+            fails.append(f"brief: {b.name} missing: every reel that needs new footage gets its own recording brief")
+        else:
+            fails += check_brief(text, b.read_text(encoding="utf-8"), slug_of(path))
+    return fails, warns
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".", help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
     ap.add_argument("--json", action="store_true"); ap.add_argument("--niche", default="", help="force niche, e.g. igaming")
     a = ap.parse_args()
-    text = Path(a.file).read_text(encoding="utf-8")
-    fails, warns = check(text, a.account, a.root, a.niche)
+    fails, warns = check_file(a.file, a.account, a.root, a.niche)
     if a.json:
         print(json.dumps(dict(ok=not fails, fails=fails, warns=warns), indent=1))
     else:

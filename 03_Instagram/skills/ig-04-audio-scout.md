@@ -1,6 +1,6 @@
 ---
 name: ig-04-audio-scout
-description: IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:00 (job research-weekly); Recheck Thursday 09:00 (IST).
+description: "IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:00 (job research-weekly); Recheck Thursday 09:00 (IST)."
 ---
 
 # IG-04 Audio Scout
@@ -69,14 +69,14 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 1. Collects the audio used in niche breakout reels from the last 7 days.
 2. Records name, link, number of reels using it and growth since the last check.
-3. Checks whether the audio is available for this account type, since business accounts have a limited music library.
+3. Marks each audio's availability for a business account as 'owner to confirm' (no API says it); only own audio or Meta Sound Collection can be 'yes' (F18).
 4. Marks each audio as voiceover-friendly or music-only.
 5. Marks its stage (rising, peak, fading) from the growth in uses.
 6. Matches each audio to the content types it suits and picks the top 5.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_audio_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/research/IG_research_{date}.md (research-weekly); accounts/<a>/instagram/research/IG_refresh_{date}.md (trend-refresh) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Audio Watch — IG-04 — <date>
@@ -84,6 +84,7 @@ Files: `accounts/<a>/instagram/research/IG_audio_YYYY-MM-DD.md`. Outputs stay in
 ## For IG-22
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-04-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-04 — <date>' title.
 ```
 
 ## 8. Quality checks

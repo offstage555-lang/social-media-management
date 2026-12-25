@@ -91,7 +91,7 @@ def test_media_frames_own_reel_and_edited_reel(root, tmp_path):
         (ig(root) / "data" / "retention_screenshots.csv").write_text("reel,drop_s,file,source,added_at\nAbC,2,inputs/photos/x.png,owner screenshot,t\n")
         ed = tmp_path / "edited"; ed.mkdir(); make_video(ed / "week one.mp4", secs=4)
         (ig(root) / "config.json").write_text(json.dumps({"edited_inbox": str(ed)}))
-        r = tool("media_frames.py", root, env={"SMM_HIDE_MODULES": "faster_whisper"})
+        r = tool("media_frames.py", root, env={"SMM_HIDE_MODULES": "faster_whisper", "SMM_TEST_LOCAL_MEDIA": "1"})
         assert r.returncode == 0 and "2 media item(s)" in r.stdout, r.stdout + r.stderr
         m = ig(root) / "media"
         for f in ("t00.jpg", "t01.jpg", "t02.jpg", "t03.jpg", "drop_002.0s.jpg"):
@@ -103,7 +103,7 @@ def test_media_frames_own_reel_and_edited_reel(root, tmp_path):
         assert any("faster-whisper" in n for n in info["notes"])                         # missing tool: said, not guessed
         assert (m / "edited_week_one" / "info.json").exists() and (ed / "week one.mp4").exists()
         assert "178" in (m / "INDEX.md").read_text() and "179" not in (m / "INDEX.md").read_text()
-        r2 = tool("media_frames.py", root)
+        r2 = tool("media_frames.py", root, env={"SMM_TEST_LOCAL_MEDIA": "1"})
         assert "no new media" in r2.stdout                                               # idempotent
     finally:
         srv.close()
@@ -287,7 +287,7 @@ def test_render_needs_pillow(root):
 def test_transcribe_missing_whisper_is_a_need(root, tmp_path):
     inbox = tmp_path / "v"; inbox.mkdir(); (inbox / "ep1.mp4").write_bytes(b"x")
     (ig(root) / "config.json").write_text(json.dumps({"video_inbox": str(inbox)}))
-    r = tool("transcribe.py", root, env={"PATH": str(tmp_path)})
+    r = tool("transcribe.py", root, env={"PATH": str(tmp_path), "SMM_SETTLE_S": "0"})
     if "transcribed" in r.stdout:
         pytest.skip("faster-whisper is installed here")
     assert "NEED FASTER_WHISPER" in r.stdout + r.stderr

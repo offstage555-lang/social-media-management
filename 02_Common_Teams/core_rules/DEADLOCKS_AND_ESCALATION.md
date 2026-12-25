@@ -1,5 +1,7 @@
 # Deadlocks and escalation (v1.0, 12 Dec 2026)
 
+> **Partly historical (2026-12-25).** Written for the old kit: `hive.py`, `hive/config.json`, the 15-minute tick and its run budgets are now `smm.runner` (hourly tick at :02, max 3 AI runs a tick and 40 a day, `03_Instagram/team/jobs.json`), `smm.registry` (retry once, then blocked, loop freeze after 3 fails) and `smm.queue`. Where this file and the code differ, the code and `03_Instagram/docs/DECISIONS.md` win. IDs here (D01-D36 = deadlocks) are not the decisions D-01..D-23.
+
 > System errors (router, tokens, crashes, zombie runs, suspended jobs) and the ALERT rules are in `ERRORS_AND_RECOVERY.md` (E-01..E-14, v1.9). D19 (circle of 3+ agents) is now enforced in code.
 
 Every agent and every script follows this file. It sits under each team's `rules/CONSTITUTION.md` (Instagram: `03_Instagram/rules/CONSTITUTION.md`) and above an agent's own files.

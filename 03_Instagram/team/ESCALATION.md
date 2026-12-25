@@ -6,7 +6,7 @@ Path: **agent -> IG Manager -> CUE -> owner.** An agent never talks to the owner
 
 | Level | Examples | Who acts | When the owner hears |
 | --- | --- | --- | --- |
-| P1 safety | Crisis or legal comment, account warning, token leak or failure, compliance hit | IG Manager creates `board/PAUSE` (publishing and sending stop, research continues) | Same hour; only the owner lifts the pause |
+| P1 safety | Crisis or legal comment, account warning, token leak, compliance hit | the agent writes `board/requests/pause_<date>.md` with `P1: PAUSE <reason>`; the runner creates `board/PAUSE` right after that run (publishing and sending stop, research continues) | Same hour; only the owner lifts the pause |
 | P2 blocked | Publish failed, a deadline today is missed, a platform rule changed, a trend expiring | IG Manager fixes or re-plans | Same day |
 | Loop | Same error 3 times in 7 days (`smm.registry`) | Job frozen | Same day, with what was tried and what is needed |
 | NEED | Missing setup (token, brand kit, templates, permission) | Job parked, wakes by itself when fixed | In the next daily update, with the setup step |
@@ -18,7 +18,7 @@ Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aap
 
 | ID | Agent | Situation | Who is told | When |
 | --- | --- | --- | --- | --- |
-| IG-00 | Instagram Manager | P1 safety, legal, crisis, token, account warning | CUE -> owner; board/PAUSE created | Same hour |
+| IG-00 | Instagram Manager | P1 safety, legal, crisis, token leak, account warning | CUE -> owner; the runner creates board/PAUSE from the agent's pause request (D-06) | Same hour |
 | IG-00 | Instagram Manager | Loop (same error 3 times in 7 days) | CUE -> owner with what was tried | Same day |
 | IG-00 | Instagram Manager | Approval waiting 48 h | CUE reminder; item expires | 48 h |
 | IG-00 | Instagram Manager | Milestone at risk | CUE in the Friday report | Friday |
@@ -50,12 +50,12 @@ Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aap
 | IG-19 | Content Strategist | No owner answer by Monday 12:00 | CUE reminder | Monday 12:00 |
 | IG-20 | Differentiation Strategist | Topic with no possible angle | Dropped, IG-19 told | Sunday |
 | IG-21 | Content Planner | Step late | IG Manager; slot moved; CUE told | Same day |
-| IG-22 | Script Writer | Scripts and briefs ready | Owner To-do tab | Tuesday 18:00 |
+| IG-22 | Script Writer | Scripts and briefs ready | Owner To-do tab | Tuesday 10:00 |
 | IG-22 | Script Writer | Fewer than 3 good moments | IG Manager -> CUE -> owner (CHALLENGE) | Same day |
 | IG-22 | Script Writer | Brief not recorded | CUE reminder; slot moves | Wednesday 20:00 |
 | IG-23 | Post and Carousel Designer | Brand kit missing | NEED -> CUE (setup step) | At first carousel |
 | IG-23 | Post and Carousel Designer | Renderer not installed | NEED | At first carousel |
-| IG-24 | Reel Cover Designer | No usable frame | Writer asks the editor for one | Wednesday |
+| IG-24 | Reel Cover Designer | No usable frame | Writer asks for one through CUE (the clip model's next cut) | Wednesday |
 | IG-25 | Story Designer | Manual mode | Owner posts with the prepared files | On the day |
 | IG-26 | Caption Writer | Claim without a source | Removed, IG Manager told | In the run |
 | IG-29 | Publisher (Python) | Publish failed | IG Manager -> CUE | Same hour |

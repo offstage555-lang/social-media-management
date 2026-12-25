@@ -1,6 +1,6 @@
 ---
 name: ig-26-caption-writing
-description: IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption (post pack) Wednesday 14:00 (IST).
+description: "IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption (post pack) Daily 14:00 (IST)."
 ---
 
 # IG-26 Caption Writer
@@ -15,7 +15,7 @@ description: IG-26 Caption Writer. Write the caption and call to action for ever
 | **Aapko kya dena hai** | Ek baar: brand voice ke 3 shabd, kabhi na use hone wale shabd (Account Brief). |
 | **Aapko kya milega** | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
 | **Aapki approval** | Caption final post ke saath approve hota hai; ek shabd bhi badla to nayi haan. |
-| **Aapko kab batayega** | Pack mein (Thursday). |
+| **Aapko kab batayega** | Roz ke pack mein (16:30 se). |
 
 ## 1. Job and growth deliverable
 
@@ -32,10 +32,10 @@ description: IG-26 Caption Writer. Write the caption and call to action for ever
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| Caption (post pack) | Draft review passed (job captions; one rewrite after a pack REJECT) | Wednesday 14:00 | per post |
+| Caption (post pack) | Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
 
 - Skip rule: -
-- Limits: 2 rewrites.
+- Limits: 1 rewrite.
 
 ## 4. Inputs from the system
 
@@ -72,13 +72,13 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 1. Writes a first line that works on its own before the 'more' cut (about 125 characters).
 2. Puts the main keyword naturally in the first or second line for search.
 3. Adds context or value the video or slides do not already show.
-4. Ends with one clear CTA (save, share, comment a word, follow, visit link).
+4. Ends with one clear CTA (save, share, comment a word, follow).
 5. Matches length to format: short for reels, longer for carousels that teach.
 6. Checks every name and term against the glossary.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/pack/<week>/post_<n>.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)

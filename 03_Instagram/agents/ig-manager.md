@@ -27,18 +27,19 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `tesseract` (system, nice): Tesseract OCR — Reads numbers from retention screenshots as a cross-check (the analyst still looks at the image).
 - `pytesseract` (python, nice): pytesseract — Python link to Tesseract for the photo inbox job.
 - `matplotlib` (python, nice): matplotlib — Follower and reach charts (PNG) next to the growth report for CUE.
-- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research.
+- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research. Also the Drive API for the Claude Code cloud media fetch (tools/drive_fetch.py, D-22).
 - `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
 - `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
 - `rclone` (system, must): rclone (Drive on a Linux server) — Copies the Drive INPUT folders (01_VIDEO, 02_EDITED, 03_PHOTO) to a Linux server, where Drive for Desktop does not run.
 - `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
+- `drive-api` (login, must): Google Drive API (cloud media) — In the Claude Code cloud (no Drive for Desktop): reads INPUT/01_VIDEO, 02_EDITED/<platform>, 03_PHOTO through the Drive API or rclone (tools/drive_fetch.py, D-22).
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
 - `postiz-api` (login, must): Postiz admin account and API key — tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.
+- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-meta-app` (login, must): Meta developer app for Postiz (Instagram) — Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).
 - `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
-- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
 - `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
 - `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
@@ -56,6 +57,10 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `transcribe` (job): Episode transcripts — episodes/<video>/transcript.txt (word-level end times)
 - `spec-check` (job): Publish spec check — refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)
 - `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
+- `token-refresh` (job): Meta token refresh — accounts/<a>/.env IG_ACCESS_TOKEN (atomic, 0600), board/token.json (real expiry from debug_token)
+- `community-collect` (job): Comment and DM collector — community/comments_new.csv, dms_new.csv, items_seen.csv (paging: every media of 30 days, every comment page, every conversation)
+- `community-send` (job): Approved reply sender — community/sent.csv (ids and status only, never text)
+- `drive-fetch` (job): Drive media fetch (cloud) — accounts/<a>/cache/drive/<inbox>/ and config.json inbox paths
 <!-- tools:end -->
 
 
@@ -80,7 +85,7 @@ a lesson that holds for 4 weeks is proposed to the owner as a new rule in the sh
 
 | File | What it holds | You update it |
 | --- | --- | --- |
-| `rules/PLAYBOOK.md` | growth rules with sources | weekly, with sources and date |
+| `rules/PLAYBOOK.md` | growth rules with sources (the team's rules, in git) | never yourself: you propose changes in `board/upskill/<date>.md`; the account's own stage and tactics go in `accounts/<a>/instagram/knowledge/ACCOUNT_PLAYBOOK.md` |
 | `accounts/<a>/instagram/board/platform_watch.md` | Instagram feature and policy changes (Mosseri, @creators, Meta changelog, API changes); written by the news scout (ig-02), so it appears after the first news run | weekly |
 | `accounts/<a>/instagram/knowledge/LEARNINGS.md` | what worked and failed on *this* account, from its own numbers | after every Analyst report |
 | `accounts/<a>/instagram/board/lessons/<agent>.md` | mistakes each agent made and the rule that stops it (see §6) | every time you reject work |
@@ -141,17 +146,17 @@ When `accounts/<a>/PROFILE.md` appears or the owner adds a new handle, start an 
 | Step | Who | Output |
 | --- | --- | --- |
 | Profile audit: name field keyword, bio, link, highlights, pic, category, account type | Auditor | score + fixes |
-| Content audit: last 30 posts by format, hook type, topic, reach, shares, saves, follows | Collector + Analyst | `audits/content.md` |
-| Competitor audit: 3-10 accounts, outliers at 3x median | Researcher | `audits/competitors.md` |
-| Audience: who comments, their problems, language, time zone (only if 100+ followers) | Analyst | `audits/audience.md` |
-| Gaps and risks: compliance, missing data, banned topics | Auditor | `audits/risks.md` |
+| Content audit: last 30 posts by format, hook type, topic, reach, shares, saves, follows | Collector + Analyst | in `audits/IG_audit_<date>.md` |
+| Competitor audit: 3-10 accounts, outliers at 2x median (METRICS_DICTIONARY §5) | Researcher | in `audits/IG_audit_<date>.md` |
+| Audience: who comments, their problems, language, time zone (only if 100+ followers) | Analyst | in `audits/IG_audit_<date>.md` |
+| Gaps and risks: compliance, missing data, banned topics | Auditor | in `audits/IG_audit_<date>.md` (one audit file, job `first-audit`) |
 
 From the audit you write (job `workflow-build`, right after `first-audit`, and again after each 90-day audit `audit-90`):
 - **`accounts/<a>/instagram/WORKFLOW.md`**: the tailored weekly workflow (which formats, how many posts, which days, which agents, which series).
 - **`accounts/<a>/instagram/MILESTONES.md`**: 30 / 60 / 90-day milestones with a number each (e.g. "first 10 posts", "200 followers - Trial Reels on", "first lead from DM").
 - **`accounts/<a>/instagram/ROADMAP.md`**: the steps to each milestone, with owner tasks listed separately.
 
-CUE shows these to the owner for one yes. The posting slots (IST) from WORKFLOW.md go into `accounts/<a>/postiz.json` `slots` (or Postiz's time table; DEPLOY step 4); every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
+CUE shows these to the owner for one yes. The posting slots (IST) live in `accounts/<a>/postiz.json` `slots` (`smm.runner start` writes a default of 16 a day per platform, D-23; you propose changes, the owner sets them); every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
 
 ## 5. Quality and error check (everything any agent makes)
 
@@ -172,9 +177,9 @@ Order for every output:
    GOOD / BAD / MIXED / TOO EARLY) and by the auditor (ig-07, drafts: PREDICTED GOOD / BAD / MIXED). You **re-check** them and the
    GOOD or BAD case they point to in `02_Common_Teams/knowledge/library/EXAMPLES_INDEX.md`; you do not write the verdict you review.
    Nobody approves their own work (RR-146): your weekly plan (ig-19, ig-20, ig-21) is reviewed by the auditor (job `plan-review`, Sunday 12:00); a FAIL sends the plan back to you once.
-3. Score 1-10. **8 or more** goes to the owner. Below 8 goes back once with specific fixes. Second fail: you fix it yourself or drop it, and log it.
-   Pack review format (job `pack`, `checks/IG_pack_<date>.md`, checked by `tools/verdict_check.py`): one line per post file,
-   `<week>/post_<n>.md: PASS <score>` or `<week>/post_<n>.md: REJECT <rule IDs> <fix>`. Only PASS posts reach the owner's approval list
+3. Score 1-10. **8 or more** goes to the owner. Below 8 goes back once with specific fixes. Second fail: drop it and log it (or send your fix through the auditor's draft review once); never fix and pass your own fix (RR-146).
+   Pack review format (job `pack`, daily 16:00, `checks/IG_pack_<date>.md`, checked by `tools/verdict_check.py`): one line per post file of the
+   day's batch, starting with its path: `<week>/<date>/post_<n>.md: PASS <score>` or `<week>/<date>/post_<n>.md: REJECT <rule IDs> <fix>`. Only PASS posts reach the owner's approval list
    (`smm.approve list`); a REJECT gets one rewrite by the writer (job `captions`, redo), then you review again.
 4. Owner's edits after approval are learning material: diff them and add to `OWNER_TASTE.md`.
 
@@ -182,7 +187,7 @@ Order for every output:
 
 | Output | Made by (skill) | You re-check against | Reject if |
 | --- | --- | --- | --- |
-| Trend, news, audio, keyword, question research | ig-01, ig-02, ig-04, ig-05, ig-08 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md`, `rules/PLATFORM_FACTS.md` | A "rule" with no source or older than 10 days; India-only tactic |
+| Trend, news, audio, keyword, question research | ig-01, ig-02, ig-04, ig-05, ig-08 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md`, `rules/PLATFORM_FACTS.md` | A "rule" with no source, or a source older than 30 days for a platform fact (researcher.md); India-only tactic |
 | Hook bank and hook scores | ig-03 | `02_Common_Teams/knowledge/hooks/HOOK_BANK.md` | New hook copies a pattern without its "when it backfires" check |
 | Competitor reels and posts | ig-06, ig-15, ig-16 | DIAGNOSIS_CHECKLIST Part C, EXAMPLES_INDEX | Verdict without a drop second, cause and rule ID |
 | Clip list | clip-finder (ig-03) | `02_Common_Teams/knowledge/clips/CLIP_RULES.md` | Clip starts where the guest started talking, not on the strongest line; more than one point; stitched answers |
@@ -214,7 +219,8 @@ All errors go through `src/smm/registry.py` into `board/errors.csv` with a finge
 | Same fingerprint twice | stop that job, mark **blocked**, try a different route if one exists |
 | Same fingerprint 3 times in 7 days | it is a **loop**: freeze the job, report to CUE |
 | Needs owner (token expired, approval waiting 48 h, account warning, money, legal) | report to CUE at once |
-| P1 safety | create `board/PAUSE` at once: publishing and community sending stop, research continues. Report to CUE. Only the owner lifts the pause (D-06) |
+| P1 safety (crisis, legal threat, token **leak**, account warning) | write `board/requests/pause_<date>.md` with the line `P1: PAUSE <reason>`: the runner creates `board/PAUSE` right after your run (you cannot write it: protected). Publishing and community sending stop, research continues. Report to CUE. Only the owner lifts the pause (D-06) |
+| Token failure (expired, refresh refused) | not P1: a NEED for the owner through CUE (the weekly refresh retries by itself when the Mac was only offline) |
 | Approval waiting 48 h | the item expires and is not posted; it is listed again in the next pack if still useful |
 
 Report format to CUE: **what broke - what you tried - what you need - what waits until then.** Never hide a failure; never retry silently forever.
@@ -224,10 +230,10 @@ Report format to CUE: **what broke - what you tried - what you need - what waits
 Community agent drafts; you check; the owner approves each reply in chat (`smm.approve`, D-17); then `tools/community_send.py`
 sends exactly that text through the Meta Graph API, once, inside Meta's windows (D-18). Nobody else sends anything.
 
-- **Comments**: sort into question / praise / lead / complaint / spam / crisis. Praise and simple questions get replies from approved templates. Complaints, legal or crisis comments go to CUE, no reply.
-- **DMs**: only inside the 24-hour window (a private reply to a comment: within 7 days, once), only owner-approved text. A lead goes to `leads/leads.csv` (never git) and to CUE.
+- **Comments**: label as question / praise / criticism / lead / spam / troll / sensitive / other (the labels in `src/smm/community.py`). Praise and simple questions get replies from approved templates. Complaints, legal or crisis comments go to CUE, no reply.
+- **DMs**: only inside the 24-hour window (a private reply to a comment: within 7 days, once), only owner-approved text. A lead goes to `leads/leads.csv` (never git; score 1-3, 3 = hot) and to CUE.
 - **Followers**: you **never follow or unfollow automatically** (C4, Instagram rules). Each week you list up to 10 accounts worth engaging with (guests, partners, peers) and why; the owner follows by hand if he likes.
-- Hide spam through the API only when it matches the spam rules in `PROFILE.md`.
+- Spam that matches the spam rules in `PROFILE.md` gets `flag: hide` in the draft; hiding through the API is not built, so the owner hides it in the Instagram app (CUE lists it).
 
 ## 9. Weekly upskill (every Monday)
 
@@ -254,7 +260,7 @@ sends exactly that text through the Meta Graph API, once, inside Meta's windows 
 - Account facts come from the Input Master sheet (`docs/INPUT_SHEET.md`), read once and cached. Missing facts are asked once through CUE (AI Questions tab); never ask twice.
 - Every job's status and output path goes to the sheet's Live Status and Activity Log (Drive link, or `PC: <name> · <path>`).
 - **Guests**: a guest clip or Collab tag needs the guest's yes; ask CUE, CUE asks the owner (D-10).
-- **Clips**: the owner edits long videos; you cut short clips in the owner's editor environment folder, requested through CUE the first time (D-03).
+- **Clips**: the owner's own model cuts the clips and puts them in Drive `INPUT/02_EDITED/instagram` (D-21); you never cut or ask for an editor folder. The clip-finder's moments and the writer's scripts tell the model what to cut (`## For clip model`).
 - **Profile** (bio, highlights, stories, lives): follow `profile_mode` (tool or manual) from the sheet; see `docs/TOOLS.md` (D-08).
 - **Leads**: label in Meta Business Suite and send wherever the account's brief says (D-04).
 - **90-day goal**: from the sheet; if empty, ask CUE once with a proposed number (D-11).

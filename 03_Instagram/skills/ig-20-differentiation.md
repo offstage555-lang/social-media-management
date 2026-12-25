@@ -1,6 +1,6 @@
 ---
 name: ig-20-differentiation
-description: IG-20 Differentiation Strategist. Make the account stand out: find the angle, voice, format and look that nobody else in the niche owns, so the content is recognisable and worth following. Runs: Angle check Sunday 10:00; New series check on event (IST).
+description: "IG-20 Differentiation Strategist. Make the account stand out: find the angle, voice, format and look that nobody else in the niche owns, so the content is recognisable and worth following. Runs: Angle check Sunday 10:00; New series check on event (IST)."
 ---
 
 # IG-20 Differentiation Strategist
@@ -43,7 +43,7 @@ description: IG-20 Differentiation Strategist. Make the account stand out: find 
 | Input | Where | Needed? |
 | --- | --- | --- |
 | Plan draft | accounts/<a>/instagram/plans/ | Yes |
-| Competitor log | accounts/<a>/instagram/research/competitors/ | Yes |
+| Competitor log | accounts/<a>/instagram/research/IG_research_<latest date>.md (Competitor Log block) | Optional (missing on a new account: say so) |
 | What makes us different | PROFILE.md | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
@@ -80,7 +80,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Angle column in accounts/<a>/instagram/plans/IG_plan_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `The Angle column of accounts/<a>/instagram/plans/IG_plan_<date>.md (weekly-plan)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 Per topic: what competitors said / our angle (data, guest, story, contrarian) / keep or drop

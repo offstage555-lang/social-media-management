@@ -1,6 +1,6 @@
 ---
 name: ig-13-posts-carousels
-description: IG-13 Own Posts and Carousel Analyst. Find which of our feed posts and carousels get saved, shared and swiped through, and why, so designs and topics improve. Runs: Weekly section Friday 10:00 (IST).
+description: "IG-13 Own Posts and Carousel Analyst. Find which of our feed posts and carousels get saved, shared and swiped through, and why, so designs and topics improve. Runs: Weekly section Friday 10:00 (IST)."
 ---
 
 # IG-13 Own Posts and Carousel Analyst
@@ -77,14 +77,20 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_own-posts_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Posts Report — IG-13 — <week>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 ## What slide structure worked
-## For IG-22 / IG-23
+## Data gaps
+## For IG-22
+## For IG-23
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-13-*/good.md
 ```
 
 ## 8. Quality checks

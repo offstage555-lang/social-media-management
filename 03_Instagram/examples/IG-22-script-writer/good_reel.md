@@ -9,6 +9,7 @@ Format: reel
 Length target: 35 s
 Language: English (international audience: Europe/UK, LatAm, North America; captions in English)
 Guest: Guest Name, Head of Payments at a licensed operator (placeholder)
+Recording: none (clip from EP05, already recorded)
 Source: EP05 full episode (Drive 01_VIDEO/EP05.mp4)
 Clip in: 00:12:04
 Clip out: 00:12:46
@@ -41,7 +42,7 @@ Send reason: An operator's head of payments would send this to the founder, beca
 Sources: EP05 transcript 12:04-12:46 (guest's own words; no numbers added)
 Self-score: 17/20
 
-## For VE-00
+## For clip model
 Cut 12:04-12:46, remove pauses at 12:08 and 12:31, burn English captions inside the safe zone, 9:16, face in the upper third, no watermark, podcast audio only.
 
 ## For IG-24
@@ -54,4 +55,4 @@ The reel names 3 checks; the caption can add the full list from the episode and 
 Hook A is negative. If skip rate stays above the account median after 3 posts with this archetype, test NUMBER (option B) as a Trial Reel with a re-recorded hook.
 
 ## Next step
-VE-00 cuts the clip; IG-26 writes the caption; IG-07 runs the pre-post diagnosis; the owner approves the post.
+The owner's clip model cuts the clip (file `ep05-bank-blocks.mp4` in INPUT/02_EDITED/instagram); IG-26 writes the caption; IG-07 runs the pre-post diagnosis; the owner approves the post.

@@ -2,8 +2,9 @@
 
 Everything below is done once. After this the owner only records videos and approves. Times are IST.
 
-This is the Instagram checklist on the MacBook. The one guide for the final installation of the whole project (MacBook or
-server, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooting) is **`INSTALL_GUIDE.md`** at the repo root.
+This is the Instagram checklist (written for a Mac; a Linux server, Windows or the Claude Code cloud task (D-22) use the same
+steps with the commands in `INSTALL_GUIDE.md` section 0). The one guide for the final installation of the whole project (any
+machine, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooting) is **`INSTALL_GUIDE.md`** at the repo root.
 
 ## 0. What you need
 
@@ -15,7 +16,7 @@ server, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooti
 | A public HTTPS address for Postiz (Cloudflare Tunnel or a reverse proxy, your domain) | Meta fetches the video from Postiz and sends the OAuth callback | free (domain aside) |
 | Meta developer app for Postiz with `instagram_content_publish` (App Review + Business Verification) | Postiz posts to Instagram | free; **can take weeks: start on day one** |
 | Google Drive for Desktop (on the MacBook) | video inbox (INPUT/01_VIDEO) and edited media (INPUT/02_EDITED) | free |
-| The owner's MacBook, awake for most of the day | runs the hourly tick (D-15) | free |
+| A machine for the hourly tick: Claude Code cloud task (D-22, main), or a Mac/Linux/Windows machine that stays awake (D-15) | runs the hourly tick | free |
 | Input Master Google Sheet | inputs and live status (approvals are in chat with CUE, D-17) | free |
 
 ## 1. Get the code and install everything (one command)
@@ -23,19 +24,19 @@ server, every platform in one go, Postiz, HTTPS, backups, updates, troubleshooti
 ```
 git clone https://github.com/offstage555-lang/social-media-management.git
 cd social-media-management
-./install.sh <name>              # or: ./install.sh <name> --yes   (no questions; logins are listed as NEED)
+python3 install.py <name>        # or: --yes (no questions; logins are listed as NEED). Windows: py install.py <name>
 ```
 
-`install.sh` does, in order: finds Python 3.10+ (installs it with Homebrew if missing), makes a private `.venv`,
+`install.py` does, in order (`./install.sh` only finds Python 3.10+ first, with Homebrew on a Mac): makes a private `.venv`,
 `pip install -e "03_Instagram[all]"`, puts the agents and skills into Claude Code (`smm.install`), creates
 `accounts/<name>/` (`smm.runner start`), runs `smm.setup_tools` (every tool in `03_Instagram/team/tools.json`: check,
 install the free ones, then the logins one at a time; this also installs Docker with your yes and starts the Postiz stack,
-`python3 -m smm.postiz_stack up`), and loads the hourly launchd job (step 8). Safe to run again.
+`python3 -m smm.postiz_stack up`), and loads the hourly job for this OS (launchd on a Mac, systemd or cron on Linux, Task Scheduler on Windows; in the cloud it prints the scheduled-task prompt instead, step 8). Safe to run again.
 
 What installs itself (free, D-05): ffmpeg, Tesseract, Google Drive for Desktop, Claude Code CLI, faster-whisper and its
 model, PySceneDetect, OpenCV, Pillow, Playwright + Chromium, pyloudnorm, pytesseract, matplotlib, google-api-python-client.
 Homebrew itself needs your typed yes (official script; it asks for your Mac password); on Apple Silicon it lives in
-/opt/homebrew/bin, which install.sh and setup_tools add to PATH themselves. The Google Drive installer is a macOS package, so macOS
+/opt/homebrew/bin, which install.py and setup_tools add to PATH themselves. The Google Drive installer is a macOS package, so macOS
 may ask for your Mac password once.
 What needs you (logins only): Claude Code login, Google Drive sign-in, Meta token (+ App Review for hashtags and DMs),
 Input sheet web app URL, Docker Desktop (your yes; open it once and accept its terms), Postiz: your admin sign-up, its public HTTPS
@@ -109,7 +110,7 @@ Each post pack says `Media: <file name>`; that file must be in the edited inbox.
 uploads exactly that file (its sha256 was stored with your yes) to our own Postiz and schedules it; no public link is needed
 any more. `setup_tools` finds these folders under `~/Library/CloudStorage` by itself and asks only
 for your yes; it also sets `photo_inbox` (Drive `INPUT/03_PHOTO`: retention screenshots, named `retention_<reel code>_drop<seconds>.png`
-when you know the second). New videos are transcribed every hour (faster-whisper is installed by `install.sh`).
+when you know the second). New videos are transcribed every hour (faster-whisper is installed by `install.py`).
 
 ## 7. Read-only checks before anything is posted
 
@@ -127,9 +128,9 @@ python3 -m smm.runner tick --account <name>                   # real agents; pos
 python3 -m smm.runner report --account <name>
 ```
 
-## 8. Hourly run on the MacBook (D-15)
+## 8. Hourly run (D-15 Mac shown; D-22 cloud: `CLOUD_TASK_PROMPT.md`)
 
-`install.sh` writes and loads this job for you (`python3 -m smm.setup_tools --account <name> --launchd` does it again; it uses the
+`install.py` writes and loads this job for you (`python3 -m smm.host --install <name>` on any OS) (`python3 -m smm.setup_tools --account <name> --launchd` does it again; it uses the
 `.venv` python and a PATH with Homebrew and `~/.local/bin`). By hand: create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist`
 (replace the paths and `<name>`), then load it:
 

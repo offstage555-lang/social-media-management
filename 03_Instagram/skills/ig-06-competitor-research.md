@@ -1,6 +1,6 @@
 ---
 name: ig-06-competitor-research
-description: IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:00 (job research-weekly) (IST).
+description: "IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:00 (job research-weekly) (IST)."
 ---
 
 # IG-06 Competitor Content Researcher
@@ -79,7 +79,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/competitors/IG_competitors_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/research/IG_research_{date}.md (research-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Competitor Log — IG-06 — <date>
@@ -88,6 +88,7 @@ Files: `accounts/<a>/instagram/research/competitors/IG_competitors_YYYY-MM-DD.md
 ## For IG-19 / IG-15 / IG-16
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-06-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-06 — <date>' title.
 ```
 
 ## 8. Quality checks

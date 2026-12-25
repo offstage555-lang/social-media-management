@@ -1,5 +1,5 @@
 {
- "note": "Machine schedule for smm.runner and the single source of times: team/SCHEDULE.md, the skills' section 3 and workflows/ must match it (tests/test_schedule_consistency.py). Times are IST (Asia/Kolkata). kind: ai = a Claude Code agent run (max 3 a tick, 40 a day); py = Python only (0 tokens, never counted). sending: stops under board/PAUSE. needs: setup or owner input (NEED) or a quiet condition (skip, 0 tokens). after: dependencies. rerun_after: re-run whenever that job succeeds again (scripts after new clips). rerun_on_input: re-run when a dependency was redone. redo_on: one rewrite a week when that review says FAIL/REJECT. skip_if_unchanged: a slot run is skipped when its inputs did not change. monthly: first_monday / last_sunday / last_day. Change it only through a proposal the owner approves (upskill writes proposals; a person applies them).",
+ "note": "Machine schedule for smm.runner and the single source of times: team/SCHEDULE.md, the skills' section 3 and workflows/ must match it (tests/test_schedule_consistency.py). Times are IST (Asia/Kolkata). kind: ai = a Claude Code agent run (max 3 a tick, 40 a day); py = Python only (0 tokens, never counted). sending: stops under board/PAUSE. needs: setup or owner input (NEED) or a quiet condition (skip, 0 tokens). after: dependencies. rerun_after: re-run whenever that job succeeds again (scripts after new clips). rerun_on_input: re-run when a dependency was redone. redo_on: one rewrite a week when that review says FAIL/REJECT. skip_if_unchanged: a slot run is skipped when its inputs did not change. monthly: first_monday / last_sunday / last_day. Change it only through a proposal the owner approves (upskill writes proposals; a person applies them). deploy: the job runs only on these deploy targets (smm.host: cloud, macos, linux, windows). watch_inbox: a new or changed file in that config.json inbox also counts as new input (the daily caption batch writes one post per new edited media file, 15-17 a day at volume, D-23). batch: day = output in pack/{week}/{date}/. timeout_min: a Python job's time limit (default 30).",
  "timezone": "Asia/Kolkata",
  "jobs": [
   {
@@ -79,16 +79,39 @@
    "sending": true
   },
   {
+   "id": "drive-fetch",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "cmd": [
+    "tools/drive_fetch.py",
+    "--max-age-days",
+    "14"
+   ],
+   "needs": [
+    "DRIVE_API"
+   ],
+   "deploy": [
+    "cloud"
+   ],
+   "skills": [
+    "ig-29-publishing"
+   ]
+  },
+  {
    "id": "transcribe",
    "kind": "py",
    "priority": 3,
    "every_hours": 1,
    "cmd": [
-    "tools/transcribe.py"
+    "tools/transcribe.py",
+    "--max",
+    "1"
    ],
    "needs": [
     "VIDEO_INBOX"
-   ]
+   ],
+   "timeout_min": 55
   },
   {
    "id": "token-refresh",
@@ -569,7 +592,8 @@
     "18:00"
    ],
    "needs": [
-    "NEW_COMMENTS"
+    "NEW_COMMENTS",
+    "TEMPLATES"
    ],
    "output": "community/IG_comment-drafts_{date}_{time}.md",
    "check": "community_check"
@@ -590,7 +614,8 @@
     "22:00"
    ],
    "needs": [
-    "NEW_DMS"
+    "NEW_DMS",
+    "TEMPLATES"
    ],
    "output": "community/IG_dm-drafts_{date}_{time}.md",
    "check": "community_check"
@@ -772,9 +797,9 @@
    ],
    "priority": 3,
    "days": [
-    "Wed"
+    "Tue"
    ],
-   "time": "10:00",
+   "time": "12:00",
    "after": [
     "scripts"
    ],
@@ -795,9 +820,6 @@
     "ig-27-seo-optimization"
    ],
    "priority": 3,
-   "days": [
-    "Wed"
-   ],
    "time": "14:00",
    "after": [
     "draft-review"
@@ -811,8 +833,10 @@
     "max": 1
    },
    "skip_if_unchanged": true,
-   "output": "pack/{week}/post_*.md",
-   "check": "pack_check"
+   "output": "pack/{week}/{date}/post_*.md",
+   "check": "pack_check",
+   "watch_inbox": "edited_inbox",
+   "batch": "day"
   },
   {
    "id": "designs",
@@ -842,10 +866,7 @@
     "ig-00-team-management"
    ],
    "priority": 3,
-   "days": [
-    "Thu"
-   ],
-   "time": "10:00",
+   "time": "16:00",
    "after": [
     "captions"
    ],
@@ -876,7 +897,10 @@
     "Thu"
    ],
    "time": "09:00",
-   "output": "research/IG_refresh_{date}.md"
+   "output": "research/IG_refresh_{date}.md",
+   "needs": [
+    "RISING_TREND"
+   ]
   },
   {
    "id": "analysis-weekly",

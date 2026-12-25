@@ -189,14 +189,15 @@ def main():
     done, notes = 0, []
     mu = ig / "data" / "IG_media_urls.json"
     media = json.loads(mu.read_text(encoding="utf-8")).get("media", []) if mu.exists() else []
-    if os.environ.get("SMM_OFFLINE"):
+    if os.environ.get("SMM_OFFLINE") == "1":
         media = []                                   # dry runs: no download, only the local edited inbox
+    local_ok = os.environ.get("SMM_TEST_LOCAL_MEDIA") == "1"     # tests only: a local fake media host
     for m in media:
         if done >= a.max:
             break
         if m.get("media_type") != "VIDEO" or not m.get("media_url") or (ig / "media" / m["id"] / "info.json").exists():
             continue
-        if not str(m["media_url"]).startswith(("https://", "http://127.0.0.1", "http://localhost")):
+        if not str(m["media_url"]).startswith(("https://",) + (("http://127.0.0.1", "http://localhost") if local_ok else ())):
             notes.append(f"{m['id']}: media_url is not https; skipped"); continue
         v = ig / "media" / m["id"] / "video.mp4"
         v.parent.mkdir(parents=True, exist_ok=True)
@@ -206,7 +207,10 @@ def main():
             notes.append(f"{m['id']}: download failed ({e.__class__.__name__}; media_url expires, next collect refreshes it)"); continue
         process(ig, m["id"], v, {"source": "instagram", "permalink": m.get("permalink", ""), "published_at": m.get("timestamp", "")}, a.keep_video)
         done += 1
-    cfg = json.loads((ig / "config.json").read_text(encoding="utf-8")) if (ig / "config.json").exists() else {}
+    try:
+        cfg = json.loads((ig / "config.json").read_text(encoding="utf-8")) if (ig / "config.json").exists() else {}
+    except ValueError:
+        cfg = {}
     inbox = Path(cfg.get("edited_inbox", "")) if cfg.get("edited_inbox") else None
     for v in sorted(inbox.iterdir()) if inbox and inbox.is_dir() else []:
         if done >= a.max:
@@ -215,10 +219,19 @@ def main():
             continue
         iid = "edited_" + "".join(c if c.isalnum() or c in "-_" else "_" for c in v.stem)
         old = ig / "media" / iid / "info.json"
+        st = v.stat()
+        prev = {}
+        if old.exists():
+            try:
+                prev = json.loads(old.read_text(encoding="utf-8"))
+            except ValueError:
+                prev = {}
+        if prev.get("size") == st.st_size and prev.get("mtime_ns") == st.st_mtime_ns:
+            continue                                 # unchanged (size + mtime): not read again (Drive "stream" files)
         s = sha(v)
-        if old.exists() and json.loads(old.read_text(encoding="utf-8")).get("sha") == s:
+        if prev.get("sha") == s:
             continue
-        process(ig, iid, v, {"source": "edited_inbox", "file": v.name, "sha": s}, True)
+        process(ig, iid, v, {"source": "edited_inbox", "file": v.name, "sha": s, "size": st.st_size, "mtime_ns": st.st_mtime_ns}, True)
         done += 1
     index(ig)
     print(f"DONE: {done} media item(s) processed" + (f"; {'; '.join(notes[:3])}" if notes else "") if done or notes else "no new media")

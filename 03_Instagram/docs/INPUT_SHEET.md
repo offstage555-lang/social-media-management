@@ -37,7 +37,7 @@ The "System Rules" tab described the old 33-agent kit. It is replaced by a short
 | Priority | 3 (weekly pack) |
 | Status | queued / running / done / blocked / waiting on owner / paused |
 | Started, finished (IST) | `2026-12-21 10:05` |
-| Output | Drive link, or `PC: Harsh-MacBook · ~/OFFSTAGE/output/...` |
+| Output | Drive link, or `PC: <machine> · accounts/<a>/...` |
 | Blocked because | `token expired` |
 | Owner action | `Approve post 3` |
 

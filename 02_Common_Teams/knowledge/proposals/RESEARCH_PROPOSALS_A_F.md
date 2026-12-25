@@ -158,7 +158,7 @@ Pichhli research ki 28 kachchi baatein official sources se check hui: 12 pakki, 
 | E6 | YouTube kamai (YPP) 1 Feb 2027 se: 8,000 watch hours ya 2 crore Shorts views | Pakki | Jaisa hai |
 | E7 | India Online Gaming Act 1 May 2026 se lagu | Pakki | Kisi bhi media mein khel ka prachaar: 2 saal tak jail ya ₹50 lakh jurmana. News ya B2B ki koi chhoot nahi. Har iGaming post compliance check se guzre |
 | E8 | LinkedIn API ke niyam | Pakki | Jaisa hai: personal profile Share API se, Company Page ke liye registered company |
-| E9 | Buffer API naye users ke liye, aur kahan post kar sakta hai | Pakki | Instagram, Facebook Pages, LinkedIn profile aur Page, YouTube: chaaron par Buffer se schedule hoga |
+| E9 | Buffer API naye users ke liye, aur kahan post kar sakta hai | Pakki | Instagram, Facebook Pages, LinkedIn profile aur Page, YouTube: chaaron par Buffer se schedule hoga. **Superseded by D-20 (2026-12-23): scheduling goes through self-hosted Postiz, not Buffer.** |
 | E10 | Awaaz ka level -14 LUFS | Thodi alag | Video ke liye -14 kaam ka number hai. Spotify -14 aur Apple -16 chhapte hain, YouTube aur Meta kuch nahi chhapte |
 
 Poori 28 line ki table aur sources: research folder ki `V_verification.md` file. 10 baatein abhi bhi khuli hain, jaise LinkedIn ke mahine ke invite credits (250 ya lagbhag 50).

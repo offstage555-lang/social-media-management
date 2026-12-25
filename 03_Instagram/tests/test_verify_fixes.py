@@ -1,5 +1,4 @@
 """One test per bug of the second verification (/tmp/VERIFY_REPORT.md, B1-B12)."""
-import csv
 import json
 import os
 import subprocess
@@ -9,6 +8,7 @@ from pathlib import Path
 
 import pytest
 
+import helpers  # noqa: E402
 from smm import approval, publisher, runner
 
 import test_runner as T
@@ -148,7 +148,7 @@ def test_b4_owner_files_dropped_in_the_inbox_during_a_run_are_never_deleted(acc,
 
 
 def test_b5_refused_and_expired_approved_posts_show_in_the_report(acc):
-    p = T._post(acc, n=1)
+    T._post(acc, n=1)
     now = runner.now_ist("2026-12-21T09:00:00+05:30")
     approval.decide(acc.ig, approval.pending(acc.ig, "igaming", now)[0]["id"], "yes", "o", now=now)
     for f in (acc.root / "drive" / "edited").iterdir():                       # the editor took the file away
@@ -217,7 +217,7 @@ def test_b1_agent_side_python_cannot_sign_the_journal(acc, monkeypatch):
 
     def agent(a, now):
         for p in a.ig.glob("pack/*/post_*.md"):
-            approval.record(approval.ledger_path(a.ig), p, "owner-chat", now=now)
+            helpers.record(approval.ledger_path(a.ig), p, "owner-chat", now=now)
     _during_first_audit(monkeypatch, agent)
     runner.tick(acc, runner.now_ist("2026-12-21T09:30:00+05:30"), fake=True)
     assert acc.state()["jobs"]["first-audit"]["fail_kind"] == "sandbox" and not approval.rows(acc.ig)

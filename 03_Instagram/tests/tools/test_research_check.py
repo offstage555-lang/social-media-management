@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Golden tests for the Research team Master v1 (research_check.py + runner quality gate). Run: python3 -m pytest -q from 03_Instagram"""
-import os, shutil, subprocess, sys, tempfile, unittest
+import sys, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

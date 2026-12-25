@@ -14,9 +14,11 @@ Every research file: title '# <Type> — IG-0x — <date>', a '## For <ID>' sect
   Competitor Log (IG-06)    a public link or 'API' per row; ISO date per row
   Quality Audit (IG-07)     11 scores of 0-2, total = sum, <= 22
   Audience Questions (IG-08) a numeric count and a source per question
+A combined weekly file (research-weekly) repeats that layout once per skill (one '# <Type> — IG-0x — <date>' block each);
+each block is checked on its own. Example that passes: examples/IG-0x-*/good.md.
 """
 import argparse, json, re, sys
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -53,10 +55,28 @@ def col(hdr, *names):
     return None
 
 
+TITLE = re.compile(r"^#\s*(.+?)\s+—\s+(IG-0[1-8])\s+—\s+(\S+)", re.M)
+
+
 def check(text, account="", root=".", niche=""):
+    """One research file. A combined weekly file (research-weekly: IG-01..IG-08 in one file) has one '# <Type> — IG-0x —
+    <date>' block per skill; every block is checked on its own, with its own table, For, Counter-point and Next step."""
+    heads = list(TITLE.finditer(text))
+    if len(heads) > 1:
+        fails, warns = [], []
+        for i, m in enumerate(heads):
+            block = text[m.start(): heads[i + 1].start() if i + 1 < len(heads) else len(text)]
+            f, w = check_one(block, account, root, niche)
+            fails += [f"[{m.group(2)} {m.group(1)[:20]}] {x}" for x in f]
+            warns += [f"[{m.group(2)}] {x}" for x in w]
+        return fails, warns
+    return check_one(text, account, root, niche)
+
+
+def check_one(text, account="", root=".", niche=""):
     fails, warns = [], []
     F, W = fails.append, warns.append
-    m = re.search(r"^#\s*(.+?)\s+—\s+(IG-0[1-8])\s+—\s+(\S+)", text, re.M)
+    m = TITLE.search(text)
     if not m:
         F("title must be '# <Type> — IG-0x — <date>' (playbook template)")
         kind, aid, rdate = "", "", None
@@ -83,7 +103,7 @@ def check(text, account="", root=".", niche=""):
                 F(f"row '{r[0][:40]}' in '{head[:30]}' has no usable source (link, API or file) anywhere in the row (skill section 8)")
 
     if kind == "trend report":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             st = col(hdr, "stage")
             if st is not None:
                 for r in rows:
@@ -95,7 +115,7 @@ def check(text, account="", root=".", niche=""):
         if not re.search(r"^##\s*Trends rejected", text, re.M | re.I):
             F("'## Trends rejected and why' missing (shows judgement, not a list)")
     if kind in ("news scan", "daily brief"):
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             dc, vc = col(hdr, "date"), col(hdr, "verified")
             if dc is None:
                 continue
@@ -113,7 +133,7 @@ def check(text, account="", root=".", niche=""):
         if top and re.search(r"unverified|rumou?r", top.group(1), re.I):
             F("an unverified item is in Top 3; rumours stay under '## Rumours'")
     if kind == "hook bank":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             hc, tc = col(hdr, "hook"), col(hdr, "type", "archetype")
             if hc is None or tc is None:
                 continue
@@ -123,8 +143,8 @@ def check(text, account="", root=".", niche=""):
                 if tc < len(r) and r[tc].upper() not in ARCHETYPES:
                     F(f"hook type '{r[tc]}' is not an IG-22 archetype {sorted(ARCHETYPES)}")
     if kind == "audio watch":
-        for head, hdr, rows in T:
-            ac, au = col(hdr, "available"), col(hdr, "audio")
+        for _head, hdr, rows in T:
+            ac = col(hdr, "available")
             if ac is None:
                 continue
             for r in rows:
@@ -135,15 +155,16 @@ def check(text, account="", root=".", niche=""):
                 if v.startswith("yes") and not re.search(r"sound collection|original|own audio|licensed by us", txt):
                     F(f"row {r[0]}: business accounts may use only own audio or Meta Sound Collection; this cannot be 'yes' (F18)")
     if kind == "keyword and hashtag bank":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             tg = col(hdr, "tags")
             if tg is None:
                 continue
             for r in rows:
                 if tg < len(r) and len(re.findall(r"#\w+", r[tg])) > 5:
-                    F(f"hashtag set {r[0]} has {len(re.findall(r'#\w+', r[tg]))} tags; max 5 (F4)")
+                    n_tags = len(re.findall(r"#\w+", r[tg]))
+                    F(f"hashtag set {r[0]} has {n_tags} tags; max 5 (F4)")
     if kind == "competitor log":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             lc, dc = col(hdr, "link"), col(hdr, "date")
             for r in rows:
                 if lc is not None and lc < len(r) and not re.search(r"instagram\.com|\bAPI\b", r[lc]):
@@ -151,7 +172,7 @@ def check(text, account="", root=".", niche=""):
                 if dc is not None and dc < len(r) and not ISO.search(r[dc]):
                     F(f"competitor row '{r[0]}' needs an ISO date")
     if kind == "quality audit":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             sc, tt = col(hdr, "scores"), col(hdr, "total")
             if sc is None or tt is None:
                 continue
@@ -163,7 +184,7 @@ def check(text, account="", root=".", niche=""):
                 if not t or int(t.group()) != sum(nums):
                     F(f"post {r[0]}: total {t.group() if t else '?'} != sum {sum(nums)}")
     if kind == "audience questions":
-        for head, hdr, rows in T:
+        for _head, hdr, rows in T:
             cc, sc = col(hdr, "count"), col(hdr, "source")
             if cc is None:
                 continue

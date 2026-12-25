@@ -6,39 +6,49 @@ tools/community_send.py (comment and DM replies).
     accounts/<a>/instagram/board/approvals.csv
     columns: at, id, kind, path, sha256, media_sha256, decision, by, expires_at, why
 
-- kind: post (pack/<week>/post_<n>.md), plan (plans/IG_plan_<date>.md), pillars (plans/IG_pillars_<date>.md),
-  reply (one draft block in community/IG_*-drafts_*.md; path is "<file>#<item id>").
+- kind: post (pack/<week>/post_<n>.md or pack/<week>/<date>/post_<n>.md), plan (plans/IG_plan_<date>.md),
+  pillars (plans/IG_pillars_<date>.md), reply (one draft block in community/IG_*-drafts_*.md; path "<file>#<item id>").
+- id: <P|W|M|R>-<first 12 hex of the sha256>. 12 hex digits: no collision in millions of items; a short id that matches
+  two live items is refused as ambiguous (never "the other one").
 - path is relative to accounts/<a>/instagram (so the ledger works on any machine).
 - sha256 is the hash of the exact version the owner saw: the file for post/plan/pillars, "<kind>|<target>|<text>" for a reply.
-- media_sha256: for a post, the hashes of its media files in the edited inbox (D-16), joined with ";". The publisher
-  refuses a post whose media changed after the yes.
+- media_sha256: for a post, the hashes of its media files in the edited inbox (D-16), joined with ";".
 - decision: yes or no. A later "no" for the same sha revokes an earlier yes.
-- expires_at: a yes for a post or reply is valid for 48 h; a weekly plan yes lasts until the next Sunday 10:00 IST and
-  counts only for that plan file (plan_pass); pillars 35 days.
+- expires_at: a yes for a post or reply is valid for 48 h; a weekly plan yes lasts until the next Sunday 10:00 IST (at
+  least 24 h) and counts only for that plan file (plan_pass); pillars 35 days. Times are stored in UTC with the offset.
+
+Scale: the ledger is read once and indexed by sha256 (Ledger, cached by file size and mtime), so 10,000+ rows stay
+fast. It is append-only; compact() moves decisions older than 60 days into board/approvals_archive/approvals_YYYYMM.csv.
+
+Packs (volume, 15-17 posts a day): `pack_items(ig, key)` lists every ready item of a day (posts whose `Publish at:` is that
+date, or pack/<week>/<date>/) or a week (pack/<week>/), with a pack id that carries the digest of exactly those versions
+(PK-<key>-<8 hex>). decide_pack(ig, pack_id, ...) records one yes PER ITEM, each with its own sha256; it is refused when
+any item changed since the owner saw the list. Single items can still get their own yes, no or edit.
 
 Only Python writes this file, and only from the owner's own decision (smm.approve, run by CUE after the owner's words
 in chat, or later a Telegram bot through decide()). The runner reverts any change an AI job makes to it.
-
-Channel hook (D-17): pending(ig) lists everything waiting; decide(ig, item_id, decision, by=...) records the answer.
-Any channel (chat with CUE today, a Telegram bot later) calls these two functions; see docs/ARCHITECTURE.md.
 """
 from __future__ import annotations
 
 import csv
 import hashlib
-import json
 import os
 import re
 import shutil
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from smm import journal
+from smm import fileio, journal
 
 FIELDS = ["at", "id", "kind", "path", "sha256", "media_sha256", "decision", "by", "expires_at", "why"]
-VALID_FOR = {"post": timedelta(hours=48), "reply": timedelta(hours=48), "plan": timedelta(days=7), "pillars": timedelta(days=35)}
+VALID_FOR = {"post": timedelta(hours=48), "reply": timedelta(hours=48), "pillars": timedelta(days=35)}
 PENDING_EXPIRES = timedelta(hours=48)          # an item nobody answered for 48 h expires (APPROVALS.md, D-06)
 PREFIX = {"post": "P", "plan": "W", "pillars": "M", "reply": "R"}
+ID_HEX = 12
+PACK_WEEKS = 3                                 # pack weeks listed as items (older posts are history)
+DRAFT_DAYS = 8                                 # reply draft files listed (Meta's windows close after 7 days)
+KEEP_DAYS = 60                                 # compact(): older decisions go to the archive
+QUEUE_KEEP = timedelta(days=14)
 REVIEW_FAIL = re.compile(r"PREDICTED BAD|^\s*\**verdict\**\s*:\s*\**\s*(fail|reject)|:\s*\**REJECT\b", re.I | re.M)
 
 
@@ -46,109 +56,169 @@ def _now(now: datetime | None) -> datetime:
     return (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
 
 
+def _t(v: str) -> datetime | None:
+    return fileio.parse_time(v, timezone.utc)
+
+
 def file_hash(path: Path) -> str:
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def text_hash(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+def make_id(kind: str, sha: str) -> str:
+    return f"{PREFIX.get(kind, 'X')}-{sha[:ID_HEX]}"
+
+
 def ledger_path(ig: Path) -> Path:
     return Path(ig) / "board" / "approvals.csv"
 
 
-def rows(ig: Path) -> list[dict]:
+# ---------- the indexed ledger ----------
+
+class Ledger:
+    """All rows of approvals.csv read once, with the newest row per sha256 and the rows per path."""
+
+    def __init__(self, rows: list[dict]):
+        self.rows = rows
+        self.last: dict[str, dict] = {}
+        self.by_path: dict[str, list[int]] = {}
+        for i, r in enumerate(rows):
+            self._index(i, r)
+
+    def _index(self, i: int, r: dict) -> None:
+        self.last[r["sha256"]] = r
+        self.by_path.setdefault(r.get("path", ""), []).append(i)
+
+    def add(self, r: dict) -> None:
+        self.rows.append(r)
+        self._index(len(self.rows) - 1, r)
+
+    def latest(self, sha: str) -> dict | None:
+        return self.last.get(sha)
+
+    def valid_yes(self, sha: str, now: datetime | None = None) -> dict | None:
+        r = self.last.get(sha)
+        if not r or r["decision"] != "yes":
+            return None
+        exp = _t(r.get("expires_at", ""))
+        if exp and exp <= _now(now):
+            return None
+        return r
+
+
+_CACHE: dict[str, tuple[tuple[int, int], Ledger]] = {}
+
+
+def _stat_key(p: Path) -> tuple[int, int]:
+    try:
+        st = p.stat()
+        return st.st_mtime_ns, st.st_size
+    except OSError:
+        return 0, -1
+
+
+def ledger(ig: Path) -> Ledger:
+    """The ledger, read and indexed once; re-read only when the file changed (size or mtime)."""
     p = ledger_path(ig)
-    if not p.exists():
-        return []
-    with p.open(newline="", encoding="utf-8") as f:
-        return [r for r in csv.DictReader(f) if r.get("sha256")]
+    k = str(p.resolve()) if p.exists() else str(p)
+    sk = _stat_key(p)
+    hit = _CACHE.get(k)
+    if hit and hit[0] == sk:
+        return hit[1]
+    led = Ledger(fileio.read_rows(p, need="sha256"))
+    _CACHE[k] = (sk, led)
+    return led
+
+
+def rows(ig: Path) -> list[dict]:
+    return list(ledger(ig).rows)
 
 
 def _write(ig: Path, row: dict) -> None:
     p = ledger_path(ig)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    new = not p.exists()
-    with p.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=FIELDS)
-        if new:
-            w.writeheader()
-        w.writerow({k: row.get(k, "") for k in FIELDS})
+    led = ledger(ig)
+    r = {k: row.get(k, "") for k in FIELDS}
+    fileio.append_row(p, FIELDS, r)
+    led.add(r)
+    _CACHE[str(p.resolve())] = (_stat_key(p), led)
     journal.note(Path(ig).parent, p)
-
-
-def _rel(ig: Path, path: Path | str) -> str:
-    p = Path(path)
-    try:
-        return p.resolve().relative_to(Path(ig).resolve()).as_posix()
-    except ValueError:
-        return p.as_posix()
 
 
 def latest(ig: Path, sha: str) -> dict | None:
     """The newest decision row for this exact version, or None."""
-    hits = [r for r in rows(ig) if r["sha256"] == sha]
-    return hits[-1] if hits else None
+    return ledger(ig).latest(sha)
 
 
 def valid_yes(ig: Path, sha: str, now: datetime | None = None) -> dict | None:
     """The yes row for this exact version if it is the newest decision and not expired."""
-    r = latest(ig, sha)
-    if not r or r["decision"] != "yes":
-        return None
-    if r.get("expires_at") and datetime.fromisoformat(r["expires_at"]) <= _now(now):
-        return None
-    return r
+    return ledger(ig).valid_yes(sha, now)
 
 
-# ---------- old API (kept: tests and tools call it) ----------
-
-def record(ledger: Path, post: Path, approved_by: str, kind: str = "post", now: datetime | None = None,
-           media_sha256: str = "") -> str:
-    """Write a yes for one file. Called only from the owner's own decision, never by an agent."""
-    ig = Path(ledger).parent.parent
-    digest = file_hash(post)
+def compact(ig: Path, now: datetime | None = None, keep_days: int = KEEP_DAYS) -> int:
+    """Move every sha whose newest decision is older than keep_days into board/approvals_archive/approvals_YYYYMM.csv.
+    A sha with a still-valid yes always stays. Returns the number of rows moved. Atomic; the archive is append-only."""
+    led = ledger(ig)
     t = _now(now)
-    _write(ig, {"at": t.isoformat(timespec="seconds"), "id": f"{PREFIX.get(kind, 'X')}-{digest[:6]}", "kind": kind,
-                "path": _rel(ig, post), "sha256": digest, "media_sha256": media_sha256, "decision": "yes",
-                "by": approved_by, "expires_at": (t + VALID_FOR.get(kind, VALID_FOR["post"])).isoformat(timespec="seconds")})
-    return digest
-
-
-def is_approved(ledger_or_ig: Path, post: Path, now: datetime | None = None) -> bool:
-    p = Path(ledger_or_ig)
-    ig = p.parent.parent if p.suffix == ".csv" else p
-    return valid_yes(ig, file_hash(post), now) is not None
+    cut = t - timedelta(days=keep_days)
+    old_shas = {sha for sha, r in led.last.items()
+                if (_t(r["at"]) or t) < cut and not led.valid_yes(sha, t)}
+    if not old_shas:
+        return 0
+    keep = [r for r in led.rows if r["sha256"] not in old_shas]
+    moved = [r for r in led.rows if r["sha256"] in old_shas]
+    arch = Path(ig) / "board" / "approvals_archive"
+    for r in moved:
+        fileio.append_row(arch / f"approvals_{(r['at'] or '0000-00')[:7].replace('-', '')}.csv", FIELDS, r)
+    p = ledger_path(ig)
+    fileio.write_rows(p, FIELDS, keep)
+    _CACHE.pop(str(p.resolve()), None)
+    journal.note(Path(ig).parent, p)
+    return len(moved)
 
 
 # ---------- items waiting for the owner ----------
 
 def _cfg(ig: Path) -> dict:
-    p = Path(ig) / "config.json"
-    try:
-        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-    except json.JSONDecodeError:
-        return {}
+    return fileio.load_json(Path(ig) / "config.json", {})
 
 
 def media_names(text: str) -> list[str]:
-    """Media files a post pack names in its header: 'Media: a.mp4' (comma separated for carousels) and 'Cover: x.jpg'."""
+    """Media files a post pack names in its HEADER (the same parser the publisher uses): 'Media: a.mp4' (comma separated
+    for carousels) and 'Cover: x.jpg'."""
+    from smm import checker
     out = []
     for key in ("Media", "Cover"):
-        m = re.search(rf"^\s*{key}\s*:\s*(.+?)\s*$", text, re.M | re.I)
-        if m and m.group(1).strip().lower() not in ("", "none", "-", "<file>"):
-            out += [x.strip() for x in m.group(1).split(",") if x.strip()]
+        v = checker.field(text, key)
+        if v and v.strip().lower() not in ("none", "-", "<file>"):
+            out += [x.strip() for x in v.split(",") if x.strip()]
     return out
 
 
 MEDIA_TYPES = {".mp4", ".mov", ".m4v", ".jpg", ".jpeg", ".png"}
 
 
-def media_file(inbox: Path | str, name: str) -> tuple[Path | None, str]:
+def media_file(inbox: Path | str, name: str, ig: Path | None = None) -> tuple[Path | None, str]:
     """(path, "") for a media file that may be sent, else (None, why). It must be a plain name of an allowed type, a
-    regular readable file directly inside the edited inbox, and not a symlink (D-16: nothing from outside the inbox)."""
-    from smm.checker import safe_name
+    regular readable file directly inside the edited inbox (or, for rendered slides, 'designs/<folder>/slide_NN.png' of
+    this account), and not a symlink (D-16: nothing from outside)."""
+    from smm.checker import safe_name, safe_design_ref
+    if ig is not None and safe_design_ref(name):
+        f = Path(ig) / name
+        base = (Path(ig) / "designs").resolve()
+        if f.is_symlink():
+            return None, "a symlink (refused)"
+        if not f.is_file():
+            return None, "missing"
+        if not fileio.inside(f, base):
+            return None, "outside designs/"
+        return f, ""
     if not inbox or not Path(inbox).is_dir():
         return None, "no edited inbox"
     if not safe_name(name):
@@ -168,16 +238,17 @@ def media_file(inbox: Path | str, name: str) -> tuple[Path | None, str]:
 
 
 def media_state(ig: Path, text: str) -> tuple[list[str], str]:
-    """(missing or refused file names, joined sha256 of the good ones) for a post's media in the edited inbox (D-16)."""
+    """(missing or refused file names, joined sha256 of the good ones) for a post's media (D-16)."""
+    from smm import media_cache
     names = media_names(text)
     inbox = _cfg(ig).get("edited_inbox", "")
     missing, shas = [], []
     for n in names:
-        f, why = media_file(inbox, n)
+        f, why = media_file(inbox, n, ig)
         if f is None:
             missing.append(n if why == "missing" else f"{n} ({why})")
         else:
-            shas.append(f"{n}:{file_hash(f)}")
+            shas.append(f"{n}:{media_cache.sha(ig, f)}")
     return missing, ";".join(shas)
 
 
@@ -186,126 +257,206 @@ WITHDRAW_FIELDS = ["time", "path", "sha256", "why", "status", "note"]
 
 def _in_postiz(ig: Path, sha: str) -> bool:
     """True when this version is (or may be) waiting in Postiz: its last board/postiz_log.csv row is queue or sending."""
-    log = Path(ig) / "board" / "postiz_log.csv"
     last = ""
-    if log.exists():
-        with log.open(newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                if r.get("sha256") == sha:
-                    last = r.get("mode", "")
+    for r in fileio.read_rows(Path(ig) / "board" / "postiz_log.csv"):
+        if r.get("sha256") == sha:
+            last = r.get("mode", "")
     return last in ("queue", "sending")
 
 
 def request_withdraw(ig: Path, path: str, sha: str, why: str, t: datetime) -> bool:
     """The owner said no to, or edited, a version that is already in Postiz: list it in board/postiz_withdraw.csv.
-    tools/postiz_publish.py withdraw deletes it from Postiz (smm.approve runs it at once; every tick retries). Returns True
-    when a withdraw was listed."""
+    tools/postiz_publish.py withdraw deletes it from Postiz (smm.approve runs it at once; every tick retries)."""
     if not _in_postiz(ig, sha):
         return False
     p = Path(ig) / "board" / "postiz_withdraw.csv"
-    new = not p.exists()
-    with p.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=WITHDRAW_FIELDS)
-        if new:
-            w.writeheader()
-        w.writerow({"time": t.isoformat(timespec="seconds"), "path": path, "sha256": sha, "why": why, "status": "pending", "note": ""})
+    fileio.append_row(p, WITHDRAW_FIELDS, {"time": fileio.ist_stamp(t), "path": path, "sha256": sha, "why": why,
+                                           "status": "pending", "note": ""})
     journal.note(Path(ig).parent, p)
     return True
 
 
 def pending_withdraws(ig: Path) -> list[dict]:
     """Latest row per sha in board/postiz_withdraw.csv whose status is pending."""
-    p = Path(ig) / "board" / "postiz_withdraw.csv"
     last: dict[str, dict] = {}
-    if p.exists():
-        with p.open(newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f):
-                last[r["sha256"]] = r
+    for r in fileio.read_rows(Path(ig) / "board" / "postiz_withdraw.csv"):
+        last[r["sha256"]] = r
     return [r for r in last.values() if r.get("status") == "pending"]
 
 
-def _review_says_pass(ig: Path, glob: str, needle: str, newer_than: float) -> str:
-    """'pass', 'fail' or '' (no review yet) from the newest review file newer than the item."""
-    files = sorted((Path(ig) / "checks").glob(glob), key=lambda f: f.stat().st_mtime)
+def _verdict(line: str) -> str:
+    return "fail" if re.search(r"\b(REJECT|FAIL)\b", line, re.I) else "pass" if re.search(r"\bPASS\b", line, re.I) else ""
+
+
+def review_map(ig: Path) -> dict[str, list[tuple[float, str]]]:
+    """Every pack review read once: {"<week>/<post>.md" (or "<week>/<date>/<post>.md"): [(review mtime, pass|fail), ...]}
+    newest first. A review line names the post at its start: '- 2026-W52/post_1.md: PASS ...'."""
+    out: dict[str, list[tuple[float, str]]] = {}
+    pat = re.compile(r"^\s*[-*]?\s*\**\s*((?:[\w-]+/){1,2}post_\d+\.md)\s*\**\s*[:\-\u2013\u2014|]\s*(.*)$")
+    files = sorted((Path(ig) / "checks").glob("IG_pack_*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
+    for f in files[:30]:
+        mt = f.stat().st_mtime
+        for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
+            m = pat.match(line)
+            if m:
+                v = _verdict(m.group(2))
+                if v:
+                    out.setdefault(m.group(1), []).append((mt, v))
+    return out
+
+
+def _review_for(rmap: dict, key: str, newer_than: float) -> str:
+    for mt, v in rmap.get(key, []):
+        if mt + 1 >= newer_than:
+            return v
+        break
+    return ""
+
+
+def _plan_review(ig: Path, newer_than: float) -> str:
+    files = sorted((Path(ig) / "checks").glob("IG_plan_review_*.md"), key=lambda f: f.stat().st_mtime)
     for f in reversed(files):
         if f.stat().st_mtime + 1 < newer_than:
             break
         t = f.read_text(encoding="utf-8", errors="ignore")
-        if needle:
-            line = next((l for l in t.splitlines() if needle in l), "")
-            if not line:
-                continue
-            return "fail" if re.search(r"\b(REJECT|FAIL)\b", line, re.I) else "pass" if re.search(r"\bPASS\b", line, re.I) else ""
         return "fail" if REVIEW_FAIL.search(t) else "pass" if re.search(r"verdict\**\s*:\s*\**\s*pass", t, re.I) else ""
     return ""
 
 
+def _recent_weeks(ig: Path, n: int = PACK_WEEKS) -> list[Path]:
+    weeks = sorted(d for d in (Path(ig) / "pack").glob("*") if d.is_dir())
+    return weeks[-n:]
+
+
+def post_files(ig: Path) -> list[Path]:
+    out = []
+    for w in _recent_weeks(ig):
+        out += sorted(w.glob("post_*.md")) + sorted(w.glob("*/post_*.md"))
+    return out
+
+
+def _sig(ig: Path, niche: str | None) -> tuple:
+    files = post_files(ig) + sorted(Path(ig).glob("plans/IG_p*_*.md"))[-4:] + sorted((Path(ig) / "checks").glob("IG_p*_*.md"))[-30:]
+    files += sorted((Path(ig) / "community").glob("IG_*-drafts_*.md"))[-200:]
+    files += [Path(ig) / "community" / n for n in ("items_seen.csv", "comments_new.csv", "dms_new.csv")]
+    files.append(Path(ig) / "config.json")
+    inbox = _cfg(ig).get("edited_inbox", "")
+    if inbox:
+        files.append(Path(inbox))                              # a folder's mtime changes when a media file arrives
+    files += sorted((Path(ig) / "designs").glob("*"))[-60:]
+    return (niche, tuple((str(f), *_stat_key(f)) for f in files))
+
+
+_ITEMS: dict[str, tuple[tuple, list[dict]]] = {}
+
+
 def items(ig: Path, niche: str | None = None) -> list[dict]:
-    """Every item the owner could answer now (posts, plan, pillars, reply drafts) at its current version."""
+    """Every item the owner could answer now (posts of the last PACK_WEEKS pack weeks, plan, pillars, reply drafts of the
+    last DRAFT_DAYS days) at its current version. Cached until one of those files changes."""
     from smm import checker, community
     ig = Path(ig)
+    key = str(ig.resolve())
+    sig = _sig(ig, niche)
+    hit = _ITEMS.get(key)
+    if hit and hit[0] == sig:
+        return [dict(i) for i in hit[1]]
     out: list[dict] = []
-    for post in sorted(ig.glob("pack/*/post_*.md")):
+    rmap = review_map(ig)
+    for post in post_files(ig):
         text = post.read_text(encoding="utf-8")
         sha = file_hash(post)
         rel = _rel(ig, post)
         problems = checker.check(text, regulated=niche)
-        week_rel = "/".join(post.parts[-2:])
-        review = _review_says_pass(ig, "IG_pack_*.md", week_rel, post.stat().st_mtime)
+        week_rel = rel[len("pack/"):] if rel.startswith("pack/") else "/".join(post.parts[-2:])
+        review = _review_for(rmap, week_rel, post.stat().st_mtime)
         missing, _ = media_state(ig, text)
         title = (text.splitlines() or [""])[0].lstrip("# ").strip()
-        out.append({"id": f"P-{sha[:6]}", "kind": "post", "path": rel, "sha256": sha, "title": title, "text": text,
-                    "problems": problems, "review": review, "missing_media": missing,
+        out.append({"id": make_id("post", sha), "kind": "post", "path": rel, "sha256": sha, "title": title, "text": text,
+                    "problems": problems, "review": review, "missing_media": missing, "pack": pack_keys(rel, text),
                     "ready": not problems and review == "pass"})
     plans = sorted(ig.glob("plans/IG_plan_*.md"))
     if plans:
         plan = plans[-1]
         sha = file_hash(plan)
-        review = _review_says_pass(ig, "IG_plan_review_*.md", "", plan.stat().st_mtime)
-        out.append({"id": f"W-{sha[:6]}", "kind": "plan", "path": _rel(ig, plan), "sha256": sha,
-                    "title": f"Weekly plan {plan.stem[8:]}", "text": plan.read_text(encoding="utf-8"),
+        review = _plan_review(ig, plan.stat().st_mtime)
+        out.append({"id": make_id("plan", sha), "kind": "plan", "path": _rel(ig, plan), "sha256": sha,
+                    "title": f"Weekly plan {plan.stem[8:]}", "text": plan.read_text(encoding="utf-8"), "pack": [],
                     "problems": [], "review": review, "missing_media": [], "ready": review == "pass"})
     pillars = sorted(ig.glob("plans/IG_pillars_*.md"))
     if pillars:
         p = pillars[-1]
         sha = file_hash(p)
-        out.append({"id": f"M-{sha[:6]}", "kind": "pillars", "path": _rel(ig, p), "sha256": sha, "title": f"Monthly pillars {p.stem[11:]}",
+        out.append({"id": make_id("pillars", sha), "kind": "pillars", "path": _rel(ig, p), "sha256": sha,
+                    "title": f"Monthly pillars {p.stem[11:]}", "pack": [],
                     "text": p.read_text(encoding="utf-8"), "problems": [], "review": "", "missing_media": [], "ready": True})
     srcs = community.sources(ig)
+    cut = datetime.now().timestamp() - DRAFT_DAYS * 86400
     for f in sorted(ig.glob("community/IG_*-drafts_*.md")):
+        if f.stat().st_mtime < cut:
+            continue
         for d in community.parse_drafts(f.read_text(encoding="utf-8")):
             if not d.get("draft"):
                 continue
             sha = community.item_sha(d)
             src = srcs.get(d["item"])
             problems = community.check_item(d, niche=niche) + community.check_source(d, src)
-            out.append({"id": f"R-{sha[:6]}", "kind": "reply", "path": f"{_rel(ig, f)}#{d['item']}", "sha256": sha,
+            out.append({"id": make_id("reply", sha), "kind": "reply", "path": f"{_rel(ig, f)}#{d['item']}", "sha256": sha,
                         "title": f"{d.get('kind')}: {community.recipient(src, d, snippet=False)} ({d.get('label', '')})", "text": d["draft"], "draft": d,
-                        "source": src, "recipient": community.recipient(src, d),
+                        "source": src, "recipient": community.recipient(src, d), "pack": [],
                         "recipient_short": community.recipient(src, d, snippet=False),
                         "problems": problems, "review": "", "missing_media": [], "ready": not problems})
-    return out
+    _ITEMS[key] = (sig, out)
+    return [dict(i) for i in out]
 
+
+def _rel(ig: Path, path: Path | str) -> str:
+    p = Path(path)
+    try:
+        return p.resolve().relative_to(Path(ig).resolve()).as_posix()
+    except ValueError:
+        return p.as_posix()
+
+
+# ---------- the 48 h clock (board/approval_queue.json, keyed by full sha256) ----------
 
 def _queue_file(ig: Path) -> Path:
     return Path(ig) / "board" / "approval_queue.json"
 
 
-def _first_seen(ig: Path, ids: list[str], now: datetime) -> dict:
-    p = _queue_file(ig)
-    try:
-        seen = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-    except json.JSONDecodeError:
-        seen = {}
+def _load_seen(ig: Path) -> dict:
+    """{sha256: {"first_seen": iso, "id": id}}. A corrupt file starts empty (and is rewritten atomically); old files
+    keyed by short id are converted by the caller."""
+    d = fileio.load_json(_queue_file(ig), {})
+    return d if isinstance(d, dict) else {}
+
+
+def _save_seen(ig: Path, seen: dict) -> None:
+    fileio.atomic_write_json(_queue_file(ig), seen)
+    journal.note(Path(ig).parent, _queue_file(ig))
+
+
+def _first_seen(ig: Path, ready: list[dict], now: datetime, all_items: list[dict] | None = None) -> dict:
+    seen = _load_seen(ig)
     changed = False
-    for i in ids:
-        if i not in seen:
-            seen[i] = now.isoformat(timespec="seconds")
+    live = {i["sha256"] for i in (all_items or ready)}
+    for k in [k for k in seen if not re.fullmatch(r"[0-9a-f]{64}", k)]:     # old format: short id -> time
+        v = seen.pop(k)
+        hit = next((i for i in (all_items or ready) if i["id"].split("-", 1)[-1].startswith(k.split("-", 1)[-1].lower())), None)
+        if hit and isinstance(v, str):
+            seen.setdefault(hit["sha256"], {"first_seen": v, "id": hit["id"]})
+        changed = True
+    for i in ready:
+        if i["sha256"] not in seen:
+            seen[i["sha256"]] = {"first_seen": now.isoformat(timespec="seconds"), "id": i["id"]}
+            changed = True
+    for k in list(seen):                                                    # prune: decided or gone, older than 14 days
+        v = seen[k]
+        ft = _t(v.get("first_seen", "") if isinstance(v, dict) else "")
+        if k not in live and (ft is None or now - ft > QUEUE_KEEP):
+            del seen[k]
             changed = True
     if changed:
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(json.dumps(seen, indent=1), encoding="utf-8")
-        journal.note(Path(ig).parent, p)
+        _save_seen(ig, seen)
     return seen
 
 
@@ -314,11 +465,13 @@ def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> 
     from smm import community
     t = _now(now)
     sent = community.sent_shas(ig)
-    ready = [i for i in items(ig, niche) if i["ready"] and not latest(ig, i["sha256"]) and i["sha256"] not in sent]
-    seen = _first_seen(ig, [i["id"] for i in ready], t)
+    led = ledger(ig)
+    all_items = items(ig, niche)
+    ready = [i for i in all_items if i["ready"] and i["sha256"] not in led.last and i["sha256"] not in sent]
+    seen = _first_seen(ig, ready, t, all_items)
     for i in ready:
-        i["first_seen"] = seen.get(i["id"], t.isoformat())
-        age = t - datetime.fromisoformat(i["first_seen"])
+        i["first_seen"] = (seen.get(i["sha256"]) or {}).get("first_seen", t.isoformat())
+        age = t - (_t(i["first_seen"]) or t)
         i["expired"] = i["kind"] in ("post", "reply") and age > PENDING_EXPIRES
         i["expired_why"] = "48h" if i["expired"] else ""
         if i["kind"] == "reply" and community.window_closed_src(i["draft"], i.get("source"), t):
@@ -326,37 +479,49 @@ def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> 
     return sorted(ready, key=lambda i: i["first_seen"])
 
 
-def find(ig: Path, item_id: str, niche: str | None = None) -> dict | None:
-    item_id = item_id.strip().upper()
-    hits = [i for i in items(ig, niche) if i["id"].upper() == item_id]
-    return hits[0] if hits else None
-
-
-def relist(ig: Path, item_id: str, now: datetime | None = None) -> None:
-    """Restart the 48 h clock of an expired item (the IG Manager lists it again in the next pack)."""
-    p = _queue_file(ig)
-    seen = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-    hit = next((k for k in seen if k.upper() == item_id.strip().upper()), item_id.strip())
-    seen[hit] = _now(now).isoformat(timespec="seconds")
-    p.write_text(json.dumps(seen, indent=1), encoding="utf-8")
-    journal.note(Path(ig).parent, p)
-
-
 class Refused(Exception):
     pass
 
 
+def find(ig: Path, item_id: str, niche: str | None = None) -> dict | None:
+    """The item with this id (full id, or a unique prefix of at least 6 hex). Two different live items matching the
+    same short id are refused as ambiguous: the owner's yes can never land on the other one."""
+    q = item_id.strip().upper()
+    if "-" not in q or len(q.split("-", 1)[1]) < 6:
+        return None
+    hits = {i["sha256"]: i for i in items(ig, niche) if i["id"].upper() == q or (i["id"].upper().startswith(q) and i["id"][0] == q[0])}
+    if len(hits) > 1:
+        raise Refused(f"ambiguous id {item_id}: {len(hits)} items match; use the full id from list")
+    return next(iter(hits.values()), None)
+
+
+def relist(ig: Path, item_id: str, now: datetime | None = None) -> str:
+    """Restart the 48 h clock of an expired item (the IG Manager lists it again in the next pack)."""
+    i = find(ig, item_id)
+    if not i:
+        raise Refused(f"no item {item_id} at its current version")
+    seen = _load_seen(ig)
+    seen[i["sha256"]] = {"first_seen": _now(now).isoformat(timespec="seconds"), "id": i["id"]}
+    _save_seen(ig, seen)
+    return i["id"]
+
+
+def _first_seen_of(ig: Path, sha: str) -> datetime | None:
+    v = _load_seen(ig).get(sha)
+    return _t(v.get("first_seen", "")) if isinstance(v, dict) else None
+
+
 def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_text: str | None = None,
-           niche: str | None = None, now: datetime | None = None) -> dict:
+           niche: str | None = None, now: datetime | None = None, item: dict | None = None) -> dict:
     """Record the owner's answer for one item. decision: yes | no | edit (edit = his own new text, approved as given).
 
     Channel-agnostic: chat (smm.approve CLI, run by CUE) today, a Telegram bot later. Returns the ledger row written.
-    Raises Refused with a plain reason when the item cannot be approved as asked.
-    """
+    Raises Refused with a plain reason when the item cannot be approved as asked. An edit is checked BEFORE any file
+    changes: a refused edit leaves the item exactly as it was."""
     from smm import checker, community
     ig = Path(ig)
     t = _now(now)
-    item = find(ig, item_id, niche)
+    item = item or find(ig, item_id, niche)
     if not item:
         raise Refused(f"no item {item_id} at its current version (it may have changed: run list again)")
     if decision not in ("yes", "no", "edit"):
@@ -368,47 +533,55 @@ def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_te
         if item["kind"] == "post":
             row["withdraw"] = request_withdraw(ig, item["path"], item["sha256"], "owner said no", t)
         return row
+    if item["kind"] in ("post", "reply"):
+        first = _first_seen_of(ig, item["sha256"])
+        if first and t - first > PENDING_EXPIRES and not ledger(ig).latest(item["sha256"]):
+            raise Refused("expired: waited more than 48 h. Ask the IG Manager to list it again (smm.approve relist)")
+        if item["kind"] == "reply" and community.window_closed_src(item["draft"], item.get("source"), t):
+            raise Refused("Instagram's reply window has closed for this message (F16); it cannot be sent")
     old_post = (item["path"], item["sha256"]) if item["kind"] == "post" and decision == "edit" else None
+    old_draft = (item.get("draft") or {}).get("draft")
+    write_after = None
     if decision == "edit":
         if new_text is None:
             raise Refused("edit needs the new text (--file)")
-        backup = ig / "board" / "edits"
-        backup.mkdir(parents=True, exist_ok=True)
-        stamp = t.strftime("%Y%m%dT%H%M%S")
         if item["kind"] == "reply":
-            fpath, _, iid = item["path"].partition("#")
-            f = ig / fpath
-            shutil.copy(f, backup / f"{stamp}_{Path(fpath).name}")
-            journal.note(ig.parent, backup / f"{stamp}_{Path(fpath).name}")
-            community.replace_draft(f, iid, new_text.strip(), old_text=item["draft"].get("draft"))
-            d = dict(item["draft"], draft=new_text.strip())
-            item = dict(item, sha256=community.item_sha(d), draft=d, text=d["draft"],
-                        problems=community.check_item(d, niche=niche) + community.check_source(d, item.get("source")))
+            d = dict(item["draft"], draft=new_text.strip(), template="owner")
+            probs = community.check_item(d, niche=niche) + community.check_source(d, item.get("source"))
+            item = dict(item, sha256=community.item_sha(d), draft=d, text=d["draft"], problems=probs)
         else:
-            f = ig / item["path"]
-            shutil.copy(f, backup / f"{stamp}_{f.name}")
-            journal.note(ig.parent, backup / f"{stamp}_{f.name}")
-            f.write_text(new_text, encoding="utf-8")
             probs = checker.check(new_text, regulated=niche) if item["kind"] == "post" else []
-            item = dict(item, sha256=file_hash(f), text=new_text, problems=probs)
-        item["id"] = f"{PREFIX[item['kind']]}-{item['sha256'][:6]}"
-    if item["problems"]:
+            item = dict(item, sha256=text_hash(new_text), text=new_text, problems=probs, review="pass")
+        item["id"] = make_id(item["kind"], item["sha256"])
+        if item["problems"]:
+            raise Refused("checks fail on your edited text, nothing changed: " + "; ".join(item["problems"][:5]))
+        write_after = new_text
+    elif item["problems"]:
         raise Refused("checks fail, fix first: " + "; ".join(item["problems"][:5]))
     if decision == "yes" and item["kind"] in ("post", "plan") and item.get("review") != "pass":
         raise Refused("not reviewed yet, or the review rejected this version (only reviewed items can be approved; "
                       "an owner edit is his own version and needs no review)")
-    if decision == "yes":
-        seen = json.loads(_queue_file(ig).read_text(encoding="utf-8")) if _queue_file(ig).exists() else {}
-        first = next((v for k, v in seen.items() if k.upper() == item["id"].upper()), None)
-        if item["kind"] in ("post", "reply") and first and t - datetime.fromisoformat(first) > PENDING_EXPIRES:
-            raise Refused("expired: waited more than 48 h. Ask the IG Manager to list it again (smm.approve relist)")
-        if item["kind"] == "reply" and community.window_closed_src(item["draft"], item.get("source"), t):
-            raise Refused("Instagram's reply window has closed for this message (F16); it cannot be sent")
     media = ""
     if item["kind"] == "post":
         missing, media = media_state(ig, item["text"])
         if missing:
             raise Refused("media not in the edited inbox yet (INPUT/02_EDITED): " + ", ".join(missing))
+    if write_after is not None:                                   # every check passed: now change the file
+        backup = ig / "board" / "edits"
+        stamp = t.strftime("%Y%m%dT%H%M%S")
+        fpath, _, iid = item["path"].partition("#")
+        f = ig / fpath
+        backup.mkdir(parents=True, exist_ok=True)
+        shutil.copy(f, backup / f"{stamp}_{f.name}")
+        journal.note(ig.parent, backup / f"{stamp}_{f.name}")
+        if item["kind"] == "reply":
+            if not community.replace_draft(f, iid, write_after.strip(), old_text=old_draft):
+                raise Refused("the draft block was not found (the file changed): run list again")
+        else:
+            fileio.atomic_write_text(f, write_after)
+            if file_hash(f) != item["sha256"]:
+                raise Refused("the file could not be saved as given")
+        journal.note(ig.parent, f)
     row = {"at": t.isoformat(timespec="seconds"), "id": item["id"], "kind": item["kind"], "path": item["path"],
            "sha256": item["sha256"], "media_sha256": media, "decision": "yes", "by": by,
            "expires_at": (plan_expiry(t) if item["kind"] == "plan" else t + VALID_FOR[item["kind"]]).isoformat(timespec="seconds"),
@@ -419,16 +592,81 @@ def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_te
     return row
 
 
-def approved(ig: Path, kind: str, now: datetime | None = None) -> list[dict]:
-    """Valid yes rows of one kind (newest decision per sha, not expired)."""
-    out, seen = [], set()
-    for r in reversed(rows(ig)):
-        if r["kind"] != kind or r["sha256"] in seen:
+# ---------- packs: one owner answer for a day's or a week's items, one ledger row per item ----------
+
+def pack_keys(rel: str, text: str) -> list[str]:
+    """The packs a post belongs to: its week (pack/<week>/...) and its day (pack/<week>/<date>/..., or the date of its
+    'Publish at:' line)."""
+    from smm import checker
+    parts = rel.split("/")
+    keys = [parts[1]] if len(parts) >= 3 and parts[0] == "pack" else []
+    if len(parts) >= 4 and re.fullmatch(r"\d{4}-\d{2}-\d{2}", parts[2]):
+        keys.append(parts[2])
+    at = checker.field(text, "Publish at")
+    m = re.match(r"(\d{4}-\d{2}-\d{2})", at or "")
+    if m and m.group(1) not in keys:
+        keys.append(m.group(1))
+    return keys
+
+
+def pack_digest(its: list[dict]) -> str:
+    return hashlib.sha256("|".join(sorted(i["sha256"] for i in its)).encode()).hexdigest()[:8]
+
+
+def pack_items(ig: Path, key: str, niche: str | None = None, now: datetime | None = None) -> tuple[str, list[dict]]:
+    """(pack id, items) for a day (YYYY-MM-DD) or week (YYYY-Www) key: every ready, unanswered, unexpired post of that
+    pack with its media present. The pack id carries the digest of exactly these versions."""
+    key = key.strip()
+    if not re.fullmatch(r"\d{4}-W\d{2}|\d{4}-\d{2}-\d{2}", key):
+        raise Refused("pack key: a day YYYY-MM-DD or a week YYYY-Www")
+    its = [i for i in pending(ig, niche, now) if i["kind"] == "post" and key in i.get("pack", [])
+           and not i["expired"] and not i["missing_media"]]
+    return f"PK-{key}-{pack_digest(its)}", its
+
+
+def decide_pack(ig: Path, pack_id: str, by: str, why: str = "", skip: list[str] | None = None,
+                niche: str | None = None, now: datetime | None = None) -> list[dict]:
+    """The owner's yes for a whole pack he was shown (pack id from pack_items). Refused when any item changed since
+    (different digest). skip: item ids he left out (they stay pending for their own answer). One ledger row per item,
+    each with its own sha256 and why 'pack <id>'."""
+    m = re.fullmatch(r"PK-(\d{4}-W\d{2}|\d{4}-\d{2}-\d{2})-([0-9a-f]{8})", pack_id.strip())
+    if not m:
+        raise Refused("pack id looks like PK-2026-W52-1a2b3c4d (from: list --pack <day|week>)")
+    pid, its = pack_items(ig, m.group(1), niche, now)
+    if pid != pack_id.strip():
+        raise Refused("the pack changed since it was listed (a post was edited, added, answered or expired): list it again")
+    skip_u = {s.strip().upper() for s in (skip or []) if s.strip()}
+    out = []
+    for i in its:
+        if i["id"].upper() in skip_u:
             continue
-        seen.add(r["sha256"])
-        if valid_yes(ig, r["sha256"], now):
-            out.append(r)
-    return list(reversed(out))
+        out.append(decide(ig, i["id"], "yes", by=by, why=(f"pack {pack_id}" + (f": {why}" if why else ""))[:300],
+                          niche=niche, now=now, item=i))
+    if not out:
+        raise Refused("nothing to approve in this pack")
+    return out
+
+
+# ---------- readers for the senders and the report ----------
+
+def approved(ig: Path, kind: str, now: datetime | None = None) -> list[dict]:
+    """Valid yes rows of one kind (newest decision per sha, not expired), in ledger order."""
+    led = ledger(ig)
+    t = _now(now)
+    out = [r for r in led.last.values() if r["kind"] == kind and led.valid_yes(r["sha256"], t)]
+    order = {id(r): i for i, r in enumerate(led.rows)}
+    return sorted(out, key=lambda r: order.get(id(r), 0))
+
+
+def superseded(ig: Path, row: dict) -> bool:
+    """True when a later decision exists for the same file at another version (the owner edited it, or a newer version
+    was approved or refused): the old version's yes is history, not a 'changed after the yes' problem."""
+    led = ledger(ig)
+    idx = led.by_path.get(row.get("path", ""), [])
+    mine = [i for i in idx if led.rows[i]["sha256"] == row["sha256"]]
+    if not mine:
+        return False
+    return any(i > mine[-1] and led.rows[i]["sha256"] != row["sha256"] for i in idx)
 
 
 def plan_pass(ig: Path, now: datetime | None = None) -> dict | None:
@@ -441,11 +679,25 @@ def plan_pass(ig: Path, now: datetime | None = None) -> dict | None:
 
 
 def plan_expiry(t: datetime) -> datetime:
-    """A plan yes lasts until the next Sunday 10:00 IST, when the next plan is written (at most 7 days)."""
-    from zoneinfo import ZoneInfo
-    ist = t.astimezone(ZoneInfo("Asia/Kolkata"))
+    """A plan yes lasts until the next Sunday 10:00 IST, when the next plan is written; never less than 24 h (a plan
+    approved on Sunday morning before 10:00 lasts until the following Sunday)."""
+    ist = t.astimezone(fileio.IST)
     days = (6 - ist.weekday()) % 7
     end = (ist + timedelta(days=days)).replace(hour=10, minute=0, second=0, microsecond=0)
-    if end <= ist:
+    while end - ist < timedelta(hours=24):
         end += timedelta(days=7)
     return end.astimezone(timezone.utc)
+
+
+def show_time(v: str) -> str:
+    """A stored time as the owner reads it: IST, minute precision."""
+    d = _t(v)
+    return d.astimezone(fileio.IST).strftime("%Y-%m-%d %H:%M IST") if d else v
+
+
+def ledger_csv_header_ok(ig: Path) -> bool:
+    p = ledger_path(ig)
+    if not p.exists():
+        return True
+    with p.open(newline="", encoding="utf-8") as f:
+        return next(csv.reader(f), []) == FIELDS

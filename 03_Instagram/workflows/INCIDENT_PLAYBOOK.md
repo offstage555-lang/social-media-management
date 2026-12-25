@@ -5,7 +5,7 @@ In every incident: `smm.runner pause` (no new posts or replies are sent; the pos
 | Incident | Signs | First steps (prepared by the team, done by the owner) |
 |---|---|---|
 | Recommendation limit or originality warning | Account Status shows a limit; non-follower reach drops sharply across all posts | IG-07 lists the posts that could look unoriginal; owner removes or appeals in Account Status; IG-00 freezes any reposted or lightly edited material |
-| Content removed or warning | Notification of removal | SD-02 reads the stated policy; owner decides appeal; similar planned posts are paused |
+| Content removed or warning | Notification of removal | IG-00 reads the stated policy; owner decides appeal; similar planned posts are paused |
 | Copyright or music claim | Muted audio, removed reel | IG-04 confirms the audio's availability; replace audio in drafts; owner appeals only with proof of rights |
 | Login or security issue | Unknown login, password reset mail, posts not made by us | Owner secures the account (password, 2-step verification, sessions); agents stop all work in the account; no agent asks for or handles passwords (R31) |
 | Negative wave or misinformation about the brand | Many angry comments or a viral critical post | IG-30 groups the comments by issue; IG-02 collects the facts; owner decides one public reply; no deleting of fair criticism |

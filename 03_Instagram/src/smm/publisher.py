@@ -17,15 +17,13 @@ file from the edited inbox to Postiz and schedules the post at the slot. No publ
 """
 from __future__ import annotations
 
-import csv
-import json
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from smm import approval, checker, media_spec
+from smm import approval, checker, fileio, media_spec
 
 VIDEO = {".mp4", ".mov", ".m4v"}
 IST = ZoneInfo("Asia/Kolkata")
@@ -42,22 +40,14 @@ class Result:
 
 
 def sent_rows(account: Path) -> list[dict]:
-    log = Path(account) / "board" / "published.csv"
-    if not log.exists():
-        return []
-    with log.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+    return fileio.read_rows(Path(account) / "board" / "published.csv")
 
 
 FINAL_UNTIL_NEW_YES = ("rejected", "failed_final", "withdrawn")
 
 
 def _t(v: str) -> datetime | None:
-    try:
-        d = datetime.fromisoformat(v)
-        return d if d.tzinfo else d.replace(tzinfo=IST)
-    except (TypeError, ValueError):
-        return None
+    return fileio.parse_time(v, IST)
 
 
 def send_state(account: Path, digest: str, since: str = "") -> str:
@@ -89,20 +79,24 @@ def already_sent(account: Path, digest: str, since: str = "") -> bool:
 def postiz_cfg(account: Path) -> dict:
     """accounts/<a>/postiz.json (account level, git-ignored): {"channels": {"instagram": {"id", "identifier"}},
     "slots": {"instagram": ["10:00", "19:00"]}, "max_per_tick": 10}. Channel ids are not secrets."""
-    p = Path(account).parent / "postiz.json"
-    try:
-        return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
-    except json.JSONDecodeError:
-        return {}
+    d = fileio.load_json(Path(account).parent / "postiz.json", {})
+    return d if isinstance(d, dict) else {}
 
 
-def taken_slots(account: Path, except_sha: str = "") -> set[str]:
-    """Slots already used by another post in Postiz (board/published.csv scheduled_at, minute precision, IST)."""
+def _slot_key(v: str) -> str:
+    d = _t(v)
+    return d.astimezone(IST).isoformat(timespec="minutes")[:16] if d else ""
+
+
+def taken_slots(account: Path, except_sha: str = "", dry: bool = False) -> set[str]:
+    """Slots already used by another post in Postiz (board/published.csv scheduled_at, compared as IST minutes, whatever
+    offset was written). dry: the dry-run log too (so a dry run never gives two posts one slot)."""
     latest: dict[str, dict] = {}
-    for r in sent_rows(account):
+    rows = sent_rows(account) + (fileio.read_rows(Path(account) / "board" / "published_dryrun.csv") if dry else [])
+    for r in rows:
         latest[r.get("sha256", "")] = r
-    return {r.get("scheduled_at", "")[:16] for sha, r in latest.items()
-            if sha != except_sha and r.get("scheduled_at") and r.get("mode") in ("queue", "published", "sending")}
+    return {_slot_key(r.get("scheduled_at", "")) for sha, r in latest.items()
+            if sha != except_sha and r.get("scheduled_at") and r.get("mode") in ("queue", "published", "sending", "dry-run")}
 
 
 def parse_at(value: str) -> datetime | None:
@@ -120,12 +114,26 @@ def parse_at(value: str) -> datetime | None:
         return None
 
 
-def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set[str] | None = None, except_sha: str = "") -> datetime | None:
+def slot_table(account: Path, platform: str = PLATFORM) -> list[str]:
+    """The platform's IST slot times ("HH:MM", sorted, unique) from accounts/<a>/postiz.json "slots". Up to 24 a day
+    (15-17 posts a day per platform at 400-500 a month). Bad entries are ignored."""
+    import re
+    raw = (postiz_cfg(account).get("slots") or {}).get(platform, [])
+    out = set()
+    for t in raw if isinstance(raw, list) else []:
+        t = str(t).strip()
+        if re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", t):
+            out.add(t)
+    return sorted(out)
+
+
+def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set[str] | None = None, except_sha: str = "",
+              dry: bool = False) -> datetime | None:
     """The next free slot from postiz.json "slots" (IST "HH:MM" list), at least MIN_LEAD ahead. None = no slots set."""
-    times = sorted({t.strip() for t in (postiz_cfg(account).get("slots") or {}).get(platform, []) if len(t.strip()) == 5})
+    times = slot_table(account, platform)
     if not times:
         return None
-    taken = taken_slots(account, except_sha) if taken is None else taken
+    taken = taken_slots(account, except_sha, dry) if taken is None else taken
     start = now.astimezone(IST)
     for d in range(LOOKAHEAD_DAYS):
         day = (start + timedelta(days=d)).date()
@@ -140,9 +148,10 @@ def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set
 
 
 def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datetime | None = None, check_sent: bool = True,
-            strict_media: bool = True) -> Result:
-    """account = accounts/<a>/instagram. check_sent=False: tools/postiz_publish.py, which checks its own board/postiz_log.csv
-    (the runner writes its 'sending' row in published.csv just before it calls the tool)."""
+            strict_media: bool = True, spec: bool = True, dry: bool = False) -> Result:
+    """account = accounts/<a>/instagram. Checks run cheapest first: PAUSE, checker, the owner's yes, already sent, then
+    the media hashes (cached), then the media spec (cached per file version). check_sent=False: tools/postiz_publish.py,
+    which checks its own board/postiz_log.csv. spec=False: the report (no decoding)."""
     account, post = Path(account), Path(post)
     if (account / "board" / "PAUSE").exists():
         return Result(False, "PAUSED: board/PAUSE exists, nothing is scheduled until the owner resumes (D-06)")
@@ -152,32 +161,37 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
         return Result(False, "checker failed: " + "; ".join(problems))
     digest = approval.file_hash(post)
     yes = approval.valid_yes(account, digest, now)
-    if yes and any(w["sha256"] != digest and w["path"] == approval._rel(account, post) for w in approval.pending_withdraws(account)):
-        return Result(False, "waiting: the old version of this post is still in Postiz; it is removed first (never two)")
     if not yes:
         return Result(False, "not approved: this exact version has no valid owner yes (C1; a yes lasts 48 h)")
+    if any(w["sha256"] != digest and w["path"] == approval._rel(account, post) for w in approval.pending_withdraws(account)):
+        return Result(False, "waiting: the old version of this post is still in Postiz; it is removed first (never two)")
+    if check_sent and already_sent(account, digest, yes.get("at", "")):
+        return Result(False, "already sent")
     missing, media_now = approval.media_state(account, text)
     if missing:
         return Result(False, "media missing in the edited inbox: " + ", ".join(missing))
     if yes.get("media_sha256", "") != media_now:
         return Result(False, "media changed after the owner's yes: needs a new yes")
-    if check_sent and already_sent(account, digest, yes.get("at", "")):
-        return Result(False, "already sent")
+    inbox = Path(approval._cfg(account).get("edited_inbox", "") or ".")
     names = [n.strip() for n in checker.field(text, "Media").split(",") if n.strip()]
-    if not all(checker.safe_name(n) for n in names):
-        return Result(False, "media name with a path in it: refused (D-16)")
-    inbox = Path(approval._cfg(account).get("edited_inbox", ""))
     cover = [n.strip() for n in checker.field(text, "Cover").split(",") if n.strip() and n.strip().lower() not in ("none", "-")]
+    paths: dict[str, Path] = {}
     for n in names + cover:
-        f, why = approval.media_file(inbox, n)
+        f, why = approval.media_file(inbox, n, account)
         if f is None:
-            return Result(False, f"media {n}: {why} (D-16: a regular mp4/mov/m4v/jpg/png file inside the edited inbox)")
-    fails, warns = media_spec.check([(inbox / n, "media") for n in names] + [(inbox / n, "cover") for n in cover], strict=strict_media)
-    if fails:
-        return Result(False, "media spec: " + "; ".join(fails[:3]))
+            return Result(False, f"media {n}: {why} (D-16: a regular mp4/mov/m4v/jpg/png file inside the edited inbox, "
+                                 "or designs/<folder>/slide_NN.png made by the renderer)")
+        paths[n] = f
+    warns: list[str] = []
+    if spec:
+        role = "reel" if len(names) == 1 and Path(names[0]).suffix.lower() in VIDEO else "media"
+        fails, warns = media_spec.check([(paths[n], role) for n in names] + [(paths[n], "cover") for n in cover],
+                                        strict=strict_media, ig=account)
+        if fails:
+            return Result(False, "media spec: " + "; ".join(fails[:3]))
     if cover:
         warns.append("cover image is not sent to Instagram (Postiz has no cover-image setting; verify on install): "
-                     "use 'Cover frame: <seconds>' for the reel's cover frame")
+                     "'Cover frame: <seconds>' sets the reel's cover frame; the Cover file is for the owner's review only")
     now = now or datetime.now(IST)
     at = checker.field(text, "Publish at")
     if at:
@@ -188,12 +202,12 @@ def prepare(account: Path, post: Path, niche: str | None = "igaming", now: datet
             return Result(False, f"slot {at} has passed (or is under 15 minutes away): a new slot needs a new yes (C1)")
         slot_from = "post"
     else:
-        slot = next_slot(account, now, except_sha=digest)
+        slot = next_slot(account, now, except_sha=digest, dry=dry)
         slot_from = "postiz.json slots" if slot else "postiz find-slot"
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
     return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,
-                                  "media_kind": kind, "media_files": [str(inbox / n) for n in names],
+                                  "media_kind": kind, "media_files": [str(paths[n]) for n in names],
                                   "alt_text": s.get("Alt text", ""), "ai_media": field_yes(text, "AI media"),
                                   "media_sha256": yes.get("media_sha256", ""), "approval_at": yes.get("at", ""),
                                   "cover_frame_ms": _cover_ms(checker.field(text, "Cover frame")),

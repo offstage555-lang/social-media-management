@@ -4,7 +4,7 @@
     python3 01_Main_Manager/setup/bootstrap.py --account <a> [--check | --yes | --verify | --list | --launchd]
 
 Same as `python3 -m smm.setup_tools ...` run from 03_Instagram/ (see that module for the details).
-The one-command installer for a new Mac is ./install.sh at the repo root.
+The one-command installer on any machine is `python3 install.py <a>` at the repo root (install.sh / install.ps1 wrap it).
 """
 import sys
 from pathlib import Path

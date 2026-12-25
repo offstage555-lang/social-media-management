@@ -1,6 +1,6 @@
 ---
 name: ig-19-content-strategy
-description: IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Sunday 14:00; First strategy on event (IST).
+description: "IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Sunday 14:00; First strategy on event (IST)."
 ---
 
 # IG-19 Content Strategist
@@ -13,9 +13,9 @@ description: IG-19 Content Strategist. Set the monthly content pillars, format m
 | --- | --- |
 | **Ye kya karta hai** | Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix. |
 | **Aapko kya dena hai** | Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko. |
-| **Aapko kya milega** | **Sunday 18:00 IST** weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
+| **Aapko kya milega** | **Sunday 12:30 IST** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
 | **Aapki approval** | **Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi). |
-| **Aapko kab batayega** | Sunday 18:00; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi. |
+| **Aapko kab batayega** | Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi. |
 
 ## 1. Job and growth deliverable
 
@@ -43,8 +43,8 @@ description: IG-19 Content Strategist. Set the monthly content pillars, format m
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Research brief | accounts/<a>/instagram/research/IG_brief_<week>.md | Yes |
-| Friday report | accounts/<a>/instagram/reports/ | Yes |
+| Research brief | accounts/<a>/instagram/research/IG_brief_<date>.md (Monday research brief) | Yes |
+| Friday report | accounts/<a>/instagram/reports/IG_growth_<date>.md (Friday) | Optional (missing on a new account: say so) |
 | LEARNINGS, OWNER_TASTE | accounts/<a>/instagram/knowledge/ | Yes |
 | Milestones | accounts/<a>/instagram/MILESTONES.md | Yes |
 
@@ -74,7 +74,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 | What | Where | When |
 | --- | --- | --- |
-| Yes or changes to the plan | Sheet (Plan row) or chat | Sunday by 20:00 |
+| Yes or changes to the plan | Chat with CUE (`smm.approve`, D-17) | Sunday by 20:00 |
 | Episode schedule and guests | Account Brief / chat | When known |
 
 ## 6. Steps
@@ -86,13 +86,13 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 5. Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.
 6. Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.
 7. Defines 1 or 2 recurring series so the audience knows what to expect.
-8. Sets 2 experiments for the month, each with a clear success number and an end date.
+8. Sets one experiment for the week (plan_check wants exactly one), with a clear success number and the day it is judged.
 9. For every planned slot, names one GOOD and one BAD example from the library that shows what to copy and what to avoid, with the row number.
 10. Writes the strategy brief that IG-20 and IG-21 will use.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/plans/IG_plan_<date>.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/plans/IG_plan_{date}.md (weekly-plan); accounts/<a>/instagram/plans/IG_pillars_{date}.md (pillars-monthly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Weekly Plan — IG-19 — <week>

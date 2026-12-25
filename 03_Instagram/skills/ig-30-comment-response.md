@@ -53,6 +53,8 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
+- `community-collect` (job): Comment and DM collector — community/comments_new.csv, dms_new.csv, items_seen.csv (paging: every media of 30 days, every comment page, every conversation)
+- `community-send` (job): Approved reply sender — community/sent.csv (ids and status only, never text)
 <!-- tools:end -->
 
 ## 5. Inputs from the owner
@@ -62,7 +64,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 | Yes or edits on the first set of templates and FAQ (system drafts them) | Sheet, AI Questions tab, or chat to CUE | Once, at setup |
 | Approve, edit or reject each draft | Chat with CUE (`smm.approve yes / edit / no <id>`; a Telegram bot later) | Within 24 hours (expires after 48 h) |
 | Where leads go (besides Meta Business Suite labels) | Account Brief: "How an enquiry should reach you" | Once |
-| Optional: categories allowed to go without asking | Strategy tab, "Replying to comments" | Only if he wants it |
+| (Not built) categories that may go without asking | none: every reply needs its own yes (D-18); auto-send is not built | - |
 
 ## 6. Steps
 

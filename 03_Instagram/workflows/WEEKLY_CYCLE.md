@@ -17,13 +17,13 @@ auditor reviews the IG Manager's own plan (RR-146: nobody approves their own wor
 | Mon 14:00 | research-brief | ig-manager | ig-00 | One brief for the week |
 | Mon 15:00 | upskill | ig-manager | ig-00 | Proposals only (`board/upskill/`); a person applies them after the owner's yes |
 | Tue 10:00 | scripts | writer | ig-22 | Reel and carousel scripts + recording brief (`script_check`); waits for the plan yes; re-runs when new clips land |
-| Wed 10:00 | draft-review | auditor | ig-07 (reviews ig-22) | Part A + PREDICTED verdict (`verdict_check`); FAIL = one rewrite of the script, captions wait |
-| Wed 14:00 | captions | writer | ig-26, ig-27 | One post pack file per post, `pack/<week>/post_<n>.md` with `Media:` (`pack_check`) |
+| Tue 12:00 | draft-review | auditor | ig-07 (reviews ig-22) | Part A + PREDICTED verdict (`verdict_check`); FAIL = one rewrite of the script, captions wait |
+| Daily 14:00 | captions | writer | ig-26, ig-27 | Daily batch (D-23): one post pack file per post for the next day, `pack/<week>/<date>/post_<n>.md` with `Media:` (`pack_check`); up to 16-17 posts a day |
 | Wed 16:00 | designs | writer | ig-23, ig-24, ig-25 | Carousel, cover and story briefs for the editor or Canva |
 | Wed 20:00 | (owner) | - | - | Recording deadline; editor drops the edited reels and covers in Drive `INPUT/02_EDITED` |
 | Thu 09:00 | trend-refresh | researcher | ig-01, ig-04 | Refresh of early or rising trends and audio |
-| Thu 10:00 | pack | ig-manager | ig-00 (reviews ig-22 to ig-27) | `checks/IG_pack_<date>.md`: PASS or REJECT per post; a REJECT gets one rewrite (captions redo) |
-| Thu 12:00 | (owner) | CUE | - | The pack is in CUE's report; the owner approves each post in chat (`smm.approve`) |
+| Daily 16:00 | pack | ig-manager | ig-00 (reviews ig-22 to ig-27) | `checks/IG_pack_<date>.md`: PASS or REJECT per post; a REJECT gets one rewrite (captions redo) |
+| Daily, after pack | (owner) | CUE | - | The pack is in CUE's report; the owner approves each post, or the whole day's pack with `smm.approve yes --pack <id>` (each post still recorded with its own hash; skip or reject single posts) |
 | Fri 10:00 | analysis-weekly | analyst | ig-10, ig-11, ig-13, ig-14 | Performance and retention verdicts |
 | Fri 12:00 | growth-report | analyst | ig-18 | Goal vs actual, pace needed |
 | Sun 10:00 | weekly-plan | ig-manager | ig-19, ig-20, ig-21 | Verdicts, next week's plan, one experiment (`plan_check`) |

@@ -1,6 +1,6 @@
 ---
 name: ig-08-audience-questions
-description: IG-08 Audience Question Researcher. Collect the real questions, doubts and pain points of the audience, in their own words, so content answers what people actually want to know. Runs: Question scan Monday 09:00 (job research-weekly) (IST).
+description: "IG-08 Audience Question Researcher. Collect the real questions, doubts and pain points of the audience, in their own words, so content answers what people actually want to know. Runs: Question scan Monday 09:00 (job research-weekly) (IST)."
 ---
 
 # IG-08 Audience Question Researcher
@@ -41,7 +41,7 @@ description: IG-08 Audience Question Researcher. Collect the real questions, dou
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Comments and repeated questions (no names) | IG-30 / IG-31 hand-off | Yes |
+| Comments and repeated questions (no names) | accounts/<a>/instagram/community/IG_comment-drafts_*.md, IG_dm-drafts_*.md (labels and items, no names) | Optional (missing on a new account: say so) |
 | Public questions in the niche | Competitors' public comments, forums | Optional |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
@@ -75,7 +75,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_questions_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/research/IG_research_{date}.md (research-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Audience Questions — IG-08 — <date>
@@ -83,6 +83,7 @@ Files: `accounts/<a>/instagram/research/IG_questions_YYYY-MM-DD.md`. Outputs sta
 ## For IG-19 / IG-05 / IG-22
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-08-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-08 — <date>' title.
 ```
 
 ## 8. Quality checks

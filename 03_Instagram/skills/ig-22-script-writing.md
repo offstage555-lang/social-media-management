@@ -9,7 +9,7 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har reel aur carousel ki script likhta hai: pehle 3 second ka hook (3 options), har second kya bolna aur screen par kya likhna, aur editor ke liye cut points. Aapke liye **recording brief** bhi banata hai. |
+| **Ye kya karta hai** | Har reel aur carousel ki script likhta hai: pehle 3 second ka hook (3 options), har second kya bolna aur screen par kya likhna, aur aapke clip model ke liye cut points (D-21). Aapke liye **recording brief** bhi banata hai. |
 | **Aapko kya dena hai** | Episode ka video Drive ke upload folder mein (transcript system khud banayega). Agar naya video record karna hai: recording brief padhkar usi hook ke saath record karke Drive mein daalna. |
 | **Aapko kya milega** | **Recording brief** (har video ka): aapke liye (host/owner) bilkul kaunse shabd pehle 3 second mein bolne hain (3 hook options), camera mein pehle frame mein kya dikhe, b-roll list, kya karna hai aur kya nahi. Guest ke liye sirf sawaal aur kaunsa clip moment chahiye, guest ke liye likhi hui lines kabhi nahi. Owner To-do tab mein ek line + Drive link. Script khud final post ke saath dikhegi. |
 | **Aapki approval** | Script ki alag approval nahi. Aap **final post** approve karte ho (Thursday), usme script ka asar hota hai. Recording brief ek to-do hai, approval nahi. |
@@ -105,7 +105,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
    - Use the guest's own words; any rephrasing goes on screen, never as their speech.
 3. **Lock-in zone** (2-4 lines after the hook): confirm the claim and show proof (a number, a named example, a screenshot).
 4. **Label the job and lane first** (RR-04, RR-12): `Job: reach` (stands alone) or `convert` (teaser for the episode); `Lane:` payments, licensing, markets or operators. Then **write the last line first** (RR-73): `Last line:`, `Emotion:` and, for a loop, the seam.
-5. **Timed reel:** HOOK 0-3 s, CONTEXT, VALUE (up to 3 points), PAYOFF, END. The **main payoff starts after 30% of the length and before the last 2-3 s** (RR-68); list content pays progressively (one point per VALUE beat, the biggest point is the PAYOFF beat). Re-hook every 7-10 s (zoom, text pop, b-roll). Guest clips: the guest's name and one credential on screen by 0:05 (a lower third in a beat row, RR-28). **Length: default 30-60 s, target 45-60 s; 60-90 s only for a strong story; 90-180 s only as a test; never over 180 s** (RR-87, CL-55, PLAYBOOK §5). About 2.5 spoken words a second; over 3.5 is too dense. Exact clip in/out and every cut for the editor; out-point about 0.3 s after the last word (RR-70, CL-27).
+5. **Timed reel:** HOOK 0-3 s, CONTEXT, VALUE (up to 3 points), PAYOFF, END. The **main payoff starts after 30% of the length and before the last 2-3 s** (RR-68); list content pays progressively (one point per VALUE beat, the biggest point is the PAYOFF beat). Re-hook every 7-10 s (zoom, text pop, b-roll). Guest clips: the guest's name and one credential on screen by 0:05 (a lower third in a beat row, RR-28). **Length: default 30-60 s, target 45-60 s; 60-90 s only for a strong story; 90-180 s only as a test; never over 180 s** (RR-87, CL-55, PLAYBOOK §5). About 2.5 spoken words a second; over 3.5 is too dense. Exact clip in/out and every cut for the owner's clip model (`## For clip model`, D-21); out-point about 0.3 s after the last word (RR-70, CL-27).
 6. **Carousel:** 7-10 slides; slide 1 is the promise in 8 words or fewer; slide 2 re-hooks; one idea per slide (35 words or fewer); last slide asks to save or send and names the episode ("Full talk: EP05, on our profile"). Never "link in bio" and never a link in the caption or comments: the bio link always points to the latest episode (RR-75, CL-69, F25).
 7. **Ending: exactly one of a loop line OR one specific ask, never both, never neither** (RR-72). Write `End type: loop` with a `Loop:` line, or `End type: ask` with one `CTA:` (save, send, follow, or comment-keyword only if approved). Carousels always end on an ask. Plus a **send reason** (who sends it to whom, why). No send reason = weak clip.
 8. **Recording brief** when new footage is needed (template in section 7). It scripts words only for the **host/owner**. For a **guest**, write the questions to ask and the clip moment each should produce (CLIP_RULES CL-01 to CL-05), never lines for the guest to say.
@@ -130,6 +130,8 @@ Format: <reel | carousel>
 Length target: <seconds (default 30-60, target 45-60) | slides>
 Language: <English; Spanish or Portuguese only if the guest speaks it>
 Guest: <name, one credential | none (host/owner to camera)>
+Recording: <none (clip from an episode already recorded) | new (needs the owner's recording: a brief is required)>
+Talent: <host | guest | host+guest> (optional; the brief's For: must match it)
 Source: <episode transcript + timestamps | planned topic: plans/<file> (claims to confirm on recording)>
 Clip in: <hh:mm:ss>
 Clip out: <hh:mm:ss>
@@ -167,7 +169,7 @@ Send reason: <who sends to whom, why>
 Sources: <transcript timestamps, files, links with dates>
 Self-score: <x>/20
 
-## For VE-00
+## For clip model
 ## For IG-24
 ## For IG-26
 ## Counter-point / risk
@@ -176,15 +178,17 @@ Self-score: <x>/20
 
 Times are `m:ss-m:ss` (`0:00-0:03`; an en dash or a trailing ` s` is accepted). Beat names: HOOK, CONTEXT, VALUE, REHOOK, PAYOFF, END. The main payoff is the last PAYOFF beat.
 
-Recording brief: `accounts/<a>/instagram/scripts/IG_record_<date>_<slug>.md`, linked in the sheet's **Owner To-do** tab. This is the **one recording-brief format** (the IG Manager's section 12 uses it too).
+Recording brief: **one per reel that needs new footage** (`Recording: new` in the script header, or a planned topic), at `accounts/<a>/instagram/scripts/IG_record_<date>_<slug>.md` with the script's own date and slug. `tools/script_check.py` checks each reel's brief with the script (Say first = the chosen hook's spoken line, Length within 5 s, the talent, the take names). A clip from an episode already recorded (`Recording: none`) needs no brief. This is the **one recording-brief format** (the IG Manager's section 12 uses it too). Example: `examples/IG-22-script-writer/good_brief.md`.
 
 ```
 # Recording brief — <slug> — record by <date>
 For: <host/owner to camera | guest interview: name>
+Language: English (say the lines exactly as written)
+For post: <date and slot of the post this recording is for>
 Say first (exactly): "<recommended spoken hook>"      (host/owner only; guest: "none, the guest speaks in their own words")
 Also record (test hooks): "<hook B>" | "<hook C>"     (host/owner only)
 First frame: <what the camera sees at 0 s>
-On screen (editor adds): <text hook>
+On screen (clip model adds): <text hook>
 Then say: <lock-in lines, in order>                   (host/owner only)
 Ask the guest: <question> -> aim: <the clip moment it should produce>   (guest only, one line per question; never lines to say)
 To confirm on recording: <planned-topic claims the guest must state on camera, or none>
@@ -192,7 +196,7 @@ B-roll: <shots to film or collect, as proof>
 Length: <seconds> | Takes: 2 of each hook, 1 of the rest
 Do: look at the lens; start mid-energy; one idea
 Don't: greet, introduce yourself, read from the phone
-Upload to: INPUT/01_VIDEO as <slug>_take1.mp4
+Upload to: INPUT/01_VIDEO as <slug>_hookA_take1.mp4, <slug>_hookB_take1.mp4, ... (one name per hook and take)
 ```
 
 ## 8. Quality checks
@@ -251,7 +255,7 @@ Draft review: the auditor runs DIAGNOSIS Part A and a PREDICTED Part C verdict (
 
 | To | What |
 | --- | --- |
-| VE-00 Video editor (02_Common_Teams, or the owner's editor folder) | Clip in/out, cuts, on-screen text, re-hooks |
+| The owner's clip model (D-21) | `## For clip model`: clip in/out, cuts, on-screen text, re-hooks. Its finished file goes to `INPUT/02_EDITED/instagram` named `<slug>.mp4` (the script's slug); the post pack's `Media:` names that file. If the model's cut differs from the script, the file wins and the writer updates the post pack to what the video really says before review |
 | IG-23 / IG-24 Designer | Carousel slide text; cover title for the reel |
 | IG-26 Caption Writer (writer) | Hook, keyword, CTA, send reason |
 | Auditor (ig-07 draft review) | Every script before the IG Manager sees it |

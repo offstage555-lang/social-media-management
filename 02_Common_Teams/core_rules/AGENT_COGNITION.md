@@ -120,4 +120,4 @@ permissions, platform rules or law.
 - Decide yourself: routine, low-risk, reversible work inside your role.
 - Always the owner: each post before publishing, paid ads, any spending, external commitments, sensitive public
   statements, major brand changes, deleting important assets, anything outside granted permissions.
-- DMs, comments and leads stay locked.
+- DMs, comments and leads: replies are drafted by the agents and sent only after the owner's yes for that exact text (C20, D-18; `tools/community_send.py`). Superseded: the old "stay locked" rule.

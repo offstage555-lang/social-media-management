@@ -1,6 +1,6 @@
 ---
 name: ig-15-competitor-reels
-description: IG-15 Competitor Reels Analyst. Find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying. Runs: Outlier analysis Monday 12:00 (IST).
+description: "IG-15 Competitor Reels Analyst. Find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying. Runs: Outlier analysis Monday 12:00 (IST)."
 ---
 
 # IG-15 Competitor Reels Analyst
@@ -41,7 +41,7 @@ description: IG-15 Competitor Reels Analyst. Find which competitor reels beat th
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Competitor log | accounts/<a>/instagram/research/competitors/ | Yes |
+| Competitor log | accounts/<a>/instagram/research/IG_research_<latest date>.md (Competitor Log block) and accounts/<a>/instagram/data/IG_competitors.csv | Optional (missing on a new account: say so) |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -79,13 +79,21 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_competitor-reels_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_competitors_{date}.md (competitor-analysis) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Competitor Reels — IG-15 — <week>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 | Account | Reel link | Views vs median | Hook | Format | Length | Share trigger | Our version |
 ## Must not copy
+## Data gaps
+## For IG-22
+## For IG-19
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-15-*/good.md
 ```
 
 ## 8. Quality checks

@@ -283,6 +283,9 @@ def render(ig, brief_path, brand):
     except json.JSONDecodeError as e:
         brief, files = {}, []
         issues.append(f"brief.json is not valid JSON ({e.msg} line {e.lineno})")
+    if not isinstance(brief, dict):
+        issues.append("brief.json must be one JSON object (not a list)")
+        brief = {}
     kind = brief.get("kind", "carousel")
     files = []
     if brief and kind not in SIZES:
@@ -304,7 +307,9 @@ def render(ig, brief_path, brand):
     notes = brand.get("_notes", [])
     rep = [f"# Render report — {folder.name}", f"Kind: {kind}  Files: {', '.join(files) or 'none'}", f"Issues: {len(issues)}"]
     rep += [f"- {i}" for i in issues] + ([f"Note: {n}" for n in notes])
-    (folder / "render_report.md").write_text("\n".join(rep) + "\n", encoding="utf-8")
+    tmp = folder / ".render_report.md.tmp"
+    tmp.write_text("\n".join(rep) + "\n", encoding="utf-8")
+    os.replace(tmp, folder / "render_report.md")
     return files, issues
 
 
@@ -314,8 +319,18 @@ def load_brand(acc):
         b = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
     except json.JSONDecodeError:
         b = {}
+    if not isinstance(b, dict):
+        b = {}
     b.setdefault("colors", {}); b.setdefault("fonts", {})
     b["_notes"] = [] if p.exists() else ["no brand kit (accounts/<a>/brand/brand.json): neutral colours and a system font used (S12)"]
+    if not isinstance(b["colors"], dict):
+        b["colors"] = {}
+    for k, v in list(b["colors"].items()):          # validated once: "red", "#fff" or a typo never crashes a render
+        if not HEX.match(str(v)):
+            b["_notes"].append(f"brand colour {k}={str(v)[:20]!r} is not #RRGGBB: the default colour is used")
+            del b["colors"][k]
+    if not isinstance(b["fonts"], dict):
+        b["fonts"] = {}
     for k, v in list(b["fonts"].items()):
         fp = (Path(v) if Path(v).is_absolute() else acc / "brand" / v).resolve()
         ok = fp.suffix.lower() in (".ttf", ".otf", ".ttc") and fp.is_file() and (inside(fp, acc / "brand") or str(fp) in FONTS)
@@ -340,7 +355,14 @@ def main():
     root = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[2])
     acc = root / "accounts" / a.account
     ig = acc / "instagram"
-    todo = [ig / a.brief] if a.brief else due(ig)
+    if a.brief:
+        b = (ig / a.brief).resolve()
+        if not inside(b, ig / "designs") or b.name != "brief.json":
+            print("REFUSED: --brief must be designs/<folder>/brief.json of this account")
+            return 2
+        todo = [b]
+    else:
+        todo = due(ig)
     brand = load_brand(acc)
     total = 0
     for b in todo:

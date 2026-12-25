@@ -1,6 +1,6 @@
 ---
 name: ig-23-post-design
-description: IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design brief Wednesday 16:00 (IST).
+description: "IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design brief Wednesday 16:00 (IST)."
 ---
 
 # IG-23 Post and Carousel Designer
@@ -13,7 +13,7 @@ description: IG-23 Post and Carousel Designer. Design feed posts and carousels f
 | --- | --- |
 | **Ye kya karta hai** | Carousel aur image posts ke design banata hai (brand kit se, HTML se PNG). Designer abhi nahi hai to design brief banta hai. |
 | **Aapko kya dena hai** | Ek baar: **Brand Kit** tab mein logo, fonts, 2-4 rang (Drive links). Designer na ho tab tak: brief se Canva mein bana kar Drive mein daalna (ya kisi designer se). |
-| **Aapko kya milega** | Thursday pack mein carousel ki slides (PNG) ya design brief. |
+| **Aapko kya milega** | Roz ke pack mein carousel ki slides (PNG, render job se), post ke 'Media: designs/<folder>/slide_01.png, ...' line ke saath. |
 | **Aapki approval** | Design final post ke saath approve hota hai. |
 | **Aapko kab batayega** | Brand kit na ho to setup mein ek baar. |
 
@@ -25,7 +25,7 @@ description: IG-23 Post and Carousel Designer. Design feed posts and carousels f
 
 ## 2. Who runs it
 
-- Lean team agent: **designer (until it exists: writer writes a design brief, owner or Canva makes it)**, model **sonnet**.
+- Lean team agent: **writer (writes brief.json; the render job, Python, makes the PNGs)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
 ## 3. When and how often (IST)
@@ -77,11 +77,11 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Keeps text readable on a phone: minimum font size from the brand kit, strong contrast, no more than about 30 words per slide.
 5. Makes slide 1 stop the scroll and the last slide carry the CTA.
 6. Adds the logo or handle in the same place on every slide.
-7. Exports PNG files named IG_<date>_<slug>_<slide no.> and saves the editable design link.
+7. Writes designs/<date>_<slug>/brief.json; tools/render.py makes slide_NN.png from it (no editable design link).
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/slide_XX.png (1080x1350)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/designs/<date>_<slug>/brief.json (writer, job designs); tools/render.py writes slide_NN.png + render_report.md there (local, never Drive)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 slide_01.png ... slide_NN.png

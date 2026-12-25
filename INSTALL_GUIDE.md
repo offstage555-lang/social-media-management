@@ -1,18 +1,111 @@
 # INSTALL_GUIDE: final installation of the whole project (every platform, one go)
 
-This is the one guide for installing the OFFSTAGE social media system on its final machine: the owner's MacBook
-(today's decision, D-15) or a Linux server later. It covers every platform team in one pass. Instagram is ready now.
-The YouTube, Facebook and LinkedIn sections are filled in when those teams are built.
+This is the one guide for installing the OFFSTAGE social media system on its final machine. It runs anywhere (D-22):
+**Claude Code in the cloud (the main target)**, a Linux server, the owner's Mac terminal, or a Windows PC. One Python
+installer does the same steps on each (`python3 install.py <account>`); section 0 gives the exact steps per target.
+It covers every platform team in one pass. Instagram is ready now. The YouTube, Facebook and LinkedIn sections are filled
+in when those teams are built.
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
-- Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook, D-16/D-21
-  media from Drive, D-17 approvals in chat, D-19 auto-install, **D-20 Postiz for all scheduling**, **D-21 clips from the owner's model**).
+- Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
+  D-16/D-21 media from Drive, D-17 approvals in chat, D-19 auto-install, **D-20 Postiz for all scheduling**, **D-21 clips from the
+  owner's model**, **D-22 deploy anywhere, Claude Code cloud first**, **D-23 volume: daily batches and pack approvals**).
 - Lines marked **verify on install** could not be confirmed from the official docs on 25 Dec 2026. Check them when you install,
   then fix this guide.
 
 > **Start the developer app approvals first, on day one.** Meta App Review and Business Verification, Google's OAuth
 > verification for YouTube uploads, TikTok's audit and LinkedIn's product access can take **days to weeks**. Until they
 > are approved, posting works only for accounts that have a role on the app (admin/developer/tester).
+
+---
+
+## 0. Deploy targets (exact steps)
+
+Whatever the target, the parts are the same: the code (this public repo), the account's state (`accounts/<a>/`, never in
+git), the secrets (never in git or chat), the media (Drive `INPUT/`), Postiz (it must keep running between hourly runs) and
+the hourly tick (`python -m smm.runner tick --account <a>`). `python3 -m smm.host` (from `03_Instagram/`) prints what it
+detected: OS, deploy target, scheduler, Python.
+
+| Target | Hourly run | State | Secrets | Media | Postiz |
+| --- | --- | --- | --- | --- | --- |
+| **Claude Code cloud** (main) | Claude Code scheduled task, hourly (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`) | private state repo (`state_sync.py pull/push`) | the task's environment variables | Drive API or rclone (`tools/drive_fetch.py`, job `drive-fetch`) | on a server or VPS, reached by https |
+| Linux server | systemd user timer (or cron) | local disk (+ private state repo as backup) | `accounts/<a>/.env` | rclone (`drive_fetch.py` or the cron in 4.2) | the same server (Docker Engine) |
+| Mac | launchd LaunchAgent | local disk (Time Machine) | `accounts/<a>/.env` | Drive for Desktop | Docker Desktop on the Mac |
+| Windows | Task Scheduler (schtasks), hourly | local disk | `accounts\<a>\.env` | Drive for Desktop (`G:\My Drive\INPUT`) | Docker Desktop (WSL 2) on the PC, or a server |
+
+### 0.1 Claude Code cloud (main target)
+
+A cloud session is cloned fresh for every run and thrown away after it, so nothing may live only on its disk.
+
+1. **Postiz on a server first** (it cannot run in the cloud session; the setup in the cloud lists docker, the Postiz stack, its
+   public URL and the Meta app as `n/a` because they are done on that server): any small Linux VPS (2 vCPU, 4 GB) with section 0.2
+   steps 1-4, its public https address (section 7), the Meta app keys and Instagram connected in Postiz (section 4.1 steps 2-6).
+   Note its API URL `https://<postiz host>/api/public/v1` and its API key.
+2. **Private state repo**: `gh repo create <you>/<account>-state --private`. On any machine with the repo and the account
+   folder: `python3 01_Main_Manager/setup/state_sync.py --account <a> init --remote https://github.com/<you>/<account>-state.git`
+   (it refuses a public remote; `.env*`, tokens, logs, media, comments, DMs and leads are never pushed).
+3. **Drive access without Drive for Desktop**: a Google Cloud service account (tools.json `drive-api` steps), share the INPUT
+   folders with its e-mail (Viewer), put the folder ids into `accounts/<a>/instagram/config.json` `drive_folders`
+   (`{"video_inbox": "<01_VIDEO id>", "edited_inbox": "<02_EDITED/instagram id>", "photo_inbox": "<03_PHOTO id>"}`), commit it
+   to the state repo (`state_sync.py push`). rclone instead: `SMM_RCLONE_REMOTE=gdrive` and folder paths.
+4. **The scheduled task**: in Claude Code create a scheduled task, hourly at minute 2, with two repositories (this repo,
+   read; the state repo, push). Put every secret into the task's **environment variables**, never into the prompt:
+   `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`,
+   `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `GOOGLE_SERVICE_ACCOUNT_JSON`, and
+   `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`: the agents' headless `claude -p` runs inside the task use it; check it
+   on the first manual run, it is not verified offline) (two accounts on
+   one task: prefix a value with `SMM_<ACCOUNT>__`, e.g. `SMM_OFFSTAGE__IG_ACCESS_TOKEN`). Network allowlist:
+   `graph.facebook.com`, your Postiz host, `www.googleapis.com`, `oauth2.googleapis.com`, `script.google.com`,
+   `script.googleusercontent.com`, the news feed hosts, `pypi.org`, `files.pythonhosted.org`. Paste the prompt from
+   `CLOUD_TASK_PROMPT.md`.
+5. **The weekly token refresh**: the task cannot rewrite its own environment. When the refresh makes a new token, CUE's report
+   says so (`board/secret_update_needed.json`, names only); the owner runs
+   `python3 01_Main_Manager/setup/set_secret.py --account <a> --show-cloud-update` in a session and copies the value into the
+   task's settings. A Page or Business System User token never expires and avoids this step (better).
+6. **Check**: run the task once by hand; `python3 -m smm.setup_tools --account <a> --check` in the task shows `deploy: cloud`
+   and the cloud-only tools; `python3 -m smm.runner report --account <a>` after the run.
+
+### 0.2 Linux server (Ubuntu 22.04/24.04 or Debian 12; Fedora with dnf)
+
+```
+sudo apt-get update && sudo apt-get install -y git python3 python3-venv python3-pip ffmpeg tesseract-ocr rclone
+curl -fsSL https://get.docker.com | sudo sh            # Docker Engine + compose plugin (v2.24+), Docker's own packages
+sudo usermod -aG docker $USER && newgrp docker
+curl -fsSL https://claude.ai/install.sh | bash          # Claude Code CLI (verify on install); then: claude setup-token on a logged-in machine
+git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management
+python3 install.py <account>                            # the same 7 steps as everywhere; sudo lines are shown, never run
+python3 01_Main_Manager/setup/set_secret.py --claude-token   # paste the setup-token (hidden); agents load it
+sudo loginctl enable-linger $USER                       # the user timer keeps running after logout
+```
+
+`install.py` step 6 writes and enables `~/.config/systemd/user/offstage-smm-<a>.{service,timer}` (or a crontab line where
+there is no user systemd). Media: section 4.2 (rclone). Postiz: `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack up`, then section 7.
+
+### 0.3 Mac (the owner's MacBook, D-15)
+
+```
+git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management
+./install.sh <account>      # finds or installs Python 3.10+ (Homebrew, your typed yes), then runs python3 install.py <account>
+```
+
+Then section 4.1. The launchd job is `~/Library/LaunchAgents/com.offstage.smm.<a>.plist` (minute 2 of every hour). Keep the Mac
+awake at each posting slot when Postiz runs on it.
+
+### 0.4 Windows 10/11
+
+In PowerShell:
+
+```
+winget install -e --id Git.Git
+git clone https://github.com/offstage555-lang/social-media-management.git; cd social-media-management
+powershell -ExecutionPolicy Bypass -File .\install.ps1 <account>    # finds or installs Python 3.12 (winget), then py install.py <account>
+```
+
+Setup installs ffmpeg, Tesseract, Google Drive for Desktop and Docker Desktop with winget (the Claude Code installer is a
+piped script, so it is shown as your step: `irm https://claude.ai/install.ps1 | iex`). Drive for Desktop shows the Drive as
+`G:\My Drive`; setup finds `G:\My Drive\INPUT\...` by itself (or set `SMM_DRIVE_ROOT`). Step 6 creates the Task Scheduler
+task `OFFSTAGE-smm-<a>` (hourly). Docker Desktop needs WSL 2 (it offers to turn it on). Every command in this guide works the
+same with `py` instead of `python3` and `.venv\Scripts\python.exe` instead of `../.venv/bin/python`.
 
 ---
 
@@ -45,12 +138,12 @@ Only Python sends. Agents draft and review; they never get Postiz (API, MCP or C
 
 | Part | Minimum | Recommended | Notes |
 | --- | --- | --- | --- |
-| OS | macOS 13+ (Apple Silicon or Intel) or Ubuntu 22.04/24.04 LTS | same | Other Linux: adapt the `apt-get` lines |
+| OS | macOS 13+, Ubuntu 22.04/24.04, Debian 12, Fedora 39+, Windows 10/11, or a Claude Code cloud session | same | per-OS install commands in `team/tools.json` |
 | CPU | 2 vCPU | 4 vCPU | Postiz docs: 2 vCPU minimum, 4 recommended [P1] |
 | RAM | 4 GB free for the whole system | 8 GB+ | Postiz alone: 2 GB minimum, 8 GB recommended, 4 GB+ with scheduled workflows [P1]; Temporal's Elasticsearch is set to 256 MB heap in the official compose [P2]; faster-whisper "small" needs about 1-2 GB while transcribing (verify on install); Claude Code CLI is light (the models run in the cloud) |
-| Disk | 40 GB free | 100 GB+ | Postiz: 20 GB minimum, 50 GB recommended, plus the uploads volume [P1]. At 400-500 short videos a month per platform the uploads volume grows fast: plan cleanup or Cloudflare R2 (section 9) |
+| Disk | 40 GB free | 100 GB+ | Postiz: 20 GB minimum, 50 GB recommended, plus the uploads volume [P1]. At 400-500 short videos a month per platform the uploads volume grows fast: plan cleanup (section 9) or Cloudflare R2 (section 7) |
 | Docker | Docker Desktop (Mac) or Docker Engine + Compose v2 (Linux) | Compose v2.24+ | Our override uses `!override` (Compose 2.24+) |
-| Python | 3.10+ | 3.12 | `install.sh` makes a private `.venv` |
+| Python | 3.10+ | 3.12 | `install.py` makes a private `.venv` (`bin/python`, Windows `Scripts\python.exe`) |
 | Other | git, ffmpeg/ffprobe, Claude Code CLI (logged in) | Tesseract, Chromium (Playwright) | installed by `install.sh` / `smm.setup_tools` |
 | Network | Outbound HTTPS + Tailscale Funnel (free) | your own domain on Cloudflare (stable) | Postiz needs a public HTTPS address for OAuth callbacks and media fetches (section 7): free with Tailscale Funnel, stable with your own domain |
 | Power | MacBook awake most of the day | a server that never sleeps | While the machine sleeps nothing runs; CUE's report says so |
@@ -119,13 +212,13 @@ Known now:
 ### TikTok, X and others (not planned yet)
 
 Postiz supports them (`TIKTOK_CLIENT_ID/SECRET`, `X_API_KEY/SECRET`, …) [P2]. TikTok pulls media from a public URL, so it needs
-the public HTTPS address or R2 (section 9) [P11]. Add a section here when a team is planned.
+the public HTTPS address or R2 (section 7) [P11]. Add a section here when a team is planned.
 
 ---
 
 ## 4. Step by step
 
-**How to read the commands.** `install.sh` makes the virtual environment at the repo root: `social-media-management/.venv`.
+**How to read the commands.** `install.py` makes the virtual environment at the repo root: `social-media-management/.venv`.
 Every command below that starts with `python3`/`python` runs **from `03_Instagram/` with that venv active**. Once per terminal:
 
 ```
@@ -133,7 +226,8 @@ cd ~/social-media-management/03_Instagram      # where you cloned it
 source ../.venv/bin/activate                   # now `python3` is the venv's Python (it has pytest and the smm package)
 ```
 
-Commands that start with `./install.sh` run from the repo root (`cd ..`). Commands shown with `03_Instagram/...` in the path
+Commands that start with `python3 install.py` or `./install.sh` run from the repo root (`cd ..`). Windows: `py` for `python3`,
+`..\.venv\Scripts\Activate.ps1` for `source ../.venv/bin/activate`. Commands shown with `03_Instagram/...` in the path
 (e.g. `python3 03_Instagram/tools/...`) run from the repo root with the venv active.
 
 ### 4.1 MacBook (today)
@@ -144,12 +238,13 @@ git clone https://github.com/offstage555-lang/social-media-management.git
 cd social-media-management
 
 # 2. everything free + Docker + Postiz, then the logins one by one (safe to run again)
-./install.sh <account>
+./install.sh <account>          # = Python 3.10+ (Homebrew with your typed yes), then python3 install.py <account>
 ```
 
-`install.sh` steps: Python 3.10+ (Homebrew with your typed yes) → `.venv` + `pip install -e "03_Instagram[all]"` → agents and skills
-into Claude Code → `accounts/<account>/` → `smm.setup_tools` (every tool in `03_Instagram/team/tools.json`: install the free ones;
-**Docker Desktop with your yes**; then `smm.postiz_stack up` by itself; then the logins) → hourly launchd job → next step.
+`install.py` steps: Python 3.10+ → `.venv` + `pip install -e "03_Instagram[all]" -c 03_Instagram/constraints.txt` (skipped when
+nothing changed) → agents and skills into Claude Code → `accounts/<account>/` → `smm.setup_tools` (every tool in
+`03_Instagram/team/tools.json`: install the free ones; **Docker Desktop with your yes**; then `smm.postiz_stack up` by itself; then
+the logins) → hourly job (`smm.host`: launchd here) → next step.
 
 What `smm.postiz_stack up` does (no manual steps):
 1. clones `https://github.com/gitroomhq/postiz-docker-compose` into `~/.offstage/postiz/postiz-docker-compose` (outside git) [P2];
@@ -184,17 +279,10 @@ Open the repo folder in Claude Code and say **"start, account <account>"**.
 ### 4.2 Linux server (later)
 
 ```
-sudo apt-get update
-sudo apt-get install -y git python3 python3-venv python3-pip ffmpeg tesseract-ocr rclone docker.io docker-compose-v2
-sudo usermod -aG docker $USER && newgrp docker        # or log out and in
-curl -fsSL https://claude.ai/install.sh | bash          # Claude Code CLI (official installer; verify on install), then: claude  (log in)
-git clone https://github.com/offstage555-lang/social-media-management.git && cd social-media-management
-./install.sh <account>
-```
-
+See section 0.2 for the exact commands (Docker's own packages via get.docker.com: Ubuntu's `docker.io`/`docker-compose-v2`
+can be older than the Compose 2.24 our override needs, and Debian has no `docker-compose-v2`).
 On Linux, setup never runs `sudo` or a piped script itself: such steps appear as `NEED` lines with the exact command.
-Docker Compose must be v2.24+ (`docker compose version`); Ubuntu's `docker-compose-v2` package may be older: then install
-Docker's own packages from docs.docker.com (verify on install).
+The setup check requires Compose v2.24+ (`docker compose version`).
 
 **Drive on a server (rclone instead of Drive for Desktop):**
 
@@ -214,9 +302,13 @@ Every 15 minutes (systemd user timer, or cron):
 Then point `accounts/<account>/instagram/config.json` at `~/offstage-input/01_VIDEO`, `~/offstage-input/02_EDITED/instagram`,
 `~/offstage-input/03_PHOTO` (setup asks). The edited files must be complete before the owner approves: approval stores their sha256.
 
-**Hourly run:** `install.sh` calls `smm.setup_tools --timer`, which writes and enables
-`~/.config/systemd/user/offstage-smm-<account>.{service,timer}` (minute 2 of every hour). Keep user timers running after logout:
-`sudo loginctl enable-linger $USER`. Cron alternative:
+**Or let the system fetch:** `tools/drive_fetch.py` (job `drive-fetch`) does the same copy with `SMM_RCLONE_REMOTE=gdrive`
+and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step 3), and points the inboxes at its cache.
+
+**Hourly run:** `install.py` calls `smm.host --install`, which writes and enables
+`~/.config/systemd/user/offstage-smm-<account>.{service,timer}` (minute 2 of every hour; the service reads
+`~/.config/offstage-smm/claude.env`). Keep user timers running after logout: `sudo loginctl enable-linger $USER`. Cron alternative
+(used by itself when there is no user systemd):
 `2 * * * * cd ~/social-media-management/03_Instagram && ../.venv/bin/python -m smm.runner tick --account <account> >> ../accounts/<account>/instagram/logs/tick.log 2>&1`
 
 **Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
@@ -239,7 +331,8 @@ Then point `accounts/<account>/instagram/config.json` at `~/offstage-input/01_VI
 | `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `slots.<platform>` (IST `HH:MM` list), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
 | `~/.offstage/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
-| `~/.config/aiteam-hive/claude.env` (server only) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
+| `~/.config/offstage-smm/claude.env` (server only; Windows `%APPDATA%\offstage-smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
+| Claude Code cloud task environment | the `.env` names above (optionally `SMM_<ACCOUNT>__<NAME>`), `GOOGLE_SERVICE_ACCOUNT_JSON` | the owner, in the task settings (section 0.1) |
 
 Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*` / Meta keys; `.env` reads are denied to agents.
 
@@ -257,7 +350,10 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
 - Never twice: `board/postiz_log.csv` (+ `board/published.csv`); a lost answer is looked up in Postiz (`GET /posts`) before any resend [P15].
 - After the slot, `reconcile` reads each post's state (`QUEUE`, `PUBLISHED` with `releaseURL`, `ERROR` with `error`) [P15]:
   live links appear in CUE's report; errors go to **Dikkat** and are never resent automatically.
-- Volume: ~400-500 shorts a month per platform ≈ 15-17 a day per platform. Postiz limits create-post calls per hour
+- Volume (D-23): ~400-500 shorts a month per platform ≈ 15-17 a day per platform. The caption job writes a daily batch
+  (`pack/<week>/<date>/`), `postiz.json` starts with 16 IST slots a day per platform, and the owner can answer a whole day's
+  pack he was shown in one go (`smm.approve list --pack <date>`, `yes --pack <id>`: one ledger row per post, each with its own
+  sha256). Postiz limits create-post calls per hour
   (`API_LIMIT`; default 90 self-hosted per the docs, the shipped compose sets 30, **we set 300**) [P5][P16]; the runner sends at
   most `max_per_tick` (10) posts per tick per account, so a backlog drains over a few hours. The platforms' own daily publishing
   limits still apply (Instagram's content publishing limit: verify on install in Meta's docs).
@@ -365,7 +461,7 @@ and untar uploads into the `postiz-docker-compose_postiz-uploads` volume (volume
 
 ```
 cd ~/social-media-management && git pull
-./install.sh <account>                         # same steps as the first install; safe to run again (pip, agents, tools, timer)
+python3 install.py <account>                   # same steps as the first install; safe to run again (pip only when pyproject changed)
 cd 03_Instagram && source ../.venv/bin/activate
 python3 -m pytest -q
 python3 -m smm.postiz_stack backup && python3 -m smm.postiz_stack update     # git pull compose repo, docker compose pull, up -d
@@ -387,14 +483,16 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 | `NEED POSTIZ` / HTTP 401 | key missing or wrong | new key in Postiz > Settings > Public API; `set_secret.py --account <a> --set POSTIZ_API_KEY` |
 | `NEED POSTIZ_CHANNEL` | channel id not saved | `postiz_publish.py --account <a> channels --save instagram=<id>` |
 | HTTP 429 in Dikkat | Postiz hourly `API_LIMIT` reached | retried next tick by itself; raise `API_LIMIT` in `stack.env`, then `up` |
-| "Instagram ne mana kiya" (Postiz ERROR) | permission not approved, media not reachable from the internet, spec problem | check the error text; App Review / tester role [P6]; public HTTPS or R2; fix, then retry in Postiz |
+| "Instagram ne mana kiya" (Postiz ERROR) | permission not approved, media not reachable from the internet, spec problem | check the error text; App Review / tester role [P6]; public HTTPS or R2; fix it, then the owner gives a new yes (a new version) and the publisher sends it (never post from the Postiz app) |
 | "Insufficient developer role" | account is not a tester on the app | App Roles > Instagram Tester, accept in Instagram settings [P6] |
 | LinkedIn `NotEnoughScopes` | a scope/product missing | add the products of section 3 [P10] |
 | Post stays `sending` | the run stopped mid-call | the next tick looks it up in Postiz by our key; never doubled |
 | "Postiz band/bigda hai" in Dikkat | Postiz down (Mac asleep, Docker stopped) or overloaded | nothing to do if it comes back; else `postiz_stack status`; posts resume by themselves |
 | `NEED POSTIZ_PUBLIC_URL` | Postiz gave a localhost media URL | set the public HTTPS address (section 7) or R2 |
 | "old version ... still in Postiz" | your no/edit could not delete the old post yet (Postiz down) | the next tick deletes it; the new version waits |
-| Runner did not run | Mac asleep / timer off | `launchctl list | grep offstage` or `systemctl --user list-timers` |
+| Runner did not run | Mac asleep / timer off | `launchctl list | grep offstage`, `systemctl --user list-timers`, `crontab -l`, `schtasks /Query /TN OFFSTAGE-smm-<a>`, or the cloud task's run history |
+| "cloud task ke environment mein naya value" in Karna hai | the weekly token refresh in the cloud | section 0.1 step 5 |
+| `NEED DRIVE_API` / `NEED DRIVE_FOLDERS` | cloud or server without Drive for Desktop | section 0.1 step 3 |
 
 ---
 
@@ -428,5 +526,5 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 ## 12. Keep this guide updated
 
 When a platform team is added (YouTube, Facebook, LinkedIn, X, …), or Postiz, a developer app or an install step changes:
-update sections 3, 4.3, 5 and 10 **in the same change**, add the tool entries to that team's `team/tools.json`, and remove
+update sections 0, 3, 4.3, 5 and 10 **in the same change**, add the tool entries to that team's `team/tools.json`, and remove
 "verify on install" from every line you confirmed. This guide must always install **every** platform in one go.

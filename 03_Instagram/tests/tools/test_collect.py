@@ -83,7 +83,7 @@ class Collect(unittest.TestCase):
         shutil.rmtree(self.root, ignore_errors=True)
 
     def run_c(self, *args):
-        env = dict(os.environ, IG_GRAPH_SCHEME="http", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1", HTTPS_PROXY="", HTTP_PROXY="", https_proxy="", http_proxy="")
+        env = dict(os.environ, SMM_ROOT=str(self.root), IG_GRAPH_SCHEME="http", NO_PROXY="127.0.0.1", no_proxy="127.0.0.1", HTTPS_PROXY="", HTTP_PROXY="", https_proxy="", http_proxy="")
         p = subprocess.run([sys.executable, str(COLLECT), "--account", ACCT, *args], cwd=self.root, env=env, capture_output=True, text=True)
         self.assertNotIn("secret-token-x", p.stdout + p.stderr)
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
@@ -159,3 +159,12 @@ class Collect(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_due_snapshots_moved_into_ig_collect():
+    sys.path.insert(0, str(COLLECT.parent))
+    import ig_collect
+    assert ig_collect.due_snapshots(10, set()) == []
+    assert ig_collect.due_snapshots(30, set()) == [24]
+    assert ig_collect.due_snapshots(80, {24}) == [72]
+    assert ig_collect.due_snapshots(200, {24, 72, 168}) == []

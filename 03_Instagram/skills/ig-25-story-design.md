@@ -1,6 +1,6 @@
 ---
 name: ig-25-story-design
-description: IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Story brief Wednesday 16:00; Highlight covers on event (IST).
+description: "IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Story brief Wednesday 16:00; Highlight covers on event (IST)."
 ---
 
 # IG-25 Story Designer
@@ -25,7 +25,7 @@ description: IG-25 Story Designer. Design story sequences, interactive stickers 
 
 ## 2. Who runs it
 
-- Lean team agent: **designer (or writer brief)**, model **sonnet**.
+- Lean team agent: **writer (writes brief.json; the render job makes the frames; the owner posts stories)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 4 (see `agents/ig-manager.md` section 2).
 
 ## 3. When and how often (IST)
@@ -79,7 +79,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/stories/<date>/frame_XX.png`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/designs/stories/<date>/brief.json (kind story); tools/render.py writes frame_NN.png (the owner posts stories by hand)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 frame_01..05.png + stickers.md (poll/question text)

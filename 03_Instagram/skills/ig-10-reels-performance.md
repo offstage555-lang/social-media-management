@@ -1,6 +1,6 @@
 ---
 name: ig-10-reels-performance
-description: IG-10 Own Reels Performance Analyst. Explain how each of our reels performed against our own normal level and what made the winners win and the losers lose. Runs: Quick check 13:00; Weekly section Friday 10:00 (IST).
+description: "IG-10 Own Reels Performance Analyst. Explain how each of our reels performed against our own normal level and what made the winners win and the losers lose. Runs: Quick check 13:00; Weekly section Friday 10:00 (IST)."
 ---
 
 # IG-10 Own Reels Performance Analyst
@@ -83,16 +83,21 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_own-reels_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_reel72_{date}.md (reel-check); accounts/<a>/instagram/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Reels Report — IG-10 — <week>
-<numbers block written by Python, hash-locked>
-## Findings (3, with evidence)
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 ## Next week's test (one variable)
-## For IG-18 / IG-19 / IG-22
+## Data gaps
+## For IG-18
+## For IG-19
+## For IG-22
 ## Counter-point / risk
 ## Next step
+Example that passes tools/analytics_check.py: examples/IG-10-*/good.md
 ```
 
 ## 8. Quality checks

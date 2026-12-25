@@ -22,17 +22,14 @@ All these files stay in accounts/<a>/ (git-ignored, C8).
 """
 from __future__ import annotations
 
-import csv
 import hashlib
-import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from smm import fileio, graph
 
 KINDS = ("comment_reply", "private_reply", "dm")
 MAX_REPLY = 300
@@ -71,11 +68,7 @@ def item_sha(d: dict) -> str:
 
 
 def _time(s: str) -> datetime | None:
-    try:
-        t = datetime.fromisoformat((s or "").replace("Z", "+00:00").replace("+0000", "+00:00"))
-        return t if t.tzinfo else t.replace(tzinfo=timezone.utc)
-    except ValueError:
-        return None
+    return fileio.parse_time(s, timezone.utc)
 
 
 def window_closed(d: dict, now: datetime) -> str:
@@ -190,11 +183,12 @@ def check_file(path: Path, niche: str | None = None) -> list[str]:
     return out
 
 
-def replace_draft(path: Path, item: str, new_text: str, old_text: str | None = None) -> None:
-    """Put the owner's own text in the one block of this item (whose draft is old_text, when given)."""
+def replace_draft(path: Path, item: str, new_text: str, old_text: str | None = None) -> bool:
+    """Put the owner's own text in the one block of this item (whose draft is old_text, when given). Returns False (and
+    leaves the file untouched) when that block is not found."""
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     starts = [i for i, l in enumerate(lines) if re.match(r"^##\s+item\s+", l, re.I)] + [len(lines)]
-    for a, b in zip(starts, starts[1:]):
+    for a, b in zip(starts, starts[1:], strict=False):
         if lines[a].split(None, 2)[-1].strip() != item:
             continue
         dl = next((i for i in range(a, b) if re.match(r"^\s*draft\s*:", lines[i], re.I)), None)
@@ -204,13 +198,21 @@ def replace_draft(path: Path, item: str, new_text: str, old_text: str | None = N
         for i in range(a, b):
             if re.match(r"^\s*template\s*:", lines[i], re.I):
                 lines[i] = "template: owner"
-        break
-    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+        fileio.atomic_write_text(Path(path), "\n".join(lines) + "\n")
+        return True
+    return False
+
+
+HANDLED_DAYS = 30
 
 
 def handled_ids(ig: Path) -> set[str]:
+    """Items a draft file (of the last 30 days) or sent.csv already covers."""
     ids = set()
+    cut = datetime.now().timestamp() - HANDLED_DAYS * 86400
     for f in Path(ig).glob("community/IG_*.md"):
+        if f.stat().st_mtime < cut:
+            continue
         ids |= {d["item"] for d in parse_drafts(f.read_text(encoding="utf-8", errors="ignore"))}
     for r in _rows(Path(ig) / "community" / "sent.csv"):
         ids.add(r.get("item", ""))
@@ -218,10 +220,7 @@ def handled_ids(ig: Path) -> set[str]:
 
 
 def _rows(p: Path) -> list[dict]:
-    if not p.exists():
-        return []
-    with p.open(newline="", encoding="utf-8") as f:
-        return list(csv.DictReader(f))
+    return fileio.read_rows(p)
 
 
 def _last_status(ig: Path, key: str) -> dict:
@@ -240,6 +239,18 @@ def sent_shas(ig: Path) -> set[str]:
     return {k for k, st in _last_status(ig, "sha256").items() if st in ("sending", "sent")}
 
 
+def refused_replies(ig: Path) -> list[str]:
+    """Items Instagram refused 3 times and that were never sent (community.send stops retrying them)."""
+    rows, sent = _rows(Path(ig) / "community" / "sent.csv"), set()
+    fails: dict[str, int] = {}
+    for r in rows:
+        if r.get("status") == "sent":
+            sent.add(r.get("item", ""))
+        elif r.get("status") == "failed":
+            fails[r.get("item", "")] = fails.get(r.get("item", ""), 0) + 1
+    return [i for i, n in fails.items() if n >= 3 and i not in sent]
+
+
 def stuck_sends(ig: Path) -> list[str]:
     return [k for k, st in _last_status(ig, "item").items() if st == "sending"]
 
@@ -254,134 +265,158 @@ def new_items(ig: Path) -> dict:
 
 
 def _write_rows(p: Path, fields: list[str], rows: list[dict]) -> None:
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = p.with_suffix(".tmp")
-    with tmp.open("w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=fields, extrasaction="ignore")
-        w.writeheader()
-        w.writerows(rows)
-    os.replace(tmp, p)
+    fileio.write_rows(p, fields, rows)
 
 
-# ---------- Graph API ----------
+# ---------- Graph API (smm.graph: Bearer header, JSON bodies, retries, rate limits) ----------
 
 def _base(env: dict) -> str:
-    scheme = os.environ.get("IG_GRAPH_SCHEME", "https")          # tests point this at a local fake server
-    return f"{scheme}://{env.get('IG_GRAPH_HOST', 'graph.facebook.com')}/{env.get('IG_API_VERSION', 'v26.0')}"
+    return graph.base(env)
 
 
 def _call(env: dict, method: str, path: str, params: dict | None = None, body: dict | None = None) -> dict:
-    q = dict(params or {}, access_token=env["IG_ACCESS_TOKEN"])
-    url = f"{_base(env)}/{path}?" + urllib.parse.urlencode(q)
-    data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
-    req = urllib.request.Request(url, data=data, method=method, headers={"Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=30) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        try:
-            err = json.load(e).get("error", {})
-            msg, code = err.get("message", ""), err.get("code", "")
-        except Exception:
-            msg, code = "", ""
-        return {"error": f"HTTP {e.code} code {code} {msg}".replace(env["IG_ACCESS_TOKEN"], "***").strip()}
-    except Exception as e:
-        return {"error": f"network: {e.__class__.__name__}"}
+    return graph.call(env, method, path, params, body)
 
 
 def load_env(root: Path, account: str) -> dict:
-    env = {}
-    p = Path(root) / "accounts" / account / ".env"
-    for l in p.read_text(encoding="utf-8").splitlines() if p.exists() else []:
-        if "=" in l and not l.lstrip().startswith("#"):
-            k, v = l.split("=", 1)
-            env[k.strip()] = v.strip().strip('"').strip("'")
-    return env
+    return fileio.read_env(Path(root) / "accounts" / fileio.check_account(account) / ".env")
 
 
 def token_dead(msg: str) -> bool:
     return bool(re.search(r"code 190|OAuthException|access token|session has expired", msg, re.I))
 
 
-def collect(root: Path, account: str, media_days: int = 30, max_media: int = 25) -> dict:
-    """Fetch new comment and DM text into community/comments_new.csv and dms_new.csv (unseen IDs, kept until handled)."""
+MEDIA_PAGES, COMMENT_PAGES, CONV_PAGES = 10, 5, 10
+SEEN_MAX = 20000
+
+
+def _load_state(p: Path) -> dict:
+    st = fileio.load_json(p, {})
+    if not isinstance(st, dict):
+        st = {}
+    seen = st.get("seen", [])
+    if isinstance(seen, list):                 # old format: a sorted list; new: {id: first seen time}, insertion ordered
+        st["seen"] = {i: "" for i in seen}
+    elif not isinstance(seen, dict):
+        st["seen"] = {}
+    st.setdefault("last_comment", {})
+    return st
+
+
+def collect(root: Path, account: str, media_days: int = 30, max_media: int = 200, now: datetime | None = None) -> dict:
+    """Fetch new comment and DM text into community/comments_new.csv and dms_new.csv (unseen IDs, kept until handled).
+
+    Volume (15+ posts a day): every media of the last `media_days` days (paging), every comment page newest first until
+    the newest comment we already saw, every conversation page with the last 20 messages each. A rate limit stops the
+    run and keeps what was read (the next run goes on from there)."""
     env = load_env(root, account)
     if not (env.get("IG_USER_ID") and env.get("IG_ACCESS_TOKEN")):
         raise SystemExit("NEED IG_TOKEN: no Instagram token in .env (set_secret.py)")
+    t = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
     ig = Path(root) / "accounts" / account / "instagram"
     st_p = ig / "community" / "collect_state.json"
-    st = json.loads(st_p.read_text(encoding="utf-8")) if st_p.exists() else {"seen": []}
-    seen = set(st.get("seen", []))
+    st = _load_state(st_p)
+    seen: dict = st["seen"]
     done = handled_ids(ig)
     notes = []
+    stop = False
     comments = [r for r in _rows(ig / "community" / "comments_new.csv") if r["comment_id"] not in done]
-    since = datetime.now(timezone.utc) - timedelta(days=media_days)
-    media = _call(env, "GET", f"{env['IG_USER_ID']}/media", {"fields": "id,timestamp,comments_count", "limit": 50})
-    if "error" in media:
-        if token_dead(media["error"]):
-            raise SystemExit(f"BLOCKED token_expired: {media['error'][:150]}")
-        notes.append(f"media not read: {media['error'][:150]}")
-        media = {"data": []}
+    have_c = {r["comment_id"] for r in comments}
+    since = t - timedelta(days=media_days)
+    media: list[dict] = []
+    for page in graph.pages(env, f"{env['IG_USER_ID']}/media", {"fields": "id,timestamp,comments_count", "limit": 50}, MEDIA_PAGES):
+        if "error" in page:
+            if token_dead(page["error"]):
+                raise SystemExit(f"BLOCKED token_expired: {page['error'][:150]}")
+            notes.append(f"media not read: {page['error'][:150]}")
+            stop = bool(page.get("rate_limited"))
+            break
+        old = False
+        for m in page.get("data", []):
+            mt = _time(m.get("timestamp", ""))
+            if mt and mt < since:
+                old = True
+                break
+            media.append(m)
+        if old or len(media) >= max_media:
+            break
     n_new_c = 0
-    for m in media.get("data", [])[:max_media]:
-        t = _time(m.get("timestamp", ""))
-        if (t and t < since) or m.get("comments_count") == 0:
+    for m in media[:max_media]:
+        if stop:
+            break
+        if m.get("comments_count") == 0:
             continue
-        r = _call(env, "GET", f"{m['id']}/comments", {"fields": "id,text,timestamp,from", "limit": 50})
-        if "error" in r:
-            notes.append(f"comments of {m['id']} not read: {r['error'][:100]}")
-            continue
-        for c in r.get("data", []):
-            if c["id"] in seen or (c.get("from") or {}).get("id") == env["IG_USER_ID"]:
-                continue
-            seen.add(c["id"])
-            comments.append({"comment_id": c["id"], "media_id": m["id"], "text": " ".join((c.get("text") or "").split())[:1000],
-                             "timestamp": c.get("timestamp", "")})
-            n_new_c += 1
+        last_seen = st["last_comment"].get(m["id"], "")
+        newest = ""
+        for page in graph.pages(env, f"{m['id']}/comments", {"fields": "id,text,timestamp,from", "limit": 50}, COMMENT_PAGES):
+            if "error" in page:
+                notes.append(f"comments of {m['id']} not read: {page['error'][:100]}")
+                stop = bool(page.get("rate_limited"))
+                break
+            data = sorted(page.get("data", []), key=lambda c: c.get("timestamp", ""), reverse=True)
+            reached = False
+            for c in data:
+                newest = max(newest, c.get("timestamp", ""))
+                if last_seen and c.get("timestamp", "") and c["timestamp"] < last_seen:
+                    reached = True
+                    continue
+                if c["id"] in seen or c["id"] in done or c["id"] in have_c or (c.get("from") or {}).get("id") == env["IG_USER_ID"]:
+                    continue
+                seen[c["id"]] = t.isoformat(timespec="seconds")
+                have_c.add(c["id"])
+                comments.append({"comment_id": c["id"], "media_id": m["id"], "text": " ".join((c.get("text") or "").split())[:1000],
+                                 "timestamp": c.get("timestamp", "")})
+                n_new_c += 1
+            if reached:
+                break
+        if newest:
+            st["last_comment"][m["id"]] = max(newest, last_seen)
     _write_rows(ig / "community" / "comments_new.csv", NEW_COMMENT_FIELDS, comments)
     seen_rows = {r["item"]: r for r in _rows(ig / "community" / "items_seen.csv")}
     for c in comments:
         seen_rows.setdefault(c["comment_id"], {"item": c["comment_id"], "source": "comment", "target": c["comment_id"],
                                                "received": c["timestamp"], "thread": c["media_id"], "text": c["text"][:300]})
     dms = [r for r in _rows(ig / "community" / "dms_new.csv") if r["message_id"] not in done]
+    have_d = {r["message_id"] for r in dms}
     n_new_d = 0
-    conv = _call(env, "GET", f"{env['IG_USER_ID']}/conversations",
-                 {"platform": "instagram", "fields": "id,messages.limit(5){id,message,from,created_time}"})
-    if "error" in conv:
-        notes.append("DMs not read (the token needs the messages permission): " + conv["error"][:120])
-    else:
-        for th in conv.get("data", []):
-            for msg in (th.get("messages") or {}).get("data", []):
-                frm = (msg.get("from") or {}).get("id", "")
-                if msg["id"] in seen or not frm or frm == env["IG_USER_ID"]:
-                    continue
-                seen.add(msg["id"])
-                dms.append({"message_id": msg["id"], "thread_id": th["id"], "from_id": frm,
-                            "text": " ".join((msg.get("message") or "").split())[:1000], "received_at": msg.get("created_time", "")})
-                n_new_d += 1
+    if not stop:
+        for conv in graph.pages(env, f"{env['IG_USER_ID']}/conversations",
+                                {"platform": "instagram", "fields": "id,messages.limit(20){id,message,from,created_time}"}, CONV_PAGES):
+            if "error" in conv:
+                notes.append("DMs not read (the token needs the messages permission): " + conv["error"][:120])
+                break
+            for th in conv.get("data", []):
+                for msg in (th.get("messages") or {}).get("data", []):
+                    frm = (msg.get("from") or {}).get("id", "")
+                    if msg["id"] in seen or msg["id"] in done or msg["id"] in have_d or not frm or frm == env["IG_USER_ID"]:
+                        continue
+                    seen[msg["id"]] = t.isoformat(timespec="seconds")
+                    have_d.add(msg["id"])
+                    dms.append({"message_id": msg["id"], "thread_id": th["id"], "from_id": frm,
+                                "text": " ".join((msg.get("message") or "").split())[:1000], "received_at": msg.get("created_time", "")})
+                    n_new_d += 1
     _write_rows(ig / "community" / "dms_new.csv", NEW_DM_FIELDS, dms)
     for m in dms:
         seen_rows.setdefault(m["message_id"], {"item": m["message_id"], "source": "dm", "target": m["from_id"],
                                                "received": m["received_at"], "thread": m["thread_id"], "text": m["text"][:300]})
-    cut = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
-    keep = [r for r in seen_rows.values() if (_time(r["received"]) or datetime.now(timezone.utc)).isoformat() >= cut]
+    cut = t - timedelta(days=30)
+    keep = [r for r in seen_rows.values() if (_time(r["received"]) or t) >= cut]
     _write_rows(ig / "community" / "items_seen.csv", SEEN_FIELDS, keep)
-    st["seen"] = sorted(seen)[-5000:]
-    st["last_run"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    st_p.parent.mkdir(parents=True, exist_ok=True)
-    st_p.write_text(json.dumps(st), encoding="utf-8")
+    if len(seen) > SEEN_MAX:                                   # keep the newest seen ids (insertion order), never by sort
+        for k in list(seen)[: len(seen) - SEEN_MAX]:
+            del seen[k]
+    keep_media = {m["id"] for m in media}
+    st["last_comment"] = {k: v for k, v in st["last_comment"].items() if k in keep_media}
+    st["seen"] = seen
+    st["last_run"] = t.isoformat(timespec="seconds")
+    fileio.atomic_write_json(st_p, st, indent=None)
+    if stop:
+        notes.append("Meta rate limit reached: stopped early, the next run goes on")
     return {"new_comments": n_new_c, "new_dms": n_new_d, "waiting_comments": len(comments), "waiting_dms": len(dms), "notes": notes}
 
 
 def _log_sent(ig: Path, row: dict, dry: bool) -> None:
-    p = ig / "community" / ("sent_dryrun.csv" if dry else "sent.csv")
-    p.parent.mkdir(parents=True, exist_ok=True)
-    new = not p.exists()
-    with p.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=SENT_FIELDS)
-        if new:
-            w.writeheader()
-        w.writerow(row)
+    fileio.append_row(ig / "community" / ("sent_dryrun.csv" if dry else "sent.csv"), SENT_FIELDS, row)
 
 
 def send(root: Path, account: str, dry_run: bool = False, now: datetime | None = None) -> dict:
@@ -396,13 +431,21 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
         raise SystemExit("NEED IG_TOKEN: no Instagram token in .env (set_secret.py)")
     already = sent_shas(ig) | ({r["sha256"] for r in _rows(ig / "community" / "sent_dryrun.csv")} if dry_run else set())
     rows_ = _rows(ig / "community" / "sent.csv")
+    ls = _last_status(ig, "sha256")                                          # once, not once per row
     done_items = {r["item"] for r in rows_ if r.get("kind") == "private_reply" and r.get("status") in ("sending", "sent")
-                  and _last_status(ig, "sha256").get(r["sha256"]) in ("sending", "sent")}
+                  and ls.get(r["sha256"]) in ("sending", "sent")}
     sent, skipped, failed = 0, [], []
     srcs = sources(ig)
+    tries: dict[str, int] = {}
+    for r in rows_:
+        if r.get("status") == "failed":
+            tries[r["sha256"]] = tries.get(r["sha256"], 0) + 1
     for row in approval.approved(ig, "reply", t):
         sha = row["sha256"]
         if sha in already:
+            continue
+        if tries.get(sha, 0) >= 3:
+            skipped.append(f"{row['id']}: Instagram refused it 3 times; not retried (fix it, then a new yes)")
             continue
         fpath, _, iid = row["path"].partition("#")
         f = ig / fpath
@@ -430,7 +473,7 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
             continue
         _log_sent(ig, dict(base, status="sending", result=""), False)        # written first: a crash never sends twice
         if d["kind"] == "comment_reply":
-            r = _call(env, "POST", f"{d['target']}/replies", {"message": d["draft"]})
+            r = _call(env, "POST", f"{d['target']}/replies", body={"message": d["draft"]})
         elif d["kind"] == "private_reply":
             r = _call(env, "POST", f"{env['IG_USER_ID']}/messages", body={"recipient": {"comment_id": d["target"]}, "message": {"text": d["draft"]}})
         else:
@@ -453,8 +496,8 @@ def _main_collect(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="community_collect")
     ap.add_argument("--account", required=True)
     a = ap.parse_args(argv)
-    root = Path(os.environ.get("SMM_ROOT") or os.getcwd())
-    r = collect(root, a.account)
+    root = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[3])
+    r = collect(root, fileio.check_account(a.account))
     print(f"DONE: {r['new_comments']} new comment(s), {r['new_dms']} new DM(s); waiting {r['waiting_comments']} comment(s), {r['waiting_dms']} DM(s)")
     for n in r["notes"]:
         print("NOTE", n)
@@ -467,14 +510,14 @@ def _main_send(argv: list[str]) -> int:
     ap.add_argument("--account", required=True)
     ap.add_argument("--dry-run", action="store_true", help="check and log what would go; no network call")
     a = ap.parse_args(argv)
-    root = Path(os.environ.get("SMM_ROOT") or os.getcwd())
-    r = send(root, a.account, dry_run=a.dry_run)
+    root = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[3])
+    r = send(root, fileio.check_account(a.account), dry_run=a.dry_run)
     print(f"{'DRY RUN: would send' if a.dry_run else 'SENT'} {r['sent']} reply(ies)")
     for s in r["skipped"]:
         print("SKIP", s)
     for s in r["failed"]:
         print("FAIL", s)
-    return 1 if r["failed"] else 0
+    return 0          # per-reply failures are retried per reply (max 3); only a dead token (SystemExit above) stops the job
 
 
 if __name__ == "__main__":

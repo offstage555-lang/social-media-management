@@ -1,48 +1,55 @@
-# Input Master + Owner Rulebook: one-time setup (for the Main Manager, run on the owner's Mac)
+# Input Master: one-time setup (CUE runs it with the owner; Mac, Linux, Windows or the Claude Code cloud)
 
-Version 1.2 (12 Dec 2026). Use the files WITHOUT "OLD" in the name.
+Version 1.3 (25 Dec 2026). This repository is public: it holds **no** Sheet or Drive IDs. The real IDs live only in
+`accounts/<account>/input_master/` (git-ignored) and in the script's own Script Properties.
 
-What exists already in Drive:
-- Folder `INPUT` (1nYYKlNIreQUbRH5OtkFd_9LqMpKYDQzY) with `01_VIDEO`, `02_AUDIO`, `03_PHOTO`, `04_LINK`
-- Sheet `INPUT MASTER SHEET` (1lxh5JIU5p6MahHCUNzaqf7nHy4aF75wwEQNMvjznD24)
-- Tabs: Start Here, Rulebook (one-line pointers C-01...), All Inputs, Account Brief, Strategy, Strategy Log, Idea Proposals, References (approved only), Competitors, Content Sources, AI Questions, Lists
-- This folder `_SYSTEM (do not edit)`
+What the owner has in Drive:
+- Folder `INPUT` with `01_VIDEO` (his recordings), `02_EDITED/<platform>` (his clip model's finished media, D-21),
+  `03_PHOTO` (screenshots), `04_LINK` (link cards the script makes)
+- The `INPUT MASTER SHEET` with the tabs Start Here, Rulebook, All Inputs, Account Brief, Strategy, Strategy Log, Idea
+  Proposals, References (approved only), Competitors, Content Sources, AI Questions, Live Activity
 
-## 1. Copy files into the project (do not overwrite without keeping a backup copy named *.bak)
-| File in _SYSTEM | Goes to |
-|---|---|
-| `input_master.py` | `main_manager/scripts/input_master.py` (next to `mm.py`) |
-| `mm-inputs_SKILL.md` | `.claude/skills/mm-inputs/SKILL.md` |
-| `mm-owner-voice_SKILL.md` | `.claude/skills/mm-owner-voice/SKILL.md` |
-| `ig-expert-playbook_SKILL.md` | `.claude/skills/ig-expert-playbook/SKILL.md` |
-| `MM_RULES v1.3.md` | replaces the Main Manager rules file (M46-M53 added) |
-| `02_Common_Teams/core_rules/OWNER_RULEBOOK.md` | `02_Common_Teams/core_rules/OWNER_RULEBOOK.md` |
-| `02_Common_Teams/core_rules/DEADLOCKS_AND_ESCALATION.md` | `02_Common_Teams/core_rules/DEADLOCKS_AND_ESCALATION.md` |
-| `GROWTH_STAGES.md` | `03_Instagram/rules/GROWTH_STAGES.md` |
-| old kit team-rules file v1.3 | not used: the Instagram team's rules are `03_Instagram/rules/CONSTITUTION.md` and `rules/PLAYBOOK.md` |
-| `CLAUDE (instagram team) v1.3.md` | replaces `teams/instagram/CLAUDE.md` |
-| `InputMaster.gs` + `appsscript.json` | `apps_script/input_master/` |
+## 1. Write the account's own copy of the script (IDs stay out of git)
 
-Also add `mm-inputs`, `mm-owner-voice` and `ig-expert-playbook` to the skills list the agents and MM-00 load (TEAM_MANIFEST / verify list), and tell every agent file: "Before planning read 02_Common_Teams/core_rules/OWNER_RULEBOOK.md, DEADLOCKS_AND_ESCALATION.md and GROWTH_STAGES.md."
+From the repo root (each ID is the last part of the folder's or sheet's URL):
+
+```
+python3 01_Main_Manager/scripts/input_master.py --account <a> script \
+  --sheet <sheet id> --input-folder <INPUT folder id> --video <01_VIDEO id> --edited <02_EDITED id> --photo <03_PHOTO id> --link <04_LINK id>
+```
+
+It writes `accounts/<a>/input_master/InputMaster.gs` and `appsscript.json` with the IDs filled in (the repo's
+`01_Main_Manager/input_master/InputMaster.gs` keeps `<placeholders>`).
 
 ## 2. Bound script and web app
+
 ```
-cd apps_script/input_master
-clasp create --title "Input Master Sync" --parentId 1lxh5JIU5p6MahHCUNzaqf7nHy4aF75wwEQNMvjznD24
+cd accounts/<a>/input_master
+clasp create --title "Input Master Sync" --parentId <sheet id>
 clasp push -f
 ```
-Owner step (browser): open the sheet > Extensions > Apps Script > choose `setup` > Run > allow access.
-Then `clasp deploy --description "Input Master Sync v1.1"`. If it is not a web app yet, owner: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone > Deploy, copy the URL ending in `/exec`.
 
-## 3. Connect
-- Save the URL in `accounts/<account>/.env` as `INPUT_SHEET_URL=...` (not a secret).
-- Within 60 minutes of running `setup`: `python main_manager/scripts/input_master.py init` (token saved to .env, never printed).
+Owner step (browser): open the sheet > Extensions > Apps Script > choose `setup` > Run > allow access. `setup` shows a
+one-time **init code** (also under Executions > Logs).
+Deploy: Deploy > New deployment > Web app, **Execute as: Me, Who has access: Anyone** > Deploy, copy the URL ending in
+`/exec`. ("Anyone with Google account" answers with a login page, which shows up as "not json".)
+
+## 3. Connect (in the owner's own terminal)
+
+- `python3 01_Main_Manager/setup/set_secret.py --account <a> --set INPUT_SHEET_URL` (typed hidden).
+- Within 60 minutes of `setup`: `python3 01_Main_Manager/scripts/input_master.py --account <a> init` and type the
+  init code when asked (hidden). The shared token is saved to the account `.env`, never printed, and only ever sent in a
+  POST body (never in a URL).
 
 ## 4. Test
-1. `input_master.py pull`: must show the Rulebook count (36 active clauses) and empty inputs.
-2. Drop any photo into `03_PHOTO`, wait 5 minutes, `pull`: it must show as a new input. Set its status to Ignore after.
-3. `input_master.py propose --what test --how test --why test`, set it to Rejected in the sheet: the Decided on date fills in, nothing goes to References.
-4. Change one Strategy decision by hand, wait 5 minutes: Strategy Log gets a row with old and new value.
+
+1. `input_master.py --account <a> pull`: shows the Rulebook count and empty inputs.
+2. Drop any photo into `03_PHOTO`, wait 5 minutes, `pull`: it shows as a new input. Set its status to Ignore after.
+3. `input_master.py --account <a> propose --what test --how test --why test`, set it to Rejected in the sheet: the
+   Decided on date fills in, nothing goes to References.
+4. Change one Strategy decision by hand, wait 5 minutes: Strategy Log gets a row with the old and the new value.
 5. Report the results to the owner in plain words (mm-owner-voice).
 
-If `init` says the window has passed, run `setup` again, then `init`.
+If `init` says the window has passed or the code is wrong, run `setup` again (new code), then `init`.
+At 400-500 videos a month the 5-minute sync stays inside Apps Script's 6-minute limit: known files are skipped by id,
+new rows are written in one batch, and IDs are counted in memory.

@@ -1,6 +1,6 @@
 ---
 name: ig-29-publishing
-description: IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish Every hour (IST).
+description: "IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish Every hour (IST)."
 ---
 
 # IG-29 Publisher (Python)
@@ -65,14 +65,16 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
 - `rclone` (system, must): rclone (Drive on a Linux server) — Copies the Drive INPUT folders (01_VIDEO, 02_EDITED, 03_PHOTO) to a Linux server, where Drive for Desktop does not run.
 - `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
+- `drive-api` (login, must): Google Drive API (cloud media) — In the Claude Code cloud (no Drive for Desktop): reads INPUT/01_VIDEO, 02_EDITED/<platform>, 03_PHOTO through the Drive API or rclone (tools/drive_fetch.py, D-22).
 - `postiz-api` (login, must): Postiz admin account and API key — tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.
+- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-meta-app` (login, must): Meta developer app for Postiz (Instagram) — Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).
 - `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
-- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
 - `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
 - `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
 - `spec-check` (job): Publish spec check — refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)
+- `drive-fetch` (job): Drive media fetch (cloud) — accounts/<a>/cache/drive/<inbox>/ and config.json inbox paths
 <!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
@@ -81,7 +83,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 | What | Where | When |
 | --- | --- | --- |
-| Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Thursday onwards |
+| Approval of each post | Chat with CUE (smm.approve; Telegram bot later) | Every day (his yes per post or per day's pack) |
 | Postiz API key (hidden input) and Instagram connected in Postiz | smm.setup_tools (set_secret.py) | Setup |
 
 ## 6. Steps
@@ -95,7 +97,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/logs/IG_publish-log.csv`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/board/published.csv, accounts/<a>/instagram/board/postiz_log.csv (Python only: tools/postiz_publish.py)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, time_ist, format, slug, live_link, approval_sha256, status
@@ -116,7 +118,7 @@ Common mistakes this role avoids:
 - Scheduling a version that differs from the approved one (C1).
 - Missing labels (paid partnership, AI disclosure) or collab invites.
 - Hitting the publishing limit or retrying failures in a loop.
-- Publishing without checking the link in bio / story link works.
+- Publishing without checking that the bio link points to the named episode (no links in captions, RR-75).
 
 ## 9. Approvals
 

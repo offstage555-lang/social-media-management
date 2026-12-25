@@ -23,7 +23,8 @@ def test_plan_check():
     assert plan_check.check(good, "igaming") == []
     assert any("Experiment" in f for f in plan_check.check(good.replace("Experiment:", "Test:")))
     assert any("GOOD and a BAD" in f for f in plan_check.check(good.replace("BAD EX-008", "")))
-    assert any("slots" in f for f in plan_check.check(good.replace("| 4 | carousel", "| x | carousel").replace("| 3 | reel", "| y | reel")))
+    two = "\n".join(ln for ln in good.splitlines() if not ln.startswith(("| 4 | carousel", "| 3 | reel")))
+    assert any("slots" in f for f in plan_check.check(two))
 
 
 def test_verdict_check(tmp_path):

@@ -1,12 +1,11 @@
 import csv
 import json
-import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))   # media_fixture
+import helpers  # noqa: E402
 from smm import approval, publisher
 
 FIX = Path(__file__).parent / "fixtures" / "good_post.md"
@@ -31,7 +30,7 @@ def setup(tmp_path, media=True, template=True):
 
 def approve(acct, post):
     _, media = approval.media_state(acct, post.read_text())
-    approval.record(acct / "board" / "approvals.csv", post, "owner", media_sha256=media)
+    helpers.record(acct / "board" / "approvals.csv", post, "owner", media_sha256=media)
 
 
 def test_blocked_without_approval(tmp_path):

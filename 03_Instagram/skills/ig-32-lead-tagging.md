@@ -1,6 +1,6 @@
 ---
 name: ig-32-lead-tagging
-description: IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass 10:00 and 18:00 (IST).
+description: "IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass 10:00 and 18:00 (IST)."
 ---
 
 # IG-32 Lead Tagger
@@ -41,7 +41,7 @@ description: IG-32 Lead Tagger. Find the people in comments and DMs who could be
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Flagged comments and DMs | IG-30 / IG-31 hand-off | Yes |
+| Flagged comments and DMs | accounts/<a>/instagram/community/IG_*-drafts_*.md items with 'label: lead' or 'flag: lead' | Yes |
 | What counts as a lead | PROFILE.md | Yes |
 
 <!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
@@ -70,7 +70,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/leads/leads.csv (machine or private state repo only)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/community/IG_comment-drafts_{date}_{time}.md (comments); accounts/<a>/instagram/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, source (comment/DM), thread_id, score (1-3), reason, label_set (yes/no), sent_to, status
@@ -82,7 +82,7 @@ Code: Only handle, message and context stored (C8); score 1-3 present
 
 IG Manager review (work is rejected if any is false):
 - Every flagged message is checked, scored and logged.
-- Each lead: handle, source post/DM, need, score (hot/warm/cold) with reason, next step, owner.
+- Each lead: handle, source post/DM, need, score 1-3 (3 = hot) with reason, next step, owner.
 - Hot leads flagged to IG-00 the same day.
 - No phone/email unless shared for business.
 

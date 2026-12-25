@@ -1,6 +1,6 @@
 ---
 name: ig-12-spike-analysis
-description: IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast. Runs: Spike check 09:00 (IST).
+description: "IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast. Runs: Spike check 09:00 (IST)."
 ---
 
 # IG-12 Spike Analyst
@@ -78,15 +78,22 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_spike_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_spike_{date}.md (spike-check) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Spike — IG-12 — <date>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 ## Likely cause (labelled likely)
 ## Ruled out
 ## How to test
+## Data gaps
+## For IG-10
+## For IG Manager
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-12-*/good.md
 ```
 
 ## 8. Quality checks

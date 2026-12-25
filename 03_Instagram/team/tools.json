@@ -59,7 +59,9 @@
    "licence": "PSF",
    "install": {
     "macos": "brew install python@3.12",
-    "linux": "sudo apt-get install -y python3 python3-venv python3-pip"
+    "linux": "sudo apt-get install -y python3 python3-venv python3-pip",
+    "windows": "winget install -e --id Python.Python.3.12 --accept-source-agreements --accept-package-agreements",
+    "linux_dnf": "sudo dnf install -y python3 python3-pip"
    },
    "check": [
     "{python} -c \"import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\""
@@ -89,7 +91,7 @@
    "free": true,
    "licence": "repo",
    "install": {
-    "macos": "{python} -m pip install -q -e {team}[all]"
+    "any": "{python} -m pip install -q -e {team}[all]"
    },
    "check": [
     "{python} -c \"import smm.runner\""
@@ -125,7 +127,8 @@
    "licence": "Anthropic (your Claude plan)",
    "install": {
     "macos": "brew install --cask claude-code",
-    "linux": "curl -fsSL https://claude.ai/install.sh | bash"
+    "linux": "curl -fsSL https://claude.ai/install.sh | bash",
+    "windows": "powershell -NoProfile -ExecutionPolicy Bypass -Command \"irm https://claude.ai/install.ps1 | iex\""
    },
    "check": [
     "claude --version"
@@ -153,9 +156,7 @@
    },
    "free": true,
    "licence": "Anthropic (your Claude plan)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe claude-login"
    ],
@@ -175,7 +176,7 @@
     "claude-code"
    ],
    "auto_install": false,
-   "notes": "Interactive login is kept in the macOS keychain. For launchd, a long-lived token from `claude setup-token` saved with set_secret.py --claude-token also works."
+   "notes": "Interactive login is kept in the macOS keychain. For launchd, a long-lived token from `claude setup-token` saved with set_secret.py --claude-token also works. Server and Claude Code cloud: `claude setup-token` once on a logged-in machine; on a server `set_secret.py --claude-token`, in the cloud task the CLAUDE_CODE_OAUTH_TOKEN environment variable (agents' headless `claude -p` runs use it)."
   },
   {
    "id": "smm-agents",
@@ -193,7 +194,7 @@
    "free": true,
    "licence": "repo",
    "install": {
-    "macos": "{python} -m smm.install"
+    "any": "{python} -m smm.install"
    },
    "check": [
     "{python} -m smm.setup_tools --probe smm-agents"
@@ -232,7 +233,9 @@
    "licence": "LGPL/GPL",
    "install": {
     "macos": "brew install ffmpeg",
-    "linux": "sudo apt-get install -y ffmpeg"
+    "linux": "sudo apt-get install -y ffmpeg",
+    "windows": "winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements",
+    "linux_dnf": "sudo dnf install -y ffmpeg-free"
    },
    "check": [
     "ffmpeg -version",
@@ -267,7 +270,7 @@
    "free": true,
    "licence": "MIT",
    "install": {
-    "macos": "{python} -m pip install -q faster-whisper"
+    "any": "{python} -m pip install -q faster-whisper"
    },
    "check": [
     "{python} -c \"import faster_whisper\""
@@ -299,7 +302,7 @@
    "free": true,
    "licence": "MIT",
    "install": {
-    "macos": "{python} {team}/tools/transcribe.py --warm --model small"
+    "any": "{python} {team}/tools/transcribe.py --warm --model small"
    },
    "check": [
     "{python} -m smm.setup_tools --probe whisper-model"
@@ -331,7 +334,7 @@
    "free": true,
    "licence": "BSD-3-Clause",
    "install": {
-    "macos": "{python} -m pip install -q scenedetect[opencv-headless]"
+    "any": "{python} -m pip install -q scenedetect[opencv-headless]"
    },
    "check": [
     "{python} -c \"import scenedetect\""
@@ -363,7 +366,7 @@
    "free": true,
    "licence": "Apache-2.0",
    "install": {
-    "macos": "{python} -m pip install -q opencv-python-headless"
+    "any": "{python} -m pip install -q opencv-python-headless"
    },
    "check": [
     "{python} -c \"import cv2\""
@@ -395,7 +398,7 @@
    "free": true,
    "licence": "MIT-CMU",
    "install": {
-    "macos": "{python} -m pip install -q pillow"
+    "any": "{python} -m pip install -q pillow"
    },
    "check": [
     "{python} -c \"import PIL\""
@@ -426,7 +429,7 @@
    "free": true,
    "licence": "Apache-2.0",
    "install": {
-    "macos": "{python} -m pip install -q playwright"
+    "any": "{python} -m pip install -q playwright"
    },
    "check": [
     "{python} -c \"import playwright\""
@@ -457,7 +460,7 @@
    "free": true,
    "licence": "BSD-3-Clause",
    "install": {
-    "macos": "{python} -m playwright install chromium"
+    "any": "{python} -m playwright install chromium"
    },
    "check": [
     "{python} -m smm.setup_tools --probe chromium"
@@ -468,7 +471,7 @@
     "playwright"
    ],
    "auto_install": true,
-   "notes": "About 150 MB."
+   "notes": "About 150 MB. Linux also needs the browser's system libraries once: sudo {python} -m playwright install-deps chromium (an owner line)."
   },
   {
    "id": "pyloudnorm",
@@ -488,7 +491,7 @@
    "free": true,
    "licence": "MIT",
    "install": {
-    "macos": "{python} -m pip install -q pyloudnorm soundfile"
+    "any": "{python} -m pip install -q pyloudnorm soundfile"
    },
    "check": [
     "{python} -c \"import pyloudnorm\""
@@ -520,7 +523,9 @@
    "licence": "Apache-2.0",
    "install": {
     "macos": "brew install tesseract",
-    "linux": "sudo apt-get install -y tesseract-ocr"
+    "linux": "sudo apt-get install -y tesseract-ocr",
+    "windows": "winget install -e --id UB-Mannheim.TesseractOCR --accept-source-agreements --accept-package-agreements",
+    "linux_dnf": "sudo dnf install -y tesseract"
    },
    "check": [
     "tesseract --version"
@@ -550,7 +555,7 @@
    "free": true,
    "licence": "Apache-2.0",
    "install": {
-    "macos": "{python} -m pip install -q pytesseract"
+    "any": "{python} -m pip install -q pytesseract"
    },
    "check": [
     "{python} -c \"import pytesseract\""
@@ -581,7 +586,7 @@
    "free": true,
    "licence": "PSF-style",
    "install": {
-    "macos": "{python} -m pip install -q matplotlib"
+    "any": "{python} -m pip install -q matplotlib"
    },
    "check": [
     "{python} -c \"import matplotlib\""
@@ -598,7 +603,7 @@
    "id": "google-api-client",
    "name": "google-api-python-client",
    "kind": "python",
-   "purpose": "YouTube Data API calls for cross-platform hook research.",
+   "purpose": "YouTube Data API calls for cross-platform hook research. Also the Drive API for the Claude Code cloud media fetch (tools/drive_fetch.py, D-22).",
    "used_by": {
     "skills": [
      "ig-01-trend-scout",
@@ -612,7 +617,7 @@
    "free": true,
    "licence": "Apache-2.0",
    "install": {
-    "macos": "{python} -m pip install -q google-api-python-client"
+    "any": "{python} -m pip install -q google-api-python-client google-auth"
    },
    "check": [
     "{python} -c \"import googleapiclient\""
@@ -643,11 +648,13 @@
    "licence": "Docker Desktop: free for personal use and small businesses (<250 staff and <$10M revenue); Docker Engine: Apache-2.0",
    "install": {
     "macos": "brew install --cask docker-desktop",
-    "linux": "sudo apt-get install -y docker.io docker-compose-v2"
+    "linux": "curl -fsSL https://get.docker.com | sudo sh",
+    "windows": "winget install -e --id Docker.DockerDesktop --accept-source-agreements --accept-package-agreements",
+    "linux_dnf": "curl -fsSL https://get.docker.com | sudo sh"
    },
    "check": [
     "docker info",
-    "docker compose version"
+    "{python} -m smm.setup_tools --probe docker-compose"
    ],
    "login": null,
    "priority": "must",
@@ -655,7 +662,12 @@
     "homebrew"
    ],
    "auto_install": false,
-   "notes": "Installed only with the owner's typed yes (macOS asks for the Mac password for Docker's helper). First start: open Docker Desktop once and accept its terms; setup then opens it itself. Linux: also `sudo usermod -aG docker $USER` and log in again. Needs Compose v2.24+ (the override uses !override)."
+   "notes": "Installed only with the owner's typed yes (macOS asks for the Mac password for Docker's helper). First start: open Docker Desktop once and accept its terms; setup then opens it itself. Linux: Docker's official packages (get.docker.com installs docker-ce and docker-compose-plugin; Ubuntu's docker.io/docker-compose-v2 can be older than the Compose 2.24 the override needs and Debian has no docker-compose-v2), then `sudo usermod -aG docker $USER` and log in again. The check needs Compose v2.24+ (the override uses !override). Windows: Docker Desktop with the WSL 2 backend. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
+   "deploy": [
+    "macos",
+    "linux",
+    "windows"
+   ]
   },
   {
    "id": "postiz-stack",
@@ -674,8 +686,7 @@
    "free": true,
    "licence": "AGPL-3.0 (github.com/gitroomhq/postiz-app), self-hosted, no plan limits",
    "install": {
-    "macos": "{python} -m smm.postiz_stack up",
-    "linux": "{python} -m smm.postiz_stack up"
+    "any": "{python} -m smm.postiz_stack up"
    },
    "check": [
     "{python} -m smm.setup_tools --probe postiz-stack"
@@ -686,7 +697,12 @@
     "docker"
    ],
    "auto_install": true,
-   "notes": "Clones github.com/gitroomhq/postiz-docker-compose into ~/.offstage/postiz (outside git), writes random JWT secret and DB password (stack.env, 0600), docker compose up -d, waits for http://localhost:4007. Needs 2 vCPU / 2 GB RAM minimum (4 GB+ recommended), 20 GB disk."
+   "notes": "Clones github.com/gitroomhq/postiz-docker-compose into ~/.offstage/postiz (outside git), writes random JWT secret and DB password (stack.env, 0600), docker compose up -d, waits for http://localhost:4007. Needs 2 vCPU / 2 GB RAM minimum (4 GB+ recommended), 20 GB disk. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
+   "deploy": [
+    "macos",
+    "linux",
+    "windows"
+   ]
   },
   {
    "id": "google-drive",
@@ -710,7 +726,8 @@
    "free": true,
    "licence": "free (Google)",
    "install": {
-    "macos": "brew install --cask google-drive"
+    "macos": "brew install --cask google-drive",
+    "windows": "winget install -e --id Google.GoogleDrive --accept-source-agreements --accept-package-agreements"
    },
    "check": [
     "{python} -m smm.setup_tools --probe google-drive"
@@ -732,7 +749,12 @@
    "auto_install": true,
    "notes": "Owner signs in inside the app once. The cask is a macOS installer package: macOS may ask for the Mac password once.",
    "os": [
-    "macos"
+    "macos",
+    "windows"
+   ],
+   "deploy": [
+    "macos",
+    "windows"
    ]
   },
   {
@@ -755,8 +777,9 @@
    "free": true,
    "licence": "MIT",
    "install": {
-    "macos": "",
-    "linux": "sudo apt-get install -y rclone"
+    "linux": "sudo apt-get install -y rclone",
+    "linux_dnf": "sudo dnf install -y rclone",
+    "windows": "winget install -e --id Rclone.Rclone --accept-source-agreements --accept-package-agreements"
    },
    "check": [
     "rclone version"
@@ -765,7 +788,10 @@
    "priority": "must",
    "requires": [],
    "auto_install": true,
-   "notes": "Login: `rclone config` (remote 'gdrive', type drive, scope drive.readonly; on a server without a browser use `rclone authorize drive` on the Mac). Sync timer: INSTALL_GUIDE.md."
+   "notes": "Login: `rclone config` (remote 'gdrive', type drive, scope drive.readonly; on a server without a browser use `rclone authorize drive` on the Mac). Sync timer: INSTALL_GUIDE.md.",
+   "deploy": [
+    "linux"
+   ]
   },
   {
    "id": "drive-folders",
@@ -790,9 +816,7 @@
    },
    "free": true,
    "licence": "free",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe drive-folders --account {account}"
    ],
@@ -815,7 +839,51 @@
     "google-drive"
    ],
    "auto_install": false,
-   "notes": "Setup finds the folders under ~/Library/CloudStorage by itself and asks only for a yes. No media link is needed: tools/postiz_publish.py uploads the file to Postiz (D-20)."
+   "notes": "Setup finds the folders under ~/Library/CloudStorage by itself and asks only for a yes. No media link is needed: tools/postiz_publish.py uploads the file to Postiz (D-20).",
+   "deploy": [
+    "macos",
+    "linux",
+    "windows"
+   ]
+  },
+  {
+   "id": "drive-api",
+   "name": "Google Drive API (cloud media)",
+   "kind": "login",
+   "purpose": "In the Claude Code cloud (no Drive for Desktop): reads INPUT/01_VIDEO, 02_EDITED/<platform>, 03_PHOTO through the Drive API or rclone (tools/drive_fetch.py, D-22).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (Google)",
+   "install": {},
+   "check": [
+    "{python} -m smm.setup_tools --probe drive-api --account {account}"
+   ],
+   "login": {
+    "steps": [
+     "Google Cloud console: create a project, enable the Google Drive API, create a service account (no roles needed).",
+     "Create a JSON key for it; put the JSON (or its path) in the cloud task's environment as GOOGLE_SERVICE_ACCOUNT_JSON (never in git or chat).",
+     "In Drive, share the INPUT folders with the service account's e-mail (Viewer).",
+     "Put the folder ids (from each folder's URL) into accounts/<a>/instagram/config.json drive_folders: {\"video_inbox\": \"<id>\", \"edited_inbox\": \"<id of 02_EDITED/instagram>\", \"photo_inbox\": \"<id>\"}. Or use rclone: SMM_RCLONE_REMOTE=gdrive and folder paths."
+    ],
+    "link": "https://console.cloud.google.com/apis/library/drive.googleapis.com",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [
+    "google-api-client"
+   ],
+   "auto_install": false,
+   "deploy": [
+    "cloud"
+   ],
+   "notes": "Only for the Claude Code cloud target; on a Mac or Windows PC Drive for Desktop is used, on a Linux server rclone or this."
   },
   {
    "id": "meta-graph",
@@ -854,9 +922,7 @@
    },
    "free": true,
    "licence": "free (official)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe meta-graph --account {account}"
    ],
@@ -904,9 +970,7 @@
    },
    "free": true,
    "licence": "free (official)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe meta-app-review --account {account}"
    ],
@@ -944,9 +1008,7 @@
    },
    "free": true,
    "licence": "AGPL-3.0",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-api --account {account}"
    ],
@@ -972,6 +1034,49 @@
    "notes": "Key header: `Authorization: <key>` (no Bearer). Create-post calls are limited per hour (API_LIMIT; our stack sets 300)."
   },
   {
+   "id": "postiz-public-url",
+   "name": "Postiz public HTTPS address",
+   "kind": "login",
+   "purpose": "Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing",
+     "ig-21-content-planning"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Tailscale Funnel (free Personal plan) or Cloudflare Tunnel (free) with your own domain",
+   "install": {},
+   "check": [
+    "{python} -m smm.setup_tools --probe postiz-public-url"
+   ],
+   "login": {
+    "steps": [
+     "Free, no domain: Tailscale Funnel. `brew install --cask tailscale`, sign in, admin console mein MagicDNS + HTTPS Certificates on, phir `tailscale funnel --bg 4007` (pehli baar ek link aata hai: Funnel allow karo). Address: https://<mac>.<tailnet>.ts.net (Mac ka naam baad mein mat badlo).",
+     "Stable (apna domain): Cloudflare Tunnel: `brew install cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create postiz`, `cloudflared tunnel route dns postiz postiz.<domain>`, config mein service http://localhost:4007, `cloudflared service install`.",
+     "Quick tunnel (trycloudflare.com) sirf test ke liye: har restart par URL badalta hai, OAuth toot jaata hai.",
+     "Phir 03_Instagram se: `python3 -m smm.postiz_stack set-url https://<address>` aur `python3 -m smm.postiz_stack up` (INSTALL_GUIDE.md section 7).",
+     "Ab `python3 -m smm.postiz_stack callbacks` jo URLs dikhaye, wahi developer apps mein redirect URI banenge. Mac har slot par jaga hona chahiye."
+    ],
+    "link": "https://tailscale.com/docs/features/tailscale-funnel",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [
+    "postiz-stack"
+   ],
+   "auto_install": false,
+   "notes": "Alternative for media only: Cloudflare R2 storage (STORAGE_PROVIDER=cloudflare in stack.env; free tier 10 GB). Verify on install. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
+   "deploy": [
+    "macos",
+    "linux",
+    "windows"
+   ]
+  },
+  {
    "id": "postiz-meta-app",
    "name": "Meta developer app for Postiz (Instagram)",
    "kind": "login",
@@ -990,9 +1095,7 @@
    },
    "free": true,
    "licence": "free (official developer app)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-meta-app"
    ],
@@ -1016,7 +1119,12 @@
     "postiz-stack"
    ],
    "auto_install": false,
-   "notes": "Docs: docs.postiz.com/self-host/providers/instagram. Instagram Standalone (no Facebook Page) uses INSTAGRAM_APP_ID/SECRET and callback /integrations/social/instagram-standalone; no Reel audio there."
+   "notes": "Docs: docs.postiz.com/self-host/providers/instagram. Instagram Standalone (no Facebook Page) uses INSTAGRAM_APP_ID/SECRET and callback /integrations/social/instagram-standalone; no Reel audio there. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
+   "deploy": [
+    "macos",
+    "linux",
+    "windows"
+   ]
   },
   {
    "id": "postiz-channel-instagram",
@@ -1037,9 +1145,7 @@
    },
    "free": true,
    "licence": "free (official developer app)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-channel-instagram --account {account}"
    ],
@@ -1063,46 +1169,6 @@
    "notes": "Saved with: python3 03_Instagram/tools/postiz_publish.py --account <a> channels --save instagram=<id>."
   },
   {
-   "id": "postiz-public-url",
-   "name": "Postiz public HTTPS address",
-   "kind": "login",
-   "purpose": "Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.",
-   "used_by": {
-    "skills": [
-     "ig-29-publishing",
-     "ig-21-content-planning"
-    ],
-    "agents": [
-     "ig-manager"
-    ]
-   },
-   "free": true,
-   "licence": "Tailscale Funnel (free Personal plan) or Cloudflare Tunnel (free) with your own domain",
-   "install": {
-    "macos": ""
-   },
-   "check": [
-    "{python} -m smm.setup_tools --probe postiz-public-url"
-   ],
-   "login": {
-    "steps": [
-     "Free, no domain: Tailscale Funnel. `brew install --cask tailscale`, sign in, admin console mein MagicDNS + HTTPS Certificates on, phir `tailscale funnel --bg 4007` (pehli baar ek link aata hai: Funnel allow karo). Address: https://<mac>.<tailnet>.ts.net (Mac ka naam baad mein mat badlo).",
-     "Stable (apna domain): Cloudflare Tunnel: `brew install cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create postiz`, `cloudflared tunnel route dns postiz postiz.<domain>`, config mein service http://localhost:4007, `cloudflared service install`.",
-     "Quick tunnel (trycloudflare.com) sirf test ke liye: har restart par URL badalta hai, OAuth toot jaata hai.",
-     "Phir 03_Instagram se: `python3 -m smm.postiz_stack set-url https://<address>` aur `python3 -m smm.postiz_stack up` (INSTALL_GUIDE.md section 7).",
-     "Ab `python3 -m smm.postiz_stack callbacks` jo URLs dikhaye, wahi developer apps mein redirect URI banenge. Mac har slot par jaga hona chahiye."
-    ],
-    "link": "https://tailscale.com/docs/features/tailscale-funnel",
-    "secrets": []
-   },
-   "priority": "must",
-   "requires": [
-    "postiz-stack"
-   ],
-   "auto_install": false,
-   "notes": "Alternative for media only: Cloudflare R2 storage (STORAGE_PROVIDER=cloudflare in stack.env; free tier 10 GB). Verify on install."
-  },
-  {
    "id": "postiz-youtube-app",
    "name": "Google Cloud OAuth app for Postiz (YouTube)",
    "kind": "login",
@@ -1121,9 +1187,7 @@
    },
    "free": true,
    "licence": "free (official developer app)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-youtube-app"
    ],
@@ -1168,9 +1232,7 @@
    },
    "free": true,
    "licence": "free (official developer app)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-facebook-app"
    ],
@@ -1213,9 +1275,7 @@
    },
    "free": true,
    "licence": "free (official developer app)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe postiz-linkedin-app"
    ],
@@ -1258,16 +1318,14 @@
    },
    "free": true,
    "licence": "free (Google)",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe input-sheet --account {account}"
    ],
    "login": {
     "steps": [
      "01_Main_Manager/input_master/SETUP_INPUT_MASTER.md follow karo: sheet copy, Extensions > Apps Script mein InputMaster.gs paste.",
-     "Deploy > New deployment > Web app (Execute as: Me, Access: Anyone with the link) > Deploy, Google login allow karo.",
+     "Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) > Deploy, Google login allow karo.",
      "Web app URL (/exec par khatam) neeche paste karo; setup khud init chalayega."
     ],
     "link": "https://sheets.google.com",
@@ -1299,9 +1357,7 @@
    },
    "free": true,
    "licence": "free quota",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe youtube-api --account {account}"
    ],
@@ -1318,9 +1374,7 @@
     "verify": "youtube"
    },
    "priority": "nice",
-   "requires": [
-    "google-api-client"
-   ],
+   "requires": [],
    "auto_install": false,
    "notes": "Default about 10,000 units a day; verify in Google Cloud console."
   },
@@ -1340,9 +1394,7 @@
    },
    "free": true,
    "licence": "free",
-   "install": {
-    "macos": ""
-   },
+   "install": {},
    "check": [
     "{python} -m smm.setup_tools --probe news-feeds --account {account}"
    ],
@@ -1636,6 +1688,82 @@
     "agents": [
      "auditor",
      "writer",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "token-refresh",
+   "name": "Meta token refresh",
+   "file": "tools/refresh_token.py",
+   "job": "token-refresh (weekly)",
+   "needs": [
+    "meta-graph"
+   ],
+   "writes": "accounts/<a>/.env IG_ACCESS_TOKEN (atomic, 0600), board/token.json (real expiry from debug_token)",
+   "used_by": {
+    "skills": [
+     "ig-09-metrics-collector"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "community-collect",
+   "name": "Comment and DM collector",
+   "file": "tools/community_collect.py",
+   "job": "community-collect (hourly)",
+   "needs": [
+    "meta-graph"
+   ],
+   "writes": "community/comments_new.csv, dms_new.csv, items_seen.csv (paging: every media of 30 days, every comment page, every conversation)",
+   "used_by": {
+    "skills": [
+     "ig-30-comment-response",
+     "ig-31-dm-response"
+    ],
+    "agents": [
+     "community",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "community-send",
+   "name": "Approved reply sender",
+   "file": "tools/community_send.py",
+   "job": "community-send (hourly)",
+   "needs": [
+    "meta-graph"
+   ],
+   "writes": "community/sent.csv (ids and status only, never text)",
+   "used_by": {
+    "skills": [
+     "ig-30-comment-response",
+     "ig-31-dm-response"
+    ],
+    "agents": [
+     "community",
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "drive-fetch",
+   "name": "Drive media fetch (cloud)",
+   "file": "tools/drive_fetch.py",
+   "job": "drive-fetch (hourly, Claude Code cloud only)",
+   "needs": [
+    "drive-api"
+   ],
+   "writes": "accounts/<a>/cache/drive/<inbox>/ and config.json inbox paths",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing"
+    ],
+    "agents": [
      "ig-manager"
     ]
    }

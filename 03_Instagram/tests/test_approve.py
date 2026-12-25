@@ -4,6 +4,7 @@ from datetime import timedelta
 
 import pytest
 
+import helpers  # noqa: E402
 from smm import approval, approve, runner
 
 
@@ -65,8 +66,8 @@ def test_yes_writes_one_ledger_row_with_relative_path_and_media_hash(acc):
     i = approval.pending(acc.ig, None, T0)[0]
     row = approval.decide(acc.ig, i["id"], "yes", by="owner-chat", now=T0)
     assert row["path"] == "pack/2026-W52/post_1.md" and row["media_sha256"].startswith("post_1.mp4:")
-    assert approval.is_approved(acc.ig, p, T0 + timedelta(hours=47))
-    assert not approval.is_approved(acc.ig, p, T0 + timedelta(hours=49))          # a yes lasts 48 h
+    assert helpers.is_approved(acc.ig, p, T0 + timedelta(hours=47))
+    assert not helpers.is_approved(acc.ig, p, T0 + timedelta(hours=49))          # a yes lasts 48 h
     assert approval.pending(acc.ig, None, T0) == []
 
 
@@ -83,7 +84,7 @@ def test_no_after_yes_revokes(acc):
     i = approval.pending(acc.ig, None, T0)[0]
     approval.decide(acc.ig, i["id"], "yes", by="o", now=T0)
     approval.decide(acc.ig, i["id"], "no", by="o", why="wrong guest name", now=T0 + timedelta(hours=1))
-    assert not approval.is_approved(acc.ig, p, T0 + timedelta(hours=2))
+    assert not helpers.is_approved(acc.ig, p, T0 + timedelta(hours=2))
 
 
 def test_edit_is_the_owners_version_approved_as_given(acc, tmp_path):

@@ -1,0 +1,17 @@
+# Upper bounds for the free media/API packages (install.py passes this to pip with -c). They keep installs on different
+# days, and on macOS arm64, Linux x86_64 and Windows, inside the same major versions the code was written against.
+# After the first real install on the final machine: `.venv/bin/python -m pip freeze > 03_Instagram/constraints.lock`
+# and keep that file with the machine's backups if you want exact pins.
+faster-whisper>=1.0,<2
+ctranslate2<5
+scenedetect>=0.6,<0.7
+opencv-python-headless>=4.8,<5
+pillow>=10.1,<12
+playwright>=1.40,<2
+pyloudnorm>=0.1,<0.2
+soundfile>=0.12,<0.14
+pytesseract>=0.3,<0.4
+matplotlib>=3.7,<4
+google-api-python-client>=2.100,<3
+google-auth>=2.20,<3
+pytest>=7,<9

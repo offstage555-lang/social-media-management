@@ -1,6 +1,6 @@
 ---
 name: ig-09-metrics-collector
-description: IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts and snapshots 06:00, 12:00, 18:00, 23:00; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 06:00; Comments and DMs Every hour (IST).
+description: "IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts and snapshots 06:00, 12:00, 18:00, 23:00; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 06:00; Comments and DMs Every hour (IST)."
 ---
 
 # IG-09 Metrics Collector (Python)
@@ -46,7 +46,7 @@ description: IG-09 Metrics Collector (Python). Pull the raw numbers for every po
 | Input | Where | Needed? |
 | --- | --- | --- |
 | IG_USER_ID, IG_ACCESS_TOKEN, host, version | accounts/<a>/.env | Yes |
-| Published posts list | accounts/<a>/instagram/logs/IG_publish-log.csv | Yes |
+| Published posts list | accounts/<a>/instagram/board/published.csv (the runner; Postiz states) | Yes |
 
 <!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
 Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
@@ -54,6 +54,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `python` (system, must): Python 3.10+ — Runs the runner, collectors, checkers and every Python job.
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
+- `token-refresh` (job): Meta token refresh — accounts/<a>/.env IG_ACCESS_TOKEN (atomic, 0600), board/token.json (real expiry from debug_token)
 <!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
@@ -62,7 +63,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 | What | Where | When |
 | --- | --- | --- |
-| Meta token (hidden input, own terminal) | python3 01_Main_Manager/setup/set_secret.py --account <a> | Setup, then every ~60 days |
+| Meta token (hidden input, own terminal) | python3 01_Main_Manager/setup/set_secret.py --account <a> | Setup; again only if the weekly refresh fails (CUE says so 7 days before) |
 | Weekly Account Status check and retention-graph screenshots of best and worst reel (no API) | Instagram app -> Drive INPUT/03_PHOTO | Friday |
 
 ## 6. Steps
@@ -77,7 +78,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/data/IG_metrics.csv, IG_account.csv, IG_stories.csv, IG_competitors.csv, accounts/<a>/instagram/hive/facts.json, accounts/<a>/instagram/data/gaps.csv`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/data/IG_metrics.csv, IG_account_daily.csv, IG_stories.csv, IG_competitors.csv, IG_data_gaps.csv, accounts/<a>/instagram/hive/facts.json (tools/ig_collect.py)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 IG_metrics.csv: post_id, format, published_at, snapshot (S1/S24/S72/S7/S28), reach, views, likes, comments, shares, saves, follows, avg_watch_s, skip_rate, collected_at

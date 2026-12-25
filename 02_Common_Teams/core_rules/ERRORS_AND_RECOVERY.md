@@ -1,5 +1,7 @@
 # Errors and recovery (v1.9, 17 Dec 2026, owner clause C-59)
 
+> **Partly historical (2026-12-25).** Written for the old kit: `hive.py`, `hive/config.json`, the 15-minute tick and its run budgets are now `smm.runner` (hourly tick at :02, max 3 AI runs a tick and 40 a day, `03_Instagram/team/jobs.json`), `smm.registry` (retry once, then blocked, loop freeze after 3 fails) and `smm.queue`. Where this file and the code differ, the code and `03_Instagram/docs/DECISIONS.md` win. IDs here (D01-D36 = deadlocks) are not the decisions D-01..D-23.
+
 **Rule:** no error may repeat silently. Every error is either fixed by the system or reported once (and then at most once per period) as an **ALERT**.
 
 **Where alerts show:**

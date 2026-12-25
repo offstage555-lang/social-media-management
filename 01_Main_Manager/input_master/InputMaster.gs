@@ -1,8 +1,8 @@
 /**
- * INPUT MASTER SYNC  v1.1  (Main Manager kit)
+ * INPUT MASTER SYNC  v1.2  (Main Manager kit)
  *
  * Keeps the INPUT folder and the INPUT MASTER SHEET in step, from three directions:
- *   1. Folder drop  : a file put in 01_VIDEO / 02_AUDIO / 03_PHOTO / 04_LINK (or loose in INPUT)
+ *   1. Folder drop  : a file put in 01_VIDEO / 02_EDITED / 03_PHOTO / 04_LINK (or loose in INPUT)
  *                     gets a row in "All Inputs" (loose files are first moved to the right folder).
  *   2. Chat         : the Main Manager posts to this web app (input_master.py); rows and files land here.
  *   3. Sheet        : a row typed into "All Inputs" gets an ID, and is filed in a folder
@@ -14,31 +14,48 @@
  * (old value, new value, when, via), and Account Brief / AI Questions edits are time-stamped.
  *
  * Install (done by the Main Manager with clasp, bound to the sheet):
- *   1. Fill CFG below (IDs are filled for this account).
- *   2. Run setup() once and allow access.  It adds: a 5-minute sync, an on-edit logger.
- *   3. Deploy as web app: execute as me, access "Anyone".  Then call action "init" once
- *      from input_master.py within 60 minutes to set the shared token.
- * No secrets live in this file.  The token sits in Script Properties only.
+ *   1. The IDs below are PLACEHOLDERS (this repo is public). `input_master.py script` writes a filled copy into
+ *      accounts/<account>/input_master/ (git-ignored); push THAT copy with clasp. Or run configure('<json>') once:
+ *      the IDs then live in Script Properties (IM_CFG) and this file never changes.
+ *   2. Run setup() once and allow access.  It adds: a 5-minute sync, an on-edit logger, and shows a one-time
+ *      init code (also in Executions > Logs).
+ *   3. Deploy as web app: execute as me, Who has access: "Anyone".  Then within 60 minutes run
+ *      `input_master.py init` and type the init code: only someone who saw setup() can register the token.
+ * No secrets live in this file.  The token sits in Script Properties only and is never sent in a URL (POST only).
  */
 
-const CFG = {
-  SHEET_ID: '1lxh5JIU5p6MahHCUNzaqf7nHy4aF75wwEQNMvjznD24',
-  ROOT: '1nYYKlNIreQUbRH5OtkFd_9LqMpKYDQzY',
+const CFG_DEFAULT = {
+  SHEET_ID: '<SHEET_ID>',
+  ROOT: '<INPUT_FOLDER_ID>',
   FOLDERS: {
-    Video: { id: '1HQKlpSunTuyfKFjc2xoUKj3MG3i9Z4An', name: '01_VIDEO' },
-    Audio: { id: '1yOYDNOnsFPE5RPegQVWttzIu4doGcxV2', name: '02_AUDIO' },
-    Photo: { id: '1GiOL9q8o_cyNgpr3H-5Y5gE46wo0Vqxx', name: '03_PHOTO' },
-    Link:  { id: '1E_UcCuP5k7Tmz5yWZ4Lol848k-W8vV-e', name: '04_LINK' }
+    Video:  { id: '<01_VIDEO_FOLDER_ID>', name: '01_VIDEO' },
+    Edited: { id: '<02_EDITED_FOLDER_ID>', name: '02_EDITED' },
+    Photo:  { id: '<03_PHOTO_FOLDER_ID>', name: '03_PHOTO' },
+    Link:   { id: '<04_LINK_FOLDER_ID>', name: '04_LINK' }
   },
   TZ: 'Asia/Calcutta',
   MAX_UPLOAD_MB: 35
 };
+const CFG = (function () {
+  try {
+    const raw = PropertiesService.getScriptProperties().getProperty('IM_CFG');
+    if (raw) { const c = JSON.parse(raw); c.TZ = c.TZ || CFG_DEFAULT.TZ; c.MAX_UPLOAD_MB = c.MAX_UPLOAD_MB || CFG_DEFAULT.MAX_UPLOAD_MB; return c; }
+  } catch (e) {}
+  return CFG_DEFAULT;
+})();
+// Run once from the editor with the real IDs (kept in Script Properties, never in git).
+function configure(json) {
+  const c = JSON.parse(json);
+  if (!c.SHEET_ID || !c.ROOT || !c.FOLDERS) throw new Error('need SHEET_ID, ROOT and FOLDERS');
+  props_().setProperty('IM_CFG', JSON.stringify(c));
+  return 'saved';
+}
 
 const TAB = { INPUTS: 'All Inputs', BRIEF: 'Account Brief', STRAT: 'Strategy', LOG: 'Strategy Log',
               REFS: 'References', COMP: 'Competitors', ASK: 'AI Questions',
               IDEAS: 'Idea Proposals', SOURCES: 'Content Sources', RULES: 'Rulebook',
               LAUNCH: 'Start Here', LIVE: 'Live Activity' };   // v2.0 (C-57): Let's Begin + live updates
-const PREFIX = { Video: 'VID', Audio: 'AUD', Photo: 'PHO', Link: 'LNK', Text: 'TXT', Document: 'DOC', Other: 'OTH' };
+const PREFIX = { Video: 'VID', Edited: 'EDT', Audio: 'AUD', Photo: 'PHO', Link: 'LNK', Text: 'TXT', Document: 'DOC', Other: 'OTH' };
 // All Inputs columns (1-based)
 const C = { ID: 1, DATE: 2, TYPE: 3, TITLE: 4, WHY: 5, USE: 6, CAT: 7, URL: 8, FOLDER: 9, VIA: 10,
             STATUS: 11, NOTES: 12, FILEID: 13, SYNCED: 14 };
@@ -61,7 +78,11 @@ function typeFromMime_(mime) {
       mime.indexOf('officedocument') >= 0 || mime === MimeType.GOOGLE_SHEETS || mime === MimeType.GOOGLE_SLIDES) return 'Document';
   return 'Other';
 }
-function folderKey_(type) { return (type === 'Video' || type === 'Audio' || type === 'Photo') ? type : 'Link'; }
+function folderKey_(type) {
+  if (type === 'Video' || type === 'Audio') return 'Video';         // the owner's recordings (02_EDITED is his model's output)
+  if (type === 'Edited' && CFG.FOLDERS.Edited) return 'Edited';
+  return type === 'Photo' ? 'Photo' : 'Link';
+}
 function folder_(type) { return DriveApp.getFolderById(CFG.FOLDERS[folderKey_(type)].id); }
 function folderName_(type) { return CFG.FOLDERS[folderKey_(type)].name; }
 
@@ -80,16 +101,23 @@ function platformFromUrl_(url) {
 }
 function isHttp_(url) { return /^https?:\/\//i.test(s_(url)); }
 
+// The highest ID per sheet+prefix is read once per run and then counted up in memory (no full column read per file).
+const ID_MAX_ = {};
 function nextId_(sheet, col, prefix) {
-  const last = sheet.getLastRow();
-  let max = 0;
-  if (last >= 2) {
-    sheet.getRange(2, col, last - 1, 1).getValues().forEach(r => {
-      const m = s_(r[0]).match(new RegExp('^' + prefix + '-(\\d+)$'));
-      if (m) max = Math.max(max, parseInt(m[1], 10));
-    });
+  const key = sheet.getSheetId() + ':' + col + ':' + prefix;
+  if (ID_MAX_[key] === undefined) {
+    const last = sheet.getLastRow();
+    let max = 0;
+    if (last >= 2) {
+      sheet.getRange(2, col, last - 1, 1).getValues().forEach(r => {
+        const m = s_(r[0]).match(new RegExp('^' + prefix + '-(\\d+)$'));
+        if (m) max = Math.max(max, parseInt(m[1], 10));
+      });
+    }
+    ID_MAX_[key] = max;
   }
-  return prefix + '-' + ('000' + (max + 1)).slice(-4);
+  ID_MAX_[key] += 1;
+  return prefix + '-' + ('000' + ID_MAX_[key]).slice(-4);
 }
 function rows_(name) {
   const sh = sh_(name), last = sh.getLastRow(), lc = sh.getLastColumn();
@@ -157,28 +185,36 @@ function walk_(folder, cb) {
 // New files found in the four folders get a row.
 function scanFolders_() {
   const known = knownFileIds_(), sheet = sh_(TAB.INPUTS);
-  let n = 0;
+  const add = [];
   Object.keys(CFG.FOLDERS).forEach(key => {
     walk_(DriveApp.getFolderById(CFG.FOLDERS[key].id), f => {
-      let id = f.getId(), target = '', mime = f.getMimeType();
-      if (mime === MimeType.SHORTCUT) { target = f.getTargetId(); try { mime = DriveApp.getFileById(target).getMimeType(); } catch (e) {} }
-      if (known[id] || (target && known[target])) return;
+      const id = f.getId();
+      if (known[id]) return;                                         // known by id: no mime or target lookup at all
+      let target = '', mime = f.getMimeType();
+      if (mime === MimeType.SHORTCUT) { target = f.getTargetId(); if (known[target]) return; try { mime = DriveApp.getFileById(target).getMimeType(); } catch (e) {} }
       const type = key === 'Link' ? typeFromMime_(mime) : key;
-      const inputId = nextId_(sheet, C.ID, PREFIX[type] || 'OTH');
-      appendRow_(sheet, C.ID, [inputId, now_(), type, f.getName(), '', '', '', f.getUrl(), CFG.FOLDERS[key].name,
-                               'Folder drop', 'New', '', target || id, now_()]);
-      known[id] = true; n++;
+      add.push([nextId_(sheet, C.ID, PREFIX[type] || 'OTH'), now_(), type, f.getName(), '', '', '', f.getUrl(), CFG.FOLDERS[key].name,
+                'Folder drop', 'New', '', target || id, now_()]);
+      known[id] = true;
     });
   });
-  return n;
+  if (add.length) {                                                  // one write for all new rows
+    const r = lastDataRow_(sheet, C.ID) + 1;
+    sheet.getRange(r, 1, add.length, NCOL).setValues(add);
+  }
+  return add.length;
 }
 
 // Rows typed into the sheet (or sent from chat without a file) get an ID and a place in a folder.
-function fileSheetRows_() {
+function fileSheetRows_(onlyRow) {
   const d = rows_(TAB.INPUTS), sheet = d.sh;
   let n = 0;
+  const vals = d.rows.map(r => r.slice(0, NCOL).concat(new Array(Math.max(0, NCOL - r.length)).fill('')));
+  let dirty = false;
   d.rows.forEach((r, i) => {
     const row = i + 2;
+    if (onlyRow && row !== onlyRow) return;
+    if (s_(r[C.FILEID - 1]) && s_(r[C.ID - 1])) return;               // already filed: nothing to do
     const url = s_(r[C.URL - 1]), title = s_(r[C.TITLE - 1]), why = s_(r[C.WHY - 1]);
     if (!url && !title && !why) return;
     const status = s_(r[C.STATUS - 1]);
@@ -190,7 +226,7 @@ function fileSheetRows_() {
     if (!type) type = file ? typeFromMime_(file.getMimeType()) : (isHttp_(url) ? 'Link' : 'Text');
     if (!id) {
       id = nextId_(sheet, C.ID, PREFIX[type] || 'OTH');
-      sheet.getRange(row, C.ID).setValue(id); // write now so the next nextId_ sees it
+      set[C.ID] = id;
       set[C.TYPE] = type; set[C.DATE] = now_();
       if (!s_(r[C.VIA - 1])) set[C.VIA] = 'Sheet';
       if (!status) set[C.STATUS] = 'New';
@@ -206,9 +242,10 @@ function fileSheetRows_() {
       }
       set[C.SYNCED] = now_();
     }
-    Object.keys(set).forEach(c => sheet.getRange(row, Number(c)).setValue(set[c]));
+    Object.keys(set).forEach(c => { vals[i][Number(c) - 1] = set[c]; dirty = true; });
     if (Object.keys(set).length) n++;
   });
+  if (dirty && vals.length) sheet.getRange(2, 1, vals.length, NCOL).setValues(vals);   // one write, not one per cell
   return n;
 }
 
@@ -324,6 +361,7 @@ function onOpen() {
 
 /* ---------------- setup ---------------- */
 function setup() {
+  if (/^</.test(CFG.SHEET_ID)) throw new Error('IDs are placeholders: run configure(json) or push the filled copy from accounts/<a>/input_master/');
   const ss = ss_();
   ScriptApp.getProjectTriggers().forEach(t => {
     if (['syncAll', 'onEditInstalled'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
@@ -331,6 +369,10 @@ function setup() {
   ScriptApp.newTrigger('syncAll').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('onEditInstalled').forSpreadsheet(ss).onEdit().create();
   props_().setProperty('SETUP_AT', String(Date.now()));
+  const nonce = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+  props_().setProperty('INIT_NONCE', nonce);
+  Logger.log('Input Master init code (valid 60 minutes, type it into input_master.py init): ' + nonce);
+  try { SpreadsheetApp.getUi().alert('Input Master init code (60 minutes): ' + nonce); } catch (e) {}
   ensureLaunchTabs_();
   logStrategyChanges_('Setup', 'System', 'Snapshot');  // first run only saves the snapshot
   return syncAll();
@@ -338,13 +380,17 @@ function setup() {
 
 /* ---------------- web app (chat side) ---------------- */
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
-function authOk_(token) { const t = props_().getProperty('INPUT_TOKEN'); return !!t && token === t; }
+function same_(a, b) {                                   // constant-time compare: no timing hint about the token
+  a = String(a || ''); b = String(b || '');
+  let d = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i % (a.length || 1)) || 0) ^ (b.charCodeAt(i % (b.length || 1)) || 0);
+  return d === 0 && a.length > 0;
+}
+function authOk_(token) { const t = props_().getProperty('INPUT_TOKEN'); return !!t && same_(token, t); }
 
+// No token in URLs: GET only says where to go (reads are POST {action: "read"}).
 function doGet(e) {
-  const p = (e && e.parameter) || {};
-  if (!authOk_(p.token)) return json_({ ok: false, error: 'unauthorized' });
-  if ((p.action || 'read') === 'read') return json_({ ok: true, data: readAll_() });
-  return json_({ ok: false, error: 'unknown action' });
+  return json_({ ok: false, error: 'use POST with action "read" (input_master.py v1.2)' });
 }
 
 function readAll_() {
@@ -365,8 +411,9 @@ function doPost(e) {
   let b;
   try { b = JSON.parse(e.postData.contents); } catch (err) { return json_({ ok: false, error: 'bad json' }); }
   try {
-    if (b.action === 'init') return json_(init_(b.token));
+    if (b.action === 'init') return json_(init_(b.token, b.nonce));
     if (!authOk_(b.token)) return json_({ ok: false, error: 'unauthorized' });
+    if (b.action === 'read') return json_({ ok: true, data: readAll_() });
     const fn = { add_input: addInput_, set_strategy: setStrategy_, set_brief: setBrief_, ask: ask_, answer: answer_,
                  add_competitor: addCompetitor_, update_input: updateInput_,
                  propose_idea: proposeIdea_, decide_idea: decideIdea_, add_source: addSource_, add_rule: addRule_, sync: () => syncAll(),
@@ -378,13 +425,15 @@ function doPost(e) {
 function withLockMaybe_(action, fn) { return action === 'sync' ? fn() : withLock_(fn); }
 
 // First token wins, and only within 60 minutes of setup().
-function init_(token) {
+function init_(token, nonce) {
   const p = props_();
   if (p.getProperty('INPUT_TOKEN')) return { ok: false, error: 'token already set' };
   const at = Number(p.getProperty('SETUP_AT') || 0);
   if (!at || Date.now() - at > 60 * 60 * 1000) return { ok: false, error: 'run setup() again, then init within 60 minutes' };
+  if (!same_(nonce, p.getProperty('INIT_NONCE'))) return { ok: false, error: 'wrong init code (the one setup() showed)' };
   if (!token || String(token).length < 24) return { ok: false, error: 'token too short' };
   p.setProperty('INPUT_TOKEN', String(token));
+  p.deleteProperty('INIT_NONCE');
   return { ok: true };
 }
 
@@ -404,8 +453,9 @@ function addInput_(b) {
   const id = nextId_(sheet, C.ID, PREFIX[type] || 'OTH');
   appendRow_(sheet, C.ID, [id, now_(), type, s_(b.title), s_(b.why) || s_(b.text), s_(b.use_for), s_(b.category), url, folder,
                            s_(b.via) || 'Chat', s_(b.status) || 'New', s_(b.notes), fileId, fileId ? now_() : '']);
-  fileSheetRows_();       // makes the shortcut or link card if needed
-  mirrorReferences_();
+  const sh2 = sh_(TAB.INPUTS);
+  fileSheetRows_(lastDataRow_(sh2, C.ID));    // only the new row: the shortcut or link card (the 5-minute sync does the rest)
+  if (s_(b.category) === 'Competitor') mirrorReferences_();
   return { id: id, url: url };
 }
 

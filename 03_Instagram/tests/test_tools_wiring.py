@@ -1,7 +1,6 @@
 """Tools reach the agents: per-agent --tools from frontmatter, numbers blocks before analyst runs, tool outputs in the
 prompt, new Python jobs scheduled, the IG Manager holding every tool. No model call, no network."""
 import json
-import subprocess
 import sys
 from pathlib import Path
 
@@ -120,7 +119,7 @@ def test_python_owned_tool_outputs_are_protected_from_agents(acc):
 def test_report_lists_missing_must_tools(acc):
     (acc.board / "tools_status.json").write_text(json.dumps({"must_missing": ["meta-graph", "buffer"]}))
     r = runner.report(acc, runner.now_ist("2026-12-21T09:30:00+05:30"))
-    assert "zaroori tools/logins baaki (meta-graph, buffer)" in r and "smm.setup_tools --account demo" in r and "./install.sh demo" in r
+    assert "zaroori tools/logins baaki (meta-graph, buffer)" in r and "smm.setup_tools --account demo" in r and "install.py demo" in r
 
 
 def test_manager_has_every_tool_and_skills_list_their_tools():

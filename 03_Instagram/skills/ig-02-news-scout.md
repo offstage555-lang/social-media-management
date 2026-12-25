@@ -1,6 +1,6 @@
 ---
 name: ig-02-news-scout
-description: IG-02 Trending News Scout. Find fresh, verified industry news and events the account can react to within 24 to 48 hours, while the topic is still hot. Runs: News round 08:00, 12:00, 16:00; Daily brief 20:00; Platform check Monday 11:00 (IST).
+description: "IG-02 Trending News Scout. Find fresh, verified industry news and events the account can react to within 24 to 48 hours, while the topic is still hot. Runs: News round 08:00, 12:00, 16:00; Daily brief 20:00; Platform check Monday 11:00 (IST)."
 ---
 
 # IG-02 Trending News Scout
@@ -77,12 +77,12 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 2. Keeps only items that matter to the account's audience.
 3. Verifies each item in 2 independent sources or 1 primary source (for example the regulator's own page).
 4. Rates each item: impact on the audience (high, medium, low), shelf life (hours, days, weeks) and a content angle.
-5. Flags anything legal, regulatory or sensitive for the IG Manager and the IG Manager.
+5. Flags anything legal, regulatory or sensitive for the IG Manager.
 6. Ranks the top 3 items for content today.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_news_YYYY-MM-DD.md, accounts/<a>/instagram/research/IG_brief_YYYY-MM-DD.md, accounts/<a>/instagram/board/platform_watch.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/board/platform_watch.md (platform-check); accounts/<a>/instagram/research/IG_news_{date}.md (news-round); accounts/<a>/instagram/research/IG_news_brief_{date}.md (news-brief) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # News Scan — IG-02 — <date>
@@ -91,6 +91,7 @@ Files: `accounts/<a>/instagram/research/IG_news_YYYY-MM-DD.md, accounts/<a>/inst
 ## For IG-19
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-02-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-02 — <date>' title.
 ```
 
 ## 8. Quality checks

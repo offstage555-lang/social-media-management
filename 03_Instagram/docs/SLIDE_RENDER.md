@@ -1,7 +1,4 @@
----
-name: ig-slide-render
-description: "Produce real Instagram image files (carousel 1080x1350, reel cover 1080x1920 with grid preview, story 1080x1920) from a brief.json (Pillow layout or our HTML template) with tools/render.py, with layout checks. Use for IG-23, IG-24, IG-25."
----
+<!-- Reference doc for tools/render.py (IG-23, IG-24, IG-25); not an installed skill. -->
 # Slide rendering
 
 ## Steps
@@ -16,6 +13,6 @@ description: "Produce real Instagram image files (carousel 1080x1350, reel cover
 Security: agent-written HTML is never rendered; text with HTML tags or a file path is refused; template fields are escaped, JavaScript is off, and every file or network request is blocked (images and fonts are embedded by Python after a path check). A brief can never pull `.env` or any other local file into an image.
 
 ## Optional
-For art-style visuals use the vendored `canvas-design` skill, save its PNG in the design folder and name it as the slide's `image` (the template embeds it).
+For art-style visuals the owner (or a design tool he picks) supplies a PNG; save it in the design folder and name it as the slide's `image` (the template embeds it).
 
 Part of the Instagram team kit (own skill, MIT). Owner of changes: IG-00.

@@ -4,8 +4,8 @@ For a brand-new account, start with `FIRST_30_DAYS.md` (onboarding, baselines, p
 
 Owner of this workflow: CUE (main manager) with IG-00. Used for any account under ~200 followers, or one whose reach is falling.
 Source: deep research report 13 Dec 2026 (PLATFORM_FACTS F1-F24; PLAYBOOK §5-§6, §14). Generic; the example numbers
-are OFFSTAGE's (89 followers, median skip rate 68.7%, 0 saves, 1 share, 10 posts with casino/betting tags,
-15/18 comments own YouTube links, 39-character bio, name field "OFFSTAGE").
+are illustrative, from a typical small B2B account (under 100 followers, median skip rate near 70%, almost no saves
+or shares, several posts with casino/betting tags, most comments are the account's own links, a very short bio).
 
 ## 0. Diagnose (day 1, IG-07 + IG-10/11 + IG-18; one run each)
 Write one page in plain words: skip rate, average watch time, shares/saves/likes per reach, follows per post, % non-follower reach,

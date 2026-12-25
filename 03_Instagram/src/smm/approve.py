@@ -6,8 +6,13 @@
     python3 -m smm.approve --account A no   <id> --why "..."      (a no after a yes revokes it)
     python3 -m smm.approve --account A edit <id> --file new.md    the owner's own version, approved as given
     python3 -m smm.approve --account A relist <id>                restart the 48 h clock of an expired item
+    python3 -m smm.approve --account A list --pack <YYYY-MM-DD | YYYY-Www>   one day's or one week's ready posts, with a pack id
+    python3 -m smm.approve --account A yes --pack <pack id> [--skip <id>,<id>]
+          the owner's one yes for exactly the list he was shown: one ledger row PER POST, each with its own sha256;
+          refused when any post changed, was added or expired since the list (list it again). --skip leaves posts for
+          their own answer; single items still get yes / no / edit one by one (D-23, volume)
 
-CUE runs it only after the owner's own words in chat ("haan", "nahi", or his edited text). Agents never run it, and
+CUE runs it only after the owner's own words in chat ("haan", "nahi", "poora pack haan", or his edited text). Agents never run it, and
 the runner reverts any change an AI job makes to the ledger. A Telegram bot later calls smm.approval.pending() and
 smm.approval.decide() the same way (docs/ARCHITECTURE.md, "Approval channels").
 Rules: a post or reply yes is valid 48 h; an item unanswered for 48 h expires; the Sunday plan yes is a 7-day pass.
@@ -41,10 +46,41 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--file")
     ap.add_argument("--by", default=os.environ.get("SMM_APPROVER", "owner-chat"))
     ap.add_argument("--now", help="ISO time (tests)")
+    ap.add_argument("--pack", help="list: a day YYYY-MM-DD or week YYYY-Www; yes: the pack id from list --pack")
+    ap.add_argument("--skip", default="", help="yes --pack: item ids to leave out (comma separated)")
     a = ap.parse_args(argv)
+    from smm import fileio
     from smm.runner import now_ist
+    try:
+        fileio.check_account(a.account)
+    except fileio.BadName as e:
+        ap.error(str(e))
     now = now_ist(a.now) if a.now else None
     ig, niche = _ig(a.account), _niche(a.account)
+    if a.cmd == "list" and a.pack:
+        try:
+            pid, its = approval.pack_items(ig, a.pack, niche, now)
+        except approval.Refused as e:
+            print(f"REFUSED: {e}")
+            return 1
+        if not its:
+            print(f"Pack {a.pack}: no ready post waiting.")
+            return 0
+        print(f"Pack {pid} ({len(its)} post(s), {a.pack}). The owner's one yes covers exactly these versions:")
+        for i in its:
+            print(f"  {i['id']}  {i['title'][:70]}  sha256:{i['sha256'][:12]}")
+        print(f"yes: python3 -m smm.approve --account {a.account} yes --pack {pid}   (leave some out: --skip <id>,<id>)")
+        return 0
+    if a.cmd == "yes" and a.pack:
+        try:
+            out = approval.decide_pack(ig, a.pack, by=a.by, why=a.why, skip=a.skip.split(","), niche=niche, now=now)
+        except approval.Refused as e:
+            print(f"REFUSED: {e}")
+            return 1
+        for row in out:
+            print(f"APPROVED {row['id']} ({row['kind']}) sha256:{row['sha256'][:12]} valid until {approval.show_time(row['expires_at'])}")
+        print(f"{len(out)} post(s) approved from {a.pack}; each has its own ledger row.")
+        return 0
     if a.cmd == "list":
         items = approval.pending(ig, niche, now)
         if not items:
@@ -53,7 +89,7 @@ def main(argv: list[str]) -> int:
             flag = ("  WINDOW CLOSED (Meta no longer allows this reply)" if i.get("expired_why") == "window"
                     else "  EXPIRED (relist first)" if i["expired"] else "")
             media = f"  media missing: {', '.join(i['missing_media'])}" if i["missing_media"] else ""
-            print(f"{i['id']}  {i['kind']:<7} {i['title'][:70]}  sha256:{i['sha256'][:12]}  waiting since {i['first_seen'][:16]}{flag}{media}")
+            print(f"{i['id']}  {i['kind']:<7} {i['title'][:70]}  sha256:{i['sha256'][:12]}  waiting since {approval.show_time(i['first_seen'])}{flag}{media}")
             if i["kind"] == "reply":
                 print(f"         to:   {i['recipient']}")
                 print(f"         text: {i['text']}")
@@ -61,7 +97,11 @@ def main(argv: list[str]) -> int:
     if not a.id:
         ap.error("this command needs an item id (see list)")
     if a.cmd == "show":
-        i = approval.find(ig, a.id, niche)
+        try:
+            i = approval.find(ig, a.id, niche)
+        except approval.Refused as e:
+            print(f"REFUSED: {e}")
+            return 1
         if not i:
             print(f"no item {a.id}")
             return 1
@@ -73,8 +113,12 @@ def main(argv: list[str]) -> int:
         print(i["text"])
         return 0
     if a.cmd == "relist":
-        approval.relist(ig, a.id, now)
-        print(f"{a.id}: 48 h clock restarted")
+        try:
+            iid = approval.relist(ig, a.id, now)
+        except approval.Refused as e:
+            print(f"REFUSED: {e}")
+            return 1
+        print(f"{iid}: 48 h clock restarted")
         return 0
     if a.cmd == "no" and not a.why:
         ap.error("no needs --why (it becomes a lesson for the team)")
@@ -85,7 +129,7 @@ def main(argv: list[str]) -> int:
         print(f"REFUSED: {e}")
         return 1
     if row["decision"] == "yes":
-        print(f"APPROVED {row['id']} ({row['kind']}) sha256:{row['sha256'][:12]} valid until {row['expires_at'][:16]} UTC")
+        print(f"APPROVED {row['id']} ({row['kind']}) sha256:{row['sha256'][:12]} valid until {approval.show_time(row['expires_at'])}")
     else:
         print(f"NO recorded for {row['id']} ({row['kind']}): {row['why']}")
     if row.get("withdraw"):
@@ -109,7 +153,10 @@ def withdraw_now(account: str, now=None) -> str:
     out = []
     for line in p.stdout.splitlines():
         if line.startswith("{"):
-            d = json.loads(line)
+            try:
+                d = json.loads(line)
+            except ValueError:
+                continue
             if d.get("path"):
                 out.append(f"{d['path']}: {d['status']} ({d.get('note', '')})")
     return "\n".join(out) or (p.stdout + p.stderr).strip()[-200:] or "nothing to remove"

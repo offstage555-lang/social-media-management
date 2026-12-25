@@ -14,13 +14,13 @@ data/IG_hashtag_summary.csv (tag, active = any recent media in the last 24 h, to
 Needs the Meta token (NEED META_GRAPH) and App Review "Instagram Public Content Access" (NEED META_APP_REVIEW).
 Facebook Login host only (graph.facebook.com). Reads stay within Meta's terms: no stories, no personal data stored.
 """
-import argparse, csv, datetime as dt, json, os, re, sys
+import argparse, datetime as dt, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent / "src"))
 import ig_collect  # noqa: E402
-from smm import toolbox  # noqa: E402
+from smm import fileio, toolbox  # noqa: E402
 
 TAG = re.compile(r"^[a-z0-9_]{2,60}$")
 FIELDS = "id,media_type,comments_count,like_count,permalink,timestamp,caption"
@@ -56,24 +56,26 @@ def main():
     if "instagram.com" in env.get("IG_GRAPH_HOST", ""):
         print("NEED META_APP_REVIEW: hashtag search works only with 'Instagram API with Facebook Login' (IG_GRAPH_HOST=graph.facebook.com)")
         return 3
-    cfg = json.loads((ig / "config.json").read_text(encoding="utf-8")) if (ig / "config.json").exists() else {}
+    cfg = fileio.load_json(ig / "config.json", {})
     tags = wanted(ig, cfg)
     if not tags:
         print("no hashtags requested (config.json 'hashtags' or research/hashtag_requests.txt)")
         return 0
     d = ig / "data"; d.mkdir(parents=True, exist_ok=True)
     bp = d / "hashtag_budget.json"
-    budget = json.loads(bp.read_text(encoding="utf-8")) if bp.exists() else {"searched": {}, "ids": {}}
+    budget = fileio.load_json(bp, {}) or {}
+    budget.setdefault("searched", {}); budget.setdefault("ids", {})
     now = dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
     cut = (now - dt.timedelta(days=7)).isoformat()
     window = {t: at for t, at in budget["searched"].items() if at >= cut}
-    rows = {(r["tag"], r["kind"], r["media_id"]): r for r in (csv.DictReader((d / "IG_hashtags.csv").open(encoding="utf-8")) if (d / "IG_hashtags.csv").exists() else [])}
-    summ = {r["tag"]: r for r in (csv.DictReader((d / "IG_hashtag_summary.csv").open(encoding="utf-8")) if (d / "IG_hashtag_summary.csv").exists() else [])}
+    old_cut = (now - dt.timedelta(days=30)).isoformat()          # the media table keeps 30 days, not every row ever pulled
+    rows = {(r["tag"], r["kind"], r["media_id"]): r for r in fileio.read_rows(d / "IG_hashtags.csv") if r.get("pulled_at", "") >= old_cut}
+    summ = {r["tag"]: r for r in fileio.read_rows(d / "IG_hashtag_summary.csv")}
     pulled, skipped = 0, []
 
     def save_budget():                                     # after every search: Meta counts it even if the run stops later
         budget["searched"] = window
-        bp.write_text(json.dumps(budget, indent=1), encoding="utf-8")
+        fileio.atomic_write_json(bp, budget)
     stamp = now.isoformat(timespec="minutes") + "Z"
     for t in tags:
         if pulled >= a.max:
@@ -115,14 +117,13 @@ def main():
     save_budget()
     for path, cols, data in ((d / "IG_hashtags.csv", COLS, sorted(rows.values(), key=lambda r: (r["tag"], r["kind"], r["timestamp"]))),
                              (d / "IG_hashtag_summary.csv", SUM_COLS, sorted(summ.values(), key=lambda r: r["tag"]))):
-        with path.open("w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=cols); w.writeheader(); w.writerows(data)
+        fileio.write_rows(path, cols, data)
     print(f"DONE: {pulled} hashtag(s) pulled; 7-day budget {len(window)}/30" + (f"; skipped: {'; '.join(skipped[:5])}" if skipped else ""))
     return 0
 
 
 def ig_collect_env_ok(p):
-    vals = dict(l.split("=", 1) for l in p.read_text(encoding="utf-8").splitlines() if "=" in l and not l.startswith("#"))
+    vals = fileio.read_env(p)
     return bool(vals.get("IG_ACCESS_TOKEN", "").strip() and vals.get("IG_USER_ID", "").strip())
 
 

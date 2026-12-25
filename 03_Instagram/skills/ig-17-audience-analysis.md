@@ -1,6 +1,6 @@
 ---
 name: ig-17-audience-analysis
-description: IG-17 Audience Analyst. Show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md. Runs: Monthly audience Monday 12:30 (IST).
+description: "IG-17 Audience Analyst. Show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md. Runs: Monthly audience Monday 12:30 (IST)."
 ---
 
 # IG-17 Audience Analyst
@@ -77,14 +77,21 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_audience_YYYY-MM.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_audience_{date}.md (monthly-audience) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Audience — IG-17 — <month>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 ## Match with target
 ## Active hours (IST) per market
+## Data gaps
+## For IG-28
+## For IG-19
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-17-*/good.md
 ```
 
 ## 8. Quality checks

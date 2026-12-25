@@ -1,6 +1,6 @@
 ---
 name: ig-03-hook-research
-description: IG-03 Hook Researcher. Build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds. Runs: Hook bank update Monday 09:00 (job research-weekly); On request any (IST).
+description: "IG-03 Hook Researcher. Build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds. Runs: Hook bank update Monday 09:00 (job research-weekly); On request any (IST)."
 ---
 
 # IG-03 Hook Researcher
@@ -43,7 +43,7 @@ description: IG-03 Hook Researcher. Build and keep a bank of proven opening hook
 | Input | Where | Needed? |
 | --- | --- | --- |
 | Our reels with 3-second hold and skip rate | accounts/<a>/instagram/data/IG_metrics.csv | Yes (after first posts) |
-| Competitor outlier reels | accounts/<a>/instagram/research/competitors/ | Yes |
+| Competitor outlier reels | accounts/<a>/instagram/research/IG_research_<latest date>.md (Competitor Log block, IG-06) | Optional (missing on a new account: say so) |
 | Hook results | accounts/<a>/instagram/knowledge/hook_results.csv | Optional |
 | YouTube search results (titles, views) | accounts/<a>/instagram/data/YT_search.csv (tools/youtube_search.py) | Optional |
 | Hashtag top/recent media (captions as hooks) | accounts/<a>/instagram/data/IG_hashtags.csv (tools/hashtag_search.py) | When Meta App Review is done |
@@ -63,7 +63,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 
 - `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
 - `whisper-model` (python, should): Whisper model (small) — Downloads the speech model once so the first hourly run does not stall.
-- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research.
+- `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research. Also the Drive API for the Claude Code cloud media fetch (tools/drive_fetch.py, D-22).
 - `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).
 - `ig-collect` (job): Metrics collector — data/IG_metrics.csv, IG_stories.csv, IG_account_daily.csv, IG_competitors.csv, IG_audience.csv, IG_online_followers.csv, IG_profile.json, IG_data_gaps.csv
@@ -85,14 +85,14 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 1. Collects the top 30 reels and notes views, date and account size.
 2. Starts from the shared HOOK_BANK and scores new hooks against its 'when it backfires' column; new patterns get a new HK ID.
 3. Writes down the exact spoken line and on-screen text of the first 3 seconds.
-4. Tags each hook by type: question, bold claim, number, curiosity gap, pattern break, story.
+4. Tags each hook with one of the 10 IG-22 archetypes (MISTAKE, NUMBER, CONTRARIAN, QUESTION, INSIDER, PREDICTION, MYTH, CALLOUT, STORY, PROOF; HOOK_BANK.md archetype table).
 5. Notes the visual opener: face close-up, text only, action shot, unusual setting.
 6. Removes duplicates and hooks older than 60 days.
 7. Writes 10 adapted hooks for the account's niche and voice, one per proven pattern.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_hooks_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/research/IG_research_{date}.md (research-weekly); accounts/<a>/instagram/clips/{episode}.md (clips) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Hook Bank — IG-03 — <date>
@@ -101,6 +101,7 @@ Files: `accounts/<a>/instagram/research/IG_hooks_YYYY-MM-DD.md`. Outputs stay in
 ## For IG-22
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-03-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-03 — <date>' title.
 ```
 
 ## 8. Quality checks
@@ -108,9 +109,9 @@ Files: `accounts/<a>/instagram/research/IG_hooks_YYYY-MM-DD.md`. Outputs stay in
 Code: python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .
 
 IG Manager review (work is rejected if any is false):
-- At least 20 hooks logged, all 6 types covered, 10 adapted hooks written, file saved.
+- At least 20 hooks logged, at least 6 of the 10 archetypes covered, 10 adapted hooks written, file saved.
 - 20+ hooks logged with source link, views and creator baseline.
-- All 6 hook types covered; each has a visual opener noted.
+- At least 6 of the 10 archetypes covered; each has a visual opener noted.
 - 10 adapted hooks in our voice, each ≤ 12 words.
 - Last week's own hooks scored with IG-11 skip rate; bank updated (keep / retire).
 

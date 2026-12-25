@@ -1,6 +1,6 @@
 ---
 name: ig-31-dm-response
-description: IG-31 DM Responder. Draft replies to direct messages so real enquiries get a fast, correct answer and scams are filtered out. Runs: DM round 10:00, 14:00, 18:00, 22:00 (IST).
+description: "IG-31 DM Responder. Draft replies to direct messages so real enquiries get a fast, correct answer and scams are filtered out. Runs: DM round 10:00, 14:00, 18:00, 22:00 (IST)."
 ---
 
 # IG-31 DM Responder
@@ -42,7 +42,7 @@ description: IG-31 DM Responder. Draft replies to direct messages so real enquir
 | Input | Where | Needed? |
 | --- | --- | --- |
 | New DMs | accounts/<a>/instagram/community/dms_new.csv (tools/community_collect.py; needs the messages permission) | Yes |
-| DM templates | accounts/<a>/instagram/community/TEMPLATES.md | Yes |
+| DM templates | accounts/<a>/instagram/community/TEMPLATES.md (smm.runner start copies the default; the owner edits it) | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -55,6 +55,8 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
+- `community-collect` (job): Comment and DM collector — community/comments_new.csv, dms_new.csv, items_seen.csv (paging: every media of 30 days, every comment page, every conversation)
+- `community-send` (job): Approved reply sender — community/sent.csv (ids and status only, never text)
 <!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.
@@ -79,7 +81,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/community/IG_dm-drafts_<date>_<HHMM>.md (never in git or shared Drive)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # DM drafts — IG-31 — <date> <time IST>

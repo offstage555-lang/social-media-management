@@ -1,5 +1,5 @@
 # Retention Report — IG-11 — 2026-12-17
-<!-- receivers: IG-22, IG-03, VE-00 -->
+<!-- receivers: IG-22, IG-03 -->
 
 <!-- numbers:start sha256=19712d0ad9b194e4 -->
 Source: data/IG_metrics.csv (IG-09), S72 on-time reels. 3-second hold = 1 − skip rate (METRICS_DICTIONARY §3).
@@ -49,7 +49,7 @@ Baseline (median of last 20): skip rate 0.45; avg watch s 6.0
 ## For IG-03
 - Score the first lines of the last reels against the hook bank.
 
-## For VE-00
+## For the clip model (D-21)
 - Cut the wide opening shot; start on the speaker's face.
 
 ## Counter-point / risk

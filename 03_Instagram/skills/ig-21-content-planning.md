@@ -1,6 +1,6 @@
 ---
 name: ig-21-content-planning
-description: IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 10:00; Re-plan on event (IST).
+description: "IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 10:00; Re-plan on event (IST)."
 ---
 
 # IG-21 Content Planner
@@ -25,7 +25,7 @@ description: IG-21 Content Planner. Turn the strategy and research into a weekly
 
 ## 2. Who runs it
 
-- Lean team agent: **ig-manager (slot ledger in Python)**, model **haiku**.
+- Lean team agent: **ig-manager**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
 ## 3. When and how often (IST)
@@ -43,7 +43,7 @@ description: IG-21 Content Planner. Turn the strategy and research into a weekly
 | Input | Where | Needed? |
 | --- | --- | --- |
 | Approved plan | accounts/<a>/instagram/plans/IG_plan_*.md | Yes |
-| Best times | IG-28 / WORKFLOW.md | Yes |
+| Best times | accounts/<a>/postiz.json slots (IST, per platform; D-23) | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 
@@ -59,9 +59,9 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
 - `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `postiz-api` (login, must): Postiz admin account and API key — tools/postiz_publish.py talks to Postiz with this key (upload media, schedule posts, read their state). Agents never get it.
+- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-meta-app` (login, must): Meta developer app for Postiz (Instagram) — Postiz posts to Instagram through your own Meta app (Instagram linked to a Facebook Page).
 - `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
-- `postiz-public-url` (login, must): Postiz public HTTPS address — Instagram (Meta) downloads the video from Postiz's uploads and the platforms send OAuth callbacks: both need a public https:// address, not localhost.
 - `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
 - `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
 - `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
@@ -84,11 +84,11 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Balances pillars so no pillar repeats in back-to-back posts.
 5. Keeps 1 open slot each week for news from IG-02.
 6. Works deadlines backward: script 3 days before, edit 2 days before, owner approval 1 day before posting.
-7. Marks every dependency, such as 'needs clip from the editor'.
+7. Marks every dependency, such as 'needs a clip from the owner's model (02_EDITED)'.
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/plans/IG_calendar_YYYY-WW.csv, accounts/<a>/instagram/plans/IG_slots.json`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `The slot column of accounts/<a>/instagram/plans/IG_plan_<date>.md (weekly-plan); posting times come from accounts/<a>/postiz.json slots`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 date, time_ist, format, slug, script_due, record_due, edit_due, design_due, approval_due, status
@@ -101,13 +101,13 @@ Code: Slot ledger: approval due at least 24 h before posting; every slot has an 
 IG Manager review (work is rejected if any is false):
 - The week is fully planned within the workload, every slot has an asset, owners and deadlines, and IG-00 has approved it.
 - Each slot: date, time (IG-28), format, pillar, topic, demand source, hook source, owners and deadlines.
-- Within approved workload; the editor lead times respected.
+- Within approved workload; the clip model's lead time respected.
 - Tests marked with test cards.
 
 Common mistakes this role avoids:
 - Calendars without owners and deadlines for each step.
 - Topics with no proof of demand (not from trends, news, questions or past winners).
-- Ignoring editing lead times from the editor.
+- Ignoring the clip model's lead time.
 - Testing many things at once: one variable per test.
 
 ## 9. Approvals
@@ -151,4 +151,4 @@ Common mistakes this role avoids:
 
 ## 15. Sources
 
-Old kit IG-21 manual; slot ledger design (old slots.py).
+Old kit IG-21 manual. Slots now come from the post's 'Publish at:' line and accounts/<a>/postiz.json (no slot ledger).

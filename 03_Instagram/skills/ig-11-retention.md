@@ -1,6 +1,6 @@
 ---
 name: ig-11-retention
-description: IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel 13:00; Weekly section Friday 10:00 (IST).
+description: "IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel 13:00; Weekly section Friday 10:00 (IST)."
 ---
 
 # IG-11 Retention Analyst
@@ -90,15 +90,21 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_retention_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_reel72_{date}.md (reel-check); accounts/<a>/instagram/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Retention — IG-11 — <week>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 | Reel | Skip rate | Avg watch | Drop second (from screenshot) | What was on screen |
 ## Script rules to test
+## Data gaps
+## For IG-22
+## For IG-10
 ## Counter-point / risk
 ## Next step
+Example that passes tools/analytics_check.py: examples/IG-11-*/good.md
 ```
 
 ## 8. Quality checks

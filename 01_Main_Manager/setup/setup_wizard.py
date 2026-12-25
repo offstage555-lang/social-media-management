@@ -15,10 +15,12 @@ MAP = {"status": ["--check"], "next": [], "verify": ["--verify"], "list": ["--li
 
 
 def main(argv):
-    cmd = next((a for a in argv if a in MAP), "status")
-    rest = [a for a in argv if a not in MAP and not a.startswith("--step") and a not in ("skip",)]
     if "skip" in argv:
         sys.exit("setup_wizard: skip is gone; an optional tool that is not ready only gives a NEED line. See smm.setup_tools --check.")
+    if any(a == "--step" or a.startswith("--step=") for a in argv):
+        sys.exit("setup_wizard: --step is gone; smm.setup_tools walks every step in order (use --only <tool id> for one).")
+    cmd = next((a for a in argv if a in MAP), "status")
+    rest = [a for a in argv if a not in MAP]
     sys.exit(subprocess.call([sys.executable, "-m", "smm.setup_tools", *MAP[cmd], *rest], cwd=IG,
                              env={**__import__("os").environ, "PYTHONPATH": str(IG / "src")}))
 

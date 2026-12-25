@@ -9,7 +9,7 @@ import pytest
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))   # media_fixture
-from smm import approval, registry, runner
+from smm import approval, runner
 
 PROFILE_FILL = [
     ("Instagram handle (R):", "Instagram handle (R): @offstage_test"),
@@ -118,7 +118,7 @@ def test_quality_gate_blocks_a_bad_script(acc):
 
 def test_checkers_on_captions_pack_plan_and_community():
     j = by_id()
-    assert j["captions"]["check"] == "pack_check" and j["captions"]["output"] == "pack/{week}/post_*.md"
+    assert j["captions"]["check"] == "pack_check" and j["captions"]["output"] == "pack/{week}/{date}/post_*.md"
     assert j["pack"]["check"] == "verdict_check" and j["plan-review"]["check"] == "verdict_check"
     assert j["weekly-plan"]["check"] == "plan_check" and j["draft-review"]["check"] == "verdict_check"
     assert j["comments"]["check"] == j["dms"]["check"] == "community_check"
@@ -184,7 +184,7 @@ def test_weekly_chain_keeps_running_after_week_one(acc):
     for jid in ("weekly-plan", "plan-review", "scripts", "draft-review", "captions", "pack"):
         assert js[jid]["last_ok"] >= "2026-12-27", (jid, js[jid])
     assert js["scripts"]["last_ok"] < js["draft-review"]["last_ok"] < js["captions"]["last_ok"] < js["pack"]["last_ok"]
-    assert list((acc.ig / "pack").glob("*/post_*.md")) and list((acc.ig / "checks").glob("IG_draft_review_*.md"))
+    assert list((acc.ig / "pack").glob("*/*/post_*.md")) and list((acc.ig / "checks").glob("IG_draft_review_*.md"))
 
 
 def test_scripts_are_not_rerun_when_input_is_unchanged(acc):
@@ -416,7 +416,7 @@ def _post(a, week="2026-W52", n=1, text=None):
 
 def test_publish_only_approved_version_and_continue_past_a_bad_row(acc):
     full_setup(acc)
-    p1, p2 = _post(acc, n=1), _post(acc, n=2)
+    p1, _p2 = _post(acc, n=1), _post(acc, n=2)
     now = runner.now_ist("2026-12-21T09:00:00+05:30")
     tick(acc, "2026-12-21T09:30:00+05:30")
     assert not (acc.board / "published_dryrun.csv").exists()          # nothing approved yet

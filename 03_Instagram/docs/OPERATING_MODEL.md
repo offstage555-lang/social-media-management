@@ -4,7 +4,7 @@
 
 | Who | Does | Never does |
 | --- | --- | --- |
-| Owner (Harsh) | records videos from the recording brief, approves posts, the weekly plan and each reply in chat with CUE, answers CUE's questions | anything else |
+| Owner | records videos from the recording brief, approves posts, the weekly plan and each reply in chat with CUE, answers CUE's questions | anything else |
 | CUE | talks to the owner, passes on updates and escalations, Sunday plan | Instagram work itself |
 | IG Manager | everything on Instagram, headless (see `agents/ig-manager.md`) | talks to the owner directly, breaks the constitution |
 | Agents | one job each, appointed by the IG Manager | send or publish |
@@ -14,7 +14,7 @@
 
 | Day | Owner | Time |
 | --- | --- | --- |
-| Sunday | reads plan + recording brief, says yes | 10 min |
+| Sunday | reads the plan, says yes (the recording brief follows on Tuesday after the draft review) | 10 min |
 | Mon-Wed | records videos with the given hooks, drops files in the upload folder | as needed |
 | Thursday | approves each post of the pack in chat with CUE | 10 min |
 | Daily | reads the 5-line update; answers if asked | 2 min |

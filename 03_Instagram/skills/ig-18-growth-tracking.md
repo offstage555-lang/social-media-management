@@ -1,6 +1,6 @@
 ---
 name: ig-18-growth-tracking
-description: IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end 12:00 (IST).
+description: "IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end 12:00 (IST)."
 ---
 
 # IG-18 Growth Tracker
@@ -42,7 +42,7 @@ description: IG-18 Growth Tracker. Compare results with the monthly goals every 
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Account numbers | accounts/<a>/instagram/data/IG_account.csv | Yes |
+| Account numbers | accounts/<a>/instagram/data/IG_account_daily.csv | Yes |
 | Milestones | accounts/<a>/instagram/MILESTONES.md | Yes |
 | Other analyst sections | accounts/<a>/instagram/analysis/ | Yes |
 
@@ -81,14 +81,21 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/reports/IG_growth_YYYY-WW.md (start of the Friday report)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/reports/IG_growth_{date}.md (growth-report); accounts/<a>/instagram/reports/IG_growth_month_{date}.md (growth-month) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Growth — IG-18 — <week>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 | Milestone | Target | Now | Pace needed | Status |
 ## Biggest lever
+## Data gaps
+## For IG Manager / CUE
+## For IG-19
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-18-*/good.md
 ```
 
 ## 8. Quality checks

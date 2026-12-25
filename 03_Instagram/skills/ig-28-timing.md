@@ -1,6 +1,6 @@
 ---
 name: ig-28-timing
-description: IG-28 Timing Analyst. Find the best days and times to post each format for this account's audience, using its own data. Runs: Timing review Monday 12:30 (IST).
+description: "IG-28 Timing Analyst. Find the best days and times to post each format for this account's audience, using its own data. Runs: Timing review Monday 12:30 (IST)."
 ---
 
 # IG-28 Timing Analyst
@@ -76,7 +76,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Posting times in accounts/<a>/instagram/WORKFLOW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `The timing table in the analyst's report (numbers block); proposals for accounts/<a>/postiz.json slots go to the owner through CUE`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 | Format | Market | Best time (IST) | Evidence |

@@ -10,9 +10,9 @@ Nothing the owner says should live only in a chat. Nothing is compulsory: work w
 and ask only for what a task really needs.
 
 ## At the start of a session
-1. `python scripts/input_master.py pull` (reads everything in one call, saves `accounts/<acct>/cache/input_master.json`).
+1. `python3 01_Main_Manager/scripts/input_master.py --account <a> pull` (reads everything in one call, saves `accounts/<acct>/cache/input_master.json`).
 2. Read the cache, not the chat history, for: Account Brief, current Strategy, new inputs, open questions.
-3. Mark inputs you have read: `input_master.py mark --id <ID> --status "Read by AI" --notes "<one line: what it tells us>"`.
+3. Mark inputs you have read: `input_master.py --account <a> mark --id <ID> --status "Read by AI" --notes "<one line: what it tells us>"`.
 
 ## When the owner gives something in chat
 | Owner gives | Command |

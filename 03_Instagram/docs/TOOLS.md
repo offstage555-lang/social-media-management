@@ -10,7 +10,7 @@ The Instagram API cannot change the bio, name field, highlights or profile pictu
 
 | Job | Tool route (connect one) | Manual route |
 | --- | --- | --- |
-| Stories | Instagram API story publishing (business accounts), or the scheduler below | Owner posts from the phone with the prepared file |
+| Stories | Not wired: the publisher has no story kind (manual) | Owner posts from the phone with the prepared file |
 | Bio, name field, link | Meta Business Suite (official, free) | System writes the exact text; owner pastes it in the app |
 | Highlights | none (app only) | System lists which stories go into which highlight, with the cover image |
 | Lives | none (app only) | System writes the plan: topic, guest, questions, time (IST) |

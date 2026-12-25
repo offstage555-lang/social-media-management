@@ -124,10 +124,11 @@ def flag(i):
 
 
 def cmd_posts(a):
-    rows = at_snapshot(load(a.csv), a.snapshot)
+    snap_rows = at_snapshot(load(a.csv), a.snapshot)          # the CSV is read and parsed once
+    rows = snap_rows
     if a.since:
         rows = [r for r in rows if (published(r) and published(r).date().isoformat() >= a.since)]
-    base = baselines(at_snapshot(load(a.csv), a.snapshot))
+    base = baselines(snap_rows)
     if a.format:
         rows = [r for r in rows if r.get("format") == a.format]
     lines = [f"# Post performance at {a.snapshot} — metrics_calc.py — {dt.date.today()}", "",

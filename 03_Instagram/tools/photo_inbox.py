@@ -14,12 +14,12 @@ without _drop<N> the drop second stays empty until the analyst reads the image (
 Only real image files (PNG/JPEG/HEIC/WEBP by their first bytes) are copied; links are never followed.
 Missing photo_inbox: exits with NEED PHOTO_INBOX.
 """
-import argparse, csv, hashlib, json, os, re, shutil, sys
+import argparse, hashlib, json, os, re, shutil, sys
 from datetime import datetime, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from smm import toolbox  # noqa: E402
+from smm import fileio, toolbox  # noqa: E402
 
 IMG = {".png", ".jpg", ".jpeg", ".heic", ".webp"}
 NAME = re.compile(r"^retention[_-]([A-Za-z0-9_-]+?)(?:[_-]drop(\d+(?:\.\d+)?)s?)?$", re.I)
@@ -59,7 +59,7 @@ def main():
     dst = ig / "inputs" / "photos"
     dst.mkdir(parents=True, exist_ok=True)
     reg = ig / "data" / "retention_screenshots.csv"
-    have = {r["file"] for r in csv.DictReader(reg.open(encoding="utf-8"))} if reg.exists() else set()
+    have = {r["file"] for r in fileio.read_rows(reg)}
     new_rows, n, n_ocr = [], 0, 0
     real_inbox = inbox.resolve()
     for f in sorted(inbox.iterdir()):
@@ -68,8 +68,12 @@ def main():
         if not is_image(f):
             continue
         out = dst / f.name
-        if out.exists() and hashlib.sha256(out.read_bytes()).digest() == hashlib.sha256(f.read_bytes()).digest():
-            continue
+        if out.exists():
+            a_, b_ = f.stat(), out.stat()
+            if a_.st_size == b_.st_size and int(a_.st_mtime) == int(b_.st_mtime):
+                continue                                   # same size and time (copy2 keeps the time): not read again
+            if a_.st_size == b_.st_size and hashlib.sha256(out.read_bytes()).digest() == hashlib.sha256(f.read_bytes()).digest():
+                continue
         shutil.copy2(f, out)
         n += 1
         t = ocr(out)
@@ -80,14 +84,8 @@ def main():
         if m and rel not in have:
             new_rows.append({"reel": m.group(1), "drop_s": m.group(2) or "", "file": rel, "source": "owner screenshot",
                              "added_at": datetime.now(timezone.utc).isoformat(timespec="minutes")})
-    if new_rows:
-        reg.parent.mkdir(parents=True, exist_ok=True)
-        new = not reg.exists()
-        with reg.open("a", newline="", encoding="utf-8") as fh:
-            w = csv.DictWriter(fh, fieldnames=COLS)
-            if new:
-                w.writeheader()
-            w.writerows(new_rows)
+    for row in new_rows:
+        fileio.append_row(reg, COLS, row)
     print(f"DONE: {n} new photo(s) copied, {n_ocr} OCR, {len(new_rows)} retention screenshot(s) registered" if n else "no new photos")
     return 0
 

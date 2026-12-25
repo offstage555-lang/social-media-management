@@ -1,5 +1,7 @@
 # Token economy: do the work with the least usage, and keep running (v1.0, 13 Dec 2026)
 
+> **Partly historical (2026-12-25).** Written for the old kit: `hive.py`, `hive/config.json`, the 15-minute tick and its run budgets are now `smm.runner` (hourly tick at :02, max 3 AI runs a tick and 40 a day, `03_Instagram/team/jobs.json`), `smm.registry` (retry once, then blocked, loop freeze after 3 fails) and `smm.queue`. Where this file and the code differ, the code and `03_Instagram/docs/DECISIONS.md` win. IDs here (D01-D36 = deadlocks) are not the decisions D-01..D-23.
+
 Owner clauses C-17 and C-47: use as little Claude usage as possible, and keep working within the budget instead of
 stopping. Every agent and the Main Manager follow this file (R70).
 

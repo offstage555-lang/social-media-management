@@ -16,7 +16,6 @@ stream, is a FAIL (NEED FFMPEG / not a media file). strict=False (dry runs): the
 from __future__ import annotations
 
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -58,6 +57,11 @@ def probe(path: Path) -> dict:
     rot = 0
     for sd in v.get("side_data_list", []) or []:
         rot = int(sd.get("rotation", 0) or 0)
+    if not rot:
+        try:
+            rot = int((v.get("tags") or {}).get("rotate", 0) or 0)       # older ffmpeg files: tags.rotate
+        except ValueError:
+            rot = 0
     if abs(rot) in (90, 270):
         w, h = h, w
     fps = None
@@ -113,7 +117,13 @@ def check_file(path: Path, role: str = "media", strict: bool = False) -> tuple[l
         (fails if strict else warns).append(f"{name}: spec not checked ({info['error']})")
         return fails, warns, info
     ext = path.suffix.lower()
-    if ext in VIDEO and role == "media":
+    if role == "cover" and ext in VIDEO:
+        fails.append(f"{name}: a cover must be an image (jpg/png), not a video")
+        return fails, warns, info
+    if ext in IMAGE and role == "reel":
+        fails.append(f"{name}: a reel needs a video file, not an image")
+        return fails, warns, info
+    if ext in VIDEO and role in ("media", "reel"):
         d = info.get("duration")
         if d is not None and d < REEL_MIN_S:
             fails.append(f"{name}: {d:.1f} s is shorter than Instagram's 3 s minimum")
@@ -147,10 +157,15 @@ def check_file(path: Path, role: str = "media", strict: bool = False) -> tuple[l
     return fails, warns, info
 
 
-def check(files: list[tuple[Path, str]], strict: bool = False) -> tuple[list[str], list[str]]:
+def check(files: list[tuple[Path, str]], strict: bool = False, ig: Path | None = None) -> tuple[list[str], list[str]]:
+    """Check each (file, role). With ig (accounts/<a>/instagram), results are cached per file version (smm.media_cache)."""
     fails, warns = [], []
     for p, role in files:
-        f, w, _ = check_file(p, role, strict)
+        if ig is not None and Path(p).is_file():
+            from smm import media_cache
+            f, w = media_cache.spec(ig, Path(p), role, strict, lambda p=p, role=role: check_file(p, role, strict)[:2])
+        else:
+            f, w, _ = check_file(p, role, strict)
         fails += f
         warns += w
     return fails, warns

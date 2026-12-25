@@ -34,8 +34,10 @@ def next_jobs(jobs: list[dict], max_parallel: int = 4, paused: bool = False) -> 
             continue
         if j["agent"] in busy:
             continue
-        if len(picked) >= slots and j["priority"] != 1:
-            continue
+        if len(picked) >= slots:
+            if j["priority"] != 1:
+                continue
+            j["over_cap"] = True                     # safety (P1) may pass the per-tick cap; it still counts for the day
         picked.append(j)
         busy.add(j["agent"])
     return picked

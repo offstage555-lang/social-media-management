@@ -21,8 +21,14 @@ Writes (accounts/<A>/instagram/data/):
 Reads IG_USER_ID, IG_ACCESS_TOKEN, IG_GRAPH_HOST, IG_API_VERSION from accounts/<A>/.env. Never prints the token (C3).
 Missing numbers stay "not available" with a reason; nothing is guessed (skill section 11).
 """
-import argparse, csv, datetime as dt, json, os, shutil, statistics, sys, urllib.parse, urllib.request, urllib.error
+import argparse, csv, datetime as dt, json, os, re, shutil, statistics, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+from smm import fileio, graph  # noqa: E402
+
+ROOT = Path(os.environ.get("SMM_ROOT") or Path(__file__).resolve().parents[2])      # the repo root (accounts/ lives there)
+USERNAME = re.compile(r"^[A-Za-z0-9._]{1,30}$")
 
 NA = "not available"
 SNAPS = [("S1", 0.5, 3), ("S24", 20, 30), ("S72", 60, 90), ("S7", 150, 200), ("S28", 600, 800)]
@@ -44,20 +50,31 @@ COMP_COLS = ["account", "followers", "post_id", "permalink", "published_at", "fo
 GAP_COLS = ["time", "kind", "item", "reason"]
 
 
+SNAPSHOT_HOURS = (24, 72, 168)
+
+
+class RateLimited(Exception):
+    """Meta said 'too many calls' (codes 4/17/32/613, HTTP 429): stop this run, keep the state, go on next run."""
+
+
+def due_snapshots(hours_since_post, done):
+    """Which of the 24 h / 72 h / 7 d snapshots are due for a post of this age (the old smm.collector helper)."""
+    return [h for h in SNAPSHOT_HOURS if hours_since_post >= h and h not in done]
+
+
 def utcnow():
     return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
 
 
+def acc_dir(account):
+    return ROOT / "accounts" / fileio.check_account(account)
+
+
 def load_env(account):
-    path = os.path.join("accounts", account, ".env")
-    env = {}
-    if not os.path.exists(path):
+    path = acc_dir(account) / ".env"
+    if not path.exists():
         sys.exit(f"BLOCKED: {path} not found. Copy 03_Instagram/accounts/_template/.env.example and let the owner fill it.")
-    for line in open(path, encoding="utf-8"):
-        line = line.strip()
-        if line and not line.startswith("#") and "=" in line:
-            k, v = line.split("=", 1)
-            env[k.strip()] = v.strip().strip('"')
+    env = fileio.read_env(path)
     for k in ["IG_USER_ID", "IG_ACCESS_TOKEN"]:
         if not env.get(k):
             sys.exit(f"BLOCKED: {k} is empty in {path}")
@@ -67,20 +84,8 @@ def load_env(account):
 
 
 def get(env, path, params):
-    params = dict(params, access_token=env["IG_ACCESS_TOKEN"])
-    scheme = os.environ.get("IG_GRAPH_SCHEME", "https")            # tests point this at a local fake server
-    url = f"{scheme}://{env['IG_GRAPH_HOST']}/{env['IG_API_VERSION']}/{path}?" + urllib.parse.urlencode(params)
-    try:
-        with urllib.request.urlopen(url, timeout=30) as r:
-            return json.load(r)
-    except urllib.error.HTTPError as e:
-        try:
-            msg = json.load(e).get("error", {}).get("message", "")
-        except Exception:
-            msg = ""
-        return {"error": f"HTTP {e.code} {msg}".replace(env["IG_ACCESS_TOKEN"], "***").strip()}
-    except Exception as e:
-        return {"error": f"network: {e.__class__.__name__}"}
+    """smm.graph: token in the Authorization header, appsecret_proof, retries on 5xx/timeouts, rate-limit flag."""
+    return graph.get(env, path, params)
 
 
 def ts(s):
@@ -102,10 +107,12 @@ fmt = kind_of            # old name (hashtag_lookup and older callers)
 
 def media_list(env, days):
     since = utcnow() - dt.timedelta(days=days)
-    out, params = [], {"fields": "id,permalink,timestamp,media_type,media_product_type,media_url,thumbnail_url", "limit": 50}
+    out, params = [], {"fields": "id,permalink,timestamp,media_type,media_product_type,media_url,thumbnail_url,comments_count", "limit": 50}
     page = get(env, f"{env['IG_USER_ID']}/media", params)
     while True:
         if "error" in page:
+            if page.get("rate_limited"):
+                raise RateLimited(page["error"])
             raise RuntimeError(page["error"])
         for m in page.get("data", []):
             if ts(m["timestamp"]) < since:
@@ -135,23 +142,43 @@ def value_of(item):
 class Collector:
     def __init__(self, account, env):
         self.acct, self.env = account, env
-        self.d = Path("accounts") / account / "instagram" / "data"; self.d.mkdir(parents=True, exist_ok=True)
+        self.adir = acc_dir(account)
+        self.d = self.adir / "instagram" / "data"; self.d.mkdir(parents=True, exist_ok=True)
         self.sp = self.d / "collect_state.json"
-        try: self.st = json.loads(self.sp.read_text(encoding="utf-8"))
-        except Exception: self.st = {}
+        self.st = fileio.load_json(self.sp, {})
+        if not isinstance(self.st, dict): self.st = {}
         for k, v in (("posts", {}), ("unsupported", {}), ("stories", {}), ("gap_counts", {})): self.st.setdefault(k, v)
-        self.now = utcnow(); self.gaps = []; self.calls = 0
+        self.now = utcnow(); self.gaps = []; self.calls = 0; self._media = None
 
     # ---------- helpers ----------
     def call(self, path, params):
         self.calls += 1
-        return get(self.env, path, params)
+        r = get(self.env, path, params)
+        if r.get("rate_limited"):
+            raise RateLimited(r["error"])
+        return r
+
+    def media(self, days=35):
+        """The own media list, fetched once per run (posts, media URLs and facts share it)."""
+        if self._media is None:
+            self.calls += 1
+            self._media = media_list(self.env, days)
+        return self._media
 
     def gap(self, kind, item, reason):
         self.gaps.append([self.now.isoformat(timespec="minutes") + "Z", kind, item, reason])
 
     def save(self):
-        tmp = self.sp.with_suffix(".tmp"); tmp.write_text(json.dumps(self.st, indent=1), encoding="utf-8"); os.replace(tmp, self.sp)
+        self.prune_state()
+        fileio.atomic_write_json(self.sp, self.st)
+
+    def prune_state(self):
+        """Bounded state: media ids of the last 35 days only, gap counters with a time in the last 14 days."""
+        if self._media is not None:
+            live = {m["id"] for m in self._media}
+            self.st["posts"] = {k: v for k, v in self.st["posts"].items() if k in live}
+        cut = (self.now - dt.timedelta(days=14)).isoformat()
+        self.st["gap_counts"] = {k: v for k, v in self.st["gap_counts"].items() if any(t >= cut for t in v)}
 
     def safe_rows(self, path, cols):
         """Read a CSV; a corrupt one goes to _corrupt/ and is rebuilt from the daily backup (E-20)."""
@@ -172,17 +199,14 @@ class Collector:
             return []
 
     def write_rows(self, path, cols, rows):
-        tmp = path.with_suffix(".tmp")
-        with open(tmp, "w", newline="", encoding="utf-8") as f:
-            w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore"); w.writeheader(); w.writerows(rows)
-        os.replace(tmp, path)
+        fileio.write_rows(path, cols, rows)
 
     def alert(self, code, msg):
         p = self.d / "gap_alerts.json"
-        try: a = json.loads(p.read_text(encoding="utf-8"))
-        except Exception: a = []
+        a = fileio.load_json(p, [])
+        if not isinstance(a, list): a = []
         a.append({"code": code, "msg": msg, "time": self.now.isoformat(timespec="minutes")})
-        p.write_text(json.dumps(a[-50:], indent=1), encoding="utf-8")
+        fileio.atomic_write_json(p, a[-50:])
 
     def insights(self, mid, kind, metrics, extra=None):
         """All metrics in one call; if Instagram refuses the list, one by one, remembering unsupported ones (E-18)."""
@@ -194,6 +218,10 @@ class Collector:
         if "error" not in r:
             for it in r.get("data", []):
                 out[it["name"]] = value_of(it)
+            return out
+        if not re.search(r"code 100\b|invalid metric|not supported|must be one of|does not support", r["error"], re.I):
+            # a network, permission or server error: one call per metric would only multiply calls; one gap instead
+            self.gap("metric", f"{kind} {mid}", f"not read: {r['error'][:150]}")
             return out
         for m in want:
             r = self.call(f"{mid}/insights", dict({"metric": m}, **(extra or {})))
@@ -213,7 +241,7 @@ class Collector:
     # ---------- AW-01 post snapshots ----------
     def posts(self):
         try:
-            media = media_list(self.env, 35)
+            media = self.media(35)
         except RuntimeError as e:
             self.gap("posts", "media list", f"not read: {e}"); return
         mp = self.d / "IG_metrics.csv"
@@ -247,12 +275,8 @@ class Collector:
                         "note": "late" if late else "", "pulled_at": self.now.isoformat(timespec="minutes") + "Z"})
             self.st["posts"][m["id"]] = sorted(taken | {s for s, _, _ in cands})
         self.st["init"] = True
-        if new:
-            exists = mp.exists()
-            with open(mp, "a", newline="", encoding="utf-8") as f:       # append-only master
-                w = csv.DictWriter(f, fieldnames=COLS + ["pulled_at"], extrasaction="ignore")
-                if not exists: w.writeheader()
-                w.writerows(new)
+        for row in new:                                                 # append-only master, fsync per row
+            fileio.append_row(mp, COLS + ["pulled_at"], row)
         if mp.exists() and self.st.get("bak_day") != self.now.date().isoformat():
             shutil.copy(mp, mp.with_suffix(".bak.csv")); self.st["bak_day"] = self.now.date().isoformat()
         self.new_rows = new
@@ -307,12 +331,14 @@ class Collector:
                 try: row[m] = value_of(r["data"][0])
                 except Exception: row[m] = NA; self.gap("account", day, f"{m}: empty answer")
         rows = [x for x in rows if x["date"] != day] + [row]
-        self.write_rows(ap, ACCOUNT_COLS, rows); self.st["account_day"] = day
+        self.write_rows(ap, ACCOUNT_COLS, rows)
+        if any(row.get(k) not in (None, NA) for k in ("followers", "reach", "profile_views", "accounts_engaged")):
+            self.st["account_day"] = day                           # a day where nothing was read is tried again next run
 
     # ---------- AW-04 competitors (weekly, Monday 06:00 run, shared file; before Monday research) ----------
     def competitor_list(self):
         names = []
-        cache = Path("accounts") / self.acct / "cache" / "input_master.json"
+        cache = self.adir / "cache" / "input_master.json"
         try:
             for r in json.loads(cache.read_text(encoding="utf-8")).get("Competitors", []):
                 h = next((str(v) for k, v in r.items() if any(x in k.lower() for x in ("handle", "username", "instagram"))), "")
@@ -320,20 +346,38 @@ class Collector:
                 if h and str(r.get("Status", "Active")).lower() not in ("removed", "inactive"): names.append(h)
         except Exception:
             pass
+        prof = self.adir / "PROFILE.md"      # the Competitors table the runner requires (3+ handles)
+        if prof.exists():
+            sec = prof.read_text(encoding="utf-8", errors="ignore").split("## Competitors", 1)[-1].split("\n## ", 1)[0] if "## Competitors" in prof.read_text(encoding="utf-8", errors="ignore") else ""
+            for line in sec.splitlines():
+                cell = line.split("|")[1].strip() if line.startswith("|") and line.count("|") >= 2 else ""
+                if cell.startswith("@") or (cell and cell.lower() not in ("handle", "") and not set(cell) <= set("- ")):
+                    names.append(cell.lstrip("@").rstrip("/").split("/")[-1])
         f = self.d / "competitors.txt"                      # fallback list, one username per line
-        if f.exists(): names += [l.strip().lstrip("@") for l in f.read_text(encoding="utf-8").splitlines() if l.strip() and not l.startswith("#")]
-        return list(dict.fromkeys(names))
+        if f.exists(): names += [ln.strip().lstrip("@") for ln in f.read_text(encoding="utf-8").splitlines() if ln.strip() and not ln.startswith("#")]
+        good = [n for n in dict.fromkeys(names) if USERNAME.match(n)]
+        for n in set(names) - set(good):                    # braces or commas from a sheet would change the Graph query
+            self.gap("competitor", n[:40], "not read: not a valid Instagram username (letters, digits, . and _ only)")
+        return good
 
     def competitors(self, force=False):
         last = self.st.get("comp_pulled", "")
-        due = force or not last or (self.now - dt.datetime.fromisoformat(last)).days >= 7 or (self.now.weekday() == 0 and last[:10] != self.now.date().isoformat() and (self.now - dt.datetime.fromisoformat(last)).days >= 6)
+        lt = fileio.parse_time(last, dt.timezone.utc)
+        lt = lt.astimezone(dt.timezone.utc).replace(tzinfo=None) if lt else None
+        due = force or not lt or (self.now - lt).days >= 7 or (self.now.weekday() == 0 and last[:10] != self.now.date().isoformat() and (self.now - lt).days >= 6)
         names = self.competitor_list()
         if not due or not names: return
         cp = self.d / "IG_competitors.csv"
         rows = {(r["account"], r["post_id"]): r for r in self.safe_rows(cp, COMP_COLS)}
-        fields = "{username,followers_count,media.limit(25){id,permalink,timestamp,media_type,media_product_type,like_count,comments_count,view_count,caption}}"
+        base = "id,permalink,timestamp,media_type,media_product_type,like_count,comments_count,caption"
         for u in names[:10]:
+            vc = "" if self.st.get("bd_no_view_count") else ",view_count"
+            fields = "{username,followers_count,media.limit(25){" + base + vc + "}}"
             r = self.call(self.env["IG_USER_ID"], {"fields": f"business_discovery.username({u}){fields}"})
+            if "error" in r and vc and re.search(r"view_count|code 100\b|nonexisting field", r["error"], re.I):
+                self.st["bd_no_view_count"] = True                  # Meta refused the field: once without it, remembered
+                fields = "{username,followers_count,media.limit(25){" + base + "}}"
+                r = self.call(self.env["IG_USER_ID"], {"fields": f"business_discovery.username({u}){fields}"})
             if "error" in r:
                 self.gap("competitor", u, f"not read: {r['error'][:150]} (only public professional accounts are visible)"); continue
             bd = r.get("business_discovery", {})
@@ -352,6 +396,9 @@ class Collector:
     def audience(self, followers=None):
         month = self.now.strftime("%Y-%m")
         if self.st.get("audience_month") == month: return
+        today = self.now.date().isoformat()
+        if self.st.get("audience_tried") == today: return          # a refused permission costs 9 calls: once a day at most
+        self.st["audience_tried"] = today
         if followers is not None and followers < 100:
             if self.st.get("audience_small") != month:            # said once a month, not every run
                 self.gap("audience", month, f"not available: demographics need 100+ followers (now {followers})")
@@ -378,7 +425,9 @@ class Collector:
             orows = []
             for it in r.get("data", []):
                 for v in it.get("values", [])[-1:]:
-                    for h, n in sorted((v.get("value") or {}).items(), key=lambda x: int(x[0])):
+                    if not isinstance(v.get("value"), dict):           # Meta's shape changed: a gap, never a crash of the whole collector
+                        self.gap("audience", "online_followers", "not read: unexpected answer shape"); continue
+                    for h, n in sorted(v["value"].items(), key=lambda x: int(x[0])):
                         orows.append({"date": (v.get("end_time") or "")[:10], "hour_utc": int(h), "followers": n, "pulled_at": self.now.isoformat(timespec="minutes") + "Z"})
             if orows: self.write_rows(self.d / "IG_online_followers.csv", self.ONLINE_COLS, orows)
         if got: self.st["audience_month"] = month
@@ -389,29 +438,30 @@ class Collector:
         if "error" in r:
             self.gap("profile", "profile", f"not read: {r['error'][:150]}"); return
         r.pop("id", None); r["pulled_at"] = self.now.isoformat(timespec="minutes") + "Z"
-        (self.d / "IG_profile.json").write_text(json.dumps(r, indent=1, ensure_ascii=False), encoding="utf-8")
+        fileio.atomic_write_json(self.d / "IG_profile.json", r)
 
     def media_urls(self):
         try:
-            media = media_list(self.env, 35)
+            media = self.media(35)
         except RuntimeError as e:
             self.gap("posts", "media urls", f"not read: {e}"); return
         out = [{k: m.get(k) for k in ("id", "permalink", "timestamp", "media_type", "media_product_type", "media_url", "thumbnail_url")} for m in media]
-        tmp = self.d / "IG_media_urls.json.tmp"
-        tmp.write_text(json.dumps({"pulled_at": self.now.isoformat(timespec="minutes") + "Z", "media": out}, indent=1), encoding="utf-8")
-        os.replace(tmp, self.d / "IG_media_urls.json")
+        fileio.atomic_write_json(self.d / "IG_media_urls.json", {"pulled_at": self.now.isoformat(timespec="minutes") + "Z", "media": out})
 
     # ---------- facts + gaps ----------
     def facts(self):
-        path = Path("accounts") / self.acct / "instagram" / "hive" / "facts.json"; path.parent.mkdir(parents=True, exist_ok=True)
-        try: f = json.loads(path.read_text(encoding="utf-8"))
-        except Exception: f = {}
+        path = self.adir / "instagram" / "hive" / "facts.json"; path.parent.mkdir(parents=True, exist_ok=True)
+        f = fileio.load_json(path, {})
+        if not isinstance(f, dict): f = {}
         me = self.call(self.env["IG_USER_ID"], {"fields": "followers_count,media_count"})
         if "error" in me:
             self.gap("facts", "profile", f"not read: {me['error']}")
             raise SystemExit(f"BLOCKED: D03/D02 profile read failed: {me['error']}")
         if me.get("followers_count") is not None: f["followers"] = me["followers_count"]
-        page = self.call(f"{self.env['IG_USER_ID']}/media", {"fields": "id,timestamp,comments_count", "limit": 50})
+        try:
+            page = {"data": self.media(35)}
+        except RuntimeError as e:
+            page = {"error": str(e)}
         if "error" not in page:
             ages, total = [], 0
             for m in page.get("data", []):
@@ -431,24 +481,24 @@ class Collector:
         br = comp_breakouts(comp, days=8)
         f["comp_breakouts_reels"] = sum(1 for r in br if r["format"] == "reel")
         f["comp_breakouts_posts"] = sum(1 for r in br if r["format"] != "reel")
+        f["carousels_s7"] = sum(1 for r in mrows if r.get("snapshot") == "S7" and r.get("format") == "carousel"
+                                and r.get("pulled_at") and (self.now - ts(r["pulled_at"])).days < 7)
         f["_updated"] = self.now.isoformat(timespec="minutes") + "Z (ig_collect --due)"
-        tmp = path.with_suffix(".tmp"); tmp.write_text(json.dumps(f, indent=1), encoding="utf-8"); os.replace(tmp, path)
+        fileio.atomic_write_json(path, f)
         return f
 
     def flush_gaps(self):
         last = self.st.get("last_run")
         if last:
-            off = (self.now - dt.datetime.fromisoformat(last)).total_seconds() / 3600
+            off = (self.now - ts(last)).total_seconds() / 3600
             if off > 6:
                 self.gap("collector", "all", f"no collector run from {last[:16]} to {self.now:%Y-%m-%dT%H:%M} UTC ({off:.0f} h; computer off/asleep) — "
                                               "stories posted and ended in that time were never read")
         self.st["last_run"] = self.now.isoformat()
         if not self.gaps: return
-        gp = self.d / "IG_data_gaps.csv"; new = not gp.exists()
-        with open(gp, "a", newline="", encoding="utf-8") as f:
-            w = csv.writer(f)
-            if new: w.writerow(GAP_COLS)
-            w.writerows(self.gaps)
+        gp = self.d / "IG_data_gaps.csv"
+        for g in self.gaps:
+            fileio.append_row(gp, GAP_COLS, dict(zip(GAP_COLS, g, strict=False)))
         sheet_gaps(self.acct, self.gaps)
         cut = (self.now - dt.timedelta(days=14)).isoformat()
         for g in self.gaps:                                    # E-16: the same kind of gap 3 times in 14 days -> one alert
@@ -466,8 +516,7 @@ def sheet_gaps(acct, gaps):
     """One Live Activity row per data gap kind (no numbers, no personal data), through input_master.py activity.
     Best effort: only when the sheet is connected; never fatal."""
     try:
-        env = Path("accounts") / acct / ".env"
-        vals = dict(l.split("=", 1) for l in (env.read_text(encoding="utf-8").splitlines() if env.exists() else []) if "=" in l)
+        vals = fileio.read_env(acc_dir(acct) / ".env")
         if not (vals.get("INPUT_SHEET_URL", "").strip() and vals.get("INPUT_SHEET_TOKEN", "").strip()):
             return
         im = Path(__file__).resolve().parents[2] / "01_Main_Manager" / "scripts" / "input_master.py"
@@ -519,14 +568,21 @@ def comp_breakouts(rows, days=8):
 def run_due(a, env):
     c = Collector(a.account, env)
     c.new_rows = []
+    f = {}
     try:
         c.posts(); c.stories(); c.account_daily(); c.competitors(); c.media_urls()
         if c.st.get("profile_day") != c.now.date().isoformat():
             c.profile(); c.st["profile_day"] = c.now.date().isoformat()
         f = c.facts()
         c.audience(f.get("followers"))
+    except RateLimited as e:
+        c.gap("collector", "rate limit", f"stopped early: Meta rate limit ({str(e)[:120]}); the next run goes on")
+        c.flush_gaps(); c.save(); c._flushed = True
+        print(f"RETRY: Meta rate limit reached after {c.calls} call(s); state kept, the next run goes on")
+        sys.exit(1)
     finally:
-        c.flush_gaps(); c.save()
+        if not getattr(c, "_flushed", False):
+            c.flush_gaps(); c.save(); c._flushed = True
     print(f"DONE: {len(c.new_rows)} snapshot row(s), {c.calls} API call(s), {len(c.gaps)} gap(s); "
           f"new_reels_s72={f.get('new_reels_s72')} new_posts_s72={f.get('new_posts_s72')} spikes_s24={f.get('spikes_s24')} stories_7d={f.get('stories_7d')}")
 

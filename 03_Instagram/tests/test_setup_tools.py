@@ -106,7 +106,7 @@ def test_tools_json_has_every_audit_tool_and_required_fields():
         assert need in ids, need
     for t in d["tools"]:
         assert t["kind"] in ("system", "python", "api", "claude-skill", "login")
-        assert t["priority"] in ("must", "should", "nice") and t["check"] and "macos" in t["install"]
+        assert t["priority"] in ("must", "should", "nice") and t["check"] and isinstance(t["install"], dict)
         if t["kind"] in ("login", "api"):
             assert t["login"]["steps"]
     assert "buffer" not in ids                                         # D-20: Postiz replaced Buffer
@@ -153,7 +153,7 @@ def test_logins_are_need_lines_in_yes_mode_and_status_has_no_secrets(env):
     doc, out, _ = run(yes=True)
     rows = {r["id"]: r for r in doc["tools"]}
     assert rows["meta-graph"]["ready"]
-    assert rows["postiz-api"]["action"] == "login_needed" and "./install.sh demo" in rows["postiz-api"]["note"]
+    assert rows["postiz-api"]["action"] == "login_needed" and "install.py demo" in rows["postiz-api"]["note"]
     assert "cd 03_Instagram && python3 -m smm.setup_tools --account demo" in rows["postiz-api"]["note"]
     assert rows["docker"]["action"] == "need" and "NEED DOCKER" in rows["docker"]["note"]          # Docker Desktop: owner's typed yes
     assert rows["postiz-youtube-app"]["action"] == "later" and "postiz-youtube-app" not in doc["must_missing"]
@@ -268,7 +268,8 @@ def test_verify_meta_live_call_against_a_fake_graph(env, monkeypatch):
         srv.shutdown(); srv.server_close()
 
 
-def test_need_line_points_to_setup():
+def test_need_line_points_to_setup(monkeypatch):
+    monkeypatch.setenv("SMM_OS", "macos")
     line = toolbox.need_line("ffmpeg", "demo")
     assert line.startswith("NEED FFMPEG:") and "python3 -m smm.setup_tools --account demo" in line and "brew install ffmpeg" in line
 
@@ -339,3 +340,13 @@ def test_fresh_clone_runs_without_pip_or_pythonpath(env):
     r = subprocess.run([sys.executable, "-m", "smm.setup_tools", "--account", "fresh", "--check"], cwd=TEAM, env=clean, capture_output=True, text=True)
     assert "ready." in r.stdout and "No module named" not in r.stderr
     assert (env / "root" / "accounts" / "fresh" / "instagram" / "board" / "tools_status.json").exists()
+
+
+def test_every_installable_tool_has_a_command_for_each_os():
+    """macOS, Linux and Windows (or one 'any' command): a tool limited by "os" only needs its own systems (tools #1)."""
+    for t in toolbox.load()["tools"]:
+        inst = t.get("install") or {}
+        if t["kind"] in ("login", "api") or not inst or t["id"] == "claude-login":
+            continue
+        for o in t.get("os") or ("macos", "linux", "windows"):
+            assert inst.get(o) or inst.get("any"), (t["id"], o)

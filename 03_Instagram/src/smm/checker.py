@@ -28,7 +28,9 @@ IGAMING_BLOCKED = [
     "bonus code", "promo code", "free spins", "play now", "bet now", "deposit now", "guaranteed win",
     "sure win", "jackpot", "odds boost", "sign up bonus", "welcome bonus",
 ]
-IGAMING_BLOCKED_TAGS = re.compile(r"#\w*(casino|betting|bet|gamble|gambling|slots|poker|jackpot)\w*", re.I)
+# whole-word families: #casino, #onlinecasino, #bet, #sportsbetting, #bet365 ... but not #alphabet, #better, #diabetes
+IGAMING_BLOCKED_TAGS = re.compile(r"#(?:\w*?)(?:casino|betting|gambling|gamble|slots|poker|jackpot)\w*|#(?:\w*_)?bets?(?:\d+|_\w*)?\b|#(?:sports|online|live)bet\w*", re.I)
+TAG_ALLOW = {"#alphabet", "#better", "#betterment", "#diabetes", "#beta", "#between", "#betrayal"}
 
 
 def sections(text: str) -> dict[str, str]:
@@ -47,6 +49,14 @@ def field(text: str, name: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+DESIGN_REF = re.compile(r"^designs/[A-Za-z0-9][A-Za-z0-9_.-]{0,80}/(slide|story|cover)_\d{1,2}\.(png|jpg|jpeg)$")
+
+
+def safe_design_ref(n: str) -> bool:
+    """A rendered slide made by tools/render.py for this account: designs/<folder>/slide_NN.png (no '..', no other path)."""
+    return bool(DESIGN_REF.match(n or "")) and ".." not in n
+
+
 def safe_name(n: str) -> bool:
     """A media name is a plain file name in the edited inbox: no path parts (D-16)."""
     return bool(n) and "/" not in n and "\\" not in n and ".." not in n and not n.startswith(".")
@@ -60,7 +70,7 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
     if not field(text, "Media") or field(text, "Media").lower() in ("none", "-", "<file>"):
         problems.append("missing 'Media: <file in INPUT/02_EDITED>' line in the header (D-16)")
     for n in [x.strip() for x in (field(text, "Media") + "," + field(text, "Cover")).split(",") if x.strip()]:
-        if not safe_name(n):
+        if not (safe_name(n) or safe_design_ref(n)):
             problems.append(f"media name '{n[:40]}' must be a plain file name (no '/', '\\' or '..')")
     ai = field(text, "AI media").lower()
     if ai not in ("yes", "no"):
@@ -88,9 +98,9 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
     if any(re.search(r"[.,;:!?]", l) for l in onscreen):
         problems.append("on-screen text has punctuation")
 
-    tags = re.findall(r"#\w+", s.get("Hashtags", "") + " " + s.get("Caption", ""))
-    if len(set(t.lower() for t in tags)) > MAX_HASHTAGS:
-        problems.append(f"{len(set(tags))} hashtags (max {MAX_HASHTAGS})")
+    tags = {t.lower() for t in re.findall(r"#\w+", s.get("Hashtags", "") + " " + s.get("Caption", ""))}
+    if len(tags) > MAX_HASHTAGS:
+        problems.append(f"{len(tags)} hashtags (max {MAX_HASHTAGS})")
 
     caption = s.get("Caption", "")
     if len(caption) > MAX_CAPTION_CHARS:
@@ -107,8 +117,9 @@ def check(text: str, regulated: str | None = "igaming") -> list[str]:
         for phrase in IGAMING_BLOCKED:
             if re.search(r"\b" + re.escape(phrase) + r"\b", body):
                 problems.append(f"blocked phrase (C7): '{phrase}'")
-        for tag in IGAMING_BLOCKED_TAGS.findall(text):
-            problems.append(f"blocked hashtag family (C7): '{tag}'")
+        for m in IGAMING_BLOCKED_TAGS.finditer(text):
+            if m.group(0).lower() not in TAG_ALLOW:
+                problems.append(f"blocked hashtag family (C7): '{m.group(0)}'")
 
     return problems
 

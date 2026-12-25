@@ -1,5 +1,5 @@
 {
- "version": "0.8.0",
+ "version": "0.11.0",
  "note": "Single source for 03_Instagram/skills/ig-*.md and team/*.md. Edit here, then run: python3 03_Instagram/tools/build_team_docs.py",
  "deliverables": [
   [
@@ -26,7 +26,7 @@
    "GD-02",
    "Weekly plan and calendar",
    "Goal, 3 reels + 1 carousel with topics and angles, one experiment, owner to-dos, calendar with deadlines",
-   "Sunday 18:00",
+   "Sunday 12:30 (after the plan review)",
    "IG-19",
    [
     "IG-01",
@@ -43,7 +43,7 @@
    "GD-03",
    "Weekly post pack",
    "Final scripts, edited reels and covers (dropped in INPUT/02_EDITED), carousel slides, captions, SEO, compliance pass: one pack/<week>/post_<n>.md per post",
-   "Thursday 10:00 review, to the owner in CUE's report from 12:00",
+   "Daily 16:00 review of the day's caption batch, to the owner in CUE's report (one pack answer possible, D-23)",
    "IG-00",
    [
     "IG-22",
@@ -72,13 +72,13 @@
    "GD-05",
    "Published posts and log",
    "Approved posts at their slots, live links",
-   "At calendar slots (Friday to Thursday)",
+   "At their slots, every day (accounts/<a>/postiz.json, IST)",
    "IG-29",
    [
     "IG-21",
     "IG-28"
    ],
-   "Nothing (approval on Thursday is enough; Postiz posts at the slot)",
+   "Nothing (his yes for each post, or for the day's pack he was shown, is enough; Postiz posts at the slot)",
    "Activity Log"
   ],
   [
@@ -157,7 +157,7 @@
    "Every 6 hours + snapshots",
    "IG-09",
    [],
-   "Token at setup, refresh every ~60 days; Friday screenshots",
+   "Token at setup (the weekly refresh renews it; owner only if it fails); Friday screenshots",
    "gaps in Live Status"
   ]
  ],
@@ -177,15 +177,15 @@
    "box": {
     "does": "Poori Instagram team ka manager. Kaun sa agent kab chalega, kaam check karna, galti pakadna, fix karna, aur CUE ko report dena.",
     "give": "Kuch alag se nahi. Jo bhi chahiye woh CUE ke through ek sawaal banke aata hai (AI Questions tab).",
-    "get": "Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, Thursday pack, Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein.",
-    "approval": "Ye khud approve nahi karwata, aapki approvals CUE tak pahunchata hai: Sunday plan, Thursday post pack, replies, leads, aur koi bhi workflow ya agent badlav.",
+    "get": "Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein.",
+    "approval": "Ye khud approve nahi karwata, aapki approvals CUE tak pahunchata hai: Sunday plan, roz ke posts (ek-ek ya poore din ka pack), replies, leads, aur koi bhi workflow ya agent badlav.",
     "tell": "P1 (safety, legal, crisis, token, account warning): turant. Loop ya 48 ghante se pending approval: same day. Baaki: roz 20:00."
    },
    "runs": [
     [
-     "Router tick",
-     "launchd on the owner's MacBook (D-15)",
-     "Every hour (:00)",
+     "Hourly tick (Python only, not an AI run, 0 tokens)",
+     "smm.runner tick on the deploy target's hourly timer (D-15, D-22)",
+     "Every hour (:02)",
      "24 a day"
     ],
     [
@@ -214,9 +214,9 @@
     ],
     [
      "Pack review (GD-03)",
-     "After captions (job pack)",
-     "Thursday 10:00",
-     "1 a week, again after a rewrite"
+     "After the day's caption batch (job pack)",
+     "Daily 16:00",
+     "1 a day, again after a rewrite"
     ],
     [
      "Weekly plan (runs ig-19, ig-20, ig-21)",
@@ -261,7 +261,7 @@
      "See APPROVALS.md"
     ]
    ],
-   "out_path": "board/updates/<date>.md, board/upskill/<date>.md, @/WORKFLOW.md, @/MILESTONES.md, @/ROADMAP.md, @/research/IG_brief_<date>.md, @/checks/IG_pack_<date>.md",
+   "out_path": "@/WORKFLOW.md (workflow-build); @/research/IG_brief_{date}.md (research-brief); @/board/upskill/{date}.md (upskill); @/board/updates/{date}.md (daily-update); @/checks/IG_pack_{date}.md (pack) — always the exact path the job prompt gives",
    "out_format": [
     "# Daily update — IG-00 — <date>",
     "Posts: <published / waiting>",
@@ -291,8 +291,8 @@
    ],
    "escal": [
     [
-     "P1 safety, legal, crisis, token, account warning",
-     "CUE -> owner; board/PAUSE created",
+     "P1 safety, legal, crisis, token leak, account warning",
+     "CUE -> owner; the runner creates board/PAUSE from the agent's pause request (D-06)",
      "Same hour"
     ],
     [
@@ -335,14 +335,14 @@
    "steps": [
     "Before reviewing any agent's output, reads that job's skill (all 33 are the manager's) and the knowledge files it lists, then reviews with rule IDs (agents/ig-manager.md section 5, review map).",
     "The runner (smm.runner tick) schedules jobs, runs the checkers and logs failures; you do only the job in your prompt and read board/runner_state.json and board/errors.csv to report.",
-    "Give each job to the agent that owns its skill, with only the inputs that skill lists and the agent's lessons file.",
+    "The runner gives each job to the agent that owns its skill (team/jobs.json); you read the outputs, never start other agents yourself.",
     "Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.",
-    "Log every failure with `smm.registry` and follow its verdict: retry, blocked, loop (escalate) or escalate at once.",
+    "Python logs every failure (smm.registry, board/errors.csv); you read the report's Dikkat part and propose the fix, never write errors.csv.",
     "The runner writes the sheet's Activity Log after every job (job id and status only).",
     "Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.",
     "20:00 IST: write the 5-line daily update for CUE.",
     "New account: run the audit (IG-07 and others), then write WORKFLOW.md, MILESTONES.md and ROADMAP.md for the owner's yes.",
-    "Pack review (Thursday): one line per post file, '<week>/post_<n>.md: PASS <score>' or 'REJECT <rule IDs> <fix>'; a REJECT sends the post back to the writer once (job captions, redo), the second time you fix it or drop it."
+    "Pack review (daily 16:00, the day's batch): one line per post file, '<week>/<date>/post_<n>.md: PASS <score>' or 'REJECT <rule IDs> <fix>'; a REJECT sends the post back to the writer once (job captions, redo), the second time you drop it and log it (your own fix goes through the draft review once; nobody approves their own work, RR-146)."
    ],
    "done": [
     "The weekly calendar is approved, every task is assigned and the weekly report is sent.",
@@ -366,7 +366,7 @@
    "not_do": [
     "Create content, talk to the owner directly, give work to other teams' employees, or post."
    ],
-   "why": "deliver the monthly Instagram target by running 32 employees as one team, each doing one job, and by keeping quality and honesty high",
+   "why": "deliver the monthly Instagram target by running 33 jobs carried by 7 agents as one team, each doing one job, and by keeping quality and honesty high",
    "hand": false,
    "knowledge": [
     [
@@ -463,7 +463,7 @@
      "Once, at setup"
     ]
    ],
-   "out_path": "@/research/IG_trends_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly); @/research/IG_refresh_{date}.md (trend-refresh) — always the exact path the job prompt gives",
    "handoffs": [
     [
      "IG-19",
@@ -527,7 +527,8 @@
     "get": "Weekly plan mein picks.",
     "approval": "Nahi.",
     "tell": "Miss hone wala bada trend: same day."
-   }
+   },
+   "out_format": []
   },
   "IG-02": {
    "skill": "ig-02-news-scout",
@@ -603,14 +604,15 @@
      "When known"
     ]
    ],
-   "out_path": "@/research/IG_news_YYYY-MM-DD.md, @/research/IG_brief_YYYY-MM-DD.md, @/board/platform_watch.md",
+   "out_path": "@/board/platform_watch.md (platform-check); @/research/IG_news_{date}.md (news-round); @/research/IG_news_brief_{date}.md (news-brief) — always the exact path the job prompt gives",
    "out_format": [
     "# News Scan — IG-02 — <date>",
     "| # | Date (ISO) | Headline | Source link | Verified (yes/no) | Why it matters to our audience | Post idea |",
     "## Rumours (unverified, never a post)",
     "## For IG-19",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-02-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-02 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -665,7 +667,7 @@
     "Keeps only items that matter to the account's audience.",
     "Verifies each item in 2 independent sources or 1 primary source (for example the regulator's own page).",
     "Rates each item: impact on the audience (high, medium, low), shelf life (hours, days, weeks) and a content angle.",
-    "Flags anything legal, regulatory or sensitive for the IG Manager and the IG Manager.",
+    "Flags anything legal, regulatory or sensitive for the IG Manager.",
     "Ranks the top 3 items for content today."
    ],
    "done": [
@@ -742,8 +744,8 @@
     ],
     [
      "Competitor outlier reels",
-     "@/research/competitors/",
-     "Yes"
+     "@/research/IG_research_<latest date>.md (Competitor Log block, IG-06)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "Hook results",
@@ -773,14 +775,15 @@
      "Any time"
     ]
    ],
-   "out_path": "@/research/IG_hooks_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly); @/clips/{episode}.md (clips) — always the exact path the job prompt gives",
    "out_format": [
     "# Hook Bank — IG-03 — <date>",
     "| # | Hook (<=12 words) | Type (archetype) | Source link | Proof (views vs median, skip rate) | Our version |",
     "## Our last 10 hooks scored (delay, confusion, irrelevance, disinterest)",
     "## For IG-22",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-03-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-03 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -815,15 +818,15 @@
     "Collects the top 30 reels and notes views, date and account size.",
     "Starts from the shared HOOK_BANK and scores new hooks against its 'when it backfires' column; new patterns get a new HK ID.",
     "Writes down the exact spoken line and on-screen text of the first 3 seconds.",
-    "Tags each hook by type: question, bold claim, number, curiosity gap, pattern break, story.",
+    "Tags each hook with one of the 10 IG-22 archetypes (MISTAKE, NUMBER, CONTRARIAN, QUESTION, INSIDER, PREDICTION, MYTH, CALLOUT, STORY, PROOF; HOOK_BANK.md archetype table).",
     "Notes the visual opener: face close-up, text only, action shot, unusual setting.",
     "Removes duplicates and hooks older than 60 days.",
     "Writes 10 adapted hooks for the account's niche and voice, one per proven pattern."
    ],
    "done": [
-    "At least 20 hooks logged, all 6 types covered, 10 adapted hooks written, file saved.",
+    "At least 20 hooks logged, at least 6 of the 10 archetypes covered, 10 adapted hooks written, file saved.",
     "20+ hooks logged with source link, views and creator baseline.",
-    "All 6 hook types covered; each has a visual opener noted.",
+    "At least 6 of the 10 archetypes covered; each has a visual opener noted.",
     "10 adapted hooks in our voice, each ≤ 12 words.",
     "Last week's own hooks scored with IG-11 skip rate; bank updated (keep / retire)."
    ],
@@ -911,13 +914,14 @@
      "Per post with added music"
     ]
    ],
-   "out_path": "@/research/IG_audio_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly); @/research/IG_refresh_{date}.md (trend-refresh) — always the exact path the job prompt gives",
    "out_format": [
     "# Audio Watch — IG-04 — <date>",
     "| # | Audio | Example link | Available for us (yes/no) | Licence source | Trend stage | Use for |",
     "## For IG-22",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-04-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-04 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -947,7 +951,7 @@
    "steps": [
     "Collects the audio used in niche breakout reels from the last 7 days.",
     "Records name, link, number of reels using it and growth since the last check.",
-    "Checks whether the audio is available for this account type, since business accounts have a limited music library.",
+    "Marks each audio's availability for a business account as 'owner to confirm' (no API says it); only own audio or Meta Sound Collection can be 'yes' (F18).",
     "Marks each audio as voiceover-friendly or music-only.",
     "Marks its stage (rising, peak, fading) from the growth in uses.",
     "Matches each audio to the content types it suits and picks the top 5."
@@ -1016,8 +1020,8 @@
    "sys_in": [
     [
      "Audience questions",
-     "IG-08 file",
-     "Yes"
+     "@/research/IG_research_<latest date>.md (Audience Questions block, IG-08)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "Topics of the week",
@@ -1026,8 +1030,8 @@
     ],
     [
      "Hashtag lookup log",
-     "@/research/hashtags/lookup_log.csv",
-     "Yes"
+     "@/data/hashtag_budget.json (tools/hashtag_search.py: tags searched and when)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "Hashtag search results (top/recent media, active in 24 h)",
@@ -1042,14 +1046,15 @@
      "Monthly"
     ]
    ],
-   "out_path": "@/research/IG_keywords_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly); @/research/IG_keywords_{date}.md (keyword-monthly) — always the exact path the job prompt gives",
    "out_format": [
     "# Keyword and Hashtag Bank — IG-05 — <date>",
     "| # | Keyword (as people search) | Pillar | Evidence (source) | Use in |",
     "| Set | Hashtags (0-2) | Pillar |",
     "## For IG-26 / IG-27",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-05-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-05 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -1175,14 +1180,15 @@
      "Once; change any time"
     ]
    ],
-   "out_path": "@/research/competitors/IG_competitors_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Competitor Log — IG-06 — <date>",
     "| Account | Post date (ISO) | Format | Topic | Link or API | Views vs their median | New? |",
     "## Gaps (audience asks, nobody answers well)",
     "## For IG-19 / IG-15 / IG-16",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-06-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-06 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -1291,8 +1297,8 @@
     [
      "Draft review",
      "Writer's script is ready (job draft-review, after scripts; again after a rewrite)",
-     "Wednesday 10:00",
-     "Every script, before the IG Manager's check"
+     "Tuesday 12:00",
+     "Every script, before the owner records"
     ],
     [
      "Plan review",
@@ -1337,7 +1343,7 @@
      "After each full audit"
     ]
    ],
-   "out_path": "@/audits/IG_audit_YYYY-MM-DD.md; draft review: @/checks/IG_draft_review_YYYY-MM-DD_<slug>.md",
+   "out_path": "@/audits/IG_audit_{date}.md (first-audit); @/audits/IG_audit90_{date}.md (audit-90); @/audits/IG_weekly_{date}.md (weekly-audit); @/checks/IG_plan_review_{date}.md (plan-review); @/checks/IG_draft_review_{date}_*.md (draft-review) — always the exact path the job prompt gives",
    "out_format": [
     "# Quality Audit — IG-07 — <date>",
     "| Post | 11 scores (0-2) | Total (/22) | Biggest fix |",
@@ -1354,7 +1360,8 @@
     "## Part C (draft)",
     "VERDICT: PREDICTED GOOD | PREDICTED BAD | PREDICTED MIXED (data lines: draft, no data)",
     "Example to copy / avoid: <EXAMPLES_INDEX row>",
-    "Decision: pass to IG Manager | back to writer (one rewrite) with question numbers"
+    "Decision: pass to IG Manager | back to writer (one rewrite) with question numbers",
+    "Example that passes tools/research_check.py: examples/IG-07-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-07 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <audit file> --account <a> --root . ; draft review: python3 03_Instagram/tools/script_check.py --file <script> --account <a> --root . (rerun on the writer's script)",
    "approvals": [
@@ -1399,10 +1406,10 @@
    "sources": "Old kit IG-07 manual; agents/auditor.md.",
    "id": "IG-07",
    "steps": [
-    "Watches every post in full.",
+    "Reads each post's frames, cuts, transcript and loudness from @/media/<id>/ (tools/media_frames.py) and its numbers; it never claims to have watched a video.",
     "Runs every draft through DIAGNOSIS_CHECKLIST Part A and lists each failed question with its rule ID and fix.",
     "Draft review (every script, after the writer and before the IG Manager): reruns `tools/script_check.py`, answers DIAGNOSIS_CHECKLIST Part A in order, writes a Part C block with a PREDICTED GOOD, PREDICTED BAD or PREDICTED MIXED verdict (never TOO EARLY for a draft) and predicted drop seconds, checks that planned-topic claims are marked 'to confirm on recording' and that a guest brief has questions, not lines; saves it to @/checks/IG_draft_review_<date>_<slug>.md. PREDICTED BAD goes back to the writer once with the question numbers.",
-    "Scores each from 1 to 5 on: hook strength, visual quality (light, framing, sharpness), audio clarity, readable captions on screen, pacing (no dead air), brand consistency (fonts, colours, end card), caption and CTA, cover.",
+    "Scores each post on the 11-item scorecard, 0-2 each, total /22 (the checker's and auditor.md's 11: hook names the topic by 2 s, first frame, on-screen text readable, one idea, payoff after 30%, loop or one ask, captions burnt in, audio clear, length fits, send reason, compliance).",
     "Compares scores with performance to see which weaknesses cost the most.",
     "Lists the 3 most common weaknesses.",
     "Gives one concrete fix for each, with an example from a top niche reel."
@@ -1477,8 +1484,8 @@
    "sys_in": [
     [
      "Comments and repeated questions (no names)",
-     "IG-30 / IG-31 hand-off",
-     "Yes"
+     "@/community/IG_comment-drafts_*.md, IG_dm-drafts_*.md (labels and items, no names)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "Public questions in the niche",
@@ -1493,13 +1500,14 @@
      "Any time"
     ]
    ],
-   "out_path": "@/research/IG_questions_YYYY-MM-DD.md",
+   "out_path": "@/research/IG_research_{date}.md (research-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Audience Questions — IG-08 — <date>",
     "| # | Question (their words) | Count | Period | Source | Post idea |",
     "## For IG-19 / IG-05 / IG-22",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/research_check.py: examples/IG-08-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-08 — <date>' title."
    ],
    "code_check": "python3 03_Instagram/tools/research_check.py --file <file> --account <a> --root .",
    "approvals": [
@@ -1625,7 +1633,7 @@
     ],
     [
      "Published posts list",
-     "@/logs/IG_publish-log.csv",
+     "@/board/published.csv (the runner; Postiz states)",
      "Yes"
     ]
    ],
@@ -1633,7 +1641,7 @@
     [
      "Meta token (hidden input, own terminal)",
      "python3 01_Main_Manager/setup/set_secret.py --account <a>",
-     "Setup, then every ~60 days"
+     "Setup; again only if the weekly refresh fails (CUE says so 7 days before)"
     ],
     [
      "Weekly Account Status check and retention-graph screenshots of best and worst reel (no API)",
@@ -1641,7 +1649,7 @@
      "Friday"
     ]
    ],
-   "out_path": "@/data/IG_metrics.csv, IG_account.csv, IG_stories.csv, IG_competitors.csv, @/hive/facts.json, @/data/gaps.csv",
+   "out_path": "@/data/IG_metrics.csv, IG_account_daily.csv, IG_stories.csv, IG_competitors.csv, IG_data_gaps.csv, @/hive/facts.json (tools/ig_collect.py)",
    "out_format": [
     "IG_metrics.csv: post_id, format, published_at, snapshot (S1/S24/S72/S7/S28), reach, views, likes, comments, shares, saves, follows, avg_watch_s, skip_rate, collected_at",
     "gaps.csv: date, what, reason"
@@ -1778,15 +1786,20 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_own-reels_YYYY-WW.md",
+   "out_path": "@/analysis/IG_reel72_{date}.md (reel-check); @/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Reels Report — IG-10 — <week>",
-    "<numbers block written by Python, hash-locked>",
-    "## Findings (3, with evidence)",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "## Next week's test (one variable)",
-    "## For IG-18 / IG-19 / IG-22",
+    "## Data gaps",
+    "## For IG-18",
+    "## For IG-19",
+    "## For IG-22",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-10-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file> (numbers block untouched, no winners without baseline)",
    "approvals": [
@@ -1914,14 +1927,20 @@
      "Friday"
     ]
    ],
-   "out_path": "@/analysis/IG_retention_YYYY-WW.md",
+   "out_path": "@/analysis/IG_reel72_{date}.md (reel-check); @/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Retention — IG-11 — <week>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "| Reel | Skip rate | Avg watch | Drop second (from screenshot) | What was on screen |",
     "## Script rules to test",
+    "## Data gaps",
+    "## For IG-22",
+    "## For IG-10",
     "## Counter-point / risk",
-    "## Next step"
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-11-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file> (a drop second needs a screenshot)",
    "approvals": [
@@ -2040,14 +2059,21 @@
      "When asked"
     ]
    ],
-   "out_path": "@/analysis/IG_spike_YYYY-MM-DD.md",
+   "out_path": "@/analysis/IG_spike_{date}.md (spike-check) — always the exact path the job prompt gives",
    "out_format": [
     "# Spike — IG-12 — <date>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "## Likely cause (labelled likely)",
     "## Ruled out",
     "## How to test",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-10",
+    "## For IG Manager",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-12-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2160,13 +2186,19 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_own-posts_YYYY-WW.md",
+   "out_path": "@/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Posts Report — IG-13 — <week>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "## What slide structure worked",
-    "## For IG-22 / IG-23",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-22",
+    "## For IG-23",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-13-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2273,13 +2305,19 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_stories_YYYY-WW.md",
+   "out_path": "@/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives",
    "out_format": [
     "# Stories — IG-14 — <week>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "## Exit frame and why",
     "## One change next week",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-25",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-14-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2368,8 +2406,8 @@
    "sys_in": [
     [
      "Competitor log",
-     "@/research/competitors/",
-     "Yes"
+     "@/research/IG_research_<latest date>.md (Competitor Log block) and @/data/IG_competitors.csv",
+     "Optional (missing on a new account: say so)"
     ]
    ],
    "own_in": [
@@ -2379,12 +2417,20 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_competitor-reels_YYYY-WW.md",
+   "out_path": "@/analysis/IG_competitors_{date}.md (competitor-analysis) — always the exact path the job prompt gives",
    "out_format": [
     "# Competitor Reels — IG-15 — <week>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "| Account | Reel link | Views vs median | Hook | Format | Length | Share trigger | Our version |",
     "## Must not copy",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-22",
+    "## For IG-19",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-15-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2486,8 +2532,8 @@
    "sys_in": [
     [
      "Competitor log",
-     "@/research/competitors/",
-     "Yes"
+     "@/research/IG_research_<latest date>.md (Competitor Log block) and @/data/IG_competitors.csv",
+     "Optional (missing on a new account: say so)"
     ]
    ],
    "own_in": [
@@ -2497,11 +2543,19 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_competitor-posts_YYYY-WW.md",
+   "out_path": "@/analysis/IG_competitors_{date}.md (competitor-analysis) — always the exact path the job prompt gives",
    "out_format": [
     "# Competitor Posts — IG-16 — <week>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "| Account | Post link | Likes/comments vs median | Slides | Slide 1 headline | Our version |",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-22",
+    "## For IG-23",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-16-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2617,13 +2671,20 @@
      "-"
     ]
    ],
-   "out_path": "@/analysis/IG_audience_YYYY-MM.md",
+   "out_path": "@/analysis/IG_audience_{date}.md (monthly-audience) — always the exact path the job prompt gives",
    "out_format": [
     "# Audience — IG-17 — <month>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "## Match with target",
     "## Active hours (IST) per market",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG-28",
+    "## For IG-19",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-17-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2721,7 +2782,7 @@
    "sys_in": [
     [
      "Account numbers",
-     "@/data/IG_account.csv",
+     "@/data/IG_account_daily.csv",
      "Yes"
     ],
     [
@@ -2742,13 +2803,20 @@
      "Once"
     ]
    ],
-   "out_path": "@/reports/IG_growth_YYYY-WW.md (start of the Friday report)",
+   "out_path": "@/reports/IG_growth_{date}.md (growth-report); @/reports/IG_growth_month_{date}.md (growth-month) — always the exact path the job prompt gives",
    "out_format": [
     "# Growth — IG-18 — <week>",
-    "<numbers block>",
+    "<numbers block written by Python, hash-locked: keep it exactly>",
+    "## Findings (3, each quoting a number from the block)",
+    "## Why (evidence)",
     "| Milestone | Target | Now | Pace needed | Status |",
     "## Biggest lever",
-    "## Counter-point / risk"
+    "## Data gaps",
+    "## For IG Manager / CUE",
+    "## For IG-19",
+    "## Counter-point / risk",
+    "## Next step",
+    "Example that passes tools/analytics_check.py: examples/IG-18-*/good.md"
    ],
    "code_check": "python3 03_Instagram/tools/analytics_check.py --file <file>",
    "approvals": [
@@ -2838,9 +2906,9 @@
    "box": {
     "does": "Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix.",
     "give": "Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko.",
-    "get": "**Sunday 18:00 IST** weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos.",
+    "get": "**Sunday 12:30 IST** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos.",
     "approval": "**Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi).",
-    "tell": "Sunday 18:00; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi."
+    "tell": "Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi."
    },
    "runs": [
     [
@@ -2867,13 +2935,13 @@
    "sys_in": [
     [
      "Research brief",
-     "@/research/IG_brief_<week>.md",
+     "@/research/IG_brief_<date>.md (Monday research brief)",
      "Yes"
     ],
     [
      "Friday report",
-     "@/reports/",
-     "Yes"
+     "@/reports/IG_growth_<date>.md (Friday)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "LEARNINGS, OWNER_TASTE",
@@ -2889,7 +2957,7 @@
    "own_in": [
     [
      "Yes or changes to the plan",
-     "Sheet (Plan row) or chat",
+     "Chat with CUE (`smm.approve`, D-17)",
      "Sunday by 20:00"
     ],
     [
@@ -2898,7 +2966,7 @@
      "When known"
     ]
    ],
-   "out_path": "@/plans/IG_plan_<date>.md",
+   "out_path": "@/plans/IG_plan_{date}.md (weekly-plan); @/plans/IG_pillars_{date}.md (pillars-monthly) — always the exact path the job prompt gives",
    "out_format": [
     "# Weekly Plan — IG-19 — <week>",
     "Goal this week: <number>",
@@ -2959,7 +3027,7 @@
     "Sets 3 to 5 pillars and links each one to a goal: reach, trust or leads.",
     "Sets the format mix (reels, carousels, stories, collabs) and the weekly volume, never above the approved workload.",
     "Defines 1 or 2 recurring series so the audience knows what to expect.",
-    "Sets 2 experiments for the month, each with a clear success number and an end date.",
+    "Sets one experiment for the week (plan_check wants exactly one), with a clear success number and the day it is judged.",
     "For every planned slot, names one GOOD and one BAD example from the library that shows what to copy and what to avoid, with the row number.",
     "Writes the strategy brief that IG-20 and IG-21 will use."
    ],
@@ -3060,8 +3128,8 @@
     ],
     [
      "Competitor log",
-     "@/research/competitors/",
-     "Yes"
+     "@/research/IG_research_<latest date>.md (Competitor Log block)",
+     "Optional (missing on a new account: say so)"
     ],
     [
      "What makes us different",
@@ -3076,7 +3144,7 @@
      "-"
     ]
    ],
-   "out_path": "Angle column in @/plans/IG_plan_YYYY-WW.md",
+   "out_path": "The Angle column of @/plans/IG_plan_<date>.md (weekly-plan)",
    "out_format": [
     "Per topic: what competitors said / our angle (data, guest, story, contrarian) / keep or drop"
    ],
@@ -3156,7 +3224,7 @@
   "IG-21": {
    "skill": "ig-21-content-planning",
    "name": "Content Planner",
-   "agent": "ig-manager (slot ledger in Python)",
+   "agent": "ig-manager",
    "model": "haiku",
    "prio": "3",
    "gd": [
@@ -3195,7 +3263,7 @@
     ],
     [
      "Best times",
-     "IG-28 / WORKFLOW.md",
+     "accounts/<a>/postiz.json slots (IST, per platform; D-23)",
      "Yes"
     ]
    ],
@@ -3206,7 +3274,7 @@
      "When it changes"
     ]
    ],
-   "out_path": "@/plans/IG_calendar_YYYY-WW.csv, @/plans/IG_slots.json",
+   "out_path": "The slot column of @/plans/IG_plan_<date>.md (weekly-plan); posting times come from accounts/<a>/postiz.json slots",
    "out_format": [
     "date, time_ist, format, slug, script_due, record_due, edit_due, design_due, approval_due, status"
    ],
@@ -3241,7 +3309,7 @@
      "Recording and approval dates"
     ]
    ],
-   "sources": "Old kit IG-21 manual; slot ledger design (old slots.py).",
+   "sources": "Old kit IG-21 manual. Slots now come from the post's 'Publish at:' line and accounts/<a>/postiz.json (no slot ledger).",
    "id": "IG-21",
    "steps": [
     "Lists every asset that is ready or will be ready this week.",
@@ -3250,18 +3318,18 @@
     "Balances pillars so no pillar repeats in back-to-back posts.",
     "Keeps 1 open slot each week for news from IG-02.",
     "Works deadlines backward: script 3 days before, edit 2 days before, owner approval 1 day before posting.",
-    "Marks every dependency, such as 'needs clip from the editor'."
+    "Marks every dependency, such as 'needs a clip from the owner's model (02_EDITED)'."
    ],
    "done": [
     "The week is fully planned within the workload, every slot has an asset, owners and deadlines, and IG-00 has approved it.",
     "Each slot: date, time (IG-28), format, pillar, topic, demand source, hook source, owners and deadlines.",
-    "Within approved workload; the editor lead times respected.",
+    "Within approved workload; the clip model's lead time respected.",
     "Tests marked with test cards."
    ],
    "mistakes": [
     "Calendars without owners and deadlines for each step.",
     "Topics with no proof of demand (not from trends, news, questions or past winners).",
-    "Ignoring editing lead times from the editor.",
+    "Ignoring the clip model's lead time.",
     "Testing many things at once: one variable per test."
    ],
    "never": "No overfilling the week beyond the workload. No slot that depends on an asset nobody has requested. No two similar posts in a row.",
@@ -3343,10 +3411,10 @@
      "By Wednesday 20:00"
     ]
    ],
-   "out_path": "@/scripts/IG_reel_<date>_<slug>.md, IG_record_<date>_<slug>.md",
+   "out_path": "@/scripts/IG_reel_<date>_<slug>.md, IG_carousel_<date>_<slug>.md (scripts) and one @/scripts/IG_record_<date>_<slug>.md per reel that needs new footage",
    "handoffs": [
     [
-     "VE-00 editor",
+     "Owner's clip model (D-21)",
      "Cuts and on-screen text"
     ],
     [
@@ -3399,7 +3467,7 @@
     [
      "Scripts and briefs ready",
      "Owner To-do tab",
-     "Tuesday 18:00"
+     "Tuesday 10:00"
     ],
     [
      "Fewer than 3 good moments",
@@ -3415,7 +3483,7 @@
    "box": {
     "does": "Reel scripts, carousel text, recording brief.",
     "give": "Episode video Drive mein; brief se recording.",
-    "get": "Recording brief Tuesday 18:00.",
+    "get": "Recording brief Tuesday 10:00 (one per reel that needs new footage; record only after the draft review, Tuesday 12:00).",
     "approval": "Final post ke saath.",
     "tell": "3 se kam achhe moments: same day."
    }
@@ -3423,7 +3491,7 @@
   "IG-23": {
    "skill": "ig-23-post-design",
    "name": "Post and Carousel Designer",
-   "agent": "designer (until it exists: writer writes a design brief, owner or Canva makes it)",
+   "agent": "writer (writes brief.json; the render job, Python, makes the PNGs)",
    "model": "sonnet",
    "prio": "3",
    "gd": [
@@ -3433,7 +3501,7 @@
    "box": {
     "does": "Carousel aur image posts ke design banata hai (brand kit se, HTML se PNG). Designer abhi nahi hai to design brief banta hai.",
     "give": "Ek baar: **Brand Kit** tab mein logo, fonts, 2-4 rang (Drive links). Designer na ho tab tak: brief se Canva mein bana kar Drive mein daalna (ya kisi designer se).",
-    "get": "Thursday pack mein carousel ki slides (PNG) ya design brief.",
+    "get": "Roz ke pack mein carousel ki slides (PNG, render job se), post ke 'Media: designs/<folder>/slide_01.png, ...' line ke saath.",
     "approval": "Design final post ke saath approve hota hai.",
     "tell": "Brand kit na ho to setup mein ek baar."
    },
@@ -3471,7 +3539,7 @@
      "Once"
     ]
    ],
-   "out_path": "Drive: @/designs/<date>_<slug>/slide_XX.png (1080x1350)",
+   "out_path": "@/designs/<date>_<slug>/brief.json (writer, job designs); tools/render.py writes slide_NN.png + render_report.md there (local, never Drive)",
    "out_format": [
     "slide_01.png ... slide_NN.png",
     "design_note.md: fonts, colours, text per slide (must equal approved slide text)"
@@ -3517,7 +3585,7 @@
     "Keeps text readable on a phone: minimum font size from the brand kit, strong contrast, no more than about 30 words per slide.",
     "Makes slide 1 stop the scroll and the last slide carry the CTA.",
     "Adds the logo or handle in the same place on every slide.",
-    "Exports PNG files named IG_<date>_<slug>_<slide no.> and saves the editable design link."
+    "Writes designs/<date>_<slug>/brief.json; tools/render.py makes slide_NN.png from it (no editable design link)."
    ],
    "done": [
     "All slides are exported at the right size, named correctly, checked against the brand kit, and the editable link is saved.",
@@ -3552,7 +3620,7 @@
   "IG-24": {
    "skill": "ig-24-reel-cover",
    "name": "Reel Cover Designer",
-   "agent": "designer (or writer brief)",
+   "agent": "writer (writes brief.json; the render job makes cover_a/cover_b for review)",
    "model": "sonnet",
    "prio": "3",
    "gd": [
@@ -3579,7 +3647,7 @@
    "sys_in": [
     [
      "Edited reel frame",
-     "Editor output on Drive",
+     "The owner's model's edited reel in INPUT/02_EDITED/instagram (D-21)",
      "Yes"
     ],
     [
@@ -3607,10 +3675,10 @@
     [
      "Pick A or B",
      "Pack approval",
-     "Thursday"
+     "With each day's pack"
     ]
    ],
-   "out_path": "Drive: @/designs/<date>_<slug>/cover_a.png, cover_b.png",
+   "out_path": "@/designs/<date>_<slug>/brief.json (kind cover); tools/render.py writes cover_a.png, cover_b.png (review only: the reel's cover is its 'Cover frame:')",
    "out_format": [
     "cover_a.png, cover_b.png (1080x1920, title inside the 3:4 grid crop)"
    ],
@@ -3624,7 +3692,7 @@
    "escal": [
     [
      "No usable frame",
-     "Writer asks the editor for one",
+     "Writer asks for one through CUE (the clip model's next cut)",
      "Wednesday"
     ]
    ],
@@ -3680,7 +3748,7 @@
   "IG-25": {
    "skill": "ig-25-story-design",
    "name": "Story Designer",
-   "agent": "designer (or writer brief)",
+   "agent": "writer (writes brief.json; the render job makes the frames; the owner posts stories)",
    "model": "sonnet",
    "prio": "4",
    "gd": [
@@ -3735,7 +3803,7 @@
      "Once; change any time"
     ]
    ],
-   "out_path": "Drive: @/designs/stories/<date>/frame_XX.png",
+   "out_path": "@/designs/stories/<date>/brief.json (kind story); tools/render.py writes frame_NN.png (the owner posts stories by hand)",
    "out_format": [
     "frame_01..05.png + stickers.md (poll/question text)"
    ],
@@ -3810,18 +3878,18 @@
     "give": "Ek baar: brand voice ke 3 shabd, kabhi na use hone wale shabd (Account Brief).",
     "get": "Pack mein har post ka caption, bilkul waisa jaisa post hoga.",
     "approval": "Caption final post ke saath approve hota hai; ek shabd bhi badla to nayi haan.",
-    "tell": "Pack mein (Thursday)."
+    "tell": "Roz ke pack mein (16:30 se)."
    },
    "runs": [
     [
      "Caption (post pack)",
-     "Draft review passed (job captions; one rewrite after a pack REJECT)",
-     "Wednesday 14:00",
-     "per post"
+     "Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT)",
+     "Daily 14:00",
+     "per post, 15-17 a day at volume"
     ]
    ],
    "skip": "-",
-   "limits": "2 rewrites.",
+   "limits": "1 rewrite.",
    "sys_in": [
     [
      "Script",
@@ -3846,7 +3914,7 @@
      "Once"
     ]
    ],
-   "out_path": "@/pack/<week>/post_<n>.md",
+   "out_path": "@/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives",
    "out_format": [
     "Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)",
     "Collab: @guest (if guest)",
@@ -3885,7 +3953,7 @@
     "Writes a first line that works on its own before the 'more' cut (about 125 characters).",
     "Puts the main keyword naturally in the first or second line for search.",
     "Adds context or value the video or slides do not already show.",
-    "Ends with one clear CTA (save, share, comment a word, follow, visit link).",
+    "Ends with one clear CTA (save, share, comment a word, follow).",
     "Matches length to format: short for reels, longer for carousels that teach.",
     "Checks every name and term against the glossary."
    ],
@@ -3945,7 +4013,7 @@
     [
      "SEO (post pack)",
      "Inside the captions job",
-     "Wednesday 14:00",
+     "Daily 14:00",
      "per post"
     ]
    ],
@@ -3954,7 +4022,7 @@
    "sys_in": [
     [
      "Caption, script",
-     "@/captions/, @/scripts/",
+     "@/pack/<week>/<date>/post_<n>.md (the caption is in the post pack), @/scripts/",
      "Yes"
     ],
     [
@@ -3970,7 +4038,7 @@
      "-"
     ]
    ],
-   "out_path": "@/pack/<week>/post_<n>.md (SEO fields)",
+   "out_path": "@/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives",
    "out_format": [
     "Hashtags: <0-2>",
     "Alt text: <plain description>",
@@ -4082,7 +4150,7 @@
      "-"
     ]
    ],
-   "out_path": "Posting times in @/WORKFLOW.md",
+   "out_path": "The timing table in the analyst's report (numbers block); proposals for accounts/<a>/postiz.json slots go to the owner through CUE",
    "out_format": [
     "| Format | Market | Best time (IST) | Evidence |"
    ],
@@ -4195,7 +4263,7 @@
     [
      "Approval of each post",
      "Chat with CUE (smm.approve; Telegram bot later)",
-     "Thursday onwards"
+     "Every day (his yes per post or per day's pack)"
     ],
     [
      "Postiz API key (hidden input) and Instagram connected in Postiz",
@@ -4203,7 +4271,7 @@
      "Setup"
     ]
    ],
-   "out_path": "@/logs/IG_publish-log.csv",
+   "out_path": "@/board/published.csv, @/board/postiz_log.csv (Python only: tools/postiz_publish.py)",
    "out_format": [
     "date, time_ist, format, slug, live_link, approval_sha256, status"
    ],
@@ -4256,7 +4324,7 @@
     "Scheduling a version that differs from the approved one (C1).",
     "Missing labels (paid partnership, AI disclosure) or collab invites.",
     "Hitting the publishing limit or retrying failures in a loop.",
-    "Publishing without checking the link in bio / story link works."
+    "Publishing without checking that the bio link points to the named episode (no links in captions, RR-75)."
    ],
    "never": "No posting outside the approved slot without approval. No 'small fixes' to approved text. No deleting or archiving posts. Schedule any other way than tools/postiz_publish.py: no Postiz MCP, CLI or app posting by an agent, no other scheduler (D-20).",
    "not_do": [
@@ -4328,7 +4396,7 @@
      "Within 24 h"
     ]
    ],
-   "out_path": "@/community/IG_comment-drafts_<date>_<HHMM>.md",
+   "out_path": "@/community/IG_crisis_{date}_{time}.md (crisis-check); @/community/IG_comment-drafts_{date}_{time}.md (comments) — always the exact path the job prompt gives",
    "handoffs": [
     [
      "IG-32",
@@ -4434,7 +4502,7 @@
     ],
     [
      "DM templates",
-     "@/community/TEMPLATES.md",
+     "@/community/TEMPLATES.md (smm.runner start copies the default; the owner edits it)",
      "Yes"
     ]
    ],
@@ -4450,7 +4518,7 @@
      "Before the 24 h window closes"
     ]
    ],
-   "out_path": "@/community/IG_dm-drafts_<date>_<HHMM>.md (never in git or shared Drive)",
+   "out_path": "@/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives",
    "out_format": [
     "# DM drafts — IG-31 — <date> <time IST>",
     "## item <message id>",
@@ -4570,7 +4638,7 @@
    "sys_in": [
     [
      "Flagged comments and DMs",
-     "IG-30 / IG-31 hand-off",
+     "@/community/IG_*-drafts_*.md items with 'label: lead' or 'flag: lead'",
      "Yes"
     ],
     [
@@ -4591,7 +4659,7 @@
      "Each time"
     ]
    ],
-   "out_path": "accounts/<a>/instagram/leads/leads.csv (machine or private state repo only)",
+   "out_path": "@/community/IG_comment-drafts_{date}_{time}.md (comments); @/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives",
    "out_format": [
     "date, source (comment/DM), thread_id, score (1-3), reason, label_set (yes/no), sent_to, status"
    ],
@@ -4634,7 +4702,7 @@
    ],
    "done": [
     "Every flagged message is checked, scored and logged.",
-    "Each lead: handle, source post/DM, need, score (hot/warm/cold) with reason, next step, owner.",
+    "Each lead: handle, source post/DM, need, score 1-3 (3 = hot) with reason, next step, owner.",
     "Hot leads flagged to IG-00 the same day.",
     "No phone/email unless shared for business."
    ],

@@ -133,8 +133,9 @@ def test_send_exact_approved_text_once_and_log_without_text(acc):
     assert r["sent"] == 3 and not r["failed"], r
     paths = [p for p, _, _ in Fake.posts]
     assert paths.count("/v1/42/messages") == 2 and "/v1/c1/replies" in paths
-    q = next(q for p, q, _ in Fake.posts if p.endswith("/replies"))
-    assert q["message"] == "Good question, which market are you in?"
+    q, b = next((q, b) for p, q, b in Fake.posts if p.endswith("/replies"))
+    assert b["message"] == "Good question, which market are you in?"            # in the POST body, never the URL
+    assert "message" not in q and "access_token" not in q                        # token in the Authorization header
     dm = next(b for p, _, b in Fake.posts if b.get("recipient", {}).get("id") == "igsid7")
     assert dm["message"]["text"] == "Happy to talk. What do you have in mind?"
     pr = next(b for p, _, b in Fake.posts if "comment_id" in b.get("recipient", {}))

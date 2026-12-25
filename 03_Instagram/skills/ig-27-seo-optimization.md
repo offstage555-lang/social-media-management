@@ -1,6 +1,6 @@
 ---
 name: ig-27-seo-optimization
-description: IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO (post pack) Wednesday 14:00 (IST).
+description: "IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO (post pack) Daily 14:00 (IST)."
 ---
 
 # IG-27 SEO Optimizer
@@ -32,7 +32,7 @@ description: IG-27 SEO Optimizer. Make each post findable in Instagram search an
 
 | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- |
-| SEO (post pack) | Inside the captions job | Wednesday 14:00 | per post |
+| SEO (post pack) | Inside the captions job | Daily 14:00 | per post |
 
 - Skip rule: -
 - Limits: -
@@ -41,7 +41,7 @@ description: IG-27 SEO Optimizer. Make each post findable in Instagram search an
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Caption, script | accounts/<a>/instagram/captions/, accounts/<a>/instagram/scripts/ | Yes |
+| Caption, script | accounts/<a>/instagram/pack/<week>/<date>/post_<n>.md (the caption is in the post pack), accounts/<a>/instagram/scripts/ | Yes |
 | Keyword and hashtag bank | IG-05 | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
@@ -78,7 +78,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/pack/<week>/post_<n>.md (SEO fields)`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 Hashtags: <0-2>

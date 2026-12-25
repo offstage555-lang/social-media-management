@@ -1,6 +1,6 @@
 ---
 name: ig-05-keyword-hashtag
-description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 09:00 (job research-weekly); Full refresh Monday 10:30 (IST).
+description: "IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 09:00 (job research-weekly); Full refresh Monday 10:30 (IST)."
 ---
 
 # IG-05 Keyword and Hashtag Researcher
@@ -42,9 +42,9 @@ description: IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Audience questions | IG-08 file | Yes |
+| Audience questions | accounts/<a>/instagram/research/IG_research_<latest date>.md (Audience Questions block, IG-08) | Optional (missing on a new account: say so) |
 | Topics of the week | Plan draft | Optional |
-| Hashtag lookup log | accounts/<a>/instagram/research/hashtags/lookup_log.csv | Yes |
+| Hashtag lookup log | accounts/<a>/instagram/data/hashtag_budget.json (tools/hashtag_search.py: tags searched and when) | Optional (missing on a new account: say so) |
 | Hashtag search results (top/recent media, active in 24 h) | accounts/<a>/instagram/data/IG_hashtags.csv, accounts/<a>/instagram/data/IG_hashtag_summary.csv (tools/hashtag_search.py; ask for tags in accounts/<a>/instagram/research/hashtag_requests.txt, 30 a week) | When Meta App Review is done |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
@@ -80,7 +80,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/research/IG_keywords_YYYY-MM-DD.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/research/IG_research_{date}.md (research-weekly); accounts/<a>/instagram/research/IG_keywords_{date}.md (keyword-monthly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Keyword and Hashtag Bank — IG-05 — <date>
@@ -89,6 +89,7 @@ Files: `accounts/<a>/instagram/research/IG_keywords_YYYY-MM-DD.md`. Outputs stay
 ## For IG-26 / IG-27
 ## Counter-point / risk
 ## Next step
+Example that passes tools/research_check.py: examples/IG-05-*/good.md. In the weekly combined file (research-weekly) this whole layout is one block, starting at its own '# <Type> — IG-05 — <date>' title.
 ```
 
 ## 8. Quality checks

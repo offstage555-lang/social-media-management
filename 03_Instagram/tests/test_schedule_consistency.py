@@ -62,8 +62,8 @@ def test_hand_written_skill_section_3_matches_jobs():
 
 def test_workflows_name_the_job_times():
     wk = (TEAM / "workflows" / "WEEKLY_CYCLE.md").read_text()
-    for jid, needle in (("scripts", "| Tue 10:00 | scripts"), ("draft-review", "| Wed 10:00 | draft-review"), ("captions", "| Wed 14:00 | captions"),
-                        ("pack", "| Thu 10:00 | pack"), ("weekly-plan", "| Sun 10:00 | weekly-plan"), ("plan-review", "| Sun 12:00 | plan-review")):
+    for jid, needle in (("scripts", "| Tue 10:00 | scripts"), ("draft-review", "| Tue 12:00 | draft-review"), ("captions", "| Daily 14:00 | captions"),
+                        ("pack", "| Daily 16:00 | pack"), ("weekly-plan", "| Sun 10:00 | weekly-plan"), ("plan-review", "| Sun 12:00 | plan-review")):
         assert needle in wk, (jid, needle)
 
 

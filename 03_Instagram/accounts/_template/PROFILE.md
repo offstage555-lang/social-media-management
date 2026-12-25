@@ -31,9 +31,17 @@ Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored
 ## Content
 - Episode schedule (how often, which day):
 - Running series idea ("Day X of …"):
-- Who cuts the clips: editor / script
+- Clips are cut by the owner's clip model (D-21); edited media arrive in Drive `INPUT/02_EDITED`.
+- What makes us different from the competitors (one line):
+- Event and launch dates this quarter (date, what):
 - Guests' Instagram handles go in each episode's notes (for Collab posts).
+
+## Community (used by the comments and DMs agents)
+- FAQ (question -> short answer, one per line):
+- Spam rules (what we hide or ignore; hiding is not built yet, the agent only flags):
+- What counts as a lead (who, what they ask for):
 
 ## Niche law
 - Regulated industry? Yes / No
 - Rules (e.g. iGaming: 18+, no bonus codes, no win promises):
+- Regulators and licence notes (country, body, what they require):

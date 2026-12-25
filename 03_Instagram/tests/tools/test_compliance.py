@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests for compliance_check.py (run: python3 -m pytest -q from 03_Instagram)."""
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import sys, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

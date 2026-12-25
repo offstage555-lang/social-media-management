@@ -8,12 +8,13 @@
 | --- | --- | --- | --- |
 | Weekly plan and calendar | Every Sunday (a yes is a 7-day pass for work inside the plan) | Chat with CUE (`smm.approve`) | Scripts wait; reminder in CUE's report from Monday 12:00; research continues |
 | Each final post (script, caption, media, cover, SEO as one version) | Each post | Chat with CUE (`smm.approve`) | Expires after 48 h unanswered (relist); a yes is valid 48 h; nothing posts |
-| Each comment reply, DM reply, message to a lead, hidden comment | Each time | Chat with CUE (`smm.approve`); the system then sends that exact text through the Meta API (D-18) | Expires after 48 h, or when Meta's window closes (DM 24 h, private reply 7 days) |
+| Each comment reply, DM reply, message to a lead | Each time | Chat with CUE (`smm.approve`); the system then sends that exact text through the Meta API (D-18) | Expires after 48 h, or when Meta's window closes (DM 24 h, private reply 7 days) |
 | Profile changes (name field, bio, highlights) | Each time | AI Questions tab | Nothing changes |
 | New agent, workflow change over 20%, constitution change | Each time | CUE | Nothing changes |
-| A category of replies to go without asking | Only if the owner writes it in the Strategy tab | Strategy tab | Default: every reply asks |
 
-Never asked, because never done: spending money, boosting posts, following or unfollowing, deleting posts.
+Never asked, because never done: spending money, boosting posts, following or unfollowing, deleting posts, hiding comments (not built: the owner hides spam in the app).
+
+At volume (D-23): `python3 -m smm.approve --account <a> list --pack <YYYY-MM-DD>` shows a day's ready posts with one pack id; the owner's one yes for exactly that list is recorded with `yes --pack <id>` as one ledger row per post (each with its own sha256; refused if anything changed since the list; `--skip <id>` leaves posts for their own answer).
 
 Any change after approval (even one word, or a new cut of the video) needs a new approval: the publisher checks the exact file version and its media (sha256). All answers go to one ledger, `accounts/<a>/instagram/board/approvals.csv`, written only by `python3 -m smm.approve` (CUE, after the owner's words in chat; a Telegram bot later) — D-17.
 

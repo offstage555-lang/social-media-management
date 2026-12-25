@@ -6,28 +6,28 @@
 
 | Day | What happens | Owner |
 | --- | --- | --- |
-| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
+| Daily | 14:00 the day's caption batch (one post pack per new edited media file, D-23); 16:00 pack review (IG Manager), then the day's posts are in CUE's report (approve one by one or the whole day's pack); every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
 | Monday | 06:00 competitors pulled; 07:00 YouTube search (if set up); 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
-| Tuesday | 10:00 scripts and recording brief (after the plan yes; again whenever new clips land); Clip Finder on every new transcript | Record from the brief |
-| Wednesday | 10:00 draft review (auditor); 14:00 captions and SEO as one post pack file per post; 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; editor drops edited reels in INPUT/02_EDITED |
-| Thursday | 09:00 trend and audio refresh; 10:00 pack review (IG Manager); from 12:00 the pack is in CUE's report | Approve each post in chat |
+| Tuesday | 10:00 scripts and one recording brief per reel that needs new footage (after the plan yes; again whenever new clips land); 12:00 draft review (auditor); Clip Finder on every new transcript | Record from the briefs once the draft review passed |
+| Wednesday | 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; the clip model drops edited reels in INPUT/02_EDITED/instagram |
+| Thursday | 09:00 trend and audio refresh (only if a trend is early or rising) | - |
 | Friday | 10:00 reels, retention, posts, stories; 12:00 growth report | Retention screenshots, Account Status check, read report |
 | Saturday | Collection and community only | Approve replies |
 | Sunday | 10:00 weekly plan with angles and calendar (IG Manager); 12:00 plan review (auditor); then the plan is in CUE's report | Approve the plan in chat (7-day pass) |
 | Monthly | First Monday 10:30 keyword refresh, 12:30 audience and timing (from 100 followers); last Sunday 14:00 pillars; last day 12:00 month-end growth; every 90 days: full audit, then a new workflow | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
+Each day's posts publish at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
 
 ## Every run, by agent
 
 | ID | Agent | Runs in | Run | Trigger | Time (IST) | Max |
 | --- | --- | --- | --- | --- | --- | --- |
-| IG-00 | Instagram Manager | ig-manager | Router tick | launchd on the owner's MacBook (D-15) | Every hour (:00) | 24 a day |
+| IG-00 | Instagram Manager | ig-manager | Hourly tick (Python only, not an AI run, 0 tokens) | smm.runner tick on the deploy target's hourly timer (D-15, D-22) | Every hour (:02) | 24 a day |
 | IG-00 | Instagram Manager | ig-manager | Daily update | Schedule | 20:00 | 1 a day |
 | IG-00 | Instagram Manager | ig-manager | Research brief (GD-01) | After Monday research | Monday 14:00 | 1 a week |
 | IG-00 | Instagram Manager | ig-manager | Upskill (proposals only) | Schedule | Monday 15:00 | 1 a week |
 | IG-00 | Instagram Manager | ig-manager | Workflow, milestones, roadmap | After the first audit, again after each 90-day audit (job workflow-build) | on event | - |
-| IG-00 | Instagram Manager | ig-manager | Pack review (GD-03) | After captions (job pack) | Thursday 10:00 | 1 a week, again after a rewrite |
+| IG-00 | Instagram Manager | ig-manager | Pack review (GD-03) | After the day's caption batch (job pack) | Daily 16:00 | 1 a day, again after a rewrite |
 | IG-00 | Instagram Manager | ig-manager | Weekly plan (runs ig-19, ig-20, ig-21) | Schedule (job weekly-plan) | Sunday 10:00 | 1 a week |
 | IG-01 | Trend Scout | researcher | Full scan | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | IG-01 | Trend Scout | researcher | Refresh | Only if an early or rising trend exists (job trend-refresh) | Thursday 09:00 | 1 a week |
@@ -43,7 +43,7 @@ Posts made in a week publish from Friday to the next Thursday, at their slots: e
 | IG-06 | Competitor Content Researcher | researcher | Competitor log | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | IG-07 | Own Content Quality Auditor | auditor | Weekly post audit | Only if we posted last week (job weekly-audit) | Monday 10:00 | 1 a week |
 | IG-07 | Own Content Quality Auditor | auditor | Full account audit | New account (job first-audit), then every 90 days (job audit-90) | on event | 1 per 90 days |
-| IG-07 | Own Content Quality Auditor | auditor | Draft review | Writer's script is ready (job draft-review, after scripts; again after a rewrite) | Wednesday 10:00 | Every script, before the IG Manager's check |
+| IG-07 | Own Content Quality Auditor | auditor | Draft review | Writer's script is ready (job draft-review, after scripts; again after a rewrite) | Tuesday 12:00 | Every script, before the owner records |
 | IG-07 | Own Content Quality Auditor | auditor | Plan review | After the IG Manager's weekly plan (job plan-review; ig-19/20/21 verdicts, RR-146) | Sunday 12:00 | 1 a week |
 | IG-08 | Audience Question Researcher | researcher (with community input) | Question scan | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | IG-09 | Metrics Collector (Python) | collector (Python, no AI) | Facts and snapshots | Schedule (job collect-facts) | 06:00, 12:00, 18:00, 23:00 | 4 a day |
@@ -68,17 +68,17 @@ Posts made in a week publish from Friday to the next Thursday, at their slots: e
 | IG-19 | Content Strategist | ig-manager | First strategy | After the first audit (first run of weekly-plan) | on event | once |
 | IG-20 | Differentiation Strategist | ig-manager | Angle check | Inside the weekly-plan job | Sunday 10:00 | 1 a week |
 | IG-20 | Differentiation Strategist | ig-manager | New series check | Owner or IG-19 plans a series (manual: the IG Manager runs it inside the next plan) | on event | - |
-| IG-21 | Content Planner | ig-manager (slot ledger in Python) | Calendar | Inside the weekly-plan job; final once the plan is approved | Sunday 10:00 | 1 a week |
-| IG-21 | Content Planner | ig-manager (slot ledger in Python) | Re-plan | A step misses its deadline (manual: next weekly-plan, or the IG Manager on CUE's ask) | on event | as needed |
+| IG-21 | Content Planner | ig-manager | Calendar | Inside the weekly-plan job; final once the plan is approved | Sunday 10:00 | 1 a week |
+| IG-21 | Content Planner | ig-manager | Re-plan | A step misses its deadline (manual: next weekly-plan, or the IG Manager on CUE's ask) | on event | as needed |
 | IG-22 | Script Writer | writer | Clip scripts | Plan approved (job scripts); again when new clips land (event) | Tuesday 10:00 | 3 reels a week |
 | IG-22 | Script Writer | writer | Carousel text | Carousel slot | Tuesday 10:00 | 1 a week |
 | IG-22 | Script Writer | writer | Recording brief | Slot needs new footage | Tuesday 10:00 | 1 per video |
-| IG-23 | Post and Carousel Designer | designer (until it exists: writer writes a design brief, owner or Canva makes it) | Carousel design brief | Slide text reviewed (job designs) | Wednesday 16:00 | 1-2 a week |
-| IG-24 | Reel Cover Designer | designer (or writer brief) | Cover brief | Script reviewed (job designs) | Wednesday 16:00 | per reel |
-| IG-25 | Story Designer | designer (or writer brief) | Story brief | Plan has stories (job designs, for the whole week) | Wednesday 16:00 | as planned |
-| IG-25 | Story Designer | designer (or writer brief) | Highlight covers | New highlight (manual: inside the next designs job) | on event | - |
-| IG-26 | Caption Writer | writer | Caption (post pack) | Draft review passed (job captions; one rewrite after a pack REJECT) | Wednesday 14:00 | per post |
-| IG-27 | SEO Optimizer | writer | SEO (post pack) | Inside the captions job | Wednesday 14:00 | per post |
+| IG-23 | Post and Carousel Designer | writer (writes brief.json; the render job, Python, makes the PNGs) | Carousel design brief | Slide text reviewed (job designs) | Wednesday 16:00 | 1-2 a week |
+| IG-24 | Reel Cover Designer | writer (writes brief.json; the render job makes cover_a/cover_b for review) | Cover brief | Script reviewed (job designs) | Wednesday 16:00 | per reel |
+| IG-25 | Story Designer | writer (writes brief.json; the render job makes the frames; the owner posts stories) | Story brief | Plan has stories (job designs, for the whole week) | Wednesday 16:00 | as planned |
+| IG-25 | Story Designer | writer (writes brief.json; the render job makes the frames; the owner posts stories) | Highlight covers | New highlight (manual: inside the next designs job) | on event | - |
+| IG-26 | Caption Writer | writer | Caption (post pack) | Draft review passed (job captions: the day's batch, one post per new edited media file; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
+| IG-27 | SEO Optimizer | writer | SEO (post pack) | Inside the captions job | Daily 14:00 | per post |
 | IG-28 | Timing Analyst | analyst | Timing review | First Monday of the month, from 100 followers (job monthly-audience) | Monday 12:30 | 1 a month |
 | IG-29 | Publisher (Python) | publisher (Python); ig-manager starts it | Publish | Owner approval recorded (job publish-due, hourly) | Every hour | per post |
 | IG-30 | Comment Responder | community | Daily round | New comments exist (job comments) | 10:00 and 18:00 | 2 a day |

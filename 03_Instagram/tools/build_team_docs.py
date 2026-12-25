@@ -8,6 +8,7 @@ Standard library only.
 """
 from __future__ import annotations
 
+import functools
 import json
 import re
 import sys
@@ -48,8 +49,13 @@ Knowledge it must read before working (the research the team learned from; see `
 """
 
 
+@functools.lru_cache(maxsize=1)
+def _tools_doc() -> dict:
+    return json.loads(TOOLS.read_text(encoding="utf-8"))           # parsed once a build, not once per skill and agent
+
+
 def tool_rows(skill: str | None = None, agent: str | None = None) -> list[dict]:
-    d = json.loads(TOOLS.read_text(encoding="utf-8"))
+    d = _tools_doc()
     out = []
     for t in d["tools"] + d.get("jobs", []):
         u = t.get("used_by", {})
@@ -98,7 +104,7 @@ def spec(a: dict, gd_names: dict) -> str:
     desc = f"{desc} Runs: {when} (IST)."[:1000]
     return f"""---
 name: {a['skill']}
-description: {desc}
+description: {json.dumps(desc, ensure_ascii=False)}
 ---
 
 # {a['id']} {a['name']}
@@ -233,17 +239,17 @@ def schedule(agents: dict) -> str:
 
 | Day | What happens | Owner |
 | --- | --- | --- |
-| Daily | Every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
+| Daily | 14:00 the day's caption batch (one post pack per new edited media file, D-23); 16:00 pack review (IG Manager), then the day's posts are in CUE's report (approve one by one or the whole day's pack); every hour: comments and DMs collected, approved posts queued, approved replies sent, new design briefs rendered, new screenshots copied; every 6 h frames of new reels; 07:00 hashtag search; 07:30/11:30/15:30/19:30 news feeds; 06:00/12:00/18:00/23:00 numbers; 08:00/12:00/16:00 news; 09:00 spike check (if a spike); 10:00 and 18:00 comment drafts; DMs 10/14/18/22; 13:00 72-hour reel check (if any); 20:00 news brief and daily update | Approve replies in chat (2 min), read update |
 | Monday | 06:00 competitors pulled; 07:00 YouTube search (if set up); 09:00 weekly research (trends, hooks, audio, keywords, competitors, questions); 10:00 post audit (if we posted); 11:00 platform check; 12:00 competitor outliers; 14:00 research brief; 15:00 upskill proposals | Read brief (optional) |
-| Tuesday | 10:00 scripts and recording brief (after the plan yes; again whenever new clips land); Clip Finder on every new transcript | Record from the brief |
-| Wednesday | 10:00 draft review (auditor); 14:00 captions and SEO as one post pack file per post; 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; editor drops edited reels in INPUT/02_EDITED |
-| Thursday | 09:00 trend and audio refresh; 10:00 pack review (IG Manager); from 12:00 the pack is in CUE's report | Approve each post in chat |
+| Tuesday | 10:00 scripts and one recording brief per reel that needs new footage (after the plan yes; again whenever new clips land); 12:00 draft review (auditor); Clip Finder on every new transcript | Record from the briefs once the draft review passed |
+| Wednesday | 16:00 design and cover briefs; 20:00 recording deadline | Upload recordings; the clip model drops edited reels in INPUT/02_EDITED/instagram |
+| Thursday | 09:00 trend and audio refresh (only if a trend is early or rising) | - |
 | Friday | 10:00 reels, retention, posts, stories; 12:00 growth report | Retention screenshots, Account Status check, read report |
 | Saturday | Collection and community only | Approve replies |
 | Sunday | 10:00 weekly plan with angles and calendar (IG Manager); 12:00 plan review (auditor); then the plan is in CUE's report | Approve the plan in chat (7-day pass) |
 | Monthly | First Monday 10:30 keyword refresh, 12:30 audience and timing (from 100 followers); last Sunday 14:00 pillars; last day 12:00 month-end growth; every 90 days: full audit, then a new workflow | Approve profile changes and pillars |
 
-Posts made in a week publish from Friday to the next Thursday, at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
+Each day's posts publish at their slots: every scheduled post goes through Postiz via `tools/postiz_publish.py` (slot = the post's `Publish at:` line, else `accounts/<a>/postiz.json` slots, else Postiz's own time table; `team/APPROVALS.md`, D-14, D-20). Volume: about 400-500 short videos a month per platform plus 6-7 main videos; the hourly `publish-due` job schedules at most `max_per_tick` (default 10) posts per tick, so Postiz's hourly create-post limit (`API_LIMIT`, our stack sets 300) is never hit, and finished clips come from the owner's own model through Drive `INPUT/02_EDITED/<platform>` (D-21).
 
 ## Every run, by agent
 
@@ -265,12 +271,13 @@ def approvals(agents: dict) -> str:
 | --- | --- | --- | --- |
 | Weekly plan and calendar | Every Sunday (a yes is a 7-day pass for work inside the plan) | Chat with CUE (`smm.approve`) | Scripts wait; reminder in CUE's report from Monday 12:00; research continues |
 | Each final post (script, caption, media, cover, SEO as one version) | Each post | Chat with CUE (`smm.approve`) | Expires after 48 h unanswered (relist); a yes is valid 48 h; nothing posts |
-| Each comment reply, DM reply, message to a lead, hidden comment | Each time | Chat with CUE (`smm.approve`); the system then sends that exact text through the Meta API (D-18) | Expires after 48 h, or when Meta's window closes (DM 24 h, private reply 7 days) |
+| Each comment reply, DM reply, message to a lead | Each time | Chat with CUE (`smm.approve`); the system then sends that exact text through the Meta API (D-18) | Expires after 48 h, or when Meta's window closes (DM 24 h, private reply 7 days) |
 | Profile changes (name field, bio, highlights) | Each time | AI Questions tab | Nothing changes |
 | New agent, workflow change over 20%, constitution change | Each time | CUE | Nothing changes |
-| A category of replies to go without asking | Only if the owner writes it in the Strategy tab | Strategy tab | Default: every reply asks |
 
-Never asked, because never done: spending money, boosting posts, following or unfollowing, deleting posts.
+Never asked, because never done: spending money, boosting posts, following or unfollowing, deleting posts, hiding comments (not built: the owner hides spam in the app).
+
+At volume (D-23): `python3 -m smm.approve --account <a> list --pack <YYYY-MM-DD>` shows a day's ready posts with one pack id; the owner's one yes for exactly that list is recorded with `yes --pack <id>` as one ledger row per post (each with its own sha256; refused if anything changed since the list; `--skip <id>` leaves posts for their own answer).
 
 Any change after approval (even one word, or a new cut of the video) needs a new approval: the publisher checks the exact file version and its media (sha256). All answers go to one ledger, `accounts/<a>/instagram/board/approvals.csv`, written only by `python3 -m smm.approve` (CUE, after the owner's words in chat; a Telegram bot later) — D-17.
 
@@ -293,11 +300,11 @@ def owner_io(agents: dict) -> str:
 
 **Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Postiz API key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
 
-**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), recording brief se recording (Wednesday 20:00 tak), edited reel aur cover (Drive `INPUT/02_EDITED`), Sunday plan par chat mein haan, Thursday har post par chat mein haan, Friday best/worst reel ke retention graph ke screenshot + Account Status check.
+**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), har recording brief se recording (brief ki apni date tak, Tuesday 12:00 ke draft review ke baad), aapke clip model ke edited reels (Drive `INPUT/02_EDITED/instagram`), Sunday plan par chat mein haan (12:30 se), roz ke posts par chat mein haan (ek-ek ya poore din ka pack), Friday best/worst reel ke retention graph ke screenshot + Account Status check.
 
 **Roz:** chat mein CUE ko reply aur DM drafts par haan (2-5 minute; haan ke baad system wahi text bhejta hai), 20:00 ka update padhna.
 
-**Har ~60 din:** Meta token refresh (CUE 7 din pehle yaad dilayega).
+**Token:** Meta token har hafte apne aap refresh hota hai; aapka kadam sirf tab jab refresh fail ho (CUE 7 din pehle bataega; Page/System User token kabhi expire nahi hota).
 
 {table(["ID", "Agent", "What", "Where", "When"], rows)}
 
@@ -308,10 +315,10 @@ def owner_io(agents: dict) -> str:
 | Daily 20:00 | 5-line update |
 | Daily 10:00, 18:00 | Comment drafts to approve in chat (DMs 4 times) |
 | Monday 14:00 | Research brief (optional read) |
-| Tuesday 10:00 | Recording brief (CUE's report, Karna hai) |
-| Thursday 12:00 | Post pack to approve in chat |
+| Tuesday 10:00 | Recording briefs, one per reel that needs footage (record after the 12:00 draft review) |
+| Daily 16:30 | The day's posts to approve in chat (one by one or the whole pack) |
 | Friday 12:00 | Growth report with milestones |
-| Sunday 12:00 | Next week's plan to approve in chat |
+| Sunday 12:30 | Next week's plan to approve in chat (after the plan review) |
 | Any time | P1 alert (same hour), P2 alert (same day) |
 
 {table(["ID", "Agent", "What you get"], gets)}
@@ -328,7 +335,7 @@ Path: **agent -> IG Manager -> CUE -> owner.** An agent never talks to the owner
 
 | Level | Examples | Who acts | When the owner hears |
 | --- | --- | --- | --- |
-| P1 safety | Crisis or legal comment, account warning, token leak or failure, compliance hit | IG Manager creates `board/PAUSE` (publishing and sending stop, research continues) | Same hour; only the owner lifts the pause |
+| P1 safety | Crisis or legal comment, account warning, token leak, compliance hit | the agent writes `board/requests/pause_<date>.md` with `P1: PAUSE <reason>`; the runner creates `board/PAUSE` right after that run (publishing and sending stop, research continues) | Same hour; only the owner lifts the pause |
 | P2 blocked | Publish failed, a deadline today is missed, a platform rule changed, a trend expiring | IG Manager fixes or re-plans | Same day |
 | Loop | Same error 3 times in 7 days (`smm.registry`) | Job frozen | Same day, with what was tried and what is needed |
 | NEED | Missing setup (token, brand kit, templates, permission) | Job parked, wakes by itself when fixed | In the next daily update, with the setup step |
@@ -352,7 +359,7 @@ def skills_index(agents: dict) -> str:
 
 <!-- Generated from team/roster.json. -->
 
-Every job of the 33-agent design (IG-00 to IG-32) has a full spec here: who runs it, when (IST), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
+Every one of the 33 jobs (IG-00 to IG-32), carried by 7 agents, has a full spec here: who runs it, when (IST), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
 
 Team documents built from the same roster: `team/DELIVERABLES.md`, `team/SCHEDULE.md`, `team/APPROVALS.md`, `team/OWNER_IO.md`, `team/ESCALATION.md`.
 
@@ -396,7 +403,7 @@ def cross_check(r: dict) -> list[str]:
         if not (TEAM / "skills" / f"{a['skill']}.md").exists() and a.get("hand"):
             errs.append(f"{a['id']}: hand-written skill file missing")
         lean = a.get("agent", "").split()[0].strip(";,(")
-        if lean not in AGENT_FILES | {"collector", "publisher", "designer"}:
+        if lean not in AGENT_FILES | {"collector", "publisher"}:
             errs.append(f"{a['id']}: unknown lean agent '{lean}'")
         for t, _ in a.get("handoffs", []):
             for ref in re.findall(r"IG-\d\d", t):
@@ -440,7 +447,6 @@ def tools_check(r: dict, built: dict | None = None) -> list[str]:
         for x in j.get("needs", []) + j.get("optional", []):
             if x not in known:
                 errs.append(f"tools.json job {j['id']}: needs unknown {x}")
-    mgr = set()
     for t in d["tools"] + d.get("jobs", []):
         for sk in t.get("used_by", {}).get("skills", []):
             if sk not in skills:

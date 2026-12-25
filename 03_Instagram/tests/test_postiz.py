@@ -119,7 +119,7 @@ def test_runner_publish_due_reaches_postiz_exactly_once_over_many_ticks(acc, pz)
 
 
 def test_rate_limit_is_retried_next_tick_without_a_second_upload(acc, pz):
-    p = T._post(acc, n=1)
+    T._post(acc, n=1)
     approve(acc)
     pz.fail_next = [429]
     ok, kind, note = runner.publish_due(acc, fake=False, now=runner.now_ist(NOW))
@@ -155,7 +155,7 @@ def test_runner_stopped_mid_send_is_reconciled(acc, pz):
 
 
 def test_published_and_platform_error_come_back_from_postiz(acc, pz):
-    p1, p2 = T._post(acc, n=1), T._post(acc, n=2)
+    _p1, _p2 = T._post(acc, n=1), T._post(acc, n=2)
     approve(acc, 1); approve(acc, 2)
     (acc.dir / "postiz.json").write_text(json.dumps({"channels": {"instagram": "ig-ch-1"}, "slots": {"instagram": ["19:00", "21:00"]}}))
     runner.publish_due(acc, fake=False, now=runner.now_ist(NOW))
@@ -221,6 +221,7 @@ FAKE_DOCKER = r'''#!{exe}
 import os, sys
 from pathlib import Path
 with (Path(os.environ["FAKE_STATE"]) / "docker.log").open("a") as f: f.write(" ".join(sys.argv[1:]) + "\n")
+if sys.argv[1:3] == ["compose", "version"]: print(os.environ.get("FAKE_COMPOSE_VERSION", "2.29.1"))
 sys.exit(0)
 '''
 
@@ -297,13 +298,14 @@ def test_linux_server_never_runs_sudo_and_gets_a_systemd_timer(tmp_path, monkeyp
     monkeypatch.setenv("SMM_SYSTEMD_DIR", str(tmp_path / "sd"))
     monkeypatch.setenv("SMM_POSTIZ_DIR", str(tmp_path / "postiz"))
     monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setenv("SMM_BREW_DIRS", str(tmp_path / "nobrew"))      # a Mac with Docker in /opt/homebrew/bin must not leak in
     (tmp_path / "root" / "accounts" / "demo").mkdir(parents=True)
     ran = []
     monkeypatch.setattr(S.subprocess, "run", lambda *a, **k: (ran.append(a[0]), subprocess.CompletedProcess(a[0], 1, "", ""))[1])
     doc = S.run(S.Ctx("demo", yes=True, out=lambda *_: None, ask=lambda q: ""), only="homebrew,ffmpeg,docker,google-drive,rclone")
     rows = {r["id"]: r for r in doc["tools"]}
     assert rows["homebrew"]["action"] == "n/a" and rows["google-drive"]["action"] == "n/a"
-    assert "sudo apt-get install -y ffmpeg" in rows["ffmpeg"]["note"] and "sudo apt-get install -y docker.io" in rows["docker"]["note"]
+    assert "sudo apt-get install -y ffmpeg" in rows["ffmpeg"]["note"] and "get.docker.com" in rows["docker"]["note"]
     assert not any("sudo" in " ".join(map(str, x)) if isinstance(x, list) else "sudo" in str(x) for x in ran)
     monkeypatch.undo() if False else None
     msg = S.systemd(S.Ctx("demo", yes=True))
@@ -358,7 +360,7 @@ def test_edit_after_scheduling_replaces_it_one_post_only(acc, pz, tmp_path):
     i = next(i for i in approval.items(acc.ig, "igaming") if "post_1.md" in i["path"])
     new = tmp_path / "new.md"
     new.write_text(p.read_text().replace("week one", "the first week"))
-    pz_down = os.environ.get("X")                                                  # Postiz is up: the old one goes at once
+    os.environ.get("X")                                                  # Postiz is up: the old one goes at once
     from smm import approve as A
     assert A.main(["--account", "demo", "edit", i["id"], "--file", str(new), "--now", "2026-12-21T10:30:00+05:30"]) == 0
     assert not (set(pz.posts) & set(old))
@@ -404,7 +406,7 @@ def test_media_must_be_a_real_file_inside_the_inbox(acc, pz, tmp_path):
     approve(acc)
     r = tool(acc, "send", "--file", rel(acc, p))
     assert r.returncode == 2 and "media spec" in r.stdout and not pz.uploads       # unreadable media: refused before upload
-    t = p.read_text().replace("Media: post_1.mp4", "Media: post_1.txt")
+    p.read_text().replace("Media: post_1.mp4", "Media: post_1.txt")
     assert approval.media_file(inbox, "post_1.txt")[1].startswith("type .txt not allowed")
 
 
@@ -434,7 +436,7 @@ def test_local_media_url_is_a_need_not_a_failed_post_at_the_slot(acc, pz):
 
 
 def test_lost_answer_with_nothing_at_our_slot_is_sent_again_once(acc, pz):
-    p = T._post(acc, n=1)
+    T._post(acc, n=1)
     approve(acc)
     pz.fail_next = [502]                                                # no answer and Postiz made nothing
     runner.publish_due(acc, fake=False, now=runner.now_ist(NOW))

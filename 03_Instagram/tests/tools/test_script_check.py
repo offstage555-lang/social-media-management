@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Golden tests for IG-22 Master v1 (script_check.py + runner quality gate). Run: python3 -m pytest -q from 03_Instagram"""
-import json, os, shutil, subprocess, sys, tempfile, unittest
+import sys, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent

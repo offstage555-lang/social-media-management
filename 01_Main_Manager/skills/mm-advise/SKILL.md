@@ -27,7 +27,7 @@ MM-00:
 **Seedha jawab:** Agle 6 reels me pehle 3 second badlo, posting time nahi. Problem hook me hai.
 **Kyun:** (IG-11 retention, 8 Dec: 58% log 0:03 tak chale jaate hain, baseline 41%) · (IG-10 reels, W49: jin 3 reels me pehla frame text tha unki sends/1k reach 2.1x thi) · (IG-28 timing: slot change se 4 hafte me farak 6%, noise ke andar).
 **Kya nahi karna:** Hashtags ya posting time ke saath mat khelo; data kehta hai wahan se farak nahi aa raha, aur hook ka problem waise hi rahega.
-**Aage kya:** IG-03 kal tak 10 tested hooks dega, IG-22 un 6 scripts me lagayega, VE-00 text 0.0s par. 2 hafte baad IG-11 compare karega. Aapse: EP05 ke raw clips 06_OUTPUT me chahiye.
+**Aage kya:** IG-03 kal tak 10 tested hooks dega, IG-22 un 6 scripts me lagayega (text 0.0s par), aapka clip model naye cuts 02_EDITED/instagram me daalega. 2 hafte baad IG-11 compare karega. Aapse: EP05 ka episode INPUT/01_VIDEO me chahiye.
 
 ## Rules
 - Numbers only from the team's files or IG-09 data. No invented statistics or "studies show".

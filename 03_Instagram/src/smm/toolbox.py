@@ -17,7 +17,7 @@ from pathlib import Path
 
 TEAM = Path(__file__).resolve().parents[2]          # 03_Instagram
 TOOLS_JSON = TEAM / "team" / "tools.json"
-SETUP = "cd 03_Instagram && python3 -m smm.setup_tools --account {account}   (or from the repo root: ./install.sh {account})"
+SETUP = "cd 03_Instagram && python3 -m smm.setup_tools --account {account}   (or from the repo root: python3 install.py {account})"
 
 
 def load() -> dict:
@@ -44,7 +44,9 @@ def have_module(name: str) -> bool:
 
 def need_line(tool_id: str, account: str = "<a>") -> str:
     t = by_id().get(tool_id, {})
-    inst = (t.get("install") or {}).get("macos", "").replace("{python}", "python3").replace("{team}", ".")
+    from smm import host
+    raw = t.get("install") or {}
+    inst = (raw.get(host.os_name()) or raw.get("any", "")).replace("{python}", "python3").replace("{team}", ".")
     alt = f"; just this tool: {inst}" if inst and not t.get("install", {}).get("shell") else ""
     return (f"NEED {tool_id.upper().replace('-', '_')}: {t.get('name', tool_id)} is not ready ({t.get('purpose', '')[:90]}). "
             f"Fix: {SETUP.format(account=account)}{alt}")
@@ -65,15 +67,3 @@ def need_bin(name: str, tool_id: str | None = None, account: str = "<a>") -> str
 def need_module(module: str, tool_id: str, account: str = "<a>") -> None:
     if not have_module(module):
         need(tool_id, account)
-
-
-def for_agent(agent: str) -> list[dict]:
-    """Tools and jobs whose used_by.agents names this agent (tools.json order)."""
-    d = load()
-    return [t for t in d["tools"] + d.get("jobs", []) if agent in t.get("used_by", {}).get("agents", [])]
-
-
-def for_skill(skill: str) -> list[dict]:
-    d = load()
-    pre = skill[:5]
-    return [t for t in d["tools"] + d.get("jobs", []) if any(s == skill or s[:5] == pre for s in t.get("used_by", {}).get("skills", []))]

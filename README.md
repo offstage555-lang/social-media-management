@@ -17,15 +17,17 @@ One master repository for the AI social media team. Each folder is one team, on 
 
 ## Install
 
-On the owner's MacBook, one command (installs every free tool, then asks only for logins):
+One command on any machine (Mac, Linux server, Windows, or a Claude Code cloud session; installs every free tool, then asks only for logins):
 
 ```
 git clone https://github.com/offstage555-lang/social-media-management.git
 cd social-media-management
-./install.sh <account>
+python3 install.py <account>     # Windows: py install.py <account>; Mac/Linux shortcut: ./install.sh <account>
 ```
 
-Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Instagram checklist: `01_Main_Manager/setup/DEPLOY.md`. **Final installation of the whole project (MacBook or server, every platform, Postiz scheduler, HTTPS, backups): [`INSTALL_GUIDE.md`](INSTALL_GUIDE.md).** Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
+Where it runs (D-22): the main target is a Claude Code cloud scheduled task (`01_Main_Manager/setup/CLOUD_TASK_PROMPT.md`); a Mac, a Linux server or a Windows PC also work. Postiz always needs a server or VPS with Docker. Exact steps per target: `INSTALL_GUIDE.md` section 0.
+
+Then open the `social-media-management/` folder in Claude Code and say **"start, account <name>"** with the company and account details. CUE introduces itself and the tools (`03_Instagram/team/tools.json`), and asks only for logins and approvals. Instagram checklist: `01_Main_Manager/setup/DEPLOY.md`. **Final installation of the whole project (cloud, Mac, Linux server or Windows, every platform, Postiz scheduler, HTTPS, backups): [`INSTALL_GUIDE.md`](INSTALL_GUIDE.md).** Status any time: `python3 -m smm.setup_tools --account <name> --check` (from `03_Instagram/`).
 
 ## Scheduling
 

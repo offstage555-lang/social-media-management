@@ -217,14 +217,14 @@ def growth_block(ctx):
     today = dt.date.today(); start = today.replace(day=1)
     nxt = (start + dt.timedelta(days=32)).replace(day=1); days_total = (nxt - start).days; gone = max((today - start).days, 1)
     data = []
-    for metric, target, src in goals(ctx):
+    for metric, target, _src in goals(ctx):
         if metric == "followers":
             mon = [a for a in acct if a["date"] >= start.isoformat() and M.num(a["followers"]) is not None]
             before = [a for a in acct if a["date"] < start.isoformat() and M.num(a["followers"]) is not None]
             if not mon:
                 data.append([metric, f"{target:,.0f}", NA, "", "", "", "no follower data this month"]); continue
             now_v = M.num(mon[-1]["followers"]); start_v = M.num((before or mon)[-1]["followers"])
-            actual, kind = now_v, "level"
+            actual = now_v
             pace = (now_v - start_v) / gone; proj = now_v + pace * (days_total - gone)
         else:
             col = {"reach": "reach", "profile_views": "profile_views"}.get(metric)
@@ -232,8 +232,8 @@ def growth_block(ctx):
             vals = [v for v in vals if v is not None]
             if not vals:
                 data.append([metric, f"{target:,.0f}", NA, "", "", "", "not collected for this metric"]); continue
-            actual, kind = sum(vals), "sum"; pace = actual / gone; proj = pace * days_total
-        need = max(target - actual, 0) / max(days_total - gone, 1) if kind == "sum" else max(target - actual, 0) / max(days_total - gone, 1)
+            actual = sum(vals); pace = actual / gone; proj = pace * days_total
+        need = max(target - actual, 0) / max(days_total - gone, 1)          # per remaining day, for a level and a sum alike
         data.append([metric, f"{target:,.0f}", f"{actual:,.0f}", f"{gone / days_total:.0%}", f"{proj:,.0f}", f"{need:,.1f}/day", "on track" if proj >= target else "slipping"])
     lines = [f"Source: goals from PROFILE.md lines with 'goal'/'target'; numbers from data/IG_account_daily.csv. Month {start:%Y-%m}.", ""]
     lines += table(["Goal", "Target", "Actual", "Month gone", "Projected", "Needed", "Status"], data)
@@ -250,7 +250,7 @@ def fake_sections(ctx, block, receivers):
          "", "## Why (evidence)", "- Each point quotes a row of the numbers block above.",
          "", "## Data gaps", "- See 'Data gaps' in the numbers block; reports for those items are incomplete."]
     for r in receivers:
-        s += ["", f"## For {r}", f"- Use the rows marked ★ above for your next piece of work."]
+        s += ["", f"## For {r}", "- Use the rows marked ★ above for your next piece of work."]
     s += ["", "## Counter-point / risk", "- Few posts so far: treat this as a signal, not a pattern.", "", "## Next step", "- Re-check at the next snapshot."]
     return "\n".join(s) + "\n"
 
@@ -278,10 +278,10 @@ def timing_block(ctx):
     ist_rows = []
     for o in online:
         try:
-            h = (int(o["hour_utc"]) * 60 + 330) // 60 % 24
+            m = (int(o["hour_utc"]) * 60 + 330) % (24 * 60)          # IST is UTC+5:30: 00 UTC = 05:30 IST, never 05:00
         except (ValueError, KeyError):
             continue
-        ist_rows.append([f"{h:02d}:00", o.get("followers")])
+        ist_rows.append([f"{m // 60:02d}:{m % 60:02d}", o.get("followers")])
     lines += ["", "### Followers online per hour (IST, Meta online_followers)"] + table(["Hour (IST)", "Followers online"], sorted(ist_rows))
     g, n = gaps(ctx, days=31, kinds={"audience", "snapshot"})
     lines += g
@@ -351,6 +351,6 @@ def prefill(base, spec, date, seen=(), profile_text=""):
         lines += ["", f"## Numbers: {BLOCK_TITLE[b]}", ""] + bl
         keys += info.get("new_keys", [])
     head = f"# {spec['title']} — {spec['id']} — {date}\n"
-    if spec.get("receivers"):
-        head += f"<!-- receivers: {', '.join(spec['receivers'])} -->\n"
+    if spec.get("receivers"):                       # inside the sealed body: removing it breaks the seal (no silent skip)
+        lines = [f"<!-- receivers: {', '.join(spec['receivers'])} -->"] + lines
     return head + "\n" + seal(lines) + "\n", keys

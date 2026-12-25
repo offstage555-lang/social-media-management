@@ -1,6 +1,6 @@
 ---
 name: ig-24-reel-cover
-description: IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Cover brief Wednesday 16:00 (IST).
+description: "IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Cover brief Wednesday 16:00 (IST)."
 ---
 
 # IG-24 Reel Cover Designer
@@ -25,7 +25,7 @@ description: IG-24 Reel Cover Designer. Design the cover image for each reel so 
 
 ## 2. Who runs it
 
-- Lean team agent: **designer (or writer brief)**, model **sonnet**.
+- Lean team agent: **writer (writes brief.json; the render job makes cover_a/cover_b for review)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
 ## 3. When and how often (IST)
@@ -41,7 +41,7 @@ description: IG-24 Reel Cover Designer. Design the cover image for each reel so 
 
 | Input | Where | Needed? |
 | --- | --- | --- |
-| Edited reel frame | Editor output on Drive | Yes |
+| Edited reel frame | The owner's model's edited reel in INPUT/02_EDITED/instagram (D-21) | Yes |
 | Hook and title | Script | Yes |
 | Brand kit | accounts/<a>/brand/ | Yes |
 | Cover frame candidates with a clear face | accounts/<a>/instagram/media/edited_<file>/cover_candidates/ (tools/media_frames.py) | Yes |
@@ -75,7 +75,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 | What | Where | When |
 | --- | --- | --- |
-| Pick A or B | Pack approval | Thursday |
+| Pick A or B | Pack approval | With each day's pack |
 
 ## 6. Steps
 
@@ -87,7 +87,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `Drive: accounts/<a>/instagram/designs/<date>_<slug>/cover_a.png, cover_b.png`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/designs/<date>_<slug>/brief.json (kind cover); tools/render.py writes cover_a.png, cover_b.png (review only: the reel's cover is its 'Cover frame:')`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 cover_a.png, cover_b.png (1080x1920, title inside the 3:4 grid crop)
@@ -117,7 +117,7 @@ Common mistakes this role avoids:
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| No usable frame | Writer asks the editor for one | Wednesday |
+| No usable frame | Writer asks for one through CUE (the clip model's next cut) | Wednesday |
 
 ## 11. Errors and recovery
 

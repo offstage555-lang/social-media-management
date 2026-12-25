@@ -22,25 +22,33 @@ lands in one organised place: the sheet plus the INPUT folder in Drive.
   sync                                                       (run the folder <-> sheet sync now)
   launch                                                     (v2.0: if LET'S BEGIN is ticked, start the team in the chosen mode)
   activity --who --what [--status]                           (v2.0: one line on the Live Activity tab)
-  init                                                       (one time: create and register the token)
+  init [--nonce CODE]                                        (one time: create and register the token; CODE = setup()'s init code)
+  script --sheet --input-folder --video --edited --photo --link   (write the account's own InputMaster.gs with the real IDs
+                                                              into accounts/<a>/input_master/, outside git)
 
 Settings live in accounts/<account>/.env :
   INPUT_SHEET_URL   = web app URL of the "Input Master Sync" script (ends in /exec)
   INPUT_SHEET_TOKEN = written by "init"; never print it, never paste it in chat
-Uses only the Python standard library (3.9+).
+The token is sent only in POST bodies, never in a URL. SMM_OFFLINE=1: no network (dry runs).
+Uses only the Python standard library (3.10+).
 """
-import argparse, base64, json, mimetypes, os, secrets, sys, urllib.parse, urllib.request
+import argparse, base64, getpass, json, mimetypes, os, secrets, subprocess, sys, urllib.request
 from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "03_Instagram" / "src"))
+from smm import fileio  # noqa: E402
 
 MAX_MB = 35
 
 
 def find_root(start=None):
-    r = Path(start or os.environ.get("HIVE_ROOT") or os.getcwd()).resolve()
-    for p in [r, *r.parents]:
-        if (p / "accounts").is_dir():
-            return p
-    sys.exit("input_master: project root not found (no accounts/ folder). Use --root.")
+    """The repo root that holds accounts/: --root, then SMM_ROOT / HIVE_ROOT, then this file's own repo. Never the
+    03_Instagram folder (its accounts/_template is not an account folder)."""
+    for cand in (start, os.environ.get("SMM_ROOT"), os.environ.get("HIVE_ROOT")):
+        if cand:
+            return Path(cand).resolve()
+    return REPO
 
 
 def env_path(root, acct):
@@ -48,37 +56,19 @@ def env_path(root, acct):
 
 
 def read_env(p):
-    env = {}
-    try:
-        for line in Path(p).read_text(encoding="utf-8").splitlines():
-            if "=" in line and not line.strip().startswith("#"):
-                k, v = line.split("=", 1)
-                env[k.strip()] = v.strip().strip('"').strip("'")
-    except FileNotFoundError:
-        pass
-    return env
+    return fileio.read_env(p)
 
 
 def write_env_key(p, key, value):
-    p = Path(p)
-    lines = p.read_text(encoding="utf-8").splitlines() if p.exists() else []
-    lines = [l for l in lines if not l.strip().startswith(key + "=")]
-    lines.append(f"{key}={value}")
-    p.parent.mkdir(parents=True, exist_ok=True)
-    p.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    try:
-        os.chmod(p, 0o600)
-    except OSError:
-        pass
+    fileio.set_env_key(Path(p), key, value)          # atomic, 0600 before the first byte
 
 
-def call(url, payload=None, params=None, timeout=60):
-    """POST json (or GET with params). Apps Script answers POST with a redirect; urllib follows it as GET."""
-    if params is not None:
-        req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params))
-    else:
-        req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
-                                     headers={"Content-Type": "application/json"}, method="POST")
+def call(url, payload, timeout=60):
+    """POST json. Apps Script answers POST with a redirect; urllib follows it as GET (the body was already read)."""
+    if os.environ.get("SMM_OFFLINE") == "1":
+        return {"ok": False, "error": "network: offline (SMM_OFFLINE=1)"}
+    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+                                 headers={"Content-Type": "application/json"}, method="POST")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             body = r.read().decode("utf-8", "replace")
@@ -87,7 +77,7 @@ def call(url, payload=None, params=None, timeout=60):
     try:
         return json.loads(body)
     except ValueError:
-        return {"ok": False, "error": "not json (is the web app deployed with access 'Anyone'?)", "body": body[:200]}
+        return {"ok": False, "error": "not json (is the web app deployed with 'Who has access: Anyone'?)", "body": body[:200]}
 
 
 class Client:
@@ -148,7 +138,11 @@ def main():
     ap.add_argument("--account", default=os.environ.get("HIVE_ACCOUNT", ""))
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    sub.add_parser("pull"); sub.add_parser("sync"); sub.add_parser("init"); sub.add_parser("launch")
+    sub.add_parser("pull"); sub.add_parser("sync"); sub.add_parser("launch")
+    it = sub.add_parser("init"); it.add_argument("--nonce", default=os.environ.get("SMM_SHEET_NONCE", ""))
+    sc = sub.add_parser("script")
+    for f in ("sheet", "input-folder", "video", "edited", "photo", "link"):
+        sc.add_argument("--" + f, required=True)
     ac = sub.add_parser("activity"); ac.add_argument("--who", required=True); ac.add_argument("--what", required=True); ac.add_argument("--status", default="")
     a = sub.add_parser("add")
     for f in ("title", "why", "url", "file", "text", "type", "category", "use-for", "notes"):
@@ -186,18 +180,43 @@ def main():
     root = find_root(a_.root)
     acct = a_.account
     if not acct:
-        accts = [p.name for p in (root / "accounts").iterdir() if p.is_dir()]
+        base = root / "accounts"
+        accts = [p.name for p in base.iterdir() if p.is_dir() and not p.name.startswith(("_", "."))] if base.is_dir() else []
         if len(accts) != 1:
-            sys.exit("Use --account (found: %s)" % ", ".join(accts))
+            sys.exit("Use --account (found: %s)" % (", ".join(accts) or "none"))
         acct = accts[0]
+    try:
+        fileio.check_account(acct)
+    except fileio.BadName as e:
+        sys.exit(str(e))
     cl = Client(root, acct)
+
+    if a_.cmd == "script":
+        import re
+        for k in ("sheet", "input_folder", "video", "edited", "photo", "link"):
+            if not re.fullmatch(r"[A-Za-z0-9_-]{10,80}", getattr(a_, k)):
+                sys.exit(f"--{k}: not a Drive/Sheet id")
+        src = REPO / "01_Main_Manager" / "input_master"
+        out = root / "accounts" / acct / "input_master"
+        text = (src / "InputMaster.gs").read_text(encoding="utf-8")
+        rep = {"<SHEET_ID>": a_.sheet, "<INPUT_FOLDER_ID>": a_.input_folder, "<01_VIDEO_FOLDER_ID>": a_.video,
+               "<02_EDITED_FOLDER_ID>": a_.edited, "<03_PHOTO_FOLDER_ID>": a_.photo, "<04_LINK_FOLDER_ID>": a_.link}
+        for k, v in rep.items():
+            text = text.replace(k, v)
+        fileio.atomic_write_text(out / "InputMaster.gs", text)
+        fileio.atomic_write_text(out / "appsscript.json", (src / "appsscript.json").read_text(encoding="utf-8"))
+        print(f"wrote {out}/InputMaster.gs and appsscript.json (git-ignored); next: cd there, clasp create/push, run setup()")
+        return
 
     if a_.cmd == "init":
         cl.need(token=False)
         if cl.token:
             sys.exit("A token is already saved. Nothing to do.")
+        nonce = a_.nonce or (getpass.getpass("Init code that setup() showed (hidden): ").strip() if sys.stdin.isatty() else "")
+        if not nonce:
+            sys.exit("init needs the init code setup() showed (--nonce or type it when asked)")
         tok = secrets.token_urlsafe(32)
-        res = call(cl.url, {"action": "init", "token": tok})
+        res = call(cl.url, {"action": "init", "token": tok, "nonce": nonce})
         if not res.get("ok"):
             sys.exit(f"init failed: {res.get('error')}")
         write_env_key(cl.envp, "INPUT_SHEET_TOKEN", tok)
@@ -206,22 +225,20 @@ def main():
 
     if a_.cmd == "pull":
         cl.need()
-        res = call(cl.url, params={"action": "read", "token": cl.token})
-        if not res.get("ok"):
-            sys.exit(f"pull failed: {res.get('error')}")
-        cl.cache.parent.mkdir(parents=True, exist_ok=True)
-        cl.cache.write_text(json.dumps(res["data"], ensure_ascii=False, indent=1), encoding="utf-8")
+        res = call(cl.url, {"action": "read", "token": cl.token})
+        if not res.get("ok") or not isinstance(res.get("data"), dict):
+            sys.exit(f"pull failed: {res.get('error') or 'the web app answered without data (old InputMaster.gs? paste v1.2 and deploy a new version)'}")
+        fileio.atomic_write_json(cl.cache, res["data"])
         summary(res["data"])
         print(f"  cache: {cl.cache}")
         return
 
     if a_.cmd == "launch":                               # C-57: the sheet's LET'S BEGIN box starts the team
         cl.need()
-        res = call(cl.url, params={"action": "read", "token": cl.token})
+        res = call(cl.url, {"action": "read", "token": cl.token})
         if not res.get("ok"):
             sys.exit(f"launch: could not read the sheet: {res.get('error')}")
-        cl.cache.parent.mkdir(parents=True, exist_ok=True)
-        cl.cache.write_text(json.dumps(res["data"], ensure_ascii=False, indent=1), encoding="utf-8")
+        fileio.atomic_write_json(cl.cache, res["data"])
         f = {str(r.get("Field", "")).strip(): r.get("Value", "") for r in (res["data"].get("Start Here") or res["data"].get("Launch") or [])}
         go = f.get("LET'S BEGIN") in (True, "TRUE", "true", "yes")
         mode = str(f.get("Mode") or "Autopilot").strip().lower()
@@ -237,15 +254,16 @@ def main():
         cur = json.loads(mf.read_text(encoding="utf-8")).get("mode") if mf.exists() else ""
         if started and cur == mode:
             print(f"Already started at {started} ({mode})."); return
-        import subprocess
-        team = Path(__file__).resolve().parents[2] / "03_Instagram"
+        team = REPO / "03_Instagram"
         env = dict(os.environ, PYTHONPATH=str(team / "src"), SMM_ROOT=str(root))
         cmd = [sys.executable, "-m", "smm.runner", "pause" if mode == "pause" else "start", "--account", acct]
         if mode == "pause":
             cmd += ["--why", "sheet Mode = Pause", "--by", "sheet"]
-        r = subprocess.run(cmd, cwd=team, capture_output=True, text=True, env=env)
-        mf.parent.mkdir(parents=True, exist_ok=True)
-        mf.write_text(json.dumps({"mode": mode}), encoding="utf-8")
+        try:
+            r = subprocess.run(cmd, cwd=team, capture_output=True, text=True, env=env, timeout=600)
+        except subprocess.TimeoutExpired:
+            sys.exit("launch: smm.runner did not finish in 10 minutes")
+        fileio.atomic_write_json(mf, {"mode": mode})
         out = (r.stdout + r.stderr).strip()
         cl.post("launch_ack", started=started or __import__("datetime").datetime.now().strftime("%Y-%m-%d %H:%M"),
                 status=("Running: " if r.returncode == 0 else "Problem: ") + out[:180])

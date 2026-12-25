@@ -1,8 +1,8 @@
 """Smaller fixes from the architecture review and the E2E run (items 13, 15, 26, 28, B12, B15, B16)."""
 import csv
-import json
 from pathlib import Path
 
+import helpers  # noqa: E402
 from smm import approval, runner
 
 TEAM = Path(__file__).resolve().parents[1]
@@ -18,7 +18,7 @@ def test_python_errors_are_classified():
 
 def test_token_refresh_failure_says_token_expired():
     t = (TEAM / "tools" / "refresh_token.py").read_text()
-    assert "BLOCKED token_expired: refresh failed" in t and ".strip('\"')" in t
+    assert "BLOCKED token_expired: refresh failed" in t and "set_env_key" in t
 
 
 def test_collector_has_no_missing_outbox_import():
@@ -38,7 +38,7 @@ def test_ledger_doc_path_and_relative_rows(tmp_path):
     post = tmp_path / "pack" / "w" / "post_1.md"
     post.parent.mkdir(parents=True)
     post.write_text("x")
-    approval.record(tmp_path / "board" / "approvals.csv", post, "o")
+    helpers.record(tmp_path / "board" / "approvals.csv", post, "o")
     assert approval.rows(tmp_path)[0]["path"] == "pack/w/post_1.md"
 
 

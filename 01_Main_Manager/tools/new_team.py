@@ -1,114 +1,87 @@
 #!/usr/bin/env python3
-"""new_team.py — create a new platform team folder in the master repo, on the TEAM FOLDER STANDARD.
+"""new_team.py — start a new platform team folder in the master repo, laid out like 03_Instagram (the reference team).
 
-Every team (Instagram, YouTube, Facebook, LinkedIn, X, Others, common teams) has the same layout so the
-Main Manager can install and manage all of them the same way. Run from the repo root:
+Run from the repo root (any OS):
 
-  python3 tools/new_team.py --folder 04_YouTube --team youtube --platform YouTube --prefix YT --agents 33
-  python3 tools/new_team.py --folder 02_Common_Teams/Video_Editing_VE --team video_editing --platform "Video editing" --prefix VE --agents 3 --common
+  python3 01_Main_Manager/tools/new_team.py --folder 04_YouTube --platform YouTube --prefix YT --agents 7
+  python3 01_Main_Manager/tools/new_team.py --folder 02_Common_Teams/Video_Editing --platform "Video editing" --prefix VE --agents 3 --common
 
-It never overwrites an existing file. The new team starts with status "planned": the master installer skips it
-until its TEAM_MANIFEST.json says "status": "active" and its install/install.py exists.
+Only with the owner's yes (root CLAUDE.md). It never overwrites an existing file. The team starts as "planned": CUE and
+the installer skip it until its README says active and its team/jobs.json exists. Layout written (all empty stubs):
+  README.md, CLAUDE.md, rules/CONSTITUTION.md, rules/PLATFORM_FACTS.md, team/jobs.json, team/roster.json,
+  team/tools.json, agents/, skills/, docs/DECISIONS.md, workflows/, templates/, tests/, accounts/_template/
+Every team reads the shared core rules in 02_Common_Teams/core_rules/ and schedules through Postiz (D-20).
 Standard library only.
 """
-import argparse, json, sys
+import argparse
+import json
+import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root
+FOLDER_RE = re.compile(r"^(0[4-8]_[A-Za-z][A-Za-z0-9_]{1,30}|02_Common_Teams/[A-Za-z][A-Za-z0-9_]{1,30})$")
 
 
-def write(p: Path, text: str):
+def write(p: Path, text: str) -> None:
     if p.exists():
-        print(f"keep  {p.relative_to(ROOT)}")
+        print(f"keep  {p.relative_to(ROOT).as_posix()}")
         return
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(text, encoding="utf-8")
-    print(f"new   {p.relative_to(ROOT)}")
+    print(f"new   {p.relative_to(ROOT).as_posix()}")
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--folder", required=True, help="repo folder, e.g. 04_YouTube")
-    ap.add_argument("--team", required=True, help="team id used in the project: teams/<team>")
+    ap.add_argument("--folder", required=True, help="repo folder, e.g. 04_YouTube or 02_Common_Teams/Video_Editing")
     ap.add_argument("--platform", required=True)
     ap.add_argument("--prefix", required=True, help="agent ID prefix, e.g. YT")
-    ap.add_argument("--agents", type=int, default=33, help="planned number of agents")
+    ap.add_argument("--agents", type=int, default=7, help="planned number of agents (at least 1)")
     ap.add_argument("--common", action="store_true", help="a common team serving all platform teams")
-    a = ap.parse_args()
-
-    t = ROOT / a.folder
+    a = ap.parse_args(argv)
+    if not FOLDER_RE.match(a.folder):
+        ap.error("--folder: 04_<Name> .. 08_<Name>, or 02_Common_Teams/<Name> (letters, digits, _); never a path outside the repo")
+    if a.agents < 1:
+        ap.error("--agents must be at least 1")
+    if not re.fullmatch(r"[A-Z]{2,3}", a.prefix):
+        ap.error("--prefix: 2-3 capital letters, e.g. YT")
+    t = (ROOT / a.folder).resolve()
+    if ROOT.resolve() not in t.parents:
+        ap.error("--folder must stay inside the repo")
     lead = f"{a.prefix}-00"
     kind = "common team (serves every platform team)" if a.common else f"{a.platform} platform team"
-
-    manifest = {
-        "manifest_version": 1,
-        "team_id": a.team,
-        "platform": a.platform,
-        "kind": "common" if a.common else "platform",
-        "agent_prefix": a.prefix,
-        "team_version": "0.0.0",
-        "status": "planned",
-        "repo_folder": a.folder,
-        "drive_folder": f"calude code agent/{a.folder}",
-        "project_path": f"teams/{a.team}",
-        "agent_count_planned": a.agents,
-        "agent_count": 0,
-        "team_lead_agent": lead,
-        "reports_to": "MM-00 (Main Manager): reads board/hive_status.md + board/OWNER_DIGEST.md only",
-        "shared_core": "teams/_core (owner rulebook, cognition, deadlocks, token economy, learning)",
-        "agents": [],
-        "install": {"entrypoint": f"teams/{a.team}/install/install.py", "verify": f"teams/{a.team}/install/verify.py"},
-        "secrets": {"required": [], "optional": []},
-        "mcp_servers": [],
-        "runtime": {"router": "hive.py (shared design)", "routes": f"teams/{a.team}/hive/routes.json", "jobs": [], "locked_routes": []},
-        "cross_team_dependencies": [] if a.common else ["VE (video editing)", "SD (support desk checker)"],
-    }
-    write(t / "TEAM_MANIFEST.json", json.dumps(manifest, indent=1, ensure_ascii=False) + "\n")
-
+    last = f"{a.prefix}-{a.agents - 1:02d}" if a.agents > 1 else lead
     write(t / "README.md", f"""# {a.folder} — {a.platform} ({kind})
 
-Status: **planned** (not installable yet). Planned agents: {a.agents} ({a.prefix}-00 to {a.prefix}-{a.agents - 1:02d}), led by {lead}.
-Built on the TEAM FOLDER STANDARD, the same way as `03_Instagram` (the reference team).
-
-## How this team will be built
-1. Copy the shared core: nothing to copy — every team reads `02_Common_Teams/core_rules/` (owner rulebook C-clauses,
-   AGENT_COGNITION, DEADLOCKS_AND_ESCALATION, TOKEN_ECONOMY, LEARNING_AND_REFRESH) and `03_Instagram/templates/knowledge/`.
-2. Write the {a.platform}-specific parts: `rules/PLATFORM_FACTS.md` (dated, sourced), `rules/GROWTH_STAGES.md`
-   (this platform's thresholds and what each unlocks), `rules/CONSTITUTION.md`, a craft skill like `ig-expert-playbook`.
-3. Agents in `agents/{a.prefix}-NN-<name>/AGENT.md` (+ playbook skill), routes in `hive/routes.json`.
-4. Installer `install/install.py` + `install/verify.py`, tests in `install/tests/`.
-5. Set `"status": "active"` in TEAM_MANIFEST.json and add the team to `01_Main_Manager/TEAMS_REGISTRY.json`.
-
-## Folder map (Drive ↔ repo)
-| Drive folder | Repo folder |
-|---|---|
-| 00_START_HERE | `README.md`, `TEAM_MANIFEST.json`, `AGENT_INDEX.md` |
-| 01_INSTALL | `install/`, `CLAUDE.md` |
-| 02_MANUALS_AND_DIAGRAMS | `docs/` |
-| 03_RULES_WORKFLOWS_HIVE | `rules/`, `workflows/`, `hive/` |
-| 04_AGENTS | `agents/` |
-| 05_SKILLS_AND_TEMPLATES | `skills/`, `templates/` |
-| 06_OUTPUT | Drive only (outputs never go to git) |
-| 99_ARCHIVE | git history and tags (nothing is deleted) |
+Status: **planned** (not installable yet). Planned agents: {a.agents} ({lead} to {last}), led by {lead}.
+Built like `03_Instagram` (the reference team): agents/, skills/, rules/, team/jobs.json (the one schedule),
+team/tools.json (the one tool list), docs/DECISIONS.md, tests/. Scheduling goes through Postiz (D-20); media come from
+the owner's model through Drive `INPUT/02_EDITED/<platform>` (D-21); the system runs on any deploy target (D-22).
+When it is built: update INSTALL_GUIDE.md sections 3, 4 and the Deploy targets in the same change.
 """)
-
     write(t / "CLAUDE.md", f"""# {a.platform} team ({a.prefix}) — planned
 
-Not active yet. When built, this file tells the main session (MM-00) how to work with the {a.platform} team,
-like `teams/instagram/CLAUDE.md`. All teams follow the shared core: `02_Common_Teams/core_rules/OWNER_RULEBOOK.md`,
-`AGENT_COGNITION.md`, `DEADLOCKS_AND_ESCALATION.md`, `TOKEN_ECONOMY.md`, `LEARNING_AND_REFRESH.md`.
+Not active yet. Do not start work here without the owner's yes (root CLAUDE.md). When built, this file tells CUE how
+to work with the {a.platform} team, like `03_Instagram/CLAUDE.md`. All teams follow the shared core rules in
+`02_Common_Teams/core_rules/`.
 """)
     write(t / "rules" / "CONSTITUTION.md", f"""# {a.platform} team constitution (draft)
 
-- T1. The shared core rules in `02_Common_Teams/core_rules/` apply to every {a.prefix} agent; owner C-clauses win except safety.
+- T1. The shared core rules in `02_Common_Teams/core_rules/` apply to every {a.prefix} agent; owner clauses win except safety.
 - T2. Platform behaviour only from `rules/PLATFORM_FACTS.md` (dated, sourced); refreshed weekly.
-- T3. Nothing is posted, sent or spent without the owner's yes; DMs, comments and leads stay locked.
+- T3. Nothing is posted, sent or spent without the owner's yes for that exact version; the system sends it (D-14, D-18, D-20).
 """)
     write(t / "rules" / "PLATFORM_FACTS.md", f"# {a.platform} platform facts\n\nEach fact: statement, source link, date checked. Empty until research.\n")
-    write(t / "hive" / "routes.json", json.dumps({"team": a.team, "names": {}, "routes": [], "jobs": []}, indent=1) + "\n")
-    write(t / "AGENT_INDEX.md", f"# Agent index — {a.platform}\n\n| ID | Name | Job |\n|---|---|---|\n| {lead} | {a.platform} Manager | team lead (planned) |\n")
-    for d in ("agents", "skills", "templates", "workflows", "docs", "install"):
+    write(t / "team" / "jobs.json", json.dumps({"note": "the one schedule of this team (see 03_Instagram/team/jobs.json)",
+                                                "timezone": "Asia/Kolkata", "jobs": []}, indent=1) + "\n")
+    write(t / "team" / "roster.json", json.dumps({"version": "0.0.0", "agents": {}, "deliverables": []}, indent=1) + "\n")
+    write(t / "team" / "tools.json", json.dumps({"version": 1, "note": "the one tool list of this team", "tools": [], "jobs": []}, indent=1) + "\n")
+    write(t / "docs" / "DECISIONS.md", f"# {a.platform} team decisions\n\nThe owner's decisions for this team (D-nn), as in 03_Instagram/docs/DECISIONS.md.\n")
+    write(t / "accounts" / "_template" / ".env.example", "# names only; values go through 01_Main_Manager/setup/set_secret.py\n")
+    for d in ("agents", "skills", "templates", "workflows", "tests"):
         write(t / d / ".gitkeep", "")
+    return 0
 
 
 if __name__ == "__main__":

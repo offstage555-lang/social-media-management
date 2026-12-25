@@ -3,7 +3,9 @@
 
   python3 analytics_check.py --file accounts/<a>/instagram/analysis/IG_reels_<date>.md
 
-Fails when: the title is wrong; the Python numbers block is missing or was changed; the AI's own text uses a number that
+The seal next to the block catches an accidental edit; the runner also keeps the block it wrote and compares (an agent that
+recomputes the seal still fails there). The receivers line sits inside the sealed block.
+Fails when: the title is wrong; the Python numbers block is missing or was changed; the AI's own text (before or after the block) uses a number that
 is not in the block (dates, IDs, snapshot names, counts up to 10, times and numbers marked '(estimate: …)' are allowed);
 winners/losers are named while the block says 'no baseline yet'; posts are ranked by raw counts; IG-11 claims an exact
 drop second without an owner screenshot (F20); a required section or a receiver's '## For <ID>' section is missing.
@@ -37,8 +39,9 @@ def check(text):
         return f + ["the Python numbers block is missing (<!-- numbers:start ... --> ... <!-- numbers:end -->)"]
     if hashlib.sha256(body.encode("utf-8")).hexdigest()[:16] != h:
         f.append("E-19: the numbers block was changed; it is written by Python and must stay exactly as it was")
-    ai = text.split("<!-- numbers:end -->", 1)[1]
-    recv = re.search(r"<!-- receivers: ([A-Z0-9, -]*) -->", text)
+    start = text.find("<!-- numbers:start")
+    ai = text[:start].split("\n", 1)[-1] + "\n" + text.split("<!-- numbers:end -->", 1)[1]   # ALL text outside the block (not the title)
+    recv = re.search(r"<!-- receivers: ([A-Z0-9, -]*) -->", body) or re.search(r"<!-- receivers: ([A-Z0-9, -]*) -->", text)
     receivers = [x.strip() for x in recv.group(1).split(",") if x.strip()] if recv else []
     for s in SECTIONS:
         if s not in ai:

@@ -4,7 +4,7 @@ Most teams fail here: they start posting before they know the account, then call
 
 ## Days 1–3: foundations
 1. CUE completes onboarding; PROFILE.md has every field marked required (see `accounts/_template/PROFILE.md`, copied by `smm.runner start`). No work starts before that (CLAUDE.md Start).
-2. Owner connects data access (see README_INSTALL step 5). If no API access, IG-09 works from Insights screenshots the owner exports weekly.
+2. Owner connects data access (the meta-graph login in `python3 install.py <account>`, INSTALL_GUIDE.md section 5). Without API access nothing is collected: IG-09 is Python (`tools/ig_collect.py`) and cannot read screenshots; CUE asks for the token.
 3. IG-09 collects the last 90 days (or all posts if fewer) to build baselines per format.
 4. IG-07 audits the last 20 posts and the profile (name field keyword, bio, link, highlights, grid).
 5. IG-06 picks 5–8 competitors with the owner (direct, aspirational, adjacent) and logs their last 30 days.

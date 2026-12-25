@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
 """Tests for the analytics team on the engine (C-67): numbers blocks, analytics_check.py, gates, hand-offs, E-19 retry.
 Run: python3 03_Instagram/install/tests/test_analytics.py   (fake model + offline: no tokens, no network)"""
-import csv, datetime as dt, json, os, shutil, subprocess, sys, tempfile, unittest
+import datetime as dt, sys, unittest
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 KIT = HERE.parent.parent
 ACCT = "t1"
 sys.path.insert(0, str(KIT / "tools"))
-import analytics_check  # noqa: E402
-import analytics as A  # noqa: E402
 
 COLS = ["post_id", "permalink", "published_at", "format", "snapshot", "age_hours", "reach", "views", "likes", "comments", "shares", "saves",
         "reposts", "profile_visits", "follows", "avg_watch_s", "skip_rate", "crossposted_views", "facebook_views", "boosted", "source", "note", "pulled_at"]

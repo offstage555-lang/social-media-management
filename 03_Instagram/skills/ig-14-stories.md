@@ -1,6 +1,6 @@
 ---
 name: ig-14-stories
-description: IG-14 Own Stories Analyst. Find how our stories perform frame by frame: who finishes them, where people skip or leave, and which stickers get replies. Runs: Weekly section Friday 10:00 (IST).
+description: "IG-14 Own Stories Analyst. Find how our stories perform frame by frame: who finishes them, where people skip or leave, and which stickers get replies. Runs: Weekly section Friday 10:00 (IST)."
 ---
 
 # IG-14 Own Stories Analyst
@@ -77,14 +77,20 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 
 ## 7. Output
 
-Files: `accounts/<a>/instagram/analysis/IG_stories_YYYY-WW.md`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
+Files: `accounts/<a>/instagram/analysis/IG_week_{date}.md (analysis-weekly) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
 # Stories — IG-14 — <week>
-<numbers block>
+<numbers block written by Python, hash-locked: keep it exactly>
+## Findings (3, each quoting a number from the block)
+## Why (evidence)
 ## Exit frame and why
 ## One change next week
+## Data gaps
+## For IG-25
 ## Counter-point / risk
+## Next step
+Example that passes tools/analytics_check.py: examples/IG-14-*/good.md
 ```
 
 ## 8. Quality checks
