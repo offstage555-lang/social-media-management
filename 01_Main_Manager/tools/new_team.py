@@ -7,9 +7,10 @@ Run from the repo root (any OS):
   python3 01_Main_Manager/tools/new_team.py --folder 02_Common_Teams/Video_Editing --platform "Video editing" --prefix VE --agents 3 --common
 
 Only with the owner's yes (root CLAUDE.md). It never overwrites an existing file. The team starts as "planned": CUE and
-the installer skip it until its README says active and its team/jobs.json exists. Layout written (all empty stubs):
+the installer skip it until its platform.json says "built": true (D-27). Layout written (all empty stubs):
   README.md, CLAUDE.md, rules/CONSTITUTION.md, rules/PLATFORM_FACTS.md, team/jobs.json, team/roster.json,
-  team/tools.json, agents/, skills/, docs/DECISIONS.md, workflows/, templates/, tests/, accounts/_template/
+  team/tools.json, agents/, skills/, docs/DECISIONS.md, workflows/, templates/, tests/, accounts/_template/,
+  platform.json (from 02_Common_Teams/platform_template/, built: false; D-27)
 Every team reads the shared core rules in 02_Common_Teams/core_rules/ and schedules through Postiz (D-20).
 Standard library only.
 """
@@ -20,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root
-FOLDER_RE = re.compile(r"^(0[4-8]_[A-Za-z][A-Za-z0-9_]{1,30}|02_Common_Teams/[A-Za-z][A-Za-z0-9_]{1,30})$")
+FOLDER_RE = re.compile(r"^((0[4-9]|[1-9][0-9])_[A-Za-z][A-Za-z0-9_]{1,30}|02_Common_Teams/[A-Za-z][A-Za-z0-9_]{1,30})$")
 
 
 def write(p: Path, text: str) -> None:
@@ -41,7 +42,7 @@ def main(argv=None):
     ap.add_argument("--common", action="store_true", help="a common team serving all platform teams")
     a = ap.parse_args(argv)
     if not FOLDER_RE.match(a.folder):
-        ap.error("--folder: 04_<Name> .. 08_<Name>, or 02_Common_Teams/<Name> (letters, digits, _); never a path outside the repo")
+        ap.error("--folder: 04_<Name> .. 99_<Name>, or 02_Common_Teams/<Name> (letters, digits, _); never a path outside the repo")
     if a.agents < 1:
         ap.error("--agents must be at least 1")
     if not re.fullmatch(r"[A-Z]{2,3}", a.prefix):
@@ -74,13 +75,19 @@ to work with the {a.platform} team, like `03_Instagram/CLAUDE.md`. All teams fol
 """)
     write(t / "rules" / "PLATFORM_FACTS.md", f"# {a.platform} platform facts\n\nEach fact: statement, source link, date checked. Empty until research.\n")
     write(t / "team" / "jobs.json", json.dumps({"note": "the one schedule of this team (see 03_Instagram/team/jobs.json)",
-                                                "timezone": "Asia/Kolkata", "jobs": []}, indent=1) + "\n")
+                                                "timezone": "account", "jobs": []}, indent=1) + "\n")
     write(t / "team" / "roster.json", json.dumps({"version": "0.0.0", "agents": {}, "deliverables": []}, indent=1) + "\n")
     write(t / "team" / "tools.json", json.dumps({"version": 1, "note": "the one tool list of this team", "tools": [], "jobs": []}, indent=1) + "\n")
     write(t / "docs" / "DECISIONS.md", f"# {a.platform} team decisions\n\nThe owner's decisions for this team (D-nn), as in 03_Instagram/docs/DECISIONS.md.\n")
     write(t / "accounts" / "_template" / ".env.example", "# names only; values go through 01_Main_Manager/setup/set_secret.py\n")
     for d in ("agents", "skills", "templates", "workflows", "tests"):
         write(t / d / ".gitkeep", "")
+    if not a.common:                                    # D-27: the platform interface the engine discovers
+        pid = re.sub(r"[^a-z0-9_]", "_", a.platform.lower()).strip("_") or "platform"
+        tpl = (ROOT / "02_Common_Teams" / "platform_template" / "platform.json").read_text(encoding="utf-8")
+        write(t / "platform.json", tpl.replace("PLATFORM_ID", pid).replace("PLATFORM_NAME", a.platform).replace('"PX"', f'"{a.prefix}"'))
+        mgr = (ROOT / "02_Common_Teams" / "platform_template" / "agents" / "PLATFORM_ID-manager.md").read_text(encoding="utf-8")
+        write(t / "agents" / f"{pid}-manager.md", mgr.replace("PLATFORM_ID", pid).replace("PLATFORM_NAME", a.platform))
     return 0
 
 

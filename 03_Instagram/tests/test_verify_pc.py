@@ -23,7 +23,7 @@ def jit(monkeypatch):
 
 
 def ist(z):
-    return datetime.fromisoformat(z.replace("Z", "+00:00")).astimezone(runner.IST)
+    return datetime.fromisoformat(z.replace("Z", "+00:00")).astimezone(runner.TZ)
 
 
 # ---------- R1: just-in-time ----------
@@ -191,7 +191,7 @@ def test_bug4_linux_need_line_points_to_rclone(monkeypatch, tmp_path):
 def test_bug6_hashtag_cap_reads_the_same_everywhere_and_titles_do_not_count():
     import compliance_check as cc
     want = "at most 4 hashtags: 0-2 topic tags + the host's 2 name tags"
-    for f in ("rules/PLAYBOOK.md", "skills/ig-26-caption-writing.md", "skills/ig-27-seo-optimization.md", "src/smm/checker.py"):
+    for f in ("rules/PLAYBOOK.md", "skills/ig-26-caption-writing.md", "skills/ig-27-seo-optimization.md", "../02_Common_Teams/engine/smm_core/checker.py"):
         text = (TEAM / f).read_text()
         assert want in text.replace("At most", "at most"), f
         assert "max 5 total" not in text and "More than 5 hashtags" not in text, f

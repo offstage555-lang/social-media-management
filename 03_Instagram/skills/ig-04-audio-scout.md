@@ -1,6 +1,6 @@
 ---
 name: ig-04-audio-scout
-description: "IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:00 (job research-weekly); Recheck Thursday 09:00 (IST)."
+description: "IG-04 Audio Scout. Find trending audio that fits the niche and the brand tone, can legally be used by the account, and still has life left. Runs: Audio watch Monday 09:00 (job research-weekly); Recheck Thursday 09:00 (account time)."
 ---
 
 # IG-04 Audio Scout
@@ -28,9 +28,9 @@ description: "IG-04 Audio Scout. Find trending audio that fits the niche and the
 - Lean team agent: **researcher**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Audio watch | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | Recheck | Only if a planned reel uses added music (job trend-refresh) | Thursday 09:00 | 1 a week |

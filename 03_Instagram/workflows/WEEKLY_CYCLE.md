@@ -1,4 +1,4 @@
-# Weekly cycle (Instagram), IST
+# Weekly cycle (Instagram), account time
 
 Fired by `smm.runner tick` (hourly on the owner's MacBook, D-15) from `team/jobs.json`, the one schedule (a test keeps this
 page, `team/SCHEDULE.md` and the skills equal to it). Dependencies ("after") hold a job until the earlier one is done. The IG

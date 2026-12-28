@@ -16,7 +16,8 @@ MUST_IGNORE = [
 MUST_TRACK = [
     "accounts/_template/PROFILE.md",
     "accounts/_template/.env.example",
-    "src/smm/checker.py",
+    "src/smm/community.py",
+    "../02_Common_Teams/engine/smm_core/checker.py",
 ]
 
 

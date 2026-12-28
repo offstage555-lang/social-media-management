@@ -1,0 +1,25 @@
+[project]
+name = "smm-core"
+version = "0.13.0"
+description = "Common engine for every platform team (D-27): runner, queue, approvals, Postiz publisher, setup, host adapters, profiles, niche packs, onboarding, CUE views."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["smm_core*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 150
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

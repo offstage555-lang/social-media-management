@@ -1,0 +1,24 @@
+{
+ "id": "PLATFORM_ID",
+ "name": "PLATFORM_NAME",
+ "prefix": "PX",
+ "built": false,
+ "data_dir": "PLATFORM_ID",
+ "python_path": "src",
+ "manager_agent": "PLATFORM_ID-manager",
+ "team": {
+  "jobs": "team/jobs.json",
+  "roster": "team/roster.json",
+  "tools": "team/tools.json"
+ },
+ "agents": "agents",
+ "skills": "skills",
+ "tools_dir": "tools",
+ "rules": "rules",
+ "postiz": {
+  "provider": "PLATFORM_ID",
+  "pull_media": false
+ },
+ "hooks": {},
+ "profile_keys": []
+}

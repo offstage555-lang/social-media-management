@@ -1,6 +1,6 @@
-# knowledge/: shared knowledge for every OFFSTAGE platform team
+# knowledge/: shared knowledge for every platform team
 
-This folder holds what our agents know about making and growing B2B iGaming interview content (OFFSTAGE podcast; audience EU/UK, LatAm, North America, not India). Each platform team (Instagram now; YouTube, Facebook, LinkedIn, X and others later) reads from here, and writes its own team rules in its own folder (for example `03_Instagram/rules/`).
+This folder holds research on making and growing interview and podcast content. It was gathered for the first (example) account, OFFSTAGE, a B2B iGaming podcast for EU/UK, LatAm and North America (examples/accounts/offstage); platform rules built from it never assume that niche (D-27): each account's niche, audience and language come from its profile, niche rules from its niche pack. Each platform team (Instagram now; YouTube, Facebook, LinkedIn, X and others later) reads from here, and writes its own team rules in its own folder (for example `03_Instagram/rules/`).
 
 Order of authority: the owner's decisions and a team's own `rules/` files come first. The rule files here come next. Research files are evidence, not rules. Nothing here allows a change to a team folder without the owner's yes.
 
@@ -27,13 +27,13 @@ This repository is public: never put tokens, account data, private messages or m
 | File | What it is | Read by |
 |---|---|---|
 | `library/GOOD_BAD_EXAMPLES.csv` | 481 real or pattern cases (what happened, why, fix, rule taught, source). Row numbers are stable. | Anyone reviewing a draft or a flop |
-| `library/EXAMPLES_INDEX.md` | How to use the CSV, column guide, canonical platform and verdict names, and the 60 most useful rows for OFFSTAGE grouped by lesson | Every new agent during onboarding; reviewers |
+| `library/EXAMPLES_INDEX.md` | How to use the CSV, column guide, canonical platform and verdict names, and the 60 most useful rows for the example account grouped by lesson | Every new agent during onboarding; reviewers |
 
 ### Research (evidence, not rules)
 | Folder | What it holds |
 |---|---|
 | `research/cross_platform/` | Round 2 hooks/retention (`R2_hooks_retention.md`), repurposing and production (`R2_repurpose_production.md`), the verification table (`V_verification.md`: which claims are confirmed against official pages), and round 3 good/bad studies in `round3_good_bad/` (C1-C10, R3_A-R3_E) |
-| `research/instagram/` | IG1 craft, IG2 growth/distribution, R2 B2B/podcast (some India notes: not for OFFSTAGE's main audience) |
+| `research/instagram/` | IG1 craft, IG2 growth/distribution, R2 B2B/podcast (some India notes: use only for an account whose profile targets India) |
 | `research/youtube/` | A1 algorithm and policy, A2 growth, A3 packaging/SEO, A4 podcast/B2B, R2 packaging and Shorts/editing |
 | `research/facebook/` | F1 algorithm/policy/API, F2 growth, F3 craft/captions/SEO, R2 deeper |
 | `research/linkedin/` | L1 algorithm/policy/API, L2 growth, L3 craft/SEO, R2 deeper |
@@ -68,7 +68,7 @@ This repository is public: never put tokens, account data, private messages or m
 6. **Digests are rewritten in place** (they cite sources, not IDs), with a dated line in their change log. When a fact changes (a limit, a policy, a feature), update the digest and say which research or V row it came from.
 7. **Conflicts are written down, not hidden.** If two sources disagree, the digest or rule says so and states the working choice until a test or an official source settles it.
 8. **Team rules are separate.** A change here does not change `03_Instagram/rules/` or any other team folder. Propose it to the owner (see `proposals/`), and apply only after his yes.
-9. **Compliance first.** No rule may suggest consumer-gambling wording, links to operators, or India-facing promotion; see `hooks/HOOK_BANK.md` compliance section and V_verification #26.
+9. **Compliance first.** No rule may break the account's niche pack (for igaming: no consumer-gambling wording, links to operators, or India-facing promotion); see `hooks/HOOK_BANK.md` compliance section and V_verification #26.
 
 ---
 

@@ -725,7 +725,7 @@
     "nodejs"
    ],
    "auto_install": true,
-   "notes": "Installed into ~/.offstage/third_party/node (outside git), pinned version, telemetry and skills.sh audit calls off (DISABLE_TELEMETRY, DO_NOT_TRACK). Only `find` is used; `skills add` is never run (smm.skillfinder add installs at a pinned commit after approve). Agents cannot run it (Bash allow list): the IG Manager writes 'Skill gap: <task>' in its report and CUE searches."
+   "notes": "Installed into ~/.smm/third_party (an existing ~/.offstage is kept)/node (outside git), pinned version, telemetry and skills.sh audit calls off (DISABLE_TELEMETRY, DO_NOT_TRACK). Only `find` is used; `skills add` is never run (smm.skillfinder add installs at a pinned commit after approve). Agents cannot run it (Bash allow list): the IG Manager writes 'Skill gap: <task>' in its report and CUE searches."
   },
   {
    "id": "hyperframes-cli",
@@ -895,7 +895,7 @@
    ],
    "auto_install": true,
    "teams": {
-    "cue": "skill-creator for the YouTube/Facebook/LinkedIn/X teams; pdf/pptx for sponsor decks (MetaBlock) and monthly reports",
+    "cue": "skill-creator for the YouTube/Facebook/LinkedIn/X teams; pdf/pptx for sponsor decks and monthly reports",
     "youtube": "thumbnail design direction"
    },
    "notes": "Agent-written HTML is still never rendered: designs go through brief.json and our renderer. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
@@ -1132,7 +1132,7 @@
     "docker"
    ],
    "auto_install": true,
-   "notes": "Clones github.com/gitroomhq/postiz-docker-compose into ~/.offstage/postiz (outside git), writes random JWT secret and DB password (stack.env, 0600), docker compose up -d, waits for http://localhost:4007. Needs 2 vCPU / 2 GB RAM minimum (4 GB+ recommended), 20 GB disk. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
+   "notes": "Clones github.com/gitroomhq/postiz-docker-compose into ~/.smm/postiz (an existing ~/.offstage/postiz is kept) (outside git), writes random JWT secret and DB password (stack.env, 0600), docker compose up -d, waits for http://localhost:4007. Needs 2 vCPU / 2 GB RAM minimum (4 GB+ recommended), 20 GB disk. Claude Code cloud (D-22): done once on the Postiz server or VPS (INSTALL_GUIDE.md 0.1 step 1), not in the cloud session.",
    "deploy": [
     "macos",
     "linux",

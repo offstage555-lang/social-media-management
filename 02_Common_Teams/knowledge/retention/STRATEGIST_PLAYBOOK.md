@@ -1,5 +1,7 @@
 # STRATEGIST_PLAYBOOK: judging videos, choosing topics, running the week
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
+
 **Who reads this:**
 - The Instagram strategist (IG-19), who plans, judges and picks the experiment.
 - The auditor (IG-07), who reviews every draft script (DIAGNOSIS Part A plus a PREDICTED Part C verdict) before the IG Manager sees it.

@@ -30,3 +30,9 @@ INPUT/*
 
 # Python environment made by ./install.sh
 .venv/
+
+# Python caches (every team and the common engine)
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/

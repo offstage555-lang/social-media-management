@@ -1,6 +1,6 @@
 ---
 name: ig-09-metrics-collector
-description: "IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts and snapshots 06:00, 12:00, 18:00, 23:00; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 06:00; Comments and DMs Every hour (IST)."
+description: "IG-09 Metrics Collector (Python). Pull the raw numbers for every post, reel, story and the account into one clean, append-only data file. It collects only; it never interprets. Runs: Facts and snapshots 06:00, 12:00, 18:00, 23:00; Post snapshots as due; Account daily Daily 06:00; Competitors Monday 06:00; Comments and DMs Every hour (account time)."
 ---
 
 # IG-09 Metrics Collector (Python)
@@ -28,9 +28,9 @@ description: "IG-09 Metrics Collector (Python). Pull the raw numbers for every p
 - Lean team agent: **collector (Python, no AI)**, model **none (0 tokens)**.
 - Appointed by: IG Manager, through the queue, priority 5 (2 when a post snapshot is due) (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Facts and snapshots | Schedule (job collect-facts) | 06:00, 12:00, 18:00, 23:00 | 4 a day |
 | Post snapshots | Each post at 1 h, 24 h, 72 h, 7 d, 28 d, read in the next collect | as due | as due |
@@ -71,8 +71,8 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 1. Read the token and IDs from accounts/<a>/.env (never print them).
 2. Every 6 hours: write facts (followers, posts, stories, new comments) used to wake or skip jobs.
 3. For each published post: take snapshots at 1 h, 24 h, 72 h, 7 days and 28 days.
-4. Daily 06:00 IST: account numbers for yesterday; stories within their 24 h window.
-5. Monday 07:00 IST: competitors through Business Discovery (public Business/Creator accounts only).
+4. Daily 06:00 account time: account numbers for yesterday; stories within their 24 h window.
+5. Monday 07:00 account time: competitors through Business Discovery (public Business/Creator accounts only).
 6. Write every missing number with its reason to gaps.csv; never write 0 for missing.
 7. Check the live publish limit when the publisher asks.
 

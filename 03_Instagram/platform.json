@@ -1,0 +1,32 @@
+{
+ "id": "instagram",
+ "name": "Instagram",
+ "prefix": "IG",
+ "built": true,
+ "data_dir": "instagram",
+ "python_path": "src",
+ "manager_agent": "ig-manager",
+ "team": {
+  "jobs": "team/jobs.json",
+  "roster": "team/roster.json",
+  "tools": "team/tools.json"
+ },
+ "agents": "agents",
+ "skills": "skills",
+ "tools_dir": "tools",
+ "rules": "rules",
+ "postiz": {
+  "provider": "instagram",
+  "pull_media": true
+ },
+ "hooks": {
+  "community": "smm.community",
+  "api": "smm.graph",
+  "media_spec": "smm.media_spec",
+  "jobs": "smm.ig_jobs"
+ },
+ "profile_keys": [
+  "platforms.instagram.handle",
+  "platforms.instagram.account_type"
+ ]
+}

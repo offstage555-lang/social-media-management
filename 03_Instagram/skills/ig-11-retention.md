@@ -1,6 +1,6 @@
 ---
 name: ig-11-retention
-description: "IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel 13:00; Weekly section Friday 10:00 (IST)."
+description: "IG-11 Retention Analyst. Find how long people watch our reels, the exact second they leave and why, so scripts and edits can fix it. Runs: Per reel 13:00; Weekly section Friday 10:00 (account time)."
 ---
 
 # IG-11 Retention Analyst
@@ -28,9 +28,9 @@ description: "IG-11 Retention Analyst. Find how long people watch our reels, the
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Per reel | 72 h snapshot (job reel-check) | 13:00 | 1 a day, only if a reel reached 72 h |
 | Weekly section | Schedule | Friday 10:00 | 1 a week |

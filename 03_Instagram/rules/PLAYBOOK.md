@@ -4,7 +4,7 @@ What the agents work from. Each rule carries its source. Rules marked *creator a
 
 Re-check this file every Monday (Researcher, platform watch). Sources are listed in `docs/SOURCES.md`.
 
-**Audience:** OFFSTAGE is international: Europe/UK, LatAm and North America. Not India. Content is in English (some LatAm posts in Spanish or Portuguese when a guest speaks it). India law notes stay only as compliance.
+**Audience:** from the profile (`audience_regions`, `language`, `other_languages`; D-27). Content is in the profile's language, or one of its other languages when a guest speaks it. (Example account OFFSTAGE: Europe/UK, LatAm and North America, English; not India.)
 
 **Training library (all teams):** `../02_Common_Teams/knowledge/` (from the repo root: `02_Common_Teams/knowledge/`). Every creative or analysis agent reads the files its skill names before work:
 
@@ -15,7 +15,7 @@ Re-check this file every Monday (Researcher, platform watch). Sources are listed
 | `retention/DIAGNOSIS_CHECKLIST.md` | Part A draft check, Part B posted-video decision tree, Part C verdict format |
 | `retention/STRATEGIST_PLAYBOOK.md` | How to judge a reel GOOD or BAD, topic and format choice, disagreements resolved, owner decisions still open |
 | `library/GOOD_BAD_EXAMPLES.csv` + `library/EXAMPLES_INDEX.md` | 481 judged examples and the curated set grouped by lesson |
-| `hooks/HOOK_BANK.md` | Hook patterns (HK-xx) for B2B iGaming, with when each backfires |
+| `hooks/HOOK_BANK.md` | Hook patterns (HK-xx), researched on B2B interview content (example niche: iGaming), with when each backfires |
 | `clips/CLIP_RULES.md` | Podcast and interview clip craft (CL-xx) |
 | `platforms/INSTAGRAM.md` | Instagram digest: what is different here, verified vs claimed |
 | `proposals/RESEARCH_PROPOSALS_A_F.md` | The owner's approval list (IG-A to IG-L, G1-G12, decisions, Part E checks, Part F) |
@@ -85,8 +85,8 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 - Keyword in the profile name field, the bio, the caption's first line and the on-screen text.
 - First caption line = the way someone would search it on Google. Then one CTA.
 - Tag every person and company shown; add a Collab after publishing when the guest accepts later.
-- **Hashtags: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a).** Instagram allows 5; we do not need more. The name tags never count in the 0-2 topic tags.
-- **§6a The host's name, every time (owner preference, 25 Dec 2026).** Every post or video where Harsh hosts or appears (Instagram reels and posts, YouTube long videos and Shorts, LinkedIn, everywhere) carries his name so his LinkedIn and the channel rank for it: the keywords **Harsh Raj Pandey, Harsh Pandey, Harsh** in the caption or description (once each, natural, not stuffed; YouTube: description and tags) and the hashtags **#HarshRajPandey #HarshPandey**. The name tags never replace the topic tags and never count in the 0-2 topic cap (at most 2 name tags). Scripts carry a `Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh` header so the caption writer and SEO keep them. `pack_check.py` and `script_check.py` give a WARN (never a block) when they are missing; `Host on screen: no` (or `Talent: guest`) turns it off for a post he is not in.
+- **Hashtags: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags (from the profile, `hosts`) (PLAYBOOK §6a).** Instagram allows 5; we do not need more. The name tags never count in the 0-2 topic tags.
+- **§6a The host's name, every time (D-25, generalised by D-27).** Every post or video where a host from the profile (`accounts/<a>/config.json` `hosts`) hosts or appears (Instagram reels and posts, YouTube long videos and Shorts, LinkedIn, everywhere) carries the host's name so the host's profiles and the channel rank for it: the host's **name keywords** in the caption or description (once each, natural, not stuffed; YouTube: description and tags) and the host's **name hashtags**. (Example account OFFSTAGE: Harsh Raj Pandey, Harsh Pandey, Harsh; #HarshRajPandey #HarshPandey.) The name tags never replace the topic tags and never count in the 0-2 topic cap (at most 2 name tags). Scripts carry a `Name keywords: <the host's keywords from the profile>` header so the caption writer and SEO keep them. `pack_check.py` and `script_check.py` give a WARN (never a block) when they are missing; `Host on screen: no` (or `Talent: guest`) turns it off for a post the host is not in.
 - Alt text describes the post. No keyword stuffing.
 - Profile SEO: name field, bio, highlights. Owner to-do: add the Instagram account to Google Search Console (Google, July 2026) to see which searches surface our posts.
 - B2B profile: a client-wins (or guest-wins) highlight first, 3 pinned posts (what we do, our story, proof), one link straight to the latest episode.
@@ -114,8 +114,8 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 
 ## 10. Timing (IG-I)
 
-- Every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). The slot is the post's `Publish at: YYYY-MM-DD HH:MM` line (IST, set from IG-28), else the next free time in `accounts/<a>/postiz.json` `slots`, else Postiz's own time table for the channel. A slot that has passed is never moved silently: it needs a new slot and a new yes.
-- Posting times are set for Europe/UK, LatAm and North America. Run a 2-week test of 2-3 time slots before fixing the schedule.
+- Every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). The slot is the post's `Publish at: YYYY-MM-DD HH:MM` line (account time, set from IG-28), else the next free time in `accounts/<a>/postiz.json` `slots`, else Postiz's own time table for the channel. A slot that has passed is never moved silently: it needs a new slot and a new yes.
+- Posting times are set for the profile's audience regions, inside its posting window (account timezone). Run a 2-week test of 2-3 time slots before fixing the schedule.
 - More volume goes through Trial Reels, not the main grid. Stay in one niche.
 
 ## 11. Comments and DMs (IG-J, owner decisions C3, C4)
@@ -132,7 +132,7 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 - Mark 3-5 clip moments in the run sheet before recording. If a planned answer rambles, the host asks the guest to say it again in about 45 s.
 - Interview questions that make clips: "everyone thinks X, what's the truth?", "how do you define <term>?", "you do X, most do Y, why?".
 - Release order: Reels on release day; longer clips about a week later, picked from comments and the most-replayed parts; 2-3 versions of the best moment as Trial Reels, the winner posted.
-- Captions are checked against an iGaming names glossary (companies, people, regulators). Auto 9:16 crops are checked so the speaker stays in frame.
+- Captions are checked against the niche's names glossary (companies, people, regulators). Auto 9:16 crops are checked so the speaker stays in frame.
 - Every agent hand-off says what it needs, what it checked and what it is unsure of. A mistake the AI repeats becomes a rule in its skill.
 - Keep at least 2 finished episodes in the bank; plan in seasons.
 
@@ -141,7 +141,9 @@ From Kallaway, Brock Johnson, heyDominik and round 3 (creator advice unless mark
 - Small brand accounts grow about 8% a month on average. Expect 6 to 12 months before things click. (Brock Johnson)
 - Accounts under 10,000 followers grow fastest (Metricool). Use the window.
 
-## 14. iGaming (OFFSTAGE) (IG-D)
+## 14. Niche rules (the account's niche pack; this section is the `igaming` pack's Instagram notes) (IG-D)
+
+Applies only when the profile's `niche_pack` is `igaming` (02_Common_Teams/niche_packs/igaming/). Another niche: its own pack's RULES.md.
 
 - B2B industry talk only. Never promote gambling, bonuses or odds.
 - Say and show B2B words in the first 5 seconds (operators, payments, licensing, regulators). No casino objects, chips, slots or betting apps in the frame. No "bet, jackpot, odds" in hooks. Spell out an acronym the first time. (checker)

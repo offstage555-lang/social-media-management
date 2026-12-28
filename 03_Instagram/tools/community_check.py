@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """community_check.py — the gate on comment and DM reply drafts before the owner sees them (no AI, no network).
 
-    python3 03_Instagram/tools/community_check.py --file accounts/<a>/instagram/community/IG_comment-drafts_<date>_<HHMM>.md [--niche igaming]
+    python3 03_Instagram/tools/community_check.py --file accounts/<a>/instagram/community/IG_comment-drafts_<date>_<HHMM>.md [--niche <pack id>]
 
 Format and rules: src/smm/community.py. Every draft has a kind, a target and a template ID; at most 300 characters;
-no links or "link in bio", no prices or discounts, no password or payment asks, no blocked iGaming words; a sensitive
+no links or "link in bio", no prices or discounts, no password or payment asks, no blocked words of the account's niche pack; a sensitive
 item has no draft (flag P1). Meta's reply windows are checked again when the owner approves and when the sender sends.
 """
 import argparse, sys

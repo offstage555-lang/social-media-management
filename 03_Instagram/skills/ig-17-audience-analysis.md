@@ -1,6 +1,6 @@
 ---
 name: ig-17-audience-analysis
-description: "IG-17 Audience Analyst. Show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md. Runs: Monthly audience Monday 12:30 (IST)."
+description: "IG-17 Audience Analyst. Show who the audience really is and when it is active, and whether it matches the target audience in PROFILE.md. Runs: Monthly audience Monday 12:30 (account time)."
 ---
 
 # IG-17 Audience Analyst
@@ -28,9 +28,9 @@ description: "IG-17 Audience Analyst. Show who the audience really is and when i
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Monthly audience | First Monday of the month, from 100 followers (job monthly-audience) | Monday 12:30 | 1 a month |
 
@@ -85,7 +85,7 @@ Files: `accounts/<a>/instagram/analysis/IG_audience_{date}.md (monthly-audience)
 ## Findings (3, each quoting a number from the block)
 ## Why (evidence)
 ## Match with target
-## Active hours (IST) per market
+## Active hours (account time) per market
 ## Data gaps
 ## For IG-28
 ## For IG-19

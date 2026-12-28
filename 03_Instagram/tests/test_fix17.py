@@ -181,7 +181,7 @@ def test_m2_cron_line_gives_the_tick_a_path_with_local_bin(monkeypatch, tmp_path
     line = host.cron_line("demo", py="/srv/r/.venv/bin/python", root=tmp_path)
     tick_part = line.split("&&", 1)[1]
     assert tick_part.strip().startswith("PATH=") and str(Path.home() / ".local" / "bin") in tick_part
-    assert "/srv/r/.venv/bin" in tick_part and line.endswith("# offstage-smm demo")
+    assert "/srv/r/.venv/bin" in tick_part and line.endswith("# smm demo")
 
 
 def test_m3_windows_task_runs_one_quoted_cmd_file_that_logs(monkeypatch, tmp_path):
@@ -319,7 +319,8 @@ def test_m8_start_replaces_the_old_night_table(tmp_path, monkeypatch):
     (a.dir / "postiz.json").write_text(json.dumps({"channels": {"instagram": {"id": "x"}}, "slots": {"instagram": list(publisher.OLD_DEFAULT_SLOTS)}}))
     runner.start(a, t("2026-12-21T09:30:00+05:30"))
     cfg = json.loads((a.dir / "postiz.json").read_text())
-    assert "slots" not in cfg and cfg["window"]["instagram"] == "10:00-23:00" and cfg["channels"]["instagram"]["id"] == "x"
+    assert "slots" not in cfg and "window" not in cfg and cfg["channels"]["instagram"]["id"] == "x"
+    assert publisher.slot_table(a.ig)[0] == "10:00"                    # the profile's window (D-27)
 
 
 def _gap(a, frm, to):
@@ -348,7 +349,7 @@ def test_d24_posts_missed_while_the_pc_was_off_move_to_the_next_free_slots_once(
 
 def datetime_ist(z):
     from datetime import datetime
-    return datetime.fromisoformat(z.replace("Z", "+00:00")).astimezone(runner.IST).isoformat()[:16]
+    return datetime.fromisoformat(z.replace("Z", "+00:00")).astimezone(runner.TZ).isoformat()[:16]
 
 
 def test_d24_a_missed_post_whose_yes_expired_is_not_sent_again(acc, pz):  # noqa: F811
@@ -452,8 +453,8 @@ def test_l4_active_rule_files_name_only_scripts_that_exist():
 
 
 def test_l5_install_prompts_and_links_fit_the_os(monkeypatch):
-    src = (TEAM / "src" / "smm" / "setup_tools.py").read_text()
-    assert '"linux": "sudo password' in src and '"windows": "Windows ek admin' in src
+    src = (TEAM.parent / "02_Common_Teams" / "messages" / "catalogue.json").read_text()      # owner lines live in the catalogue (D-27)
+    assert '"sudo password aapke terminal mein' in src and '"Windows ek admin' in src
     tool = next(x for x in json.loads((TEAM / "team" / "tools.json").read_text())["tools"] if x["id"] == "drive-folders")
     assert tool["login"]["link_linux"].startswith("https://rclone.org")
     seen = []
@@ -472,7 +473,7 @@ def test_l5_install_prompts_and_links_fit_the_os(monkeypatch):
 # ---------- D-23: the policy is written where CUE reads it ----------
 
 def test_d23_bulk_approval_is_the_policy_in_claude_md_and_decisions():
-    cl = (TEAM / "CLAUDE.md").read_text()
+    cl = (TEAM / "CLAUDE.md").read_text() + (TEAM.parent / "01_Main_Manager" / "CLAUDE.md").read_text()
     assert "Bulk approval is the policy" in cl and "open policy" not in cl and "ask him once" not in cl
     dec = (TEAM / "docs" / "DECISIONS.md").read_text()
     assert "| D-23 (answer) |" in dec and "| D-24 |" in dec and "10:00-23:00 IST" in dec
@@ -504,7 +505,10 @@ def test_d25_pack_check_and_script_check_warn_but_never_block(tmp_path):
     if f is not None:
         fails, warns = script_check.check(f.read_text(), "", ".", "igaming")
         assert any("Name keywords" in w for w in warns) or "Harsh" in f.read_text()
-    for doc in ("rules/PLAYBOOK.md", "skills/ig-26-caption-writing.md", "skills/ig-27-seo-optimization.md"):
-        assert "Harsh Raj Pandey" in (TEAM / doc).read_text(), doc
+    # D-27: the rule names the profile's hosts, never one person (the example account's names live in examples/)
+    for doc in ("skills/ig-26-caption-writing.md", "skills/ig-27-seo-optimization.md"):
+        text = (TEAM / doc).read_text()
+        assert "profile" in text and "host" in text and "Harsh" not in text, doc
+    assert "hosts" in (TEAM / "rules" / "PLAYBOOK.md").read_text()
     for d in ("YOUTUBE.md", "LINKEDIN.md"):
-        assert "#HarshRajPandey" in (REPO / "02_Common_Teams" / "knowledge" / "platforms" / d).read_text()
+        assert "host from the profile" in (REPO / "02_Common_Teams" / "knowledge" / "platforms" / d).read_text()

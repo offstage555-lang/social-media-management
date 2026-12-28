@@ -1,6 +1,6 @@
 ---
 name: ig-23-post-design
-description: "IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design brief Wednesday 16:00 (IST)."
+description: "IG-23 Post and Carousel Designer. Design feed posts and carousels from the approved slide text, in the account's brand kit, so they are readable, saveable and recognisable. Runs: Carousel design brief Wednesday 16:00 (account time)."
 ---
 
 # IG-23 Post and Carousel Designer
@@ -28,9 +28,9 @@ description: "IG-23 Post and Carousel Designer. Design feed posts and carousels 
 - Lean team agent: **writer (writes brief.json; the render job, Python, makes the PNGs)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Carousel design brief | Slide text reviewed (job designs) | Wednesday 16:00 | 1-2 a week |
 

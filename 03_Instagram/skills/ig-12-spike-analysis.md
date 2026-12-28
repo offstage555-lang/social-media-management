@@ -1,6 +1,6 @@
 ---
 name: ig-12-spike-analysis
-description: "IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast. Runs: Spike check 09:00 (IST)."
+description: "IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, followers or profile visits, and find what triggered them, so wins can be repeated and problems fixed fast. Runs: Spike check 09:00 (account time)."
 ---
 
 # IG-12 Spike Analyst
@@ -28,9 +28,9 @@ description: "IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, 
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (2 for a sudden drop on all posts) (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Spike check | Daily, Python flags first (job spike-check) | 09:00 | 1 a day; AI only if a spike exists |
 

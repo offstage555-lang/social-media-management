@@ -1,7 +1,7 @@
 [project]
 name = "smm"
-version = "0.11.0"
-description = "Lean AI team that grows one Instagram account: few agents, rules in code, owner approves every post."
+version = "0.13.0"
+description = "Instagram team (platform plug-in of the common engine smm_core, D-27): agents, skills, rules, Instagram checks and Graph API collectors; owner approves every post."
 requires-python = ">=3.10"
 dependencies = []
 

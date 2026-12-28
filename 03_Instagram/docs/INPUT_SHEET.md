@@ -8,7 +8,7 @@ One Google Sheet per account. The owner gives inputs there and sees what is happ
 - Never put followers' DMs, phone numbers or other personal data in the sheet (leads stay in Meta Business Suite and `leads.csv` on the machine).
 - Rows are never deleted. To drop something, set its Status to `Ignore`.
 - Only Python (`01_Main_Manager/scripts/input_master.py activity`, called by `smm.runner`) writes rows. Agents write files; Python copies the summary.
-- Times are IST.
+- Times are account time.
 
 ## Tabs kept from the current sheet
 
@@ -36,7 +36,7 @@ The "System Rules" tab described the old 33-agent kit. It is replaced by a short
 | Agent | Writer |
 | Priority | 3 (weekly pack) |
 | Status | queued / running / done / blocked / waiting on owner / paused |
-| Started, finished (IST) | `2026-12-21 10:05` |
+| Started, finished (account time) | `2026-12-21 10:05` |
 | Output | Drive link, or `PC: <machine> · accounts/<a>/...` |
 | Blocked because | `token expired` |
 | Owner action | `Approve post 3` |

@@ -11,7 +11,7 @@ fits another platform's spec. It never changes what is in the clip.
 Who runs it: CUE in the owner's interactive session (headless agents cannot run node tools; they ask through their
 manager). The CLI is installed by setup, pinned (`02_Common_Teams/third_party/skills.lock.json`, `ffmpeg-skill-cli`):
 
-    ~/.offstage/third_party/node/node_modules/.bin/ffmpeg-skill      (Windows: ffmpeg-skill.cmd in the same folder)
+    $(python3 -m smm.skillfinder bin)/ffmpeg-skill      (Windows: ffmpeg-skill.cmd in the same folder)
 
 Never `npx -y ffmpeg-skill` (that would fetch an unpinned version). The upstream SKILL.md of ffmpeg-skill is not installed
 on purpose: it also cuts, joins and makes shorts, which D-21 forbids for us.

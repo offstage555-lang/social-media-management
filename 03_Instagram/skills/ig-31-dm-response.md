@@ -1,6 +1,6 @@
 ---
 name: ig-31-dm-response
-description: "IG-31 DM Responder. Draft replies to direct messages so real enquiries get a fast, correct answer and scams are filtered out. Runs: DM round 10:00, 14:00, 18:00, 22:00 (IST)."
+description: "IG-31 DM Responder. Draft replies to direct messages so real enquiries get a fast, correct answer and scams are filtered out. Runs: DM round 10:00, 14:00, 18:00, 22:00 (account time)."
 ---
 
 # IG-31 DM Responder
@@ -28,9 +28,9 @@ description: "IG-31 DM Responder. Draft replies to direct messages so real enqui
 - Lean team agent: **community**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 4 (2 when the 24 h window is closing) (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | DM round | New DMs exist (job dms) | 10:00, 14:00, 18:00, 22:00 | 4 a day |
 
@@ -85,7 +85,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 Files: `accounts/<a>/instagram/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
-# DM drafts — IG-31 — <date> <time IST>
+# DM drafts — IG-31 — <date> <time account time>
 ## item <message id>
 kind: dm
 target: <sender's Instagram-scoped ID>

@@ -1,4 +1,6 @@
-# HOOK_BANK: hook patterns for OFFSTAGE (B2B iGaming interviews)
+# HOOK_BANK: hook patterns for interview content (researched on B2B iGaming interviews)
+
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
 
 Shared by every platform team (Instagram now; YouTube, Facebook, LinkedIn later). Built 24 Dec 2026 from our own research:
 - `research/cross_platform/R2_hooks_retention.md` (round 2, 30-pattern bank, N1-N29)
@@ -8,7 +10,7 @@ Shared by every platform team (Instagram now; YouTube, Facebook, LinkedIn later)
 - `research/cross_platform/round3_good_bad/C7_podcast_clips.md` (clip rules 1-15)
 - `research/cross_platform/round3_good_bad/C9_b2b.md` (B2B rules 1-16)
 
-All patterns are written in our own words. Almost every source is creator opinion or a creator's own channel data; none gives per-hook-type numbers for B2B audiences (R2 open question 1). Our own hook results file (`accounts/<a>/<platform>/knowledge/hook_results.csv`, on Instagram `accounts/<a>/instagram/knowledge/hook_results.csv`) is the only way to learn which types win for OFFSTAGE (needs about 30 posts per platform).
+All patterns are written in our own words. Almost every source is creator opinion or a creator's own channel data; none gives per-hook-type numbers for B2B audiences (R2 open question 1). Our own hook results file (`accounts/<a>/<platform>/knowledge/hook_results.csv`, on Instagram `accounts/<a>/instagram/knowledge/hook_results.csv`) is the only way to learn which types win for the brand (needs about 30 posts per platform).
 
 ## Compliance rule for every hook
 - B2B framing only: operators, payments, PSPs, licensing, compliance, regulators, affiliates, markets.
@@ -25,7 +27,7 @@ Placeholders: [market], [rail] (a payment method), [role], [number], [regulator]
 
 ## The bank
 
-| ID | Pattern (type) | What it does, in our words | OFFSTAGE-style example (invented) | Suits (best first) | When it backfires | Evidence |
+| ID | Pattern (type) | What it does, in our words | Example (invented, example account) | Suits (best first) | When it backfires | Evidence |
 |---|---|---|---|---|---|---|
 | HK-01 | Villain first (pain) | Open on the daily thing the buyer hates, then who pays for it | "Your payout queue froze again. Here's who actually loses the money." | LI, FB, IG | If the pain is vague ("poor results") or not one this role lives with | R2 N4, #1; C9 rule 1 |
 | HK-02 | Cost of ignoring it (loss-framed stakes) | Name the money or time lost if they do nothing | "Skip this check and your PSP can drop you inside 30 days." | LI, IG, YS | Loss lines in every clip make viewers numb; max 1 per 30 s after the hook | R2 N17, #2 |
@@ -117,7 +119,7 @@ Note: "payout" and "payouts" are B2B payments words (HK-01, HK-20) and are allow
 | Test | How to run it | Pass condition | Source |
 |---|---|---|---|
 | T1 Mute test | Show the first 3 s with sound off to a team member or the checker agent | They can say the subject and the promise by 0:03; subtitles burned in | R2 N2; C4 C4; C1-R6 |
-| T2 Stranger test | Ask: would someone who has never heard of OFFSTAGE or iGaming understand it and want the rest? | Yes, with no acronyms or insider names in the first 3 s (LinkedIn may use buyer jargon) | C7 rule 7; R2 N24; R3_B checklist 3 |
+| T2 Stranger test | Ask: would someone who has never heard of the brand or iGaming understand it and want the rest? | Yes, with no acronyms or insider names in the first 3 s (LinkedIn may use buyer jargon) | C7 rule 7; R2 N24; R3_B checklist 3 |
 | T3 "I never thought it was possible, but..." test | Say "I never thought it was possible, but" in front of the hook | The sentence sounds surprising. If it sounds flat, the hook is an announcement | C4 C8 (Copyhackers V8) |
 | T4 No-answer-giveaway test | Read line 1 and line 2 | Neither contains the answer or a "because" clause. Line 2 says why it matters, raises stakes or names the viewer | C4 C9; R3_B (eggs example) |
 | T5 ABT test | Underline Action (verb), Bait (number, name, result) and Tension (contradiction, surprise) | All three present; if nothing concrete can be underlined it is a false loop | C4 C7 |

@@ -32,10 +32,18 @@ ARCHETYPE_HK = {
     "QUESTION": [7, 8, 13, 18, 28, 46, 50], "INSIDER": [6, 10, 17, 19, 24, 26, 37], "PREDICTION": [3, 16, 29],
     "MYTH": [14, 41, 42], "CALLOUT": [15, 33, 39, 40], "STORY": [9, 35, 36, 38, 44, 45, 49], "PROOF": [12, 21, 22, 48],
 }
-# Round 3 research (02_Common_Teams/knowledge/retention/RETENTION_RULES.md). Gambling-play words only: "payout" is B2B payments talk.
-CONSUMER_HOOK = re.compile(r"\b(bet|bets|betting|jackpot|odds|casino bonus|free spins?|slots?|win big)\b", re.I)
-B2B_WORDS = re.compile(r"\b(operator|operators|payment|payments|gateway|psp|licen[cs]e|licensing|regulat\w*|compliance|kyc|aml|"
-                       r"affiliate|platform|b2b|market|markets|supplier|igaming|acquisition|chargeback|bank|banks)\b", re.I)
+# Hook word rules come from the account's niche pack (D-27): hooks.consumer_words_regex (FAIL: consumer words in a
+# hook) and hooks.topic_words_regex (WARN: the first spoken line and the first 5 s name the topic). Default pack: none.
+
+
+def _hook_rx(pid, key):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _common  # noqa: F401  (engine on the path)
+    from smm_core import niche as _niche
+    rx = (_niche.pack(pid).get("hooks") or {}).get(key) if pid else ""
+    return re.compile(rx, re.I) if rx else None
+
+
 VAGUE_CURIOSITY = re.compile(r"(you won'?t believe|craziest thing|this insane|what happened next|wait for it|watch till the end)", re.I)
 WEAK_END = re.compile(r"(thanks for watching|that'?s (it|all)( for (today|now))?|to recap|in conclusion|hope (this|you) (helped|enjoyed)|see you next)", re.I)
 AI_SLOP = [
@@ -91,7 +99,13 @@ def check(text, account="", root=".", niche=""):
     kw = field(text, "Main keyword").lower()
     target = re.search(r"\d+", field(text, "Length target") or "")
     target = int(target.group()) if target else 0
-    igaming = (niche or "").lower() in ("", "igaming")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import _common  # noqa: F401
+    from smm_core import niche as _niche, profile as _profile
+    if account:
+        _profile.activate(Path(root) / "accounts" / account)
+    pid = (niche or "").lower() or _niche.active_id()
+    CONSUMER_HOOK, TOPIC_WORDS = _hook_rx(pid, "consumer_words_regex"), _hook_rx(pid, "topic_words_regex")
 
     job = field(text, "Job").lower()
     if job and not re.match(r"(reach|convert)\b", job):
@@ -172,13 +186,14 @@ def check(text, account="", root=".", niche=""):
             if not h["screen"] or h["screen"] in ("-", "—"):
                 F("hook has no on-screen text (most people watch muted)")
             hook_text = h["say"] + " " + h["screen"]
-            if CONSUMER_HOOK.search(hook_text):
-                F("hook uses consumer-gambling words (bet/jackpot/odds/slots/free spins/win big); open with B2B words instead (RR-06, PLAYBOOK §14)")
-            if igaming and h["say"].strip() and not B2B_WORDS.search(h["say"]):
-                W("spoken line 1 has no B2B topic word (operator, payments, licence, bank...): say the topic plainly in the first spoken line (RR-06)")
+            if CONSUMER_HOOK and CONSUMER_HOOK.search(hook_text):
+                rule = (_niche.pack(pid).get("hooks") or {}).get("consumer_rule") or f"hook uses the {pid} pack's consumer words; open with topic words instead"
+                F(f"{rule} ('{CONSUMER_HOOK.search(hook_text).group(0)}', RR-06, PLAYBOOK §14)")
+            if TOPIC_WORDS and h["say"].strip() and not TOPIC_WORDS.search(h["say"]):
+                W(f"spoken line 1 has no topic word of the {pid} pack: say the topic plainly in the first spoken line (RR-06)")
             first5 = " ".join(x["say"] + " " + x["screen"] for x in beats if x["a"] < 5)
-            if igaming and not B2B_WORDS.search(first5):
-                W("no B2B word (operator, payments, licensing, regulator...) in the first 5 s: Instagram may show it to gamblers, not industry people (RR-06, PLAYBOOK §14)")
+            if TOPIC_WORDS and not TOPIC_WORDS.search(first5):
+                W(f"no topic word of the {pid} pack in the first 5 s: the platform may show it to the wrong audience (RR-06, PLAYBOOK §14)")
             if VAGUE_CURIOSITY.search(hook_text):
                 F("hook is curiosity without context ('you won't believe...'): name the topic for a stranger first (PLAYBOOK §3, HOOK_BANK backfire list)")
             if re.search(r"\bbecause\b|\bkyunki\b", h["say"], re.I):
@@ -300,12 +315,14 @@ def check(text, account="", root=".", niche=""):
         warns += [f"compliance: {x}" for x in cw]
     except Exception as e:  # never silently skip: report
         W(f"compliance check not run: {e}")
-    # PLAYBOOK §6a (owner preference): the host's name travels with every video he is in (WARN, never blocks)
+    # PLAYBOOK §6a (D-25, the host names from the profile): the host's name travels with every video they are in (WARN)
     from smm import checker as _ck
-    if _ck.host_appears(text) and \
-            not re.search(r"\bHarsh( Raj)? Pandey\b", field(text, "Name keywords") + " " + field(text, "Main keyword"), re.I):
-        W("'Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh' missing (the host is in this video: caption, description "
-          "and tags carry his name, #HarshRajPandey #HarshPandey; PLAYBOOK §6a)")
+    prof = _profile.current()
+    full = _profile.host_full_names(prof)
+    hay = field(text, "Name keywords") + " " + field(text, "Main keyword")
+    if full and _ck.host_appears(text) and not any(re.search(r"\b" + re.escape(n) + r"\b", hay, re.I) for n in full):
+        W(f"'Name keywords: {', '.join(_profile.host_keywords(prof))}' missing (the host is in this video: caption, description "
+          f"and tags carry the host's name, {' '.join(_profile.host_tags(prof))}; PLAYBOOK §6a)")
     return fails, warns
 
 
@@ -413,9 +430,11 @@ def write_brief_for(script_path, brief_path, date, post_slot=""):
     guest = is_set(field(text, "Guest"))
     length = re.search(r"\d+", field(text, "Length target") or "45")
     who = "host/owner to camera"
-    lines = [f"# Recording brief — {slug} — record by {date} 20:00 IST",
+    from smm_core import profile as _profile
+    lang = _profile.current().get("language") or "English"
+    lines = [f"# Recording brief — {slug} — record by {date} 20:00 {_profile.tz_label()}",
              f"For: {who}",
-             "Language: English (say the lines exactly as written)",
+             f"Language: {lang} (say the lines exactly as written)",
              f"For post: {post_slot or date + ' (slot from the weekly plan)'}",
              f'Say first (exactly): "{QUOTE.sub("", hook).strip()}"',
              "Also record (test hooks): " + " | ".join(f'"{QUOTE.sub("", o).strip()}"' for o in others[:2]),
@@ -448,7 +467,7 @@ def check_file(path, account="", root=".", niche=""):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--file", required=True); ap.add_argument("--account", default=""); ap.add_argument("--root", default=".", help="repo root that holds accounts/ (SMM_ROOT is not read; pass --root)")
-    ap.add_argument("--json", action="store_true"); ap.add_argument("--niche", default="", help="force niche, e.g. igaming")
+    ap.add_argument("--json", action="store_true"); ap.add_argument("--niche", default="", help="force a niche pack id (02_Common_Teams/niche_packs)")
     a = ap.parse_args()
     fails, warns = check_file(a.file, a.account, a.root, a.niche)
     if a.json:

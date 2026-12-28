@@ -1,0 +1,554 @@
+{
+ "runner.45f3e642": {
+  "hinglish": "checker ne FAIL kiya",
+  "en": "the checker FAILED it"
+ },
+ "runner.7900773c": {
+  "hinglish": "30 minute mein jawab nahi",
+  "en": "no answer within 30 minutes"
+ },
+ "runner.8a709ad4": {
+  "hinglish": "apne folder ke bahar file badli (wapas kar di)",
+  "en": "changed a file outside its folder (reverted)"
+ },
+ "runner.95d0dc5f": {
+  "hinglish": "tick beech mein ruk gaya",
+  "en": "the tick stopped half way"
+ },
+ "runner.4d454c4a": {
+  "hinglish": "Python step time par khatam nahi hua",
+  "en": "the Python step did not finish in time"
+ },
+ "runner.a15c31b3": {
+  "hinglish": "internet/network nahi mila (agle tick par khud try)",
+  "en": "no internet/network (tries again next tick)"
+ },
+ "runner.46d3e5bb": {
+  "hinglish": "Postiz ne post nahi li",
+  "en": "Postiz did not take the post"
+ },
+ "runner.c9a4bbb2": {
+  "hinglish": "Postiz band/bigda hai since {p0} ({p1}); posts wait, agla try {p2} {p3}, theek hote hi khud chalega",
+  "en": "Postiz is down/broken since {p0} ({p1}); posts wait, next try {p2} {p3}, it resumes by itself once fixed"
+ },
+ "runner.868bab0f": {
+  "hinglish": "Postiz juda nahi hai: Postiz mein platform connect karo, API key banao aur channel save karo (python3 -m smm.setup_tools --account <a>; D-20).",
+  "en": "Postiz is not connected: connect the platform in Postiz, make an API key and save the channel (python3 -m smm.setup_tools --account <a>; D-20)."
+ },
+ "runner.f2fb6531": {
+  "hinglish": "Video ka Drive folder (INPUT/01_VIDEO, Drive for Desktop se synced) ka path accounts/<a>/<platform>/config.json mein 'video_inbox' par dena hai.",
+  "en": "Set the path of the video Drive folder (INPUT/01_VIDEO, synced by Drive for Desktop) as 'video_inbox' in accounts/<a>/<platform>/config.json."
+ },
+ "runner.540e8dda": {
+  "hinglish": "Edited media/cover ka Drive folder (INPUT/02_EDITED) ka path config.json mein 'edited_inbox' par dena hai (D-16).",
+  "en": "Set the path of the edited media/cover Drive folder (INPUT/02_EDITED) as 'edited_inbox' in config.json (D-16)."
+ },
+ "runner.ba4156d6": {
+  "hinglish": "Input Master sheet judi nahi hai (01_Main_Manager/input_master/SETUP_INPUT_MASTER.md, phir input_master.py init).",
+  "en": "The Input Master sheet is not connected (01_Main_Manager/input_master/SETUP_INPUT_MASTER.md, then input_master.py init)."
+ },
+ "runner.ca71bed6": {
+  "hinglish": "Is hafte ke plan par aapki haan chahiye (CUE: python3 -m smm.approve --account <a> list); scripts tab tak rukte hain.",
+  "en": "This week's plan needs your yes (CUE: python3 -m smm.approve --account <a> list); scripts wait until then."
+ },
+ "runner.ad7df096": {
+  "hinglish": "Draft review ne script FAIL ki: writer ek baar dobara likhega, phir review.",
+  "en": "Draft review FAILED the script: the writer rewrites it once, then it is reviewed again."
+ },
+ "runner.89352aba": {
+  "hinglish": "Screenshots ka Drive folder (INPUT/03_PHOTO) ka path config.json mein 'photo_inbox' par dena hai (python3 -m smm.setup_tools --account <a> khud dhoondhega).",
+  "en": "Set the path of the screenshots Drive folder (INPUT/03_PHOTO) as 'photo_inbox' in config.json (python3 -m smm.setup_tools --account <a> finds it itself)."
+ },
+ "runner.9818694b": {
+  "hinglish": "News ke RSS links config.json 'news_feeds' mein chahiye (python3 -m smm.setup_tools --account <a>); tab tak news scout sirf web search se chalega.",
+  "en": "Add news RSS links to config.json 'news_feeds' (python3 -m smm.setup_tools --account <a>); until then the news scout uses web search only."
+ },
+ "runner.99525c05": {
+  "hinglish": "Reply templates (community/TEMPLATES.md) abhi nahi hain: `smm.runner start` default copy karta hai; owner ek baar dekh le.",
+  "en": "Reply templates (community/TEMPLATES.md) are missing: `smm.runner start` copies the default; the owner should look at them once."
+ },
+ "runner.9f41702c": {
+  "hinglish": "Cloud mode: Google Drive API (service account JSON ya rclone remote) set nahi hai; media nahi aa sakta (INSTALL_GUIDE.md, Deploy targets).",
+  "en": "Cloud mode: the Google Drive API (service account JSON or rclone remote) is not set; media cannot arrive (INSTALL_GUIDE.md, Deploy targets)."
+ },
+ "runner.f354da1b": {
+  "hinglish": "Account Brief / PROFILE.md mein bharna hai: {p0}",
+  "en": "Still to fill in the Account Brief / PROFILE.md: {p0}"
+ },
+ "runner.ce44d369": {
+  "hinglish": "; Postiz se haal abhi nahi mila (band/bigda, agle tick par phir poochenge): {p0}",
+  "en": "; no status from Postiz yet (down/broken, asking again next tick): {p0}"
+ },
+ "runner.a6e642f8": {
+  "hinglish": "- Pichhle 7 din mein koi kaam poora nahi hua.",
+  "en": "- No job finished in the last 7 days."
+ },
+ "runner.b1a1f827": {
+  "hinglish": "- {p0} post(s) Postiz mein schedule hue (Postiz slot par khud post karega).",
+  "en": "- {p0} post(s) scheduled in Postiz (Postiz posts them at their slot)."
+ },
+ "runner.1864bc8c": {
+  "hinglish": "- {p0} post(s) {p1} par live (Postiz ne confirm kiya).",
+  "en": "- {p0} post(s) live on {p1} (confirmed by Postiz)."
+ },
+ "runner.2023d759": {
+  "hinglish": "- PC band/so raha tha {p0} se {p1} {p2} tak (D-24: tab kuch nahi chalta).",
+  "en": "- The PC was off/asleep from {p0} to {p1} {p2} (D-24: nothing runs then)."
+ },
+ "runner.8d847798": {
+  "hinglish": "- PC band hone se {p0} post apne slot par nahi gaye; posting window ke andar agle khaali slot par lag gaye (ek bhi do baar nahi):",
+  "en": "- Because the PC was off, {p0} post(s) missed their slot; they moved to the next free slots inside the posting window (none twice):"
+ },
+ "runner.2e38cc9a": {
+  "hinglish": "- {p0} approved reply(ies) {p1} par bheje gaye.",
+  "en": "- {p0} approved reply(ies) sent on {p1}."
+ },
+ "runner.66151b68": {
+  "hinglish": "- Aap: P1 par system ne khud PAUSE lagaya ({p0}, {p1}): {p2}. Dekh kar sirf aap resume karoge: `python3 -m smm.runner resume --account {p3}`",
+  "en": "- You: the system paused itself on a P1 ({p0}, {p1}): {p2}. Only you resume, after a look: `python3 -m smm.runner resume --account {p3}`"
+ },
+ "runner.bf20fadc": {
+  "hinglish": "- Aap: pack {p0} ke {p1} post ki haan nahi bachi (48 ghante bina jawab, ya PC band rehne se haan khatam; inmein se kuch post nahi hua). CUE dobara dikhayega: `python3 -m smm.approve --account {p2} relist --pack {p3}`, phir `list --pack {p4}` aur aapki ek haan.",
+  "en": "- You: the yes for {p1} post(s) of pack {p0} ran out (48 hours without an answer, or the PC was off; some did not post). CUE shows them again: `python3 -m smm.approve --account {p2} relist --pack {p3}`, then `list --pack {p4}` and your one yes."
+ },
+ "runner.ea1fc994": {
+  "hinglish": "- {p0} approved post line mein hain: har post apne slot se ~{p1} min pehle Postiz ko jayega (just-in-time, D-24).",
+  "en": "- {p0} approved post(s) in line: each goes to Postiz about {p1} min before its slot (just in time, D-24)."
+ },
+ "runner.869c6954": {
+  "hinglish": "- {p0} approved post PAUSE ki wajah se ruke hain (resume ke baad, haan valid ho to, khud Postiz mein jayenge).",
+  "en": "- {p0} approved post(s) held by PAUSE (after resume they go to Postiz by themselves if the yes is still valid)."
+ },
+ "runner.df268931": {
+  "hinglish": "- Aap: abhi record mat karo: is hafte ki script draft review mein FAIL hui (rewrite/decision baaki): {p0}",
+  "en": "- You: do not record yet: this week's script FAILED draft review (rewrite/decision pending): {p0}"
+ },
+ "runner.34825446": {
+  "hinglish": "- Aap: platform token {p0} din mein khatam hoga: set_secret.py se naya token daalo.",
+  "en": "- You: the platform token expires in {p0} days: add a new token with set_secret.py."
+ },
+ "runner.3bf8d817": {
+  "hinglish": "- Aap: cloud task ke environment mein naya value daalna hai: {p0} ({p1}); value aapke terminal mein `python3 01_Main_Manager/setup/set_secret.py --account {p2} --show-cloud-update` se milega (chat mein kabhi nahi)",
+  "en": "- You: put a new value into the cloud task's environment: {p0} ({p1}); get the value in your terminal with `python3 01_Main_Manager/setup/set_secret.py --account {p2} --show-cloud-update` (never in chat)"
+ },
+ "runner.d92d4f8e": {
+  "hinglish": "- Aap: zaroori tools/logins baaki ({p0}): apne terminal mein `cd {p1} && python3 -m smm.setup_tools --account {p2}` (ya repo root se `python3 install.py {p3}`) (details: board/tools_status.md)",
+  "en": "- You: required tools/logins left ({p0}): in your terminal `cd {p1} && python3 -m smm.setup_tools --account {p2}` (or from the repo root `python3 install.py {p3}`) (details: board/tools_status.md)"
+ },
+ "runner.7620fcf4": {
+  "hinglish": "- Agle 48 ghante mein koi tay kaam nahi.",
+  "en": "- No scheduled job in the next 48 hours."
+ },
+ "runner.56c09767": {
+  "hinglish": "- Runner {p0} ghante se nahi chala (MacBook band/so raha? launchd check karo).",
+  "en": "- The runner has not run for {p0} hours (is the PC off/asleep? check the hourly job)."
+ },
+ "runner.9fb1e686": {
+  "hinglish": "- Emergency PAUSE laga hai: posting aur replies band hain; research chal rahi hai. Sirf aap resume karoge.",
+  "en": "- Emergency PAUSE is on: posting and replies are stopped; research continues. Only you resume."
+ },
+ "runner.f397b37d": {
+  "hinglish": "- Is hafte ki script review mein 2 baar FAIL hui (ek rewrite ho chuka): IG Manager ya aap decide karein (script khud theek karein ya slot chhod dein). Clip posts (aapke model ke clips) chalte rahenge.",
+  "en": "- This week's script FAILED review twice (one rewrite done): the platform manager or you decide (fix the script or drop the slot). Clip posts (your model's clips) keep going."
+ },
+ "runner.cc46696e": {
+  "hinglish": "- Postiz ne {p0} post PC on hote hi der se post kiye (unka slot PC band ke waqt tha): {p1}. Just-in-time ki wajah se ye ek ghante ke slots tak hi seemit hai; PC plug-in par so na jaye to ye nahi hoga (INSTALL_GUIDE 0.0).",
+  "en": "- Postiz posted {p0} post(s) late when the PC came on (their slot was while it was off): {p1}. Just-in-time keeps this to about an hour of slots; a PC that does not sleep on power avoids it (INSTALL_GUIDE 0.0)."
+ },
+ "runner.19d29c64": {
+  "hinglish": "- accounts/{p0}/postiz.json: {p1}; abhi default {p2} {p3} chal raha hai. Sahi karo (HH:MM-HH:MM).",
+  "en": "- accounts/{p0}/postiz.json: {p1}; the default {p2} {p3} is used for now. Fix it (HH:MM-HH:MM)."
+ },
+ "runner.c728b156": {
+  "hinglish": "- State repo push nahi hua ({p0}): {p1}. Is checkout ka state abhi bacha hai; `python3 01_Main_Manager/setup/state_sync.py --account {p2} push` dobara chalao.",
+  "en": "- State repo push failed ({p0}): {p1}. This checkout's state is kept; run `python3 01_Main_Manager/setup/state_sync.py --account {p2} push` again."
+ },
+ "runner.c45f568c": {
+  "hinglish": "- {p0}: aapki na/edit ke baad purana version abhi Postiz se hatana baaki hai ({p1}); naya version tab tak rukta hai.",
+  "en": "- {p0}: after your no/edit the old version still has to be removed from Postiz ({p1}); the new version waits until then."
+ },
+ "runner.1ae45a2c": {
+  "hinglish": "- Reply {p0}: {p1} ne 3 baar mana kiya (comment/DM hat gaya?); ab dobara nahi bhejenge. Baaki replies chal rahe hain.",
+  "en": "- Reply {p0}: {p1} refused it 3 times (comment/DM deleted?); it will not be sent again. Other replies keep going."
+ },
+ "runner.3dd8bb0d": {
+  "hinglish": "- Reply {p0}: bhejte waqt run ruk gaya; {p1} par dekho ki gaya ya nahi (dobara apne aap nahi bhejenge).",
+  "en": "- Reply {p0}: the run stopped while sending; check on {p1} whether it went out (it is not resent automatically)."
+ },
+ "runner.751cfd8d": {
+  "hinglish": "Agli video ki script aur recording brief taiyaar hai: `{p0}`",
+  "en": "The next video's script and recording brief are ready: `{p0}`"
+ },
+ "runner.b5e982d3": {
+  "hinglish": "Script abhi taiyaar nahi; plan approve hone ke baad writer banayega.",
+  "en": "No script yet; the writer makes it after the plan is approved."
+ },
+ "runner.8bb83637": {
+  "hinglish": "Agents install nahi hain: python3 -m smm.install ({p0} folder se)",
+  "en": "Agents are not installed: python3 -m smm.install (from the {p0} folder)"
+ },
+ "runner.05c8acd6": {
+  "hinglish": "{p0} post(s) wait: Postiz band/bigda hai since {p1} ({p2}); agla try {p3} {p4}, theek hote hi khud chalega",
+  "en": "{p0} post(s) wait: Postiz is down/broken since {p1} ({p2}); next try {p3} {p4}, it resumes by itself once fixed"
+ },
+ "runner.45613ab4": {
+  "hinglish": "Is hafte ki script review mein 2 baar FAIL hui (ek rewrite ho chuka): IG Manager ya aap decide karein (script khud theek karein ya slot chhod dein); captions ruke hain.",
+  "en": "This week's script FAILED review twice (one rewrite done): the platform manager or you decide (fix the script or drop the slot); captions wait."
+ },
+ "runner.933e6288": {
+  "hinglish": "- Aap: pack {p0} mein {p1} post taiyaar (D-23: ek haan poore pack ke liye): CUE poori list dikhayega; aapki haan = `python3 -m smm.approve --account {p2} yes --pack {p3}` (har post ki apni sha256; koi post chhodna ho to --skip <id>, mana karna ho to no <id> --why ...)",
+  "en": "- You: pack {p0} has {p1} post(s) ready (D-23: one yes for the whole pack): CUE shows the full list; your yes = `python3 -m smm.approve --account {p2} yes --pack {p3}` (each post keeps its own sha256; leave one out with --skip <id>, refuse with no <id> --why ...)"
+ },
+ "runner.8eddff13": {
+  "hinglish": "- Aap: {p0} approve hone ke baad badla; naye version par dobara haan chahiye (list mein dikhega).",
+  "en": "- You: {p0} changed after approval; the new version needs a new yes (it shows in the list)."
+ },
+ "runner.2cdecd6d": {
+  "hinglish": "- Aap/IG Manager: {p0} approve hai par file {p1} gayab hai; Postiz mein nahi gaya.",
+  "en": "- You/the platform manager: {p0} is approved but the file {p1} is missing; it did not go to Postiz."
+ },
+ "runner.405a3fee": {
+  "hinglish": "- Aap: {p0} ki haan 48 ghante mein expire ho gayi aur post Postiz mein nahi gaya; dobara haan chahiye.",
+  "en": "- You: the yes for {p0} expired after 48 hours and the post did not go to Postiz; it needs a new yes."
+ },
+ "runner.a37d34db": {
+  "hinglish": "- Team: {p0} recording brief draft review ka wait kar rahe hain (review ke baad hi record karna).",
+  "en": "- Team: {p0} recording brief(s) wait for draft review (record only after the review)."
+ },
+ "runner.572aa5f7": {
+  "hinglish": "- Aap: {p0} post(s) pehle se Postiz mein schedule hain (board/postiz_to_cancel.csv). Rokne ke liye apne terminal mein: `python3 {p1}/tools/postiz_publish.py --account {p2} cancel` (ya Postiz app mein delete).",
+  "en": "- You: {p0} post(s) are already scheduled in Postiz (board/postiz_to_cancel.csv). To stop them, in your terminal: `python3 {p1}/tools/postiz_publish.py --account {p2} cancel` (or delete them in the Postiz app)."
+ },
+ "runner.78a25aa6": {
+  "hinglish": "- {p0}: {p1} item checker mein fail, {p2} mein rakhe (baaki chal rahe hain; sirf inka ek retry): {p3}. Galti: {p4}",
+  "en": "- {p0}: {p1} item(s) failed the checker, moved to {p2} (the rest goes on; one retry for these only): {p3}. Error: {p4}"
+ },
+ "runner.ab83f4a5": {
+  "hinglish": "- {p0}: 7 din mein 3 baar ek hi galti (loop), job band hai. IG Manager ya aap fix karke kholo: `{p1}{p2}`. Aakhri galti: {p3}",
+  "en": "- {p0}: the same error 3 times in 7 days (loop), the job is frozen. The platform manager or you fix it and open it: `{p1}{p2}`. Last error: {p3}"
+ },
+ "runner.0c6e80f4": {
+  "hinglish": "- {p0}: {p1} ghante se '{p2}' (chain atki hai)",
+  "en": "- {p0}: '{p2}' for {p1} hours (the chain is stuck)"
+ },
+ "runner.963f2ee8": {
+  "hinglish": "- {p0}: 24 ghante se due hai par chala nahi (AI capacity bhari)",
+  "en": "- {p0}: due for 24 hours but not run (AI capacity full)"
+ },
+ "runner.689a20dd": {
+  "hinglish": "- {p0}: pehla run do baar fail hua; ab apne normal slot par chalega (ya `{p1}{p2}`).",
+  "en": "- {p0}: the first run failed twice; it now runs at its normal slot (or `{p1}{p2}`)."
+ },
+ "runner.8a2459c8": {
+  "hinglish": "- {p0}: ek-baar wala job do baar fail hua, iska koi slot nahi; fix ke baad `{p1}{p2}` karna hi padega (tab tak chain ruki hai).",
+  "en": "- {p0}: a one-time job failed twice and has no slot; after the fix you must run `{p1}{p2}` (the chain waits until then)."
+ },
+ "runner.774d1dab": {
+  "hinglish": "- {p0}: Postiz ko bhejte waqt run ruk gaya; agla tick Postiz mein dhoondhega (mila to queue, nahi mila to dobara bhejega); aankh rakho.",
+  "en": "- {p0}: the run stopped while sending to Postiz; the next tick looks it up in Postiz (found = queued, not found = sent again); keep an eye on it."
+ },
+ "runner.cca01c38": {
+  "hinglish": "- {p0}: aapne na/edit kaha par slot nikal chuka tha; {p1} par dekho, zaroorat ho to haath se hatao.",
+  "en": "- {p0}: you said no/edit but the slot had passed; check on {p1} and remove it by hand if needed."
+ },
+ "runner.a1f2f909": {
+  "hinglish": "- {p0} (reply): {p1} ki reply window band ho gayi (DM 24 h / private reply 7 din); ab ye bheja nahi ja sakta.",
+  "en": "- {p0} (reply): the {p1} reply window closed (DM 24 h / private reply 7 days); it can no longer be sent."
+ },
+ "runner.fe57831a": {
+  "hinglish": "- Editor/aap: {p0} ke liye {p1} INPUT/02_EDITED mein daalo, phir approve.",
+  "en": "- Editor/you: put {p1} for {p0} into INPUT/02_EDITED, then approve."
+ },
+ "runner.2736ef97": {
+  "hinglish": "- Yaad dilana: is hafte ka plan abhi approve nahi hua; scripts uska wait kar rahe hain.",
+  "en": "- Reminder: this week's plan is not approved yet; the scripts wait for it."
+ },
+ "runner.08c78dc0": {
+  "hinglish": "- Sunday plan par haan chahiye (scripts uske baad).",
+  "en": "- The Sunday plan needs a yes (scripts come after it)."
+ },
+ "runner.938e59a9": {
+  "hinglish": "- Aap: record karke Drive INPUT/01_VIDEO mein daalo ({p0} tak): {p1}",
+  "en": "- You: record and put it into Drive INPUT/01_VIDEO (by {p0}): {p1}"
+ },
+ "runner.1ef37d72": {
+  "hinglish": "- {p0}: do baar fail, ruka hua hai (blocked). Fix ke baad: `{p1}{p2}`. Galti: {p3}",
+  "en": "- {p0}: failed twice, stopped (blocked). After the fix: `{p1}{p2}`. Error: {p3}"
+ },
+ "runner.156cc4b4": {
+  "hinglish": "- {p0}: Postiz/{p1} ne ye version nahi liya ({p2}): {p3}. Fix karke nayi haan do (baaki posts chal rahe hain).",
+  "en": "- {p0}: Postiz/{p1} did not take this version ({p2}): {p3}. Fix it and give a new yes (other posts keep going)."
+ },
+ "runner.8ad0eddc": {
+  "hinglish": "PC band tha: slot nikal gaya; agle khaali slot par dobara",
+  "en": "PC was off: the slot passed; again at the next free slot"
+ },
+ "runner.130a77d6": {
+  "hinglish": "agle khaali slot par, slot se thoda pehle (just-in-time)",
+  "en": "at the next free slot, shortly before it (just in time)"
+ },
+ "runner.7bec7d7f": {
+  "hinglish": "- Aap: {p0} ({p1}) 48 ghante se pending tha (ya haan khatam ho gayi), expire ho gaya. Dobara dikhane ke liye CUE: `python3 -m smm.approve --account {p2} relist {p3}`.",
+  "en": "- You: {p0} ({p1}) was pending for 48 hours (or its yes ran out) and expired. To show it again, CUE: `python3 -m smm.approve --account {p2} relist {p3}`."
+ },
+ "runner.7a01bfb0": {
+  "hinglish": "- Aap approve karo: {p0} {p1}{p2} (CUE: {p3})",
+  "en": "- You approve: {p0} {p1}{p2} (CUE: {p3})"
+ },
+ "runner.4d6526dc": {
+  "hinglish": "- Aap/editor: {p0} approve hai par Postiz mein nahi gaya: {p1}",
+  "en": "- You/editor: {p0} is approved but did not go to Postiz: {p1}"
+ },
+ "runner.8036c5a8": {
+  "hinglish": "ek baar dobara try hoga",
+  "en": "one more try"
+ },
+ "runner.ecad1438": {
+  "hinglish": "- {p0}: Postiz ne slot par post kiya par {p1} ne mana kiya: {p2}. Postiz app mein dekho/retry karo (dobara apne aap nahi bhejenge).",
+  "en": "- {p0}: Postiz posted at the slot but {p1} refused it: {p2}. Check/retry in the Postiz app (it is not resent automatically)."
+ },
+ "runner.b6fed473": {
+  "hinglish": "Weekly plan (haan = 7 din ka pass)",
+  "en": "Weekly plan (yes = a 7-day pass)"
+ },
+ "runner.883e7e1e": {
+  "hinglish": "agle slot tak ruka (blocked)",
+  "en": "waits until the next slot (blocked)"
+ },
+ "runner.176f2b3e": {
+  "hinglish": "- {p0}: ruka hai: {p1}",
+  "en": "- {p0}: waiting: {p1}"
+ },
+ "runner.9ea0d333": {
+  "hinglish": "Postiz ne mana kiya",
+  "en": "Postiz refused it"
+ },
+ "cue.e7b9ef64": {
+  "hinglish": "(kuch wait nahi kar raha)",
+  "en": "(nothing waiting)"
+ },
+ "cue.7677b79c": {
+  "hinglish": "- (kuch nahi)",
+  "en": "- (nothing)"
+ },
+ "approve.0a3fb806": {
+  "hinglish": "Kuch approve karna baaki nahi hai.",
+  "en": "Nothing waits for approval."
+ },
+ "setup_tools.8e89a0cb": {
+  "hinglish": "is system par zaroorat nahi",
+  "en": "not needed on this system"
+ },
+ "setup_tools.a7cc8a4b": {
+  "hinglish": "login ho gaya",
+  "en": "logged in"
+ },
+ "setup_tools.b09f1323": {
+  "hinglish": "nahi hai",
+  "en": "missing"
+ },
+ "setup_tools.17cc07e5": {
+  "hinglish": "Ye tools hum use karte hain (team/tools.json):",
+  "en": "The tools we use (team/tools.json):"
+ },
+ "setup_tools.e6dd564d": {
+  "hinglish": "  Ek naye terminal tab mein `claude` chalao aur login karo; phir yahan Enter dabao.",
+  "en": "  Run `claude` in a new terminal tab and log in; then press Enter here."
+ },
+ "setup_tools.951f9de8": {
+  "hinglish": "  Login ho gaya? (Enter) ",
+  "en": "  Logged in? (Enter) "
+ },
+ "setup_tools.477a6885": {
+  "hinglish": "  Drive app mein sign in ho gaya? (Enter) ",
+  "en": "  Signed in to the Drive app? (Enter) "
+ },
+ "setup_tools.77364f37": {
+  "hinglish": "  Callback URLs (developer app mein yahi daalo):",
+  "en": "  Callback URLs (put exactly these in the developer app):"
+ },
+ "setup_tools.99cd80ff": {
+  "hinglish": "; {p0} team ke saath, baad mein",
+  "en": "; with the {p0} team, later"
+ },
+ "setup_tools.d8172bec": {
+  "hinglish": "Third-party Claude skills (pinned commit + licence, khud install honge, D-26): {p0}. Naye skills: skill finder se dhoondhenge, aapki haan + auditor ka PASS ke baad hi.",
+  "en": "Third-party Claude skills (pinned commit + licence, install by themselves, D-26): {p0}. New skills: found with the skill finder, only after your yes and the auditor's PASS."
+ },
+ "setup_tools.faa6bfbd": {
+  "hinglish": "khud install hoga",
+  "en": "installs by itself"
+ },
+ "setup_tools.65088697": {
+  "hinglish": "aapki haan se install",
+  "en": "installs after your yes"
+ },
+ "setup_tools.a8a6480d": {
+  "hinglish": "  RSS links (comma se alag; Enter = baad mein): ",
+  "en": "  RSS links (comma separated; Enter = later): "
+ },
+ "setup_tools.ad5bfff4": {
+  "hinglish": "  Postiz ka public https address (jaise https://postiz.example.com; Enter = baad mein): ",
+  "en": "  Postiz public https address (e.g. https://postiz.example.com; Enter = later): "
+ },
+ "setup_tools.1edf0041": {
+  "hinglish": "  Instagram channel ka id upar ki list se (shown; Enter = baad mein): ",
+  "en": "  The channel id from the list above (shown; Enter = later): "
+ },
+ "setup_tools.38e6b385": {
+  "hinglish": "Windows ek admin (UAC) haan maang sakta hai",
+  "en": "Windows may ask for an admin (UAC) yes"
+ },
+ "setup_tools.c14db563": {
+  "hinglish": "hidden prompt (screen par nahi dikhega; Enter = skip)",
+  "en": "hidden prompt (not shown on screen; Enter = skip)"
+ },
+ "setup_tools.da6e8382": {
+  "hinglish": "NEED DOCKER_RUNNING: Docker Desktop kholo (Applications > Docker), terms accept karo, 'Engine running' ka wait karo, phir dobara chalao",
+  "en": "NEED DOCKER_RUNNING: open Docker Desktop (Applications > Docker), accept the terms, wait for 'Engine running', then run again"
+ },
+ "setup_tools.28dee6db": {
+  "hinglish": "  {p0} folder ka path (Enter = baad mein): ",
+  "en": "  Path of the {p0} folder (Enter = later): "
+ },
+ "setup_tools.8cb31484": {
+  "hinglish": "hidden prompt (Postiz stack.env mein jaata hai, repo mein nahi; Enter = skip)",
+  "en": "hidden prompt (goes to Postiz stack.env, never the repo; Enter = skip)"
+ },
+ "setup_tools.eb7fc5cb": {
+  "hinglish": "{p0} install nahi hai. Official script se install karein? {p1}. (y/N) ",
+  "en": "{p0} is not installed. Install it with the official script? {p1}. (y/N) "
+ },
+ "ig_jobs.14c0f61a": {
+  "hinglish": "Meta token nahi hai. Apne terminal mein: python3 01_Main_Manager/setup/set_secret.py --account <a>",
+  "en": "No Meta token. In your terminal: python3 01_Main_Manager/setup/set_secret.py --account <a>"
+ },
+ "ig_jobs.c78692b4": {
+  "hinglish": "Abhi Instagram ke numbers nahi aaye (pehle token chahiye).",
+  "en": "No Instagram numbers yet (the token comes first)."
+ },
+ "report.done": {
+  "en": "Done",
+  "hinglish": "Ho gaya"
+ },
+ "report.todo": {
+  "en": "To do",
+  "hinglish": "Karna hai"
+ },
+ "report.how": {
+  "en": "How it happens",
+  "hinglish": "Kaise hoga"
+ },
+ "report.issues": {
+  "en": "Problems",
+  "hinglish": "Dikkat"
+ },
+ "report.next_script": {
+  "en": "Shall I give you the next video's script?",
+  "hinglish": "Agli video ki script doon?"
+ },
+ "report.no_platform": {
+  "en": "none enabled (python3 -m smm.onboard --account {p0})",
+  "hinglish": "koi enable nahi (python3 -m smm.onboard --account {p0})"
+ },
+ "report.budget": {
+  "en": "- AI runs today: {p0}/{p1} (all platforms together; at most {p2} a tick)",
+  "hinglish": "- AI runs aaj: {p0}/{p1} (sab platforms milake; har tick max {p2})"
+ },
+ "report.no_report": {
+  "en": "- [{p0}] report failed: {p1}",
+  "hinglish": "- [{p0}] report nahi bana: {p1}"
+ },
+ "install.ready": {
+  "en": "All required tools are ready. Open this folder in Claude Code and say: \"start, account {p0}\".",
+  "hinglish": "Sab zaroori tools taiyaar. Claude Code mein ye folder kholo aur bolo: \"start, account {p0}\"."
+ },
+ "install.left": {
+  "en": "Some logins/steps are left (NEED lines above). Run again: python3 install.py {p0}   (or tell CUE: \"setup tools, account {p0}\")",
+  "hinglish": "Kuch logins/steps baaki hain (upar NEED lines). Dobara chalao: python3 install.py {p0}   (ya CUE se bolo: \"setup tools, account {p0}\")"
+ },
+ "install.onboard": {
+  "en": "(onboarding: CUE asks each missing profile answer once in chat; the sheet's Account Brief fills most)",
+  "hinglish": "(onboarding: CUE har missing profile jawab chat mein ek baar poochega; sheet ka Account Brief zyada tar bhar deta hai)"
+ },
+ "report.next_video": {
+  "en": "Next video",
+  "hinglish": "Agli video"
+ },
+ "report.no_issues": {
+  "en": "- No problems.",
+  "hinglish": "- Koi dikkat nahi."
+ },
+ "runner.7397732c": {
+  "hinglish": "file nahi bani",
+  "en": "no file was written"
+ },
+ "runner.f3e31a09": {
+  "hinglish": "agent chala hi nahi",
+  "en": "the agent did not run"
+ },
+ "runner.caec892d": {
+  "hinglish": "agent ne BLOCKED bola",
+  "en": "the agent said BLOCKED"
+ },
+ "runner.c010467a": {
+  "hinglish": "- Aap: {p0}",
+  "en": "- You: {p0}"
+ },
+ "runner.c82a0677": {
+  "hinglish": "- Team: {p0} (pehla run baaki)",
+  "en": "- Team: {p0} (first run pending)"
+ },
+ "runner.800c8262": {
+  "hinglish": "- PC band tha, isliye ye weekly kaam wapas aate hi ek baar chale: {p0}",
+  "en": "- The PC was off, so these weekly jobs ran once when it came back: {p0}"
+ },
+ "setup_tools.bedf8f00": {
+  "hinglish": "us platform ki team bante waqt",
+  "en": "when that platform's team is built"
+ },
+ "setup_tools.18ef1944": {
+  "hinglish": "abhi install hua",
+  "en": "just installed"
+ },
+ "setup_tools.48b62716": {
+  "hinglish": "aapka ek kadam chahiye",
+  "en": "needs one step from you"
+ },
+ "setup_tools.5e4ceec6": {
+  "hinglish": "aapka login chahiye",
+  "en": "needs your login"
+ },
+ "setup_tools.d311c531": {
+  "hinglish": "login aap karoge",
+  "en": "you log in"
+ },
+ "setup_tools.644219fb": {
+  "hinglish": "Python jobs (repo mein, 0 tokens): ",
+  "en": "Python jobs (in the repo, 0 tokens): "
+ },
+ "setup_tools.d56be850": {
+  "hinglish": " Zaroori baaki: {p0}.",
+  "en": " Still required: {p0}."
+ },
+ "setup_tools.533efb5b": {
+  "hinglish": "Mac password woh khud poochega",
+  "en": "macOS asks for the Mac password itself"
+ },
+ "setup_tools.61723437": {
+  "hinglish": "sudo password aapke terminal mein poocha jayega",
+  "en": "sudo asks for the password in your terminal"
+ },
+ "setup_tools.7ce6a163": {
+  "hinglish": "NEED DOCKER_RUNNING: sudo systemctl enable --now docker; sudo usermod -aG docker $USER (phir dobara login)",
+  "en": "NEED DOCKER_RUNNING: sudo systemctl enable --now docker; sudo usermod -aG docker $USER (then log in again)"
+ },
+ "setup_tools.1768d1a9": {
+  "hinglish": "  Yahi sahi hain? (Y/n) ",
+  "en": "  Are these right? (Y/n)"
+ },
+ "setup_tools.only_os": {
+  "en": "; only {p0}",
+  "hinglish": "; sirf {p0}"
+ }
+}

@@ -1,6 +1,6 @@
 # Deploy on a real account
 
-Everything below is done once. After this the owner only records videos and approves. Times are IST.
+Everything below is done once. After this the owner only records videos and approves. Times are in the account's timezone (profile `timezone`, D-27).
 
 This is the Instagram checklist (written for the owner's Mac, the main target since D-24: no 24-hour server; the hourly run,
 Postiz and the Tailscale Funnel run on the owner's own PC while it is on. A Windows or Linux PC uses the same steps with the
@@ -55,6 +55,11 @@ python3 -m pytest -q                                     # every test must pass
 Open the `social-media-management` folder in Claude Code and say: **"start, account <name>"**, with the company and account
 details (or point to the Input sheet). CUE introduces itself, shows the tool list, and asks you only for logins and approvals.
 
+
+Then the account profile (D-27, once): `python3 -m smm.onboard --account <name>` (or CUE in chat: `--next` /
+`--answer`). It reads the Input Master sheet first and asks only the missing answers: brand, hosts and their name
+keywords/hashtags, niche pack, audience, language, timezone, posting window, approval mode, episode link, guest
+permission, handles. Answers: `accounts/<name>/config.json` (`INSTALL_GUIDE.md` 0.5).
 ## 2. Account folder and profile
 
 `python3 -m smm.runner start --account <name>` creates `accounts/<name>/` (never in git). CUE fills `PROFILE.md` from your details and reads it back for your yes. Required: Instagram handle, account type, what the company does, the audience, the 90-day goal, at least 3 competitors.
@@ -78,7 +83,7 @@ The token is refreshed every week by the runner (`tools/refresh_token.py`), whic
 ## 4. Posting window and slots (Postiz, D-20, D-24)
 
 Every scheduled post goes through Postiz via `tools/postiz_publish.py`. `smm.runner start` writes the posting window into
-`accounts/<name>/postiz.json` (10:00-23:00 IST, 16 slots a day spread evenly; no night slots):
+`accounts/<name>/postiz.json` (10:00-23:00 in the account's timezone (profile `posting_window`), 16 slots a day spread evenly; no night slots):
 
 ```
 {"channels": {"instagram": {"id": "<from channels --save>", "identifier": "instagram"}},
@@ -136,14 +141,14 @@ python3 -m smm.runner report --account <name>
 ## 8. Hourly run (the owner's PC, D-24; Mac shown; optional cloud task: `CLOUD_TASK_PROMPT.md`)
 
 `install.py` writes and loads this job for you (`python3 -m smm.host --install <name>` on any OS) (`python3 -m smm.setup_tools --account <name> --launchd` does it again; it uses the
-`.venv` python and a PATH with Homebrew and `~/.local/bin`). By hand: create `~/Library/LaunchAgents/com.offstage.smm.<name>.plist`
+`.venv` python and a PATH with Homebrew and `~/.local/bin`). By hand: create `~/Library/LaunchAgents/com.smm.<name>.plist`
 (replace the paths and `<name>`), then load it:
 
 ```
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>Label</key><string>com.offstage.smm.<name></string>
+  <key>Label</key><string>com.smm.<name></string>
   <key>WorkingDirectory</key><string>/Users/<you>/social-media-management/03_Instagram</string>
   <key>ProgramArguments</key><array>
     <string>/usr/bin/python3</string><string>-m</string><string>smm.runner</string>
@@ -157,8 +162,8 @@ python3 -m smm.runner report --account <name>
 ```
 
 ```
-launchctl load ~/Library/LaunchAgents/com.offstage.smm.<name>.plist
-launchctl start com.offstage.smm.<name>                       # one tick now; check logs/tick.log
+launchctl load ~/Library/LaunchAgents/com.smm.<name>.plist
+launchctl start com.smm.<name>                       # one tick now; check logs/tick.log
 ```
 
 Use the python that has `smm` installed (`which python3` after `pip install -e .`) and make sure `claude` is on that PATH.

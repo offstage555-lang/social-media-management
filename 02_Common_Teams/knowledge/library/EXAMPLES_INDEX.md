@@ -1,6 +1,8 @@
 # EXAMPLES_INDEX: how to use the good/bad example library
 
-The library is `GOOD_BAD_EXAMPLES.csv` (481 rows, round 3 research, Dec 2026). Each row is one real or pattern-level case of a post, clip or video that worked or failed, with the reason and the fix. This index tells agents how to read it and lists the 60 rows most useful for OFFSTAGE (B2B iGaming interview podcast; audience EU/UK, LatAm, North America).
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
+
+The library is `GOOD_BAD_EXAMPLES.csv` (481 rows, round 3 research, Dec 2026). Each row is one real or pattern-level case of a post, clip or video that worked or failed, with the reason and the fix. This index tells agents how to read it and lists the 60 rows most useful for the brand (B2B iGaming interview podcast; audience EU/UK, LatAm, North America).
 
 Who reads this: clip picker, script/hook writer, editor QA, auditor (draft review), strategist (flop review), and any new platform team during onboarding (see `../README.md`).
 
@@ -80,7 +82,7 @@ Counts from a script run on 24 Dec 2026 (rules: a value with "->", "then fixed",
 
 ---
 
-## 4. The 60 most useful examples for OFFSTAGE
+## 4. The 60 most useful examples for the brand
 
 Columns: row number · verdict · one-line why (our words) · rule it teaches (our rule ID where one exists).
 
@@ -185,7 +187,7 @@ Count: 8 + 7 + 7 + 7 + 9 + 8 + 8 + 6 = 60.
 - Paraphrase `what_happens`, `why` and `fix`; never more than 15 words copied from a source.
 - Never delete or renumber a row. If a row is wrong, add "RETRACTED (date, reason)" to its `verdict`.
 - When a new row teaches a new rule, add the rule to the right rule file with a new ID and cite the row.
-- Update the 60-row list here only when a better OFFSTAGE-relevant case appears; say which row it replaced in the change log.
+- Update the 60-row list here only when a better account-relevant case appears; say which row it replaced in the change log.
 
 ## Change log
 - 24 Dec 2026: created. 60 curated rows; platform and verdict normalisation tables.

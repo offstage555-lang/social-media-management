@@ -1,6 +1,6 @@
 ---
 name: ig-06-competitor-research
-description: "IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:00 (job research-weekly) (IST)."
+description: "IG-06 Competitor Content Researcher. Map what each competitor publishes: topics, formats, frequency, series and calls to action. This is the 'what'; performance is done by IG-15 and IG-16. Runs: Competitor log Monday 09:00 (job research-weekly) (account time)."
 ---
 
 # IG-06 Competitor Content Researcher
@@ -28,9 +28,9 @@ description: "IG-06 Competitor Content Researcher. Map what each competitor publ
 - Lean team agent: **researcher**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Competitor log | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 

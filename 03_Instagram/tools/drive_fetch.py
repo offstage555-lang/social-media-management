@@ -8,7 +8,7 @@ accounts/A/cache/drive/<inbox>/ and points config.json video_inbox / edited_inbo
 every other tool (transcribe, media_frames, the publisher's sha256 check, the Postiz upload) works unchanged.
 
 Sources, in config.json "drive_folders" (one per inbox):
-  rclone   SMM_RCLONE_REMOTE set (e.g. "gdrive"), folders as paths: {"video_inbox": "OFFSTAGE/INPUT/01_VIDEO", ...}
+  rclone   SMM_RCLONE_REMOTE set (e.g. "gdrive"), folders as paths: {"video_inbox": "MyBrand/INPUT/01_VIDEO", ...}
            runs `rclone copy <remote>:<path> <cache> --max-age <n>d` (rclone does the change detection)
   api      GOOGLE_SERVICE_ACCOUNT_JSON (the JSON itself or a path to it; share the INPUT folders with the service
            account's e-mail, read only), folders as Drive folder ids: {"video_inbox": "1AbC...", ...}

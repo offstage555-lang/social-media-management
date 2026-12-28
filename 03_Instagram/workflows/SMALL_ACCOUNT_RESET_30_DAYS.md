@@ -17,7 +17,7 @@ compliance problems (gambling tags, own-link comments), profile gaps. Say what i
 | 1 | Settings → Account Status: screenshot; fix or appeal anything flagged | Owner | screenshot logged |
 | 2 | Remove consumer-gambling hashtags from old posts (edit captions); archive posts with gameplay or bonus talk | Owner (agents list which posts) | list cleared |
 | 3 | Delete own-link comments; move the long-form link to the bio link hub | Owner | 0 own-link comments |
-| 4 | Name field with keywords (e.g. "OFFSTAGE \| iGaming Podcast") | Owner (IG-27 drafts 3 options) | changed |
+| 4 | Name field with keywords (e.g. "<Brand> \| <Niche> Podcast") | Owner (IG-27 drafts 3 options) | changed |
 | 5 | Bio: who it is for, what they get, how often, 18+ / industry-talk line for regulated niches, CTA to the link | Owner (IG-27 drafts) | changed |
 | 6 | Pin 3 posts: trailer / best-retention clip / "start here" carousel | Owner (IG-10 picks) | pinned |
 | 7 | Highlights: Guests, Episodes, Be a guest | Owner (IG-25 drafts covers) | added |
@@ -34,7 +34,7 @@ compliance problems (gambling tags, own-link comments), profile gaps. Say what i
 ## 3. Experiments (one variable at a time; LEARNING_AND_REFRESH §2)
 - Weeks 1-2, hook test: A = guest's boldest spoken line first; B = on-screen claim/number first. 3 posts each, same time slot.
   Read skip rate at 24 h and 72 h, record at 7 d.
-- Weeks 3-4, time test: two slots (for OFFSTAGE: 09:00 CET vs 18:00 CET) with the winning hook style, 3 posts each.
+- Weeks 3-4, time test: two slots in the audience's local time (e.g. 09:00 vs 18:00) with the winning hook style, 3 posts each.
 - A "win" needs the median to improve ≥25-30% over 3+ posts and to repeat; otherwise "inconclusive" (our working rule).
 
 ## 4. Day-30 targets (working goals, not industry standards)

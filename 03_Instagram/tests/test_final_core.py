@@ -482,9 +482,8 @@ def test_auto_pause_from_an_agent_request(acc):
 # ---------- volume: default slot table, distinct dry-run slots (B19), 7-day cut (B18) ----------
 
 def test_start_writes_a_16_slot_ist_table_and_dry_run_slots_are_distinct(acc):
-    # D-24 / M8: start writes the posting window (10:00-23:00 IST, 16 a day), not a night slot table
-    cfg = json.loads((acc.dir / "postiz.json").read_text())
-    assert cfg["window"]["instagram"] == "10:00-23:00" and cfg["per_day"]["instagram"] == 16 and "slots" not in cfg
+    # D-24 / M8 / D-27: start writes no postiz.json; the window and posts a day come from the profile (example: 10:00-23:00, 16)
+    assert not (acc.dir / "postiz.json").exists()
     table = publisher.slot_table(acc.ig)
     assert len(table) == 16 and table[0] == "10:00" and table[-1] == "23:00"
     fileio.append_row(acc.board / "published_dryrun.csv", runner.PUB_FIELDS,

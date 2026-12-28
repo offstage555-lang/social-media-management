@@ -10,7 +10,7 @@
 
 Secret-looking values (TOKEN/SECRET/KEY/PASSWORD/URL/WEBHOOK) are typed hidden. Nothing is printed back except the length.
 Files are written atomically with owner-only permissions (0600 before the first byte) and are git-ignored.
-The server token goes to ~/.config/offstage-smm/claude.env (%APPDATA%\\offstage-smm on Windows); the old
+The server token goes to ~/.config/smm/claude.env (%APPDATA%\\smm on Windows; an existing old offstage-smm folder is kept, LEGACY); the old
 ~/.config/aiteam-hive/claude.env is still read. The hourly runner loads it into every agent run (smm.runner.agent_env).
 """
 import argparse

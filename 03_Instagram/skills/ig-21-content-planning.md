@@ -1,6 +1,6 @@
 ---
 name: ig-21-content-planning
-description: "IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 10:00; Re-plan on event (IST)."
+description: "IG-21 Content Planner. Turn the strategy and research into a weekly calendar where every slot has a topic, an asset, a deadline and one owner for each task. Runs: Calendar Sunday 10:00; Re-plan on event (account time)."
 ---
 
 # IG-21 Content Planner
@@ -28,9 +28,9 @@ description: "IG-21 Content Planner. Turn the strategy and research into a weekl
 - Lean team agent: **ig-manager**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Calendar | Inside the weekly-plan job; final once the plan is approved | Sunday 10:00 | 1 a week |
 | Re-plan | A step misses its deadline (manual: next weekly-plan, or the IG Manager on CUE's ask) | on event | as needed |
@@ -43,7 +43,7 @@ description: "IG-21 Content Planner. Turn the strategy and research into a weekl
 | Input | Where | Needed? |
 | --- | --- | --- |
 | Approved plan | accounts/<a>/instagram/plans/IG_plan_*.md | Yes |
-| Best times | accounts/<a>/postiz.json slots (IST, per platform; D-23) | Yes |
+| Best times | accounts/<a>/postiz.json slots (account time, per platform; D-23) | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):
 

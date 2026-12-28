@@ -101,7 +101,7 @@ def spec(a: dict, gd_names: dict) -> str:
     never = [s.strip() for s in re.split(r"(?<=\.)\s+", a.get("never", "")) if s.strip()]
     desc = f"{a['id']} {a['name']}. {a['why'][:1].upper() + a['why'][1:]}." if a.get("why") else f"{a['id']} {a['name']}."
     when = "; ".join(f"{r[0]} {r[2]}" for r in a["runs"])
-    desc = f"{desc} Runs: {when} (IST)."[:1000]
+    desc = f"{desc} Runs: {when} (account time)."[:1000]
     return f"""---
 name: {a['skill']}
 description: {json.dumps(desc, ensure_ascii=False)}
@@ -132,9 +132,9 @@ description: {json.dumps(desc, ensure_ascii=False)}
 - Lean team agent: **{a['agent']}**, model **{a['model']}**.
 - Appointed by: IG Manager, through the queue, priority {a['prio']} (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-{table(["Run", "Trigger", "Time (IST)", "Max"], a["runs"])}
+{table(["Run", "Trigger", "Time (account time)", "Max"], a["runs"])}
 
 - Skip rule: {a.get('skip', '-')}
 - Limits: {a.get('limits', '-')}
@@ -219,9 +219,9 @@ def deliverables(gd: list, agents: dict) -> str:
 
 <!-- Generated from team/roster.json. -->
 
-What the Instagram team delivers, when (IST), who is accountable, and what the owner does with it.
+What the Instagram team delivers, when (account time), who is accountable, and what the owner does with it.
 
-{table(["ID", "Deliverable", "What it contains", "When (IST)", "Accountable", "Contributors", "Owner does", "Where it shows"], rows)}
+{table(["ID", "Deliverable", "What it contains", "When (account time)", "Accountable", "Contributors", "Owner does", "Where it shows"], rows)}
 
 ## Agents feeding each deliverable
 
@@ -231,7 +231,7 @@ What the Instagram team delivers, when (IST), who is accountable, and what the o
 
 def schedule(agents: dict) -> str:
     rows = [[a["id"], a["name"], a["agent"], r[0], r[1], r[2], r[3]] for a in agents.values() for r in a["runs"]]
-    return f"""# Schedule (IST)
+    return f"""# Schedule (account time)
 
 <!-- Generated from team/roster.json. -->
 
@@ -253,7 +253,7 @@ Each day's posts publish at their slots: every scheduled post goes through Posti
 
 ## Every run, by agent
 
-{table(["ID", "Agent", "Runs in", "Run", "Trigger", "Time (IST)", "Max"], rows)}
+{table(["ID", "Agent", "Runs in", "Run", "Trigger", "Time (account time)", "Max"], rows)}
 
 Times come from `team/jobs.json` (the runner's schedule; a test keeps this table equal to it). A run whose inputs did not change is skipped (0 tokens). The runner starts at most 3 AI runs a tick (one per agent) and 40 a day; Python jobs are not counted.
 """
@@ -310,7 +310,7 @@ def owner_io(agents: dict) -> str:
 
 ## Aapko kya milega
 
-| When (IST) | What |
+| When (account time) | What |
 | --- | --- |
 | Daily 20:00 | 5-line update |
 | Daily 10:00, 18:00 | Comment drafts to approve in chat (DMs 4 times) |
@@ -359,7 +359,7 @@ def skills_index(agents: dict) -> str:
 
 <!-- Generated from team/roster.json. -->
 
-Every one of the 33 jobs (IG-00 to IG-32), carried by 7 agents, has a full spec here: who runs it, when (IST), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
+Every one of the 33 jobs (IG-00 to IG-32), carried by 7 agents, has a full spec here: who runs it, when (account time), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
 
 Team documents built from the same roster: `team/DELIVERABLES.md`, `team/SCHEDULE.md`, `team/APPROVALS.md`, `team/OWNER_IO.md`, `team/ESCALATION.md`.
 
@@ -375,7 +375,7 @@ Install turns each `skills/<name>.md` into `.claude/skills/<name>/SKILL.md` (`py
 
 ## Map
 
-{table(["ID", "Skill", "Job", "Run by", "When (IST)", "Deliverables"], rows)}
+{table(["ID", "Skill", "Job", "Run by", "When (account time)", "Deliverables"], rows)}
 
 ## Lean agents and their jobs
 

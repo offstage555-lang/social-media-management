@@ -1,0 +1,479 @@
+{
+ "version": 1,
+ "note": "The one onboarding question bank (D-27). smm.onboard reads the Input Master sheet first (Account Brief tab: section + field), then asks only missing required ones, one at a time, and writes accounts/<a>/config.json (+ a summary in PROFILE.md). Never a password, token or key: those go through set_secret.py's hidden prompt. 'store' = where the answer lives (config:<dotted key> in accounts/<a>/config.json). Add a question here and a matching row in the sheet template (InputMaster.gs PROFILE_FIELDS); nothing else changes.",
+ "platforms": [
+  "all",
+  "instagram",
+  "youtube",
+  "facebook",
+  "linkedin",
+  "x",
+  "others"
+ ],
+ "types": {
+  "text": "free text",
+  "list": "comma separated, 'none' = empty",
+  "choice": "one of choices",
+  "bool": "yes/no",
+  "int": "a number",
+  "url": "http(s) URL",
+  "handle": "@name",
+  "timezone": "IANA timezone",
+  "window": "HH:MM-HH:MM",
+  "hosts": "Name | keywords | hashtags per line",
+  "platforms": "comma separated platform ids"
+ },
+ "questions": [
+  {
+   "id": "brand_name",
+   "platform": "all",
+   "question": "What is the brand or show name?",
+   "hint_hinglish": "Brand ya show ka naam kya hai?",
+   "type": "text",
+   "store": "config:brand_name",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Brand name"
+   },
+   "required": true
+  },
+  {
+   "id": "platforms",
+   "platform": "all",
+   "question": "Which platforms do we run? (instagram, youtube, facebook, linkedin, x, others)",
+   "hint_hinglish": "Kaun kaun se platform chalayenge?",
+   "type": "platforms",
+   "store": "config:platforms.*.enabled",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Platforms we run"
+   },
+   "required": true,
+   "choices": [
+    "instagram",
+    "youtube",
+    "facebook",
+    "linkedin",
+    "x",
+    "others"
+   ]
+  },
+  {
+   "id": "hosts",
+   "platform": "all",
+   "question": "Who hosts or appears in the videos? One per line: Name | name keywords, comma separated | name hashtags. Write 'none' if nobody.",
+   "hint_hinglish": "Video mein host kaun hai? Naam | keywords | hashtags (har host ek line). Koi nahi to 'none'.",
+   "type": "hosts",
+   "store": "config:hosts",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Hosts (name | keywords | hashtags)"
+   },
+   "required": false,
+   "example": "First Last | First Last, First | #FirstLast"
+  },
+  {
+   "id": "host_on_screen_default",
+   "platform": "all",
+   "question": "Is the host in almost every video (a solo-host show)? yes / no",
+   "hint_hinglish": "Kya host lagbhag har video mein hota hai? yes / no",
+   "type": "bool",
+   "store": "config:host_on_screen_default",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Host in every video"
+   },
+   "required": false,
+   "default": true
+  },
+  {
+   "id": "niche",
+   "platform": "all",
+   "question": "What is the niche, in one line (topic and who it is for)?",
+   "hint_hinglish": "Niche ek line mein: topic aur kiske liye?",
+   "type": "text",
+   "store": "config:niche",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Niche (one line)"
+   },
+   "required": true
+  },
+  {
+   "id": "niche_pack",
+   "platform": "all",
+   "question": "Which niche rules pack applies? (default = no special rules)",
+   "hint_hinglish": "Kaunsa niche rules pack lagega? Kuch special nahi to 'default'.",
+   "type": "choice",
+   "store": "config:niche_pack",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Niche rules pack"
+   },
+   "required": false,
+   "default": "default",
+   "choices_from": "niche_packs"
+  },
+  {
+   "id": "audience_regions",
+   "platform": "all",
+   "question": "Which countries or regions should the content reach? Comma separated.",
+   "hint_hinglish": "Content kin countries/regions tak pahunchna chahiye? Comma se alag karo.",
+   "type": "list",
+   "store": "config:audience_regions",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Audience regions"
+   },
+   "required": true
+  },
+  {
+   "id": "owner_language",
+   "platform": "all",
+   "question": "Which language should I talk to you in: en (English) or hinglish?",
+   "hint_hinglish": "Main aapse kis language mein baat karun: en (English) ya hinglish?",
+   "type": "choice",
+   "store": "config:owner_language",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Owner language"
+   },
+   "required": true,
+   "default": "en",
+   "choices": [
+    "en",
+    "hinglish"
+   ]
+  },
+  {
+   "id": "language",
+   "platform": "all",
+   "question": "Main language of the posts?",
+   "hint_hinglish": "Posts ki main language kaunsi hai?",
+   "type": "text",
+   "store": "config:language",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Language"
+   },
+   "required": true,
+   "default": "English"
+  },
+  {
+   "id": "other_languages",
+   "platform": "all",
+   "question": "Any other languages we may use (for example when a guest speaks it)? Comma separated, or none.",
+   "hint_hinglish": "Aur koi language? Comma se, ya 'none'.",
+   "type": "list",
+   "store": "config:other_languages",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Other languages"
+   },
+   "required": false
+  },
+  {
+   "id": "timezone",
+   "platform": "all",
+   "question": "Your timezone (IANA name like Europe/London or America/New_York)? Enter = this computer's timezone.",
+   "hint_hinglish": "Aapka timezone? Enter dabao to is computer ka le lenge.",
+   "type": "timezone",
+   "store": "config:timezone",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Timezone"
+   },
+   "required": true,
+   "default": "<machine>"
+  },
+  {
+   "id": "posting_window",
+   "platform": "all",
+   "question": "Posting window, HH:MM-HH:MM in your timezone?",
+   "hint_hinglish": "Kis time se kis time tak post karein? HH:MM-HH:MM",
+   "type": "window",
+   "store": "config:posting_window",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Posting window"
+   },
+   "required": true,
+   "default": "10:00-23:00"
+  },
+  {
+   "id": "posts_per_day",
+   "platform": "all",
+   "question": "At most how many posts a day per platform (1-16)?",
+   "hint_hinglish": "Ek platform par din mein zyada se zyada kitne post (1-16)?",
+   "type": "int",
+   "store": "config:posts_per_day",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Posts per day"
+   },
+   "required": true,
+   "default": 16,
+   "min": 1,
+   "max": 16
+  },
+  {
+   "id": "approval_mode",
+   "platform": "all",
+   "question": "How do you approve posts: 'pack' (a day's or week's pack in one yes) or 'item' (one by one)?",
+   "hint_hinglish": "Approve kaise karoge: 'pack' (ek haan mein din/hafte ka pack) ya 'item' (ek ek karke)?",
+   "type": "choice",
+   "store": "config:approval_mode",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Approval mode"
+   },
+   "required": true,
+   "default": "pack",
+   "choices": [
+    "pack",
+    "item"
+   ]
+  },
+  {
+   "id": "episode_link_destination",
+   "platform": "all",
+   "question": "Where should the episode link send people: youtube, website, spotify or other?",
+   "hint_hinglish": "Episode ka link kahan le jaaye: youtube, website, spotify ya other?",
+   "type": "choice",
+   "store": "config:episode_link.destination",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Episode link goes to"
+   },
+   "required": false,
+   "choices": [
+    "youtube",
+    "website",
+    "spotify",
+    "other"
+   ],
+   "note": "optional: only for shows with episodes and guests"
+  },
+  {
+   "id": "episode_link_url",
+   "platform": "all",
+   "question": "The link itself (a URL), or Enter to fill it later.",
+   "hint_hinglish": "Link (URL) do, ya Enter dabao baad mein.",
+   "type": "url",
+   "store": "config:episode_link.url",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Episode link URL"
+   },
+   "required": false
+  },
+  {
+   "id": "guest_permission_by",
+   "platform": "all",
+   "question": "Who confirms that a guest said yes before we tag them or post a collab?",
+   "hint_hinglish": "Guest ko tag/collab karne se pehle guest ki haan kaun confirm karega?",
+   "type": "text",
+   "store": "config:guest_permission_by",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Guest tag/collab permission by"
+   },
+   "required": false,
+   "note": "optional: only for shows with episodes and guests"
+  },
+  {
+   "id": "leads_to",
+   "platform": "all",
+   "question": "Where should an enquiry (lead) reach you: email, CRM, a label in the platform's inbox?",
+   "hint_hinglish": "Enquiry (lead) aap tak kaise pahunche: email, CRM, inbox label?",
+   "type": "text",
+   "store": "config:leads_to",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "How an enquiry should reach you"
+   },
+   "required": false
+  },
+  {
+   "id": "ig_handle",
+   "platform": "instagram",
+   "question": "Instagram handle (with @)?",
+   "hint_hinglish": "Instagram handle kya hai (@ ke saath)?",
+   "type": "handle",
+   "store": "config:platforms.instagram.handle",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: instagram",
+    "field": "Instagram handle"
+   },
+   "required": true
+  },
+  {
+   "id": "ig_account_type",
+   "platform": "instagram",
+   "question": "Instagram account type: Business or Creator?",
+   "hint_hinglish": "Instagram account Business hai ya Creator?",
+   "type": "choice",
+   "store": "config:platforms.instagram.account_type",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: instagram",
+    "field": "Instagram account type"
+   },
+   "required": true,
+   "choices": [
+    "Business",
+    "Creator"
+   ]
+  },
+  {
+   "id": "ig_competitors",
+   "platform": "instagram",
+   "question": "At least 3 Instagram accounts you watch as competitors (Business/Creator), comma separated.",
+   "hint_hinglish": "Kam se kam 3 competitor Instagram accounts, comma se.",
+   "type": "list",
+   "store": "config:competitors.instagram",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: instagram",
+    "field": "Instagram competitors"
+   },
+   "required": true,
+   "min_items": 3
+  },
+  {
+   "id": "yt_channel_name",
+   "platform": "youtube",
+   "question": "YouTube channel name?",
+   "hint_hinglish": "YouTube channel ka naam kya hai?",
+   "type": "text",
+   "store": "config:platforms.youtube.channel_name",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "YouTube channel name"
+   },
+   "required": true
+  },
+  {
+   "id": "yt_handle",
+   "platform": "youtube",
+   "question": "YouTube handle (with @), or Enter if none yet.",
+   "hint_hinglish": "YouTube handle (@ ke saath), nahi hai to Enter.",
+   "type": "handle",
+   "store": "config:platforms.youtube.handle",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "YouTube handle"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_competitors",
+   "platform": "youtube",
+   "question": "YouTube channels you watch as competitors, comma separated.",
+   "hint_hinglish": "Competitor YouTube channels, comma se.",
+   "type": "list",
+   "store": "config:competitors.youtube",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "YouTube competitors"
+   },
+   "required": false
+  },
+  {
+   "id": "fb_page_name",
+   "platform": "facebook",
+   "question": "Facebook page name?",
+   "hint_hinglish": "Facebook page ka naam?",
+   "type": "text",
+   "store": "config:platforms.facebook.page_name",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook page name"
+   },
+   "required": true
+  },
+  {
+   "id": "li_lead_profile",
+   "platform": "linkedin",
+   "question": "Which LinkedIn profile leads: 'host' (the host's personal profile) or 'page' (the company page)?",
+   "hint_hinglish": "LinkedIn par kiski profile aage rahegi: 'host' (personal) ya 'page' (company page)?",
+   "type": "choice",
+   "store": "config:platforms.linkedin.lead_profile",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn leading profile"
+   },
+   "required": true,
+   "choices": [
+    "host",
+    "page"
+   ]
+  },
+  {
+   "id": "li_company_page",
+   "platform": "linkedin",
+   "question": "LinkedIn company page name, or Enter if none.",
+   "hint_hinglish": "LinkedIn company page ka naam, nahi hai to Enter.",
+   "type": "text",
+   "store": "config:platforms.linkedin.company_page",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn company page"
+   },
+   "required": false
+  },
+  {
+   "id": "x_handle",
+   "platform": "x",
+   "question": "X (Twitter) handle (with @)?",
+   "hint_hinglish": "X (Twitter) handle (@ ke saath)?",
+   "type": "handle",
+   "store": "config:platforms.x.handle",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: x",
+    "field": "X handle"
+   },
+   "required": true
+  },
+  {
+   "id": "others_list",
+   "platform": "others",
+   "question": "Which other platforms (for example pinterest, threads, tiktok)? Comma separated.",
+   "hint_hinglish": "Aur kaun se platform (pinterest, threads, tiktok...)? Comma se.",
+   "type": "list",
+   "store": "config:platforms.others.list",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: others",
+    "field": "Other platforms"
+   },
+   "required": true
+  }
+ ]
+}

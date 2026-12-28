@@ -2,7 +2,7 @@
 
 Read this first if you build or run the Facebook team (`05_Facebook/`, not built yet; no work there without the owner's yes). It sums up our research in plain words; the detail sits in the source files.
 
-OFFSTAGE context: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: the sources discuss India payouts, Hindi dubbing and IST slots; skip those for OFFSTAGE.
+Account context (D-27): read the account's profile (`accounts/<a>/config.json`: niche, niche pack, audience regions, language, timezone) and apply only what fits it. The notes below were researched for the example account OFFSTAGE (examples/accounts/offstage: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: the sources discuss India payouts, Hindi dubbing and India-time slots; skip those for the example account.)
 
 Evidence tags: **[Official]** Meta newsroom, help, developer docs or earnings calls · **[Verified]** checked in `research/cross_platform/V_verification.md` (number given) · **[Data]** third-party study · **[Creator]** creator or agency test/report · **[Opinion]**.
 
@@ -57,7 +57,7 @@ Source keys (under `../research/`): F1 = `facebook/F1_algorithm_policy.md` · F2
 ## 8. Crossposting and reposts
 - Crossposting our own Instagram Reels to Facebook is safe and encouraged; IG crossposts count for monetisation. Default: post on IG with "Share to Facebook" on, plus Facebook-native versions for long cuts and text/photo posts. Adapt captions (longer, keyword-first, Facebook @mentions). [Official + Creator] (F1 F10; FBR N4)
 - Conflict on reposting: FBR N5 says reposting the top 5-10% after 30-90 days works; F3 warns that Facebook demotes duplicate files. Our rule: re-cut (new opening, new caption), never upload the identical file again. (FBR N5; F3 §6)
-- Never post the identical clip on a second OFFSTAGE-owned Page. (FBR N4)
+- Never post the identical clip on a second brand-owned Page. (FBR N4)
 
 ## 9. Timing and cadence
 - Studies disagree; weekday mornings in the audience's local time do well, Saturday is weakest, and timing matters less than fit. [Data + Creator] (F2 §4)

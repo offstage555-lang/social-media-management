@@ -36,6 +36,7 @@ import argparse, base64, getpass, json, mimetypes, os, secrets, subprocess, sys,
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO / "02_Common_Teams" / "engine"))
 sys.path.insert(0, str(REPO / "03_Instagram" / "src"))
 from smm import fileio  # noqa: E402
 
@@ -204,7 +205,10 @@ def main():
         for k, v in rep.items():
             text = text.replace(k, v)
         fileio.atomic_write_text(out / "InputMaster.gs", text)
-        fileio.atomic_write_text(out / "appsscript.json", (src / "appsscript.json").read_text(encoding="utf-8"))
+        manifest = json.loads((src / "appsscript.json").read_text(encoding="utf-8"))
+        from smm_core import profile as _profile                 # the account's own timezone (D-27), never a fixed one
+        manifest["timeZone"] = _profile.tz_name(_profile.load(root / "accounts" / acct))
+        fileio.atomic_write_text(out / "appsscript.json", json.dumps(manifest, indent=2) + "\n")
         print(f"wrote {out}/InputMaster.gs and appsscript.json (git-ignored); next: cd there, clasp create/push, run setup()")
         return
 

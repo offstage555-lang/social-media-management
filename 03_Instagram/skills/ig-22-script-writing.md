@@ -1,6 +1,6 @@
 ---
 name: ig-22-script-writing
-description: IG-22 Script Writer. Turns a podcast moment or a planned topic into a reel script (3 hook options of different types, timed beats, on-screen text, cuts) or carousel slide text, plus the owner's recording brief. Runs when clips or a planned slot are ready; scripts due Tuesday 10:00 IST (after the owner approves the weekly plan) and again when new clips land.
+description: IG-22 Script Writer. Turns a podcast moment or a planned topic into a reel script (3 hook options of different types, timed beats, on-screen text, cuts) or carousel slide text, plus the owner's recording brief. Runs when clips or a planned slot are ready; scripts due Tuesday 10:00 account time (after the owner approves the weekly plan) and again when new clips land.
 ---
 
 # IG-22 Script Writer
@@ -13,7 +13,7 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 | **Aapko kya dena hai** | Episode ka video Drive ke upload folder mein (transcript system khud banayega). Agar naya video record karna hai: recording brief padhkar usi hook ke saath record karke Drive mein daalna. |
 | **Aapko kya milega** | **Recording brief** (har video ka): aapke liye (host/owner) bilkul kaunse shabd pehle 3 second mein bolne hain (3 hook options), camera mein pehle frame mein kya dikhe, b-roll list, kya karna hai aur kya nahi. Guest ke liye sirf sawaal aur kaunsa clip moment chahiye, guest ke liye likhi hui lines kabhi nahi. Owner To-do tab mein ek line + Drive link. Script khud final post ke saath dikhegi. |
 | **Aapki approval** | Script ki alag approval nahi. Aap **final post** approve karte ho (Thursday), usme script ka asar hota hai. Recording brief ek to-do hai, approval nahi. |
-| **Aapko kab batayega** | Recording brief Tuesday 10:00 IST tak (plan par aapki haan ke baad). Episode mein 3 se kam achhe moments mile to usi din batayega (CHALLENGE), bharti ki script nahi likhega. |
+| **Aapko kab batayega** | Recording brief Tuesday 10:00 account time tak (plan par aapki haan ke baad). Episode mein 3 se kam achhe moments mile to usi din batayega (CHALLENGE), bharti ki script nahi likhega. |
 
 ## 1. Job and growth deliverable
 
@@ -30,7 +30,7 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 
 ## 3. When and how often
 
-| Run | Trigger | Deadline (IST) | Max |
+| Run | Trigger | Deadline (account time) | Max |
 | --- | --- | --- | --- |
 | Clip scripts | The weekly plan is approved (job scripts); again when Clip Finder lists a new episode (event) | Tuesday 10:00 | 3 reels a week (from the weekly plan) |
 | Carousel text | A carousel slot in the weekly calendar | Tuesday 10:00 | 1 a week |
@@ -133,7 +133,7 @@ Language: <English; Spanish or Portuguese only if the guest speaks it>
 Guest: <name, one credential | none (host/owner to camera)>
 Recording: <none (clip from an episode already recorded) | new (needs the owner's recording: a brief is required)>
 Talent: <host | guest | host+guest> (optional; the brief's For: must match it)
-Name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (whenever the host is in the video, PLAYBOOK §6a; the caption, description and tags keep them, with #HarshRajPandey #HarshPandey)
+Name keywords: <the host's name keywords from the profile> (whenever the host is in the video, PLAYBOOK §6a; the caption, description and tags keep them, with the host's name hashtags from the profile)
 Source: <episode transcript + timestamps | planned topic: plans/<file> (claims to confirm on recording)>
 Clip in: <hh:mm:ss>
 Clip out: <hh:mm:ss>
@@ -224,7 +224,7 @@ Draft review: the auditor runs DIAGNOSIS Part A and a PREDICTED Part C verdict (
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| Scripts and briefs ready | IG Manager; brief appears in CUE's report (Karna hai) | Tuesday 10:00 IST |
+| Scripts and briefs ready | IG Manager; brief appears in CUE's report (Karna hai) | Tuesday 10:00 account time |
 | Fewer than 3 good moments in an episode | IG Manager → CUE → owner (CHALLENGE with the best options) | Same day |
 | Brief not recorded by Wednesday 20:00 | IG Manager → CUE reminder to the owner; the slot moves | Wednesday 20:00 |
 | A claim cannot be sourced | Line removed; IG Manager told | In the run |

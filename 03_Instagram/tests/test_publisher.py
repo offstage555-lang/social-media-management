@@ -69,7 +69,7 @@ def test_media_changed_after_yes_is_refused(tmp_path):
 
 def test_slot_from_the_post_from_postiz_json_and_never_a_passed_one(tmp_path):
     from datetime import datetime
-    now = datetime(2026, 12, 21, 9, 0, tzinfo=publisher.IST)
+    now = datetime(2026, 12, 21, 9, 0, tzinfo=publisher.TZ)
     acct, post = setup(tmp_path)
     (acct.parent / "postiz.json").write_text(json.dumps({"slots": {"instagram": ["19:00", "10:00"]}}))
     approve(acct, post)

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0 — 28 Dec 2026 (a general repository, D-27)
+
+- Common engine `02_Common_Teams/engine/smm_core` (runner core, queue, registry, approval ledger, publisher, the one Postiz sender, setup_tools, install, host adapters, fileio, skill finder, cloud, checker framework) with platform plug-ins (`platform.json`, `smm_core.platforms`, hooks for community / graph / media_spec). `src/smm/<module>.py` are shims (same module objects), so `python3 -m smm.*` and `tools/postiz_publish.py` keep working.
+- Account profile `accounts/<a>/config.json` (`smm_core.profile`): brand, hosts with name keywords/hashtags (D-25 now from the profile), niche pack, audience regions, language, timezone (replaces fixed IST: profile -> SMM_TZ -> machine), posting window and posts a day, approval mode, episode link, guest permission, leading LinkedIn profile, handles, competitors.
+- Niche packs `02_Common_Teams/niche_packs/` (`igaming`: was checker.IGAMING_BLOCKED, COMPLIANCE_BLOCKLIST regulated_niches, script_check B2B/consumer hook words, C7; `default`: none). Checkers read the active pack.
+- Onboarding `python3 -m smm.onboard` with one question bank (`02_Common_Teams/onboarding/questions.json`), sheet first (Account Brief rows `PROFILE_FIELDS` in InputMaster.gs, which also takes the account's timezone).
+- CUE in `01_Main_Manager/` (`CLAUDE.md`, `agents/cue.md`, skills mm-report / mm-approvals / mm-calendar, `python3 -m smm.cue report | approvals | calendar | tick | budget`): one report, approval list and calendar across platforms; each platform's tick with one shared AI-run budget (`SMM_AI_BUDGET_LEFT`). `--platform <id>` on `smm.runner` and `smm.approve`.
+- Neutral machine names (`com.smm.<a>`, `smm-<a>`, `SMM-<a>`, `~/.smm`, `~/.config/smm`); the old-named job is removed on install and old folders are kept. Platform template `02_Common_Teams/platform_template/`; `new_team.py` writes `platform.json`. Examples: `examples/accounts/offstage` and `greenleaf`.
+
 ## Unreleased — 28 Dec 2026 (third-party skills and the skill finder, D-26)
 
 - `smm.skillfinder`: `sync` installs the pinned skills of `02_Common_Teams/third_party/skills.lock.json` (one sparse git fetch per commit into `~/.offstage/third_party`, licence file and sha256 checked, copied to `.claude/skills/` with `_SOURCE.md` and `_LICENSE`); `npm <tool>` installs the pinned CLIs (skills 1.12.2, hyperframes 0.10.80, ffmpeg-skill 5.5.2) with telemetry off; `search` (skills CLI `find`) writes `accounts/<a>/board/skill_candidates.md`; `approve` (owner's words, 48 h) -> `add` (pinned, gated with `disable-model-invocation`) -> auditor PASS -> `release`; refused inside agent runs.

@@ -91,7 +91,7 @@ def call(env: dict, method: str, path: str, params: dict | None = None, body: di
         q.setdefault("access_token", tok)
     url = f"{base(env)}/{path.lstrip('/')}" + ("?" + urllib.parse.urlencode(q) if q else "")
     data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
-    headers = {"Content-Type": "application/json", "User-Agent": "offstage-smm/1.0"}
+    headers = {"Content-Type": "application/json", "User-Agent": "smm/1.0"}
     if tok and not token_in_query:
         headers["Authorization"] = f"Bearer {tok}"
     attempt = 0

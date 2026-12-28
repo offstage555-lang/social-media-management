@@ -1,6 +1,6 @@
 ---
 name: ig-28-timing
-description: "IG-28 Timing Analyst. Find the best days and times to post each format for this account's audience, using its own data. Runs: Timing review Monday 12:30 (IST)."
+description: "IG-28 Timing Analyst. Find the best days and times to post each format for this account's audience, using its own data. Runs: Timing review Monday 12:30 (account time)."
 ---
 
 # IG-28 Timing Analyst
@@ -11,7 +11,7 @@ description: "IG-28 Timing Analyst. Find the best days and times to post each fo
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har format ke liye post karne ka best time (IST). 100 followers se pehle default times. |
+| **Ye kya karta hai** | Har format ke liye post karne ka best time (account time). 100 followers se pehle default times. |
 | **Aapko kya dena hai** | Kuch nahi. |
 | **Aapko kya milega** | Calendar mein times; mahine mein ek baar badlav ho to report mein. |
 | **Aapki approval** | Nahi chahiye. |
@@ -28,9 +28,9 @@ description: "IG-28 Timing Analyst. Find the best days and times to post each fo
 - Lean team agent: **analyst**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Timing review | First Monday of the month, from 100 followers (job monthly-audience) | Monday 12:30 | 1 a month |
 
@@ -79,12 +79,12 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 Files: `The timing table in the analyst's report (numbers block); proposals for accounts/<a>/postiz.json slots go to the owner through CUE`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
-| Format | Market | Best time (IST) | Evidence |
+| Format | Market | Best time (account time) | Evidence |
 ```
 
 ## 8. Quality checks
 
-Code: Times in IST; changes only with data
+Code: Times in account time; changes only with data
 
 IG Manager review (work is rejected if any is false):
 - Best slots per format are set with evidence and confidence, and a test is running.

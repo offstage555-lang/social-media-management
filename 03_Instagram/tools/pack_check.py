@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """pack_check.py — the gate on every post pack file (pack/<week>/post_<n>.md) the captions job writes (no AI, no network).
 
-    python3 03_Instagram/tools/pack_check.py --file accounts/<a>/instagram/pack/<week>/post_1.md [--account A --root . --niche igaming]
+    python3 03_Instagram/tools/pack_check.py --file accounts/<a>/instagram/pack/<week>/post_1.md [--account A --root . --niche <pack id>]
 
 Runs smm.checker (sections, hooks, on-screen text, caption, hashtags, alt text, Media and AI media fields, C7 words) and
 tools/compliance_check.py (hashtag families, disclaimers, reel length, AI label, links in comments). Exit 1 on any FAIL.

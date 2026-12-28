@@ -14,7 +14,7 @@ case "$ACCOUNT" in
   ""|-*) echo "Usage: ./install.sh <account> [--yes]"; exit 2 ;;
 esac
 if ! printf '%s' "$ACCOUNT" | grep -Eq '^[A-Za-z0-9_-]{1,40}$'; then
-  echo "Account name: letters, digits, _ and - only (1-40), e.g. offstage"; exit 2
+  echo "Account name: letters, digits, _ and - only (1-40), e.g. mybrand"; exit 2
 fi
 YES=0
 for f in "$@"; do [ "$f" = "--yes" ] && YES=1; done

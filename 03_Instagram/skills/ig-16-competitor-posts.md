@@ -1,6 +1,6 @@
 ---
 name: ig-16-competitor-posts
-description: "IG-16 Competitor Posts Analyst. Find which competitor feed posts and carousels outperform that competitor's normal level and why. Runs: Outlier analysis Monday 12:00 (IST)."
+description: "IG-16 Competitor Posts Analyst. Find which competitor feed posts and carousels outperform that competitor's normal level and why. Runs: Outlier analysis Monday 12:00 (account time)."
 ---
 
 # IG-16 Competitor Posts Analyst
@@ -28,9 +28,9 @@ description: "IG-16 Competitor Posts Analyst. Find which competitor feed posts a
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Outlier analysis | After Monday research (job competitor-analysis) | Monday 12:00 | 1 a week |
 

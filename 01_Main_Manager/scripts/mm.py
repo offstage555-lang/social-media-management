@@ -166,7 +166,7 @@ def cmd_numbers(a):
 def cmd_usage(a):
     acc = acc_of(a.account)
     rows = fileio.read_rows(acc.ig / "logs" / "runs.csv")
-    cut = (datetime.now(runner.IST) - timedelta(days=7)).isoformat()
+    cut = (datetime.now(runner.TZ) - timedelta(days=7)).isoformat()
     ai = [r for r in rows if r.get("kind") == "ai" and r.get("time", "") >= cut]
     by_day = {}
     for r in ai:
@@ -187,7 +187,7 @@ def cmd_decide(a):
         return 2
     p = acc.board / "decisions.md"
     old = p.read_text(encoding="utf-8") if p.exists() else "# Owner decisions (CUE writes the owner's words; newest last)\n\n"
-    line = (f"- {datetime.now(runner.IST):%Y-%m-%d %H:%M} IST: {a.decision.strip()} | why: {a.why.strip()}"
+    line = (f"- {datetime.now(runner.TZ):%Y-%m-%d %H:%M} {runner.profile.tz_label()}: {a.decision.strip()} | why: {a.why.strip()}"
             + (f" | source: {a.source.strip()}" if a.source else "") + "\n")
     fileio.atomic_write_text(p, old + line)
     print(f"logged in {p.relative_to(acc.root).as_posix()}")

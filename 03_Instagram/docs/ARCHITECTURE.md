@@ -1,5 +1,7 @@
 # Architecture
 
+> **Since v0.13 (D-27):** the platform-independent Python (runner, queue, registry, approval ledger, publisher, Postiz sender, setup, host, fileio, skill finder, cloud, checker framework) lives in the common engine `02_Common_Teams/engine/smm_core`; this team keeps the Instagram parts (`src/smm/community.py`, `graph.py`, `media_spec.py`, `tools/`) and plugs in through `platform.json`. `smm.<module>` names below still work (shims). Account facts come from the profile (`smm_core.profile`), niche rules from `02_Common_Teams/niche_packs/`.
+
 Lean by design: **few AI agents, most work in plain Python, one fixed weekly loop.** The previous kit (`harsh-ai-social-media-management-agents`, 33 agents) taught us that a large org chart on a small account produces structure, not posts. This one is built around shipping the first real post.
 
 ## Principles

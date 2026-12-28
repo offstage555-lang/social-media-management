@@ -1,18 +1,18 @@
 # INSTALL_GUIDE: final installation of the whole project (every platform, one go)
 
-This is the one guide for installing the OFFSTAGE social media system on its final machine. **Main target (D-24): the
+This is the one guide for installing the social media system (any brand, niche, language and timezone: D-27) on its final machine. **Main target (D-24): the
 owner's own PC** (the MacBook first; a Windows or Linux PC works the same). There is no 24-hour server: the hourly run,
 Postiz (Docker) and the Tailscale Funnel address run on the PC **only while it is on**; when it is off, nothing runs, and
 when it wakes the system catches up by itself (section 0.0). A Linux server and a Claude Code cloud task stay possible
 (optional). One Python installer does the same steps on each (`python3 install.py <account>`); section 0 gives the steps.
-It covers every platform team in one pass. Instagram is ready now. The YouTube, Facebook and LinkedIn sections are filled
+It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram is ready now. The YouTube, Facebook and LinkedIn sections are filled
 in when those teams are built.
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
 - Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
   D-16/D-21 media from Drive, D-17 approvals in chat, D-19 auto-install, **D-20 Postiz for all scheduling**, **D-21 clips from the
   owner's model**, D-22 deploy anywhere, **D-23 volume: bulk (pack) approval is the policy**, **D-24 no 24-hour server: the
-  owner's PC while it is on; posting window 10:00-23:00 IST**).
+  owner's PC while it is on; posting window 10:00-23:00 in the account's timezone (profile `posting_window`)**).
 - Lines marked **verify on install** could not be confirmed from the official docs on 25 Dec 2026. Check them when you install,
   then fix this guide.
 
@@ -60,7 +60,7 @@ detected: OS, deploy target, scheduler, Python.
   2. approved posts that never reached Postiz simply take the next free slots the same way;
   3. a weekly or monthly job whose slot fell in the gap (Monday research, Sunday plan, Friday numbers ...) runs **once**;
   4. CUE's report says which posts moved and from which slot to which ("PC band hone se ... post ... agle khaali slot par").
-- **Posting window**: 10:00-23:00 IST by default, slots spread evenly, up to 16 a day per platform (`accounts/<a>/postiz.json`
+- **Posting window**: 10:00-23:00 in the account's timezone (profile `posting_window`) by default, slots spread evenly, up to 16 a day per platform (`accounts/<a>/postiz.json`
   `"window": {"instagram": "10:00-23:00"}`, `"per_day": {"instagram": 16}`; or the owner's own `"slots"` list, which is
   kept inside the window). No night slots.
 - **Suggested, not forced: no sleep while plugged in**, so posts go at their own times:
@@ -97,7 +97,7 @@ once (a CUE chat and the hourly task) merge without losing rows (`state_sync.py`
    `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `GOOGLE_SERVICE_ACCOUNT_JSON`, and
    `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`: the agents' headless `claude -p` runs inside the task use it; check it
    on the first manual run, it is not verified offline) (two accounts on
-   one task: prefix a value with `SMM_<ACCOUNT>__`, e.g. `SMM_OFFSTAGE__IG_ACCESS_TOKEN`). Network allowlist:
+   one task: prefix a value with `SMM_<ACCOUNT>__`, e.g. `SMM_MYBRAND__IG_ACCESS_TOKEN`). Network allowlist:
    `graph.facebook.com`, your Postiz host, `www.googleapis.com`, `oauth2.googleapis.com`, `script.google.com`,
    `script.googleusercontent.com`, the news feed hosts, `pypi.org`, `files.pythonhosted.org`. Paste the prompt from
    `CLOUD_TASK_PROMPT.md`.
@@ -121,7 +121,7 @@ python3 01_Main_Manager/setup/set_secret.py --claude-token   # paste the setup-t
 sudo loginctl enable-linger $USER                       # the user timer keeps running after logout
 ```
 
-`install.py` step 6 writes and enables `~/.config/systemd/user/offstage-smm-<a>.{service,timer}` (or a crontab line where
+`install.py` step 6 writes and enables `~/.config/systemd/user/smm-<a>.{service,timer}` (or a crontab line where
 there is no user systemd). Media: section 4.2 (rclone). Postiz: `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack up`, then section 7.
 
 ### 0.3 Mac (the owner's MacBook: the main target, D-15, D-24)
@@ -131,7 +131,7 @@ git clone https://github.com/offstage555-lang/social-media-management.git && cd 
 ./install.sh <account>      # finds or installs Python 3.10+ (Homebrew, your typed yes), then runs python3 install.py <account>
 ```
 
-Then section 4.1. The launchd job is `~/Library/LaunchAgents/com.offstage.smm.<a>.plist` (minute 2 of every hour; a run missed
+Then section 4.1. The launchd job is `~/Library/LaunchAgents/com.smm.<a>.plist` (minute 2 of every hour; a run missed
 while the Mac slept runs once when it wakes). Docker Desktop: Settings > General > "Start Docker Desktop when you sign in", so
 Postiz is back after a restart. Off or asleep = nothing runs; section 0.0 says what happens when it wakes and how to stop sleep
 while plugged in (a suggestion).
@@ -149,10 +149,45 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 <account>    # finds or i
 Setup installs ffmpeg, Tesseract, Google Drive for Desktop and Docker Desktop with winget (the Claude Code installer is a
 piped script, so it is shown as your step: `irm https://claude.ai/install.ps1 | iex`). Drive for Desktop shows the Drive as
 `G:\My Drive`; setup finds `G:\My Drive\INPUT\...` by itself (or set `SMM_DRIVE_ROOT`). Step 6 creates the Task Scheduler
-task `OFFSTAGE-smm-<a>` (hourly). Docker Desktop needs WSL 2 (it offers to turn it on). Every command in this guide works the
+task `SMM-<a>` (hourly). Docker Desktop needs WSL 2 (it offers to turn it on). Every command in this guide works the
 same with `py` instead of `python3` and `.venv\Scripts\python.exe` instead of `../.venv/bin/python`.
 
 ---
+
+### 0.5 Any account: profile, onboarding, niche pack (D-27)
+
+**A new platform team:** `python3 01_Main_Manager/tools/new_team.py --folder 0N_<Name> --platform <Name> --prefix XX`
+(or copy `02_Common_Teams/platform_template/`), fill it, set `"built": true` in its `platform.json`, then
+`python3 -m smm.install 0N_<Name>` (from the repo root; `--remove` takes it out again, touching only that team's files).
+`install.py` installs every built team.
+
+The repository is general. Nothing about one user is in code, rules or skills; every account answers its own questions
+once, after `install.py`:
+
+```
+python3 01_Main_Manager/scripts/input_master.py --account <a> pull     # when the Input Master sheet is connected (most answers)
+python3 -m smm.onboard --account <a>                                  # asks only what the sheet did not answer, one at a time
+python3 -m smm.onboard --account <a> --status                         # what is filled / missing
+python3 -m smm.onboard --account <a> --platform youtube               # a platform added later: only its questions
+```
+
+In Claude Code, CUE does this in chat (`--next`, then `--answer <id>="<owner's words>"`). Answers go to
+`accounts/<a>/config.json` (schema `02_Common_Teams/onboarding/profile.schema.json`) with a summary in `PROFILE.md`:
+brand, hosts with their name keywords and hashtags, niche and **niche pack** (`02_Common_Teams/niche_packs/`: `default`
+adds no rule, `igaming` adds 18+, blocked gambling phrases and hashtags, an India-law note), audience regions,
+language, **timezone** (Enter = this machine's zone; every schedule, log and report uses it), posting window, posts a
+day, approval mode (`pack` or `item`), episode link destination, the leading LinkedIn profile, who grants guest
+tag/collab permission, handles and competitors. Never a password or token: those go through `set_secret.py`.
+The sheet template has a row for every question (Account Brief, section "0. Account profile"; `InputMaster.gs`
+`PROFILE_FIELDS`, added by `setup()`). Example profiles: `examples/accounts/offstage/` (the first user) and
+`examples/accounts/greenleaf/` (made up).
+
+**Upgrading a machine installed before v0.13:** nothing to move. The hourly job now has a neutral name
+(`com.smm.<a>`, `smm-<a>`, `SMM-<a>`, cron tag `# smm <a>`); `install.py` removes the old-named job first, so it never runs
+twice. Existing folders `~/.offstage/` (Postiz stack, pinned CLIs) and `~/.config/offstage-smm/` are kept and used
+(`SMM_HOME` / `SMM_CONFIG_DIR` override); a new machine gets `~/.smm/` and `~/.config/smm/`. An old account without
+`config.json` keeps working (its niche pack is detected from PROFILE.md) until onboarding writes the profile; set its
+`timezone` there (the default is the machine's zone).
 
 ## 1. Overview
 
@@ -293,8 +328,8 @@ nothing changed) → agents and skills into Claude Code → `accounts/<account>/
 the logins) → hourly job (`smm.host`: launchd here) → next step.
 
 What `smm.postiz_stack up` does (no manual steps):
-1. clones `https://github.com/gitroomhq/postiz-docker-compose` into `~/.offstage/postiz/postiz-docker-compose` (outside git) [P2];
-2. writes `~/.offstage/postiz/stack.env` once (0600): random `JWT_SECRET`, random Postgres password, `POSTIZ_PUBLIC_URL`;
+1. clones `https://github.com/gitroomhq/postiz-docker-compose` into `~/.smm/postiz/postiz-docker-compose` (outside git) [P2];
+2. writes `~/.smm/postiz/stack.env` once (0600): random `JWT_SECRET`, random Postgres password, `POSTIZ_PUBLIC_URL`;
 3. writes `docker-compose.override.yml` (0600): our secrets and URLs (`MAIN_URL`, `FRONTEND_URL`, `NEXT_PUBLIC_BACKEND_URL=<url>/api`),
    `DISABLE_REGISTRATION=true`, `API_LIMIT=300`, `STORAGE_PROVIDER=local`, provider keys, port `127.0.0.1:4007` only;
 4. `docker compose -f docker-compose.yaml -f docker-compose.override.yml up -d`, then waits until `http://localhost:4007` answers.
@@ -324,11 +359,11 @@ python3 tools/postiz_publish.py --account <account> health     # one API call: P
 
 `smm.setup_tools` also runs, with no questions:
 
-1. **Pinned npm CLIs** into `~/.offstage/third_party/node` (outside git, `npm install --save-exact`, telemetry off):
+1. **Pinned npm CLIs** into `~/.smm/third_party/node` (outside git, `npm install --save-exact`, telemetry off):
    `skills@1.12.2` (the skill finder, vercel-labs/skills, MIT), `hyperframes@0.10.80` (HTML to MP4/PNG, Apache-2.0; then
    `hyperframes telemetry disable`), `ffmpeg-skill@5.5.2` (formatting only, MIT). Needs Node.js 22+ (NEED NODEJS otherwise).
 2. **Pinned skills** from `02_Common_Teams/third_party/skills.lock.json`: `python3 -m smm.skillfinder sync` fetches exactly one
-   commit per repo (git sparse fetch into `~/.offstage/third_party/src`), checks the licence file and the sha256 of each skill's
+   commit per repo (git sparse fetch into `~/.smm/third_party/src`), checks the licence file and the sha256 of each skill's
    files, and copies them to `.claude/skills/<name>/` (git-ignored) with `_SOURCE.md` (URL, commit, licence, hash) and `_LICENSE`.
    A licence or hash that does not match is not installed (NEED line). Skills: humanizer; ai-seo, seo-audit, copy-editing,
    content-strategy; skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx; diagram-design;
@@ -366,25 +401,25 @@ The setup check requires Compose v2.24+ (`docker compose version`).
 ```
 rclone config                       # new remote "gdrive", type drive, scope drive.readonly
                                     # headless server: run `rclone authorize drive` on the Mac and paste the token
-mkdir -p ~/offstage-input
-rclone copy gdrive:OFFSTAGE/INPUT ~/offstage-input --max-age 60d     # test once
+mkdir -p ~/smm-input
+rclone copy gdrive:<Brand>/INPUT ~/smm-input --max-age 60d     # test once
 ```
 
 Every 15 minutes (systemd user timer, or cron):
 
 ```
-*/15 * * * * rclone copy gdrive:OFFSTAGE/INPUT $HOME/offstage-input --max-age 60d >> $HOME/offstage-input/rclone.log 2>&1
+*/15 * * * * rclone copy gdrive:<Brand>/INPUT $HOME/smm-input --max-age 60d >> $HOME/smm-input/rclone.log 2>&1
 ```
 
-Then point `accounts/<account>/instagram/config.json` at `~/offstage-input/01_VIDEO`, `~/offstage-input/02_EDITED/instagram`,
-`~/offstage-input/03_PHOTO` (setup asks). The edited files must be complete before the owner approves: approval stores their sha256.
+Then point `accounts/<account>/instagram/config.json` at `~/smm-input/01_VIDEO`, `~/smm-input/02_EDITED/instagram`,
+`~/smm-input/03_PHOTO` (setup asks). The edited files must be complete before the owner approves: approval stores their sha256.
 
 **Or let the system fetch:** `tools/drive_fetch.py` (job `drive-fetch`) does the same copy with `SMM_RCLONE_REMOTE=gdrive`
 and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step 3), and points the inboxes at its cache.
 
 **Hourly run:** `install.py` calls `smm.host --install`, which writes and enables
-`~/.config/systemd/user/offstage-smm-<account>.{service,timer}` (minute 2 of every hour; the service reads
-`~/.config/offstage-smm/claude.env`). Keep user timers running after logout: `sudo loginctl enable-linger $USER`. Cron alternative
+`~/.config/systemd/user/smm-<account>.{service,timer}` (minute 2 of every hour; the service reads
+`~/.config/smm/claude.env`). Keep user timers running after logout: `sudo loginctl enable-linger $USER`. Cron alternative
 (used by itself when there is no user systemd):
 `2 * * * * cd ~/social-media-management/03_Instagram && ../.venv/bin/python -m smm.runner tick --account <account> >> ../accounts/<account>/instagram/logs/tick.log 2>&1`
 
@@ -405,10 +440,10 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 | Where | Names | Set by |
 | --- | --- | --- |
 | `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY` | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
-| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` IST, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (IST `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
+| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` account time, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (account time `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
-| `~/.offstage/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
-| `~/.config/offstage-smm/claude.env` (server only; Windows `%APPDATA%\offstage-smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
+| `~/.smm/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
+| `~/.config/smm/claude.env` (server only; Windows `%APPDATA%\smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
 | Claude Code cloud task environment | the `.env` names above (optionally `SMM_<ACCOUNT>__<NAME>`), `GOOGLE_SERVICE_ACCOUNT_JSON` | the owner, in the task settings (section 0.1) |
 
 Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*` / Meta keys; `.env` reads are denied to agents.
@@ -419,8 +454,8 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
 
 - Every scheduled post on every platform goes through Postiz via `03_Instagram/tools/postiz_publish.py`, run by the hourly
   `publish-due` job, only for a version with the owner's valid yes (48 h), unchanged text and media, passing the checker and the media spec check.
-- Slot: the post's `Publish at: YYYY-MM-DD HH:MM` (IST); else the next free slot inside the posting window (D-24: default
-  10:00-23:00 IST, 16 a day spread evenly, `postiz.json` `window` / `per_day`, or the owner's `slots` list kept inside the
+- Slot: the post's `Publish at: YYYY-MM-DD HH:MM` (account time); else the next free slot inside the posting window (D-24: default
+  10:00-23:00 in the account's timezone (profile `posting_window`), 16 a day spread evenly, `postiz.json` `window` / `per_day`, or the owner's `slots` list kept inside the
   window). Postiz's own find-slot (`GET /find-slot/{id}`) [P5] is only a fallback that the window normally never needs. A
   passed `Publish at` is refused (new slot, new yes).
 - The tool uploads the file (`POST /upload`, multipart `file`; jpeg/png/gif/webp/avif/bmp/tiff/mp4) [P12], then
@@ -528,8 +563,8 @@ with nginx set `client_max_body_size 1g;` and websocket headers (see Postiz's ng
 
 | What | How | How often |
 | --- | --- | --- |
-| Postiz database + uploads | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack backup` → `~/.offstage/postiz/backups/` (pg_dump + uploads tar; keeps the newest 14 of each) | daily (add to cron/launchd) |
-| Postiz secrets | copy `~/.offstage/postiz/stack.env` to your password manager | after each change |
+| Postiz database + uploads | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack backup` → `~/.smm/postiz/backups/` (pg_dump + uploads tar; keeps the newest 14 of each) | daily (add to cron/launchd) |
+| Postiz secrets | copy `~/.smm/postiz/stack.env` to your password manager | after each change |
 | Account data | `accounts/<account>/` (ledger, logs, outputs, `.env`, `postiz.json`): Time Machine on the Mac, or the private state repo / an encrypted tar on a server | daily |
 | Media | already on Google Drive | — |
 
@@ -547,6 +582,7 @@ cd 03_Instagram && source ../.venv/bin/activate
 python3 -m pytest -q
 python3 -m smm.postiz_stack backup && python3 -m smm.postiz_stack update     # git pull compose repo, docker compose pull, up -d
 python3 -m smm.skillfinder status                                             # pinned skills and CLIs (install.py re-syncs them)
+cd ../02_Common_Teams/engine && python3 -m pytest -q                          # the common engine's own tests
 ```
 
 A new version of a third-party skill or CLI is a change to `02_Common_Teams/third_party/skills.lock.json` (new commit, hash,
@@ -565,7 +601,7 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 | `NEED DOCKER_RUNNING` | Docker Desktop not started / terms not accepted | open Docker, wait for "Engine running", run setup again |
 | Report: "PC band hone se N post ... agle khaali slot par" | the PC was off or asleep at those slots (D-24) | nothing to do: they moved inside the posting window; to avoid it, keep the PC awake while plugged in (section 0.0) |
 | Report: "State repo push nahi hua" (cloud only) | two sessions pushed at once and 3 merges failed | run `state_sync.py --account <a> push` once more; nothing was deleted |
-| `Postiz did not answer on http://localhost:4007` | first image download, low RAM, a failed container | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack status`; `docker compose logs postiz` in `~/.offstage/postiz/postiz-docker-compose`; give Docker 4 GB+ |
+| `Postiz did not answer on http://localhost:4007` | first image download, low RAM, a failed container | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack status`; `docker compose logs postiz` in `~/.smm/postiz/postiz-docker-compose`; give Docker 4 GB+ |
 | Login page loops back | HTTP on a non-localhost address (Secure cookie) | use the HTTPS address; `NOT_SECURED` only on a trusted LAN [P4] |
 | `NEED POSTIZ` / HTTP 401 | key missing or wrong | new key in Postiz > Settings > Public API; `set_secret.py --account <a> --set POSTIZ_API_KEY` |
 | `NEED POSTIZ_CHANNEL` | channel id not saved | `postiz_publish.py --account <a> channels --save instagram=<id>` |
@@ -577,7 +613,7 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 | "Postiz band/bigda hai" in Dikkat | Postiz down (Mac asleep, Docker stopped) or overloaded | nothing to do if it comes back; else `postiz_stack status`; posts resume by themselves |
 | `NEED POSTIZ_PUBLIC_URL` | Postiz gave a localhost media URL | set the public HTTPS address (section 7) or R2 |
 | "old version ... still in Postiz" | your no/edit could not delete the old post yet (Postiz down) | the next tick deletes it; the new version waits |
-| Runner did not run | Mac asleep / timer off | `launchctl list | grep offstage`, `systemctl --user list-timers`, `crontab -l`, `schtasks /Query /TN OFFSTAGE-smm-<a>`, or the cloud task's run history |
+| Runner did not run | Mac asleep / timer off | `launchctl list | grep smm`, `systemctl --user list-timers`, `crontab -l`, `schtasks /Query /TN SMM-<a>`, or the cloud task's run history |
 | "cloud task ke environment mein naya value" in Karna hai | the weekly token refresh in the cloud | section 0.1 step 5 |
 | `NEED DRIVE_API` / `NEED DRIVE_FOLDERS` | cloud or server without Drive for Desktop | section 0.1 step 3 |
 

@@ -1,6 +1,6 @@
 ---
 name: ig-19-content-strategy
-description: "IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Sunday 14:00; First strategy on event (IST)."
+description: "IG-19 Content Strategist. Set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion. Runs: Weekly plan Sunday 10:00; Monthly pillars Sunday 14:00; First strategy on event (account time)."
 ---
 
 # IG-19 Content Strategist
@@ -13,7 +13,7 @@ description: "IG-19 Content Strategist. Set the monthly content pillars, format 
 | --- | --- |
 | **Ye kya karta hai** | Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix. |
 | **Aapko kya dena hai** | Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko. |
-| **Aapko kya milega** | **Sunday 12:30 IST** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
+| **Aapko kya milega** | **Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
 | **Aapki approval** | **Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi). |
 | **Aapko kab batayega** | Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi. |
 
@@ -21,16 +21,16 @@ description: "IG-19 Content Strategist. Set the monthly content pillars, format 
 
 - **Job:** set the monthly content pillars, format mix and posting volume that will move the account's goals, based on evidence rather than opinion.
 - **Feeds deliverables:** GD-02 Weekly plan and calendar, GD-08 Experiments (see `team/DELIVERABLES.md`).
-- **Number it owns (KPI):** Weekly plan approved by Sunday 20:00 IST; one experiment a week with a clear result.
+- **Number it owns (KPI):** Weekly plan approved by Sunday 20:00 account time; one experiment a week with a clear result.
 
 ## 2. Who runs it
 
 - Lean team agent: **ig-manager**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly plan | Schedule (job weekly-plan; the auditor reviews it at 12:00, then the owner approves in chat) | Sunday 10:00 | 1 a week |
 | Monthly pillars | Last Sunday of the month (job pillars-monthly) | Sunday 14:00 | 1 a month |

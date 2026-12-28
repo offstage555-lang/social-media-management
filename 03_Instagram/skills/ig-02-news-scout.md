@@ -1,6 +1,6 @@
 ---
 name: ig-02-news-scout
-description: "IG-02 Trending News Scout. Find fresh, verified industry news and events the account can react to within 24 to 48 hours, while the topic is still hot. Runs: News round 08:00, 12:00, 16:00; Daily brief 20:00; Platform check Monday 11:00 (IST)."
+description: "IG-02 Trending News Scout. Find fresh, verified industry news and events the account can react to within 24 to 48 hours, while the topic is still hot. Runs: News round 08:00, 12:00, 16:00; Daily brief 20:00; Platform check Monday 11:00 (account time)."
 ---
 
 # IG-02 Trending News Scout
@@ -28,9 +28,9 @@ description: "IG-02 Trending News Scout. Find fresh, verified industry news and 
 - Lean team agent: **researcher**, model **haiku (rounds), sonnet (brief, platform check)**.
 - Appointed by: IG Manager, through the queue, priority 6 (2 for platform rule changes) (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | News round | Schedule, new items only (job news-round) | 08:00, 12:00, 16:00 | 3 a day |
 | Daily brief | Schedule (job news-brief) | 20:00 | 1 a day |

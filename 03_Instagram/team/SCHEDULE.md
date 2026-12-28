@@ -1,4 +1,4 @@
-# Schedule (IST)
+# Schedule (account time)
 
 <!-- Generated from team/roster.json. -->
 
@@ -20,7 +20,7 @@ Each day's posts publish at their slots: every scheduled post goes through Posti
 
 ## Every run, by agent
 
-| ID | Agent | Runs in | Run | Trigger | Time (IST) | Max |
+| ID | Agent | Runs in | Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- | --- | --- | --- |
 | IG-00 | Instagram Manager | ig-manager | Hourly tick (Python only, not an AI run, 0 tokens) | smm.runner tick on the deploy target's hourly timer (D-15, D-22) | Every hour (:02) | 24 a day |
 | IG-00 | Instagram Manager | ig-manager | Daily update | Schedule | 20:00 | 1 a day |

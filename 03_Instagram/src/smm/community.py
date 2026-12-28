@@ -104,10 +104,9 @@ def check_item(d: dict, niche: str | None = None) -> list[str]:
         p.append("reply names a price or discount (no promises)")
     if SECRET_ASK.search(draft):
         p.append("reply asks for a password, code or payment")
-    if niche == "igaming":
-        from smm.checker import IGAMING_BLOCKED
-        low = draft.lower()
-        p += [f"blocked phrase (C7): '{w}'" for w in IGAMING_BLOCKED if re.search(r"\b" + re.escape(w) + r"\b", low)]
+    if niche:                                        # the account's niche pack (D-27)
+        from smm_core.niche import phrase_problems
+        p += phrase_problems(draft, niche)
     return p
 
 

@@ -1,13 +1,15 @@
 # DIAGNOSIS_CHECKLIST: predict and explain where viewers leave
 
-**Purpose.** A fixed order of questions for any OFFSTAGE reel, Short, clip or episode, so every agent finds drops the same way and names the same fixes.
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
+
+**Purpose.** A fixed order of questions for any the brand reel, Short, clip or episode, so every agent finds drops the same way and names the same fixes.
 - **Part A**: draft check, before recording or before export. Predicts where viewers will leave.
 - **Part B**: posted video with data. A decision tree from impressions to the ending.
 - **Part C**: the verdict format the strategist must output for every reel or video.
 
 **Who uses it:** the script writer (Part A self-check), the auditor (draft review: Part A plus a PREDICTED Part C verdict, Instagram skill ig-07), editor / clip finder (Part A, Q1-Q30), retention analyst (Part B), strategist (Part C verdicts on posted videos, Instagram skill ig-19). The IG Manager re-checks every draft review and every verdict. Nobody approves their own work (RR-146).
 
-**Built:** 24 Dec 2026. Rule IDs (RR-xx) point to `RETENTION_RULES.md` in this folder; HK-xx and T1-T11 point to `../hooks/HOOK_BANK.md`. Thresholds are starting values; switch to OFFSTAGE's own medians after ~20 posts per platform.
+**Built:** 24 Dec 2026. Rule IDs (RR-xx) point to `RETENTION_RULES.md` in this folder; HK-xx and T1-T11 point to `../hooks/HOOK_BANK.md`. Thresholds are starting values; switch to the brand's own medians after ~20 posts per platform.
 
 Platform codes: IG, YS (Shorts), YL (long-form), FB, LI.
 

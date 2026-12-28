@@ -1,0 +1,25 @@
+{
+ "id": "default",
+ "name": "Generic (no regulated niche)",
+ "note": "The base every pack extends. A key a pack does not set comes from here. Empty lists = no niche rule.",
+ "regulated": false,
+ "detect": [],
+ "blocked_phrases": [],
+ "blocked_hashtag_regex": "",
+ "tag_allow": [],
+ "compliance": {
+  "blocked_hashtags": [],
+  "blocked_phrases": [],
+  "needs_disclaimer_if": [],
+  "disclaimer_patterns": []
+ },
+ "hooks": {
+  "consumer_words_regex": "",
+  "topic_words_regex": "",
+  "topic_rule": "",
+  "consumer_rule": ""
+ },
+ "age_gate": "",
+ "rules_file": "RULES.md",
+ "legal_notes": []
+}

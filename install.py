@@ -9,10 +9,12 @@
 
 The same 7 steps everywhere, Python only (install.sh and install.ps1 are thin wrappers that find a Python 3.10+ first):
   1 Python 3.10+           this interpreter (the wrappers install one when it is missing)
-  2 .venv + packages       private virtual environment at the repo root; pip install -e "03_Instagram[all]" with
-                           03_Instagram/constraints.txt; skipped when pyproject + constraints did not change (stamp)
-  3 agents and skills      into Claude Code (.claude/ at the repo root: python -m smm.install)
-  4 account folder         accounts/<account>/ (git-ignored): python -m smm.runner start
+  2 .venv + packages       private virtual environment at the repo root; pip install -e 02_Common_Teams/engine (the
+                           common engine smm_core, D-27) and -e "<team>[all]" for every built platform team (03_Instagram
+                           first) with its constraints.txt; skipped when pyproject + constraints did not change (stamp)
+  3 agents and skills      into Claude Code (.claude/ at the repo root: python -m smm.install, every built team + CUE)
+  4 account folder         accounts/<account>/ (git-ignored): python -m smm.runner start per team; then the onboarding
+                           status (python -m smm.onboard --account <a> --status: CUE asks the missing profile answers)
   5 every tool             03_Instagram/team/tools.json through smm.setup_tools: free tools install by themselves with
                            this OS's command (Homebrew, apt-get/dnf, winget, pip); sudo and piped scripts are shown as
                            NEED lines for the owner; then the logins one at a time (hidden prompts)
@@ -31,7 +33,15 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-TEAM = ROOT / "03_Instagram"
+TEAM = ROOT / "03_Instagram"                 # the first platform team (the shims `smm.*` live in its src/)
+ENGINE = ROOT / "02_Common_Teams" / "engine"  # the common engine smm_core (D-27)
+
+
+def teams():
+    """Every built platform team (a folder with platform.json "built": true), 03_Instagram first."""
+    sys.path.insert(0, str(ENGINE))
+    from smm_core import platforms
+    return platforms.built(ROOT)
 ACCOUNT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 
@@ -52,7 +62,7 @@ def run(cmd, cwd=None, env=None, check=False):
 
 def stamp_of():
     h = hashlib.sha256()
-    for f in (TEAM / "pyproject.toml", TEAM / "constraints.txt"):
+    for f in [ENGINE / "pyproject.toml"] + [p.folder / n for p in teams() for n in ("pyproject.toml", "constraints.txt")]:
         if f.exists():
             h.update(f.read_bytes())
     h.update(sys.version.encode())
@@ -85,14 +95,20 @@ def pip_install(py, extras="all"):
         print("packages already installed for this pyproject/constraints (stamp): skipped")
         return
     run([py, "-m", "pip", "install", "-q", "--upgrade", "pip"])
-    cmd = [py, "-m", "pip", "install", "-q", "-e", f"{TEAM}[{extras}]"]
-    if (TEAM / "constraints.txt").exists():
-        cmd += ["-c", str(TEAM / "constraints.txt")]
-    if run(cmd) != 0:
-        print("pip install failed: retrying without the constraints file (a newer platform may need newer wheels)")
-        if run(cmd[:-2] if "-c" in cmd else cmd) != 0:
-            print("NEED PIP: pip could not install the packages (see above); fix the network or the message, then run again")
-            sys.exit(1)
+    if run([py, "-m", "pip", "install", "-q", "-e", str(ENGINE)]) != 0:
+        print("NEED PIP: pip could not install the common engine (02_Common_Teams/engine); fix the message above, then run again")
+        sys.exit(1)
+    for p in teams():
+        if not (p.folder / "pyproject.toml").exists():
+            continue
+        cmd = [py, "-m", "pip", "install", "-q", "-e", f"{p.folder}[{extras}]"]
+        if (p.folder / "constraints.txt").exists():
+            cmd += ["-c", str(p.folder / "constraints.txt")]
+        if run(cmd) != 0:
+            print("pip install failed: retrying without the constraints file (a newer platform may need newer wheels)")
+            if run(cmd[:-2] if "-c" in cmd else cmd) != 0:
+                print("NEED PIP: pip could not install the packages (see above); fix the network or the message, then run again")
+                sys.exit(1)
     stamp.write_text(want, encoding="utf-8")
 
 
@@ -107,7 +123,7 @@ def main(argv=None):
         return 2
     account, flags = argv[0], argv[1:]
     if not ACCOUNT_RE.match(account):
-        print("Account name: letters, digits, _ and - only (1-40), e.g. offstage")
+        print("Account name: letters, digits, _ and - only (1-40), e.g. mybrand")
         return 2
     yes = "--yes" in flags
     timer = "--no-timer" not in flags
@@ -118,6 +134,7 @@ def main(argv=None):
         if not re.fullmatch(r"[a-z]+(,[a-z]+)*", extras):
             print("--extras: comma separated names from dev, media, youtube, all")
             return 2
+    sys.path.insert(0, str(ENGINE))
     sys.path.insert(0, str(TEAM / "src"))
     from smm import host
 
@@ -125,33 +142,38 @@ def main(argv=None):
     say("2/7 .venv and Python packages")
     py = Path(make_venv())
     pip_install(py, extras)
-    env = dict(os.environ, SMM_EXTRAS=extras, PYTHONPATH=str(TEAM / "src") + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""),
+    env = dict(os.environ, SMM_EXTRAS=extras, PYTHONPATH=os.pathsep.join([str(ENGINE), str(TEAM / "src")]) + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""),
                SMM_SETUP_PYTHON=os.environ.get("SMM_SETUP_PYTHON") or str(py), PYTHONIOENCODING="utf-8")
     say("3/7 agents and skills (Claude Code, .claude/ at the repo root)")
-    run([py, "-m", "smm.install"], cwd=TEAM, env=env, check=True)
+    for p in teams():
+        run([py, "-m", "smm.install"], cwd=p.folder, env=dict(env, SMM_PLATFORM=p.id), check=True)
     say(f"4/7 account folder accounts/{account}")
-    r = subprocess.run([str(py), "-m", "smm.runner", "start", "--account", account], cwd=str(TEAM), env=env, capture_output=True, text=True)
-    print("ok" if r.returncode == 0 else (r.stdout + r.stderr)[-300:])
+    for p in teams():
+        r = subprocess.run([str(py), "-m", "smm.runner", "start", "--account", account], cwd=str(TEAM), env=dict(env, SMM_PLATFORM=p.id),
+                           capture_output=True, text=True)
+        print(f"{p.name}: " + ("ok" if r.returncode == 0 else (r.stdout + r.stderr)[-300:]))
+    r = subprocess.run([str(py), "-m", "smm.onboard", "--account", account, "--status"], cwd=str(TEAM), env=env, capture_output=True, text=True)
+    print((r.stdout or r.stderr).strip()[-400:] + "\n" + __import__("smm_core.messages", fromlist=["M"]).M("install.onboard"))
     if host.is_cloud():                       # D-22: secrets come from the task's environment, so the tool checks see them
         from smm import cloud
         keys = cloud.materialize_env(SimpleNamespace(name=account, dir=ROOT / "accounts" / account))
         print(f"cloud: {len(keys)} secret(s) from the task environment written to accounts/{account}/.env (names only: "
               f"{', '.join(keys) or 'none'})")
-    say("5/7 tools (03_Instagram/team/tools.json)")
-    run([py, "-m", "smm.setup_tools", "--list"], cwd=TEAM, env=env)
-    tools_rc = run([py, "-m", "smm.setup_tools", "--account", account] + (["--yes"] if yes else []), cwd=TEAM, env=env)
+    say("5/7 tools (each built team's team/tools.json)")
+    tools_rc = 0
+    for p in teams():
+        penv = dict(env, SMM_PLATFORM=p.id)
+        run([py, "-m", "smm.setup_tools", "--list"], cwd=TEAM, env=penv)
+        tools_rc = run([py, "-m", "smm.setup_tools", "--account", account] + (["--yes"] if yes else []), cwd=TEAM, env=penv) or tools_rc
     say("6/7 hourly run (smm.host: launchd / systemd or cron / Task Scheduler / Claude Code scheduled task)")
     if timer:
         run([py, "-m", "smm.host", "--install", account], cwd=TEAM, env=env)
     else:
         print("--no-timer: skipped")
     say("7/7 next step")
-    if tools_rc == 0:
-        print(f'Sab zaroori tools taiyaar. Claude Code mein ye folder kholo aur bolo: "start, account {account}".')
-    else:
-        print(f"Kuch logins/steps baaki hain (upar NEED lines). Dobara chalao: python3 install.py {account}   "
-              f'(ya CUE se bolo: "setup tools, account {account}")')
-    print(f"Status: accounts/{account}/instagram/board/tools_status.md   |   Deploy targets: INSTALL_GUIDE.md")
+    from smm_core.messages import M          # owner-facing lines in the profile's owner_language (D-27)
+    print(M("install.ready", p0=account) if tools_rc == 0 else M("install.left", p0=account))
+    print(f"Status: accounts/{account}/<platform>/board/tools_status.md   |   Deploy targets: INSTALL_GUIDE.md")
     return 0
 
 

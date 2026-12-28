@@ -231,7 +231,7 @@ def test_find_drive_inputs(env):
 def test_launchd_plist_uses_the_setup_python_and_hourly(env, monkeypatch):
     monkeypatch.setenv("SMM_LAUNCHD_DIR", str(env / "la"))
     msg = S.launchd(S.Ctx("demo", yes=True))
-    p = env / "la" / "com.offstage.smm.demo.plist"
+    p = env / "la" / "com.smm.demo.plist"
     t = p.read_text()
     assert p.exists() and "not loaded" in msg
     assert os.environ["SMM_SETUP_PYTHON"] in t and "<string>tick</string>" in t and "<key>Minute</key><integer>2</integer>" in t
@@ -337,7 +337,7 @@ def test_bad_account_names_are_refused(env):
 def test_fresh_clone_runs_without_pip_or_pythonpath(env):
     clean = {"PATH": "/usr/bin:/bin", "HOME": str(env / "home"), "SMM_ROOT": str(env / "root")}
     r = subprocess.run([sys.executable, "-m", "smm.setup_tools", "--list"], cwd=TEAM, env=clean, capture_output=True, text=True)
-    assert r.returncode == 0 and "Ye tools hum use karte hain" in r.stdout, r.stderr
+    assert r.returncode == 0 and ("Ye tools hum use karte hain" in r.stdout or "The tools we use" in r.stdout), r.stderr
     r = subprocess.run([sys.executable, "-m", "smm.setup_tools", "--account", "fresh", "--check"], cwd=TEAM, env=clean, capture_output=True, text=True)
     assert "ready." in r.stdout and "No module named" not in r.stderr
     assert (env / "root" / "accounts" / "fresh" / "instagram" / "board" / "tools_status.json").exists()

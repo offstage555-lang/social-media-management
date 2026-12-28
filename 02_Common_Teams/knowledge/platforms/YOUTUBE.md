@@ -2,7 +2,7 @@
 
 Read this first if you build or run the YouTube team (`04_YouTube/`, not built yet; no work there without the owner's yes). It sums up our research in plain words; the detail sits in the source files.
 
-OFFSTAGE context: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: ignore India-specific timing and market tactics in the sources (and keep India-facing content regulation-only, V #26).
+Account context (D-27): read the account's profile (`accounts/<a>/config.json`: niche, niche pack, audience regions, language, timezone) and apply only what fits it. The notes below were researched for the example account OFFSTAGE (examples/accounts/offstage: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: ignore India-specific timing and market tactics in the sources (and keep India-facing content regulation-only, V #26).)
 
 Evidence tags: **[Official]** YouTube staff, help pages or blog · **[Verified]** checked in `research/cross_platform/V_verification.md` (number given) · **[Data]** third-party study · **[Creator]** creator or agency test/report · **[Opinion]**.
 
@@ -45,7 +45,7 @@ Source keys (under `../research/`): A1 = `youtube/A1_algorithm.md` · A2 = `yout
 
 ## 5. Hashtags
 - The top 3 description hashtags show above the title; more than 60 means all are ignored; misleading tags risk removal. Use 2-3 precise ones at the end of the description, none in the title. [Official] (A1 F14; A3 R16)
-- **Host's name (owner rule, 25 Dec 2026, PLAYBOOK §6a).** Every long video and Short that Harsh hosts or appears in carries his name: "Harsh Raj Pandey", "Harsh Pandey" and "Harsh" in the description (line 1-2 with the guest's name, natural) and in the video tags, plus #HarshRajPandey #HarshPandey in the description hashtags (they count in YouTube's top-3 display, so put the topic tag first). Goal: his LinkedIn and the channel rank for his name. [Owner rule]
+- **Host's name (D-25 via the profile, PLAYBOOK §6a).** Every long video and Short that a host from the profile hosts or appears in carries the host's name keywords (example account: "Harsh Raj Pandey", "Harsh Pandey", "Harsh") in the description (line 1-2 with the guest's name, natural) and in the video tags, plus #HarshRajPandey #HarshPandey in the description hashtags (they count in YouTube's top-3 display, so put the topic tag first). Goal: his LinkedIn and the channel rank for his name. [Owner rule]
 
 ## 6. Mentions and Collabs
 - Collabs: up to 10 collaborators per video; the video shows in every collaborator's Subscriptions feed and audiences. YouTube's own study: about 25-30% first-week uplift. Invite the guest's (or their company's) channel on each episode. [Official] (A1 F16; A4 §7 item 2)

@@ -1,6 +1,6 @@
 ---
 name: ig-03-hook-research
-description: "IG-03 Hook Researcher. Build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds. Runs: Hook bank update Monday 09:00 (job research-weekly); On request any (IST)."
+description: "IG-03 Hook Researcher. Build and keep a bank of proven opening hooks so every reel grabs attention in the first 3 seconds. Runs: Hook bank update Monday 09:00 (job research-weekly); On request any (account time)."
 ---
 
 # IG-03 Hook Researcher
@@ -28,9 +28,9 @@ description: "IG-03 Hook Researcher. Build and keep a bank of proven opening hoo
 - Lean team agent: **researcher (bank); clip-finder and writer read it**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Hook bank update | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | On request | New series planned (manual: the IG Manager asks CUE) | any | 1 extra a week |

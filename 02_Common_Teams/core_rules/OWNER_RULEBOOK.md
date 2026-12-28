@@ -11,7 +11,7 @@ Format: **C-nn Title.** Rule. *Agents:* how to apply it. *Detail:* where the ful
 - **C-01 Expert, not automation.** The system understands the account and grows it; running scheduled tasks is not the goal. *Agents:* every output ends in a recommendation or decision that moves a growth number; activity without effect is waste. *Detail:* ig-expert-playbook.
 - **C-02 Push back with data.** When the owner is wrong, say no, show the evidence, give the better option; the owner has the final say. *Agents:* raise CHALLENGE to the Manager with evidence; Manager tells the owner. *Detail:* ig-expert-playbook §10.
 - **C-03 Owner knows nothing.** The system decides the method, writes its own rules, scorecard, targets and experiment rules and improves them. *Agents:* never ask the owner how to do Instagram; ask only for facts about the business or decisions only they can make. *Detail:* GROWTH_STAGES.md.
-- **C-04 One account, generic kit.** One deployment = one account; nothing hard-coded for OFFSTAGE; adapt to each account's niche. *Agents:* read niche, audience and rules from the Account Brief; never assume iGaming unless the Brief says so.
+- **C-04 One account, generic kit.** One deployment = one account; nothing hard-coded for any account (D-27); adapt to each account's niche. *Agents:* read niche, audience and rules from the Account Brief; never assume iGaming unless the Brief says so.
 - **C-05 One voice.** Only the Main Manager talks to the owner. Instagram only for now. *Agents:* everything for the owner goes through IG-00 → MM-00.
 
 ## Inputs
@@ -33,12 +33,12 @@ Format: **C-nn Title.** Rule. *Agents:* how to apply it. *Detail:* where the ful
 - ~~**C-16 Approvals.**~~ REPLACED by C-43 on 2026-12-13.
 - **C-17 Low usage.** Plain scripts for data, run on events, cache research (7-day fingerprint), small models for routine work, parked tasks never poll. *Detail:* DEADLOCKS §4.
 - **C-18 Laptop stays light.** Data lives in Drive/GitHub (free, secure); local only code, secrets and short-lived cache. *Superseded (D-15, D-22):* account state lives in `accounts/<a>/` on the running machine, or in the private state repo for the cloud task (`state_sync.py`); Drive holds media.
-- **C-19 Offstage Drive, link sharing.** Work goes to the Offstage Drive; documents shared "anyone with the link: editor" unless the owner excludes a file. *Superseded:* no Drive file is shared "anyone with the link: editor"; edited media need "Anyone with the link: Viewer" only so Meta/Postiz can fetch them.
+- **C-19 The account's Drive, link sharing.** Work goes to the account's own Drive (Input Master folders); no Drive file is shared "anyone with the link" (the example account's old rule: `examples/accounts/offstage/RULES.md`).
 - **C-20 Never delete or overwrite in Drive.** New versions get new names; old files are archived or renamed "OLD".
 - **C-21 Secrets.** Tokens and keys never in chat or files; only set_secret; official APIs only, no password logins.
 - **C-22 Followers' data private.** DMs, comments and leads stay off the shared Drive.
-- **C-13 No competitor phrases.** @igamingrealtalk is a competitor; never use "Real talk".
-- **C-23 Brands apart.** MetaBlock Technologies and MetaBlock iGaming never mixed.
+- **C-13 No competitor phrases.** Never use a competitor's signature phrase (the account's competitors and their phrases: PROFILE.md; example account: `examples/accounts/offstage/RULES.md`).
+- **C-23 Brands apart.** Separate brands of the same owner are never mixed (the list: PROFILE.md; example account: `examples/accounts/offstage/RULES.md`).
 - **C-24 No AI faces of real people.**
 
 ## Rulebook and thinking
@@ -53,13 +53,13 @@ Format: **C-nn Title.** Rule. *Agents:* how to apply it. *Detail:* where the ful
 - **C-33 Instagram specialist.** Trends, hashtags, captions, alt text, covers, hooks, retention and scripts at expert level, refreshed weekly. *Detail:* ig-expert-playbook.
 - **C-34 Retention is designed before recording.** Podcasts and videos are planned with clip questions and layered hooks before the camera rolls. *Detail:* ig-expert-playbook §2.
 - **C-35 Honest, not always friendly.** Wrong is called wrong, with the right alternative (e.g. 10 days off → pre-schedule; 50-60 posts a day → no). *Detail:* ig-expert-playbook §10.
-- **C-36 Logic first, empty inputs are normal.** The system must run correctly with an empty Input Master (as now for OFFSTAGE): it works from public data and asks for what it needs, one question at a time.
+- **C-36 Logic first, empty inputs are normal.** The system must run correctly with an empty Input Master (as for any new account): it works from public data and asks for what it needs, one question at a time.
 
 ## Release, install, storage, remote (added 12 Dec 2026)
 - **C-37 Frozen master copy.** The working kit is work in progress. When a version is complete it is frozen as a master copy (Drive `RELEASES/<version>` + a GitHub tag) and never edited; changes go to the next version.
 - **C-38 Anyone can install.** The kit installs on any PC through Claude Code with the install prompt; nothing is hard-coded to one owner's machine or account.
 - **C-39 Drive is the storage.** All data, state, outputs and logs live on Drive (OUTPUT folder, Input Master, sheets) or GitHub (code). Agents read from Drive too. A PC holds only the code checkout and secrets; temporary files are deleted after use. *Agents:* never treat a local file as the source of truth; write through the Python tools (`input_master.py`, `smm.approve`, `state_sync.py`). *Superseded (D-15, D-22):* state, outputs and logs live in `accounts/<a>/` (local, git-ignored) or the private state repo in cloud mode; Drive is the media inbox.
-- **C-40 Runs with the PC off.** Scheduled work runs in the cloud (Claude Code cloud scheduled tasks for thinking work, Google Apps Script for plain data pulls). The PC is optional. *Agents:* a cloud run starts from a fresh copy of the code, so all state must be fetched from Drive at the start of a run and written back at the end. *Superseded (D-24, 25 Dec 2026):* there is no 24-hour server and nothing runs with the PC off. The owner's own PC (Mac first; Windows/Linux too) runs the hourly tick, Postiz (Docker) and the Tailscale Funnel while it is on; when it wakes, missed posts move to the next free slots inside the posting window (10:00-23:00 IST) and missed weekly jobs run once. The Claude Code cloud task is optional and also needs the PC on (D-22 kept as an option).
+- **C-40 Runs with the PC off.** Scheduled work runs in the cloud (Claude Code cloud scheduled tasks for thinking work, Google Apps Script for plain data pulls). The PC is optional. *Agents:* a cloud run starts from a fresh copy of the code, so all state must be fetched from Drive at the start of a run and written back at the end. *Superseded (D-24, 25 Dec 2026):* there is no 24-hour server and nothing runs with the PC off. The owner's own PC (Mac first; Windows/Linux too) runs the hourly tick, Postiz (Docker) and the Tailscale Funnel while it is on; when it wakes, missed posts move to the next free slots inside the posting window (10:00-23:00 account time) and missed weekly jobs run once. The Claude Code cloud task is optional and also needs the PC on (D-22 kept as an option).
 - **C-41 Owner answers from anywhere.** Questions and approvals reach the owner on the phone (INPUT MASTER SHEET tabs AI Questions / Idea Proposals, and Remote Control or a chat channel when the PC is on). An answer given in the sheet counts the same as an answer in chat.
 - **C-42 Owner app writes to the sheet only.** A free owner app (Apps Script web app "Owner Inbox", built after the agent work is finished) lets the owner answer questions, approve or reject, and message the Manager from the phone. It writes only to the INPUT MASTER SHEET; the system never talks to the app directly and reads every answer from the sheet. *Agents:* treat a sheet answer from the app exactly like a chat answer.
 

@@ -46,7 +46,7 @@ def test_launchd_plist_parses_and_escapes_paths(monkeypatch, tmp_path):
     monkeypatch.setenv("SMM_OS", "macos")
     p = host.launchd_plist("demo", py="/Users/a&b/repo/.venv/bin/python", root=tmp_path)
     d = plistlib.loads(p.encode())
-    assert d["Label"] == "com.offstage.smm.demo" and d["ProgramArguments"][0] == "/Users/a&b/repo/.venv/bin/python"
+    assert d["Label"] == "com.smm.demo" and d["ProgramArguments"][0] == "/Users/a&b/repo/.venv/bin/python"
     assert d["ProgramArguments"][-3:] == ["tick", "--account", "demo"] and d["StartCalendarInterval"] == {"Minute": 2}
     assert d["EnvironmentVariables"]["LANG"].startswith("en_US") and d["WorkingDirectory"] == str(TEAM)
 
@@ -57,9 +57,9 @@ def test_systemd_units_cron_and_schtasks_are_complete(monkeypatch, tmp_path):
     assert "ExecStart=/srv/r/.venv/bin/python -m smm.runner tick --account demo" in svc and "EnvironmentFile=-" in svc
     assert "OnCalendar=*-*-* *:02:00" in tmr and "Persistent=true" in tmr
     line = host.cron_line("demo", py="/srv/r/.venv/bin/python", root=tmp_path)
-    assert line.startswith("2 * * * * cd ") and line.endswith("# offstage-smm demo")
+    assert line.startswith("2 * * * * cd ") and line.endswith("# smm demo")
     args = host.schtasks_args("demo", py=r"C:\r\.venv\Scripts\python.exe")
-    assert args[:3] == ["schtasks", "/Create", "/F"] and "/XML" in args and "OFFSTAGE-smm-demo" in args
+    assert args[:3] == ["schtasks", "/Create", "/F"] and "/XML" in args and "SMM-demo" in args
     xml = host.task_xml("demo", tmp_path)
     assert "<Interval>PT1H</Interval>" in xml and "<StartWhenAvailable>true</StartWhenAvailable>" in xml
 
@@ -74,7 +74,7 @@ def test_install_schedule_writes_into_the_test_folder_on_every_os(monkeypatch, t
     files = list((tmp_path / "sched").iterdir())
     assert files and "not" in note
     if osn == "macos":
-        assert plistlib.loads(files[0].read_bytes())["Label"] == "com.offstage.smm.demo"
+        assert plistlib.loads(files[0].read_bytes())["Label"] == "com.smm.demo"
 
 
 def test_install_schedule_in_the_cloud_points_to_the_task_prompt(monkeypatch, tmp_path):
@@ -201,7 +201,7 @@ def test_install_py_runs_end_to_end_with_test_hooks(tmp_path):
 
 def test_no_hard_coded_tmp_or_library_paths_in_runtime_code():
     bad = []
-    for f in list((TEAM / "src" / "smm").glob("*.py")) + list((TEAM / "tools").glob("*.py")) + list((ROOT / "01_Main_Manager").rglob("*.py")):
+    for f in list((TEAM / "src" / "smm").glob("*.py")) + list((ROOT / "02_Common_Teams" / "engine" / "smm_core").glob("*.py")) + list((TEAM / "tools").glob("*.py")) + list((ROOT / "01_Main_Manager").rglob("*.py")):
         t = f.read_text(encoding="utf-8")
         for pat in ('"/tmp', "'/tmp", "~/Library"):
             if pat in t:

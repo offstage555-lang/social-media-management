@@ -1,0 +1,112 @@
+{
+ "id": "igaming",
+ "name": "iGaming (B2B industry talk, never consumer gambling)",
+ "note": "Moved out of code and rules (D-27): was checker.IGAMING_BLOCKED, COMPLIANCE_BLOCKLIST regulated_niches.igaming, script_check B2B_WORDS / CONSUMER_HOOK and Constitution C7.",
+ "regulated": true,
+ "detect": [
+  "igaming",
+  "gambling",
+  "casino",
+  "betting",
+  "sportsbook"
+ ],
+ "blocked_phrases": [
+  "bonus code",
+  "promo code",
+  "free spins",
+  "play now",
+  "bet now",
+  "deposit now",
+  "guaranteed win",
+  "sure win",
+  "jackpot",
+  "odds boost",
+  "sign up bonus",
+  "welcome bonus"
+ ],
+ "blocked_hashtag_regex": "#(?:\\w*?)(?:casino|betting|gambling|gamble|slots|poker|jackpot)\\w*|#(?:\\w*_)?bets?(?:\\d+|_\\w*)?\\b|#(?:sports|online|live)bet\\w*",
+ "tag_allow": [
+  "#alphabet",
+  "#better",
+  "#betterment",
+  "#diabetes",
+  "#beta",
+  "#between",
+  "#betrayal"
+ ],
+ "compliance": {
+  "blocked_hashtags": [
+   "casino",
+   "casinos",
+   "onlinecasino",
+   "casinoonline",
+   "betting",
+   "bet",
+   "bets",
+   "bettingtips",
+   "sportsbetting",
+   "sportsbet",
+   "slots",
+   "slot",
+   "slotmachine",
+   "gambling",
+   "gamble",
+   "poker",
+   "roulette",
+   "blackjack",
+   "jackpot",
+   "freespins",
+   "bonus",
+   "casinobonus",
+   "baccarat",
+   "lottery"
+  ],
+  "blocked_phrases": [
+   "bonus code",
+   "promo code",
+   "free spins",
+   "deposit bonus",
+   "sign up bonus",
+   "signup bonus",
+   "welcome bonus",
+   "guaranteed win",
+   "guaranteed wins",
+   "sure win",
+   "100% win",
+   "win big",
+   "bet now",
+   "play now",
+   "place your bet",
+   "jackpot",
+   "risk free bet",
+   "risk-free bet",
+   "cash out now",
+   "best casino",
+   "top casinos",
+   "join now and win"
+  ],
+  "needs_disclaimer_if": [
+   "casino",
+   "betting",
+   "gambling",
+   "sportsbook",
+   "wager"
+  ],
+  "disclaimer_patterns": [
+   "18+",
+   "not gambling advice",
+   "industry discussion"
+  ]
+ },
+ "hooks": {
+  "consumer_words_regex": "\\b(bet|bets|betting|jackpot|odds|casino bonus|free spins?|slots?|win big)\\b",
+  "topic_words_regex": "\\b(operator|operators|payment|payments|gateway|psp|licen[cs]e|licensing|regulat\\w*|compliance|kyc|aml|affiliate|platform|b2b|market|markets|supplier|igaming|acquisition|chargeback|bank|banks)\\b",
+  "topic_rule": "a B2B hook names the industry topic (operators, payments, licensing ...), never consumer play",
+  "consumer_rule": "hook uses consumer-gambling words (bet/jackpot/odds/slots/free spins/win big); open with B2B words instead"
+ },
+ "age_gate": "18+",
+ "rules_file": "RULES.md",
+ "legal_notes": [
+  "INDIA_LAW.md"
+ ]
+}

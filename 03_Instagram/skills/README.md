@@ -2,7 +2,7 @@
 
 <!-- Generated from team/roster.json. -->
 
-Every one of the 33 jobs (IG-00 to IG-32), carried by 7 agents, has a full spec here: who runs it, when (IST), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
+Every one of the 33 jobs (IG-00 to IG-32), carried by 7 agents, has a full spec here: who runs it, when (account time), inputs from the system and from the owner, steps, output, quality checks, approvals, escalation, learning and hand-offs. Seven lean agents carry these jobs (Option 2); the IG Manager can give any job its own agent when the load grows.
 
 Team documents built from the same roster: `team/DELIVERABLES.md`, `team/SCHEDULE.md`, `team/APPROVALS.md`, `team/OWNER_IO.md`, `team/ESCALATION.md`.
 
@@ -18,7 +18,7 @@ Install turns each `skills/<name>.md` into `.claude/skills/<name>/SKILL.md` (`py
 
 ## Map
 
-| ID | Skill | Job | Run by | When (IST) | Deliverables |
+| ID | Skill | Job | Run by | When (account time) | Deliverables |
 | --- | --- | --- | --- | --- | --- |
 | IG-00 | `ig-00-team-management` | Instagram Manager | ig-manager | Hourly tick (Python only, not an AI run, 0 tokens): Every hour (:02); Daily update: 20:00; Research brief (GD-01): Monday 14:00; Upskill (proposals only): Monday 15:00; Workflow, milestones, roadmap: on event; Pack review (GD-03): Daily 16:00; Weekly plan (runs ig-19, ig-20, ig-21): Sunday 10:00 | GD-01, GD-02, GD-10 |
 | IG-01 | `ig-01-trend-scout` | Trend Scout | researcher | Full scan: Monday 09:00 (job research-weekly); Refresh: Thursday 09:00 | GD-01, GD-02, GD-03 |

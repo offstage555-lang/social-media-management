@@ -212,7 +212,7 @@ def test_agents_get_no_postiz_access(acc, monkeypatch):
         assert x in deny
     monkeypatch.setenv("POSTIZ_API_KEY", "k"); monkeypatch.setenv("POSTIZ_API_URL", "u")
     assert not [k for k in runner.agent_env() if k.startswith("POSTIZ_")]
-    assert "--strict-mcp-config" in (TEAM / "src" / "smm" / "runner.py").read_text()
+    assert "--strict-mcp-config" in (TEAM.parent / "02_Common_Teams" / "engine" / "smm_core" / "runner.py").read_text()
     root = TEAM.parent
     for f in (root / ".mcp.json", root / ".claude" / "settings.json"):
         assert not f.exists() or "postiz" not in f.read_text().lower()
@@ -312,9 +312,9 @@ def test_linux_server_never_runs_sudo_and_gets_a_systemd_timer(tmp_path, monkeyp
     assert not any("sudo" in " ".join(map(str, x)) if isinstance(x, list) else "sudo" in str(x) for x in ran)
     monkeypatch.undo() if False else None
     msg = S.systemd(S.Ctx("demo", yes=True))
-    t = (tmp_path / "sd" / "offstage-smm-demo.timer").read_text()
+    t = (tmp_path / "sd" / "smm-demo.timer").read_text()
     assert "OnCalendar=*-*-* *:02:00" in t and "not enabled" in msg
-    assert "smm.runner tick --account demo" in (tmp_path / "sd" / "offstage-smm-demo.service").read_text()
+    assert "smm.runner tick --account demo" in (tmp_path / "sd" / "smm-demo.service").read_text()
 
 
 def test_rulebook_and_install_guide_say_postiz():

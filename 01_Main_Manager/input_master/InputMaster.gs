@@ -33,16 +33,66 @@ const CFG_DEFAULT = {
     Photo:  { id: '<03_PHOTO_FOLDER_ID>', name: '03_PHOTO' },
     Link:   { id: '<04_LINK_FOLDER_ID>', name: '04_LINK' }
   },
-  TZ: 'Asia/Calcutta',
+  TZ: '',            // empty = the Account Brief 'Timezone' answer, else the script's own timezone (D-27)
   MAX_UPLOAD_MB: 35
 };
 const CFG = (function () {
   try {
     const raw = PropertiesService.getScriptProperties().getProperty('IM_CFG');
-    if (raw) { const c = JSON.parse(raw); c.TZ = c.TZ || CFG_DEFAULT.TZ; c.MAX_UPLOAD_MB = c.MAX_UPLOAD_MB || CFG_DEFAULT.MAX_UPLOAD_MB; return c; }
+    if (raw) { const c = JSON.parse(raw); c.TZ = c.TZ || CFG_DEFAULT.TZ || accountTz_(c.SHEET_ID); c.MAX_UPLOAD_MB = c.MAX_UPLOAD_MB || CFG_DEFAULT.MAX_UPLOAD_MB; return c; }
   } catch (e) {}
+  CFG_DEFAULT.TZ = CFG_DEFAULT.TZ || accountTz_(CFG_DEFAULT.SHEET_ID);
   return CFG_DEFAULT;
 })();
+// The account's own timezone (D-27: no fixed zone in code): Account Brief 'Timezone', else the script's timezone.
+function accountTz_(sheetId) {
+  try {
+    const sh = SpreadsheetApp.openById(sheetId).getSheetByName('Account Brief');
+    const v = sh ? sh.getDataRange().getValues() : [];
+    for (let i = 1; i < v.length; i++) if (String(v[i][1]).trim().toLowerCase() === 'timezone' && String(v[i][2]).trim()) return String(v[i][2]).trim();
+  } catch (e) {}
+  return Session.getScriptTimeZone() || 'Etc/UTC';
+}
+// Account profile rows (D-27): one per question of 02_Common_Teams/onboarding/questions.json (section, field).
+// smm.onboard reads the answers from here first and asks the owner only what is still empty. Keep the two in step.
+const PROFILE_FIELDS = [
+  ['0. Account profile', 'Brand name'],
+  ['0. Account profile', 'Platforms we run'],
+  ['0. Account profile', 'Hosts (name | keywords | hashtags)'],
+  ['0. Account profile', 'Host in every video'],
+  ['0. Account profile', 'Niche (one line)'],
+  ['0. Account profile', 'Niche rules pack'],
+  ['0. Account profile', 'Audience regions'],
+  ['0. Account profile', 'Owner language'],
+  ['0. Account profile', 'Language'],
+  ['0. Account profile', 'Other languages'],
+  ['0. Account profile', 'Timezone'],
+  ['0. Account profile', 'Posting window'],
+  ['0. Account profile', 'Posts per day'],
+  ['0. Account profile', 'Approval mode'],
+  ['0. Account profile', 'Episode link goes to'],
+  ['0. Account profile', 'Episode link URL'],
+  ['0. Account profile', 'Guest tag/collab permission by'],
+  ['0. Account profile', 'How an enquiry should reach you'],
+  ['0. Platform: instagram', 'Instagram handle'],
+  ['0. Platform: instagram', 'Instagram account type'],
+  ['0. Platform: instagram', 'Instagram competitors'],
+  ['0. Platform: youtube', 'YouTube channel name'],
+  ['0. Platform: youtube', 'YouTube handle'],
+  ['0. Platform: youtube', 'YouTube competitors'],
+  ['0. Platform: facebook', 'Facebook page name'],
+  ['0. Platform: linkedin', 'LinkedIn leading profile'],
+  ['0. Platform: linkedin', 'LinkedIn company page'],
+  ['0. Platform: x', 'X handle'],
+  ['0. Platform: others', 'Other platforms']
+];
+function ensureProfileFields_() {
+  const sh = sh_(TAB.BRIEF); if (!sh) return 0;
+  const have = {}; sh.getDataRange().getValues().forEach(r => { have[s_(r[1]).toLowerCase()] = true; });
+  let n = 0;
+  PROFILE_FIELDS.forEach(f => { if (!have[f[1].toLowerCase()]) { sh.appendRow([f[0], f[1], '', '', '', '']); n++; } });
+  return n;
+}
 // Run once from the editor with the real IDs (kept in Script Properties, never in git).
 function configure(json) {
   const c = JSON.parse(json);
@@ -374,6 +424,7 @@ function setup() {
   Logger.log('Input Master init code (valid 60 minutes, type it into input_master.py init): ' + nonce);
   try { SpreadsheetApp.getUi().alert('Input Master init code (60 minutes): ' + nonce); } catch (e) {}
   ensureLaunchTabs_();
+  ensureProfileFields_();                              // D-27: the account profile questions, asked once
   logStrategyChanges_('Setup', 'System', 'Snapshot');  // first run only saves the snapshot
   return syncAll();
 }

@@ -164,7 +164,7 @@ From the audit you write (job `workflow-build`, right after `first-audit`, and a
 - **`accounts/<a>/instagram/MILESTONES.md`**: 30 / 60 / 90-day milestones with a number each (e.g. "first 10 posts", "200 followers - Trial Reels on", "first lead from DM").
 - **`accounts/<a>/instagram/ROADMAP.md`**: the steps to each milestone, with owner tasks listed separately.
 
-CUE shows these to the owner for one yes. The posting slots (IST) live in `accounts/<a>/postiz.json` `slots` (`smm.runner start` writes a default of 16 a day per platform, D-23; you propose changes, the owner sets them); every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
+CUE shows these to the owner for one yes. The posting slots (account time) live in `accounts/<a>/postiz.json` `slots` (`smm.runner start` writes a default of 16 a day per platform, D-23; you propose changes, the owner sets them); every scheduled post goes through Postiz via `tools/postiz_publish.py` (D-20). Then you follow them. Every Sunday you mark each milestone **on track / at risk / missed** with the number, and change the roadmap if needed (changes over 20% of the plan need the owner's yes).
 
 ## 5. Quality and error check (everything any agent makes)
 
@@ -178,7 +178,7 @@ Order for every output:
    - Alt text describes the post. On-screen text max 2 lines.
    - Share trigger is believable (who sends it to whom).
    - Facts: every number has a source in the research file.
-   - Brand voice from `PROFILE.md`; iGaming rules (C7).
+   - Brand voice from `PROFILE.md`; the niche pack's rules (C7).
 2a. **Review by the job's own skill and the research.** Use the review map below. Every rejection names the rule ID it broke
    (RR retention, HK hook, CL clip, F platform fact, C constitution) and the fix; "not good enough" without an ID is not a review.
    Verdicts in `02_Common_Teams/knowledge/retention/DIAGNOSIS_CHECKLIST.md` Part C format are written by the strategist (ig-19, posted reels:
@@ -266,7 +266,7 @@ sends exactly that text through the Meta Graph API, once, inside Meta's windows 
 | When | What | Channel |
 | --- | --- | --- |
 | Every run | the runner's state (`board/runner_state.json`) and one Activity Log row per job (job id and status) | file / sheet |
-| Daily 8 PM IST | 5-line summary to CUE: posts, numbers, queue, blocked, owner to-dos | CUE → owner |
+| Daily 8 PM account time | 5-line summary to CUE: posts, numbers, queue, blocked, owner to-dos | CUE → owner |
 | Friday | Analyst report + milestone status | CUE → owner |
 | Sunday | next week's plan (after the auditor's review) | CUE → owner for yes in chat |
 | Anything P1/P2 | immediately | CUE → owner |

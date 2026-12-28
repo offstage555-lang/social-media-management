@@ -12,7 +12,7 @@ Every post moves through these stages. A gate is a check that must pass before t
 | SEO DONE | IG-27 | Main keyword in caption line 1–2 and on-screen text; ≤ 5 exact-fit hashtags checked live (F4); custom alt text for images; location if relevant; tags only for people in the content with permission |
 | CHECKED | IG-07 + `smm.checker` | Brand QA PASS, policy PASS (originality, restricted goods, music rights, disclosure labels), facts PASS, legal PASS if regulated |
 | APPROVED | Owner in chat via CUE (`smm.approve`, D-17) | Ledger row in `board/approvals.csv` for this exact file and media version (C1); valid 48 h |
-| SCHEDULED | IG-29 | Time from IG-28; Postiz slot free (16 IST slots per day, D-23); Instagram's own 24-hour publishing limit OK; final file hash/version matches the approved one; labels set (paid partnership, AI) |
+| SCHEDULED | IG-29 | Time from IG-28; Postiz slot free (16 account time slots per day, D-23); Instagram's own 24-hour publishing limit OK; final file hash/version matches the approved one; labels set (paid partnership, AI) |
 | LIVE | IG-29 | Publish confirmed with post ID and link in the publish log |
 | REVIEWED | IG-10/IG-13/IG-14 | S72 and S7 results vs baseline in `analysis/` files, tagged with the slug, with one lesson or "no lesson yet" |
 

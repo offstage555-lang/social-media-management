@@ -1,6 +1,6 @@
 ---
 name: ig-25-story-design
-description: "IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Story brief Wednesday 16:00; Highlight covers on event (IST)."
+description: "IG-25 Story Designer. Design story sequences, interactive stickers and highlight covers that keep followers engaged daily and move them to replies, votes and link clicks. Runs: Story brief Wednesday 16:00; Highlight covers on event (account time)."
 ---
 
 # IG-25 Story Designer
@@ -28,9 +28,9 @@ description: "IG-25 Story Designer. Design story sequences, interactive stickers
 - Lean team agent: **writer (writes brief.json; the render job makes the frames; the owner posts stories)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 4 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Story brief | Plan has stories (job designs, for the whole week) | Wednesday 16:00 | as planned |
 | Highlight covers | New highlight (manual: inside the next designs job) | on event | - |

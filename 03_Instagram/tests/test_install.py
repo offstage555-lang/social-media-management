@@ -28,7 +28,7 @@ def test_install_copies(tmp_path):
     shutil.copytree(ROOT / "agents", tmp_path / "agents")
     shutil.copytree(ROOT / "skills", tmp_path / "skills")
     r = install(tmp_path)
-    assert r == {"agents": 7, "skills": 33, "cue_skills": 0}
+    assert {k: r[k] for k in ("agents", "skills", "cue_skills", "conflicts")} == {"agents": 7, "skills": 33, "cue_skills": 0, "conflicts": []}
     assert (tmp_path / ".claude" / "skills" / "ig-22-script-writing" / "SKILL.md").exists()
     assert (tmp_path / ".claude" / "agents" / "ig-manager.md").exists()
 
@@ -56,7 +56,7 @@ def test_install_keeps_other_teams_items_and_installs_cue_skills(tmp_path):
     other_agent.parent.mkdir(parents=True)
     other_agent.write_text("other team"); other_skill.write_text("other team")
     r = install(team)
-    assert r["cue_skills"] == 10 and (tmp_path / ".claude" / "skills" / "mm-plan" / "SKILL.md").exists()
+    assert r["cue_skills"] == 13 and (tmp_path / ".claude" / "skills" / "mm-plan" / "SKILL.md").exists()
     assert other_agent.exists() and other_skill.exists()
     (team / "skills" / "ig-31-dm-response.md").unlink()
     install(team)                                       # a removed skill is removed from .claude too

@@ -1,0 +1,73 @@
+{
+ "schema": 1,
+ "_example": "Example account settings (the first user of this repository). No secrets, no real IDs or handles: fill your own with python3 -m smm.onboard --account <a>.",
+ "brand_name": "OFFSTAGE",
+ "hosts": [
+  {
+   "name": "Harsh Raj Pandey",
+   "keywords": [
+    "Harsh Raj Pandey",
+    "Harsh Pandey",
+    "Harsh"
+   ],
+   "hashtags": [
+    "#HarshRajPandey",
+    "#HarshPandey"
+   ]
+  }
+ ],
+ "host_on_screen_default": true,
+ "niche": "B2B iGaming podcast with industry guests (operators, payments, licensing)",
+ "niche_pack": "igaming",
+ "audience_regions": [
+  "Europe and UK",
+  "LatAm",
+  "North America"
+ ],
+ "language": "English",
+ "other_languages": [
+  "Spanish",
+  "Portuguese"
+ ],
+ "timezone": "Asia/Kolkata",
+ "posting_window": "10:00-23:00",
+ "posts_per_day": 16,
+ "approval_mode": "pack",
+ "episode_link": {
+  "destination": "youtube",
+  "url": ""
+ },
+ "guest_permission_by": "owner",
+ "leads_to": "Meta Business Suite label",
+ "platforms": {
+  "instagram": {
+   "enabled": true,
+   "handle": "",
+   "account_type": "Business"
+  },
+  "youtube": {
+   "enabled": true,
+   "channel_name": "OFFSTAGE",
+   "handle": ""
+  },
+  "facebook": {
+   "enabled": false,
+   "page_name": ""
+  },
+  "linkedin": {
+   "enabled": true,
+   "lead_profile": "host",
+   "company_page": "OFFSTAGE"
+  },
+  "x": {
+   "enabled": false,
+   "handle": ""
+  },
+  "others": {
+   "enabled": false,
+   "list": []
+  }
+ },
+ "competitors": {},
+ "owner_language": "hinglish"
+}

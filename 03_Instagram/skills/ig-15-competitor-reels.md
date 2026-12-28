@@ -1,6 +1,6 @@
 ---
 name: ig-15-competitor-reels
-description: "IG-15 Competitor Reels Analyst. Find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying. Runs: Outlier analysis Monday 12:00 (IST)."
+description: "IG-15 Competitor Reels Analyst. Find which competitor reels beat that competitor's own normal level and the exact reasons why, so we learn patterns without copying. Runs: Outlier analysis Monday 12:00 (account time)."
 ---
 
 # IG-15 Competitor Reels Analyst
@@ -28,9 +28,9 @@ description: "IG-15 Competitor Reels Analyst. Find which competitor reels beat t
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Outlier analysis | After Monday research (job competitor-analysis) | Monday 12:00 | 1 a week |
 

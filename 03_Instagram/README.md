@@ -1,6 +1,6 @@
 # 03_Instagram: the Instagram team
 
-A lean AI team, run from Claude Code, that grows one Instagram account at a time. First account: OFFSTAGE (an iGaming B2B podcast).
+A lean AI team, run from Claude Code, that grows one Instagram account at a time, for any brand and niche (D-27: account facts from `accounts/<a>/config.json`; example profiles in `examples/accounts/`).
 
 The goal is simple: **ship good posts every week, learn from the numbers, and never post without the owner's yes.**
 
@@ -62,7 +62,7 @@ Nothing account-specific is ever stored in this repository, so the same repo ins
 
 ## Status
 
-Version 0.11: `python3 install.py` on Mac, Linux, Windows and Claude Code cloud (D-22, scheduler per OS via `smm.host`), indexed approval ledger with pack approvals (`smm.approve list --pack day`), daily caption batch and 16 IST slots per day (D-23), Graph API retries and rate-limit stop, comment/DM paging, auto-pause requests, atomic writes, Drive API fetch for cloud. Version 0.9: every tool in `team/tools.json`, one-command install (`install.sh`, `smm.setup_tools`), media frames/transcripts/cover candidates, photo inbox, hashtag search, news pull, renderer, Python numbers blocks for the analyst, publish spec check. Version 0.8: one approval ledger and command (`smm.approve`), media from Drive `INPUT/02_EDITED` with public links, comment and DM collection and approved-reply sending, hourly runner on the owner's MacBook with lock, sandbox, retry/loop policy and checkers on every step. Not yet run on a live account: follow `01_Main_Manager/setup/DEPLOY.md`.
+Version 0.11: `python3 install.py` on Mac, Linux, Windows and Claude Code cloud (D-22, scheduler per OS via `smm.host`), indexed approval ledger with pack approvals (`smm.approve list --pack day`), daily caption batch and 16 account time slots per day (D-23), Graph API retries and rate-limit stop, comment/DM paging, auto-pause requests, atomic writes, Drive API fetch for cloud. Version 0.9: every tool in `team/tools.json`, one-command install (`install.sh`, `smm.setup_tools`), media frames/transcripts/cover candidates, photo inbox, hashtag search, news pull, renderer, Python numbers blocks for the analyst, publish spec check. Version 0.8: one approval ledger and command (`smm.approve`), media from Drive `INPUT/02_EDITED` with public links, comment and DM collection and approved-reply sending, hourly runner on the owner's MacBook with lock, sandbox, retry/loop policy and checkers on every step. Not yet run on a live account: follow `01_Main_Manager/setup/DEPLOY.md`.
 
 ## Safety
 

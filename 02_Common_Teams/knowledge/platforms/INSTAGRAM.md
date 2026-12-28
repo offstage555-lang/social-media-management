@@ -2,7 +2,7 @@
 
 Read this first if you work on Instagram. It sums up our research in plain words; the detail and evidence sit in the source files. The live team rules are in `03_Instagram/rules/` (PLAYBOOK, PLATFORM_FACTS, COMPLIANCE_BLOCKLIST); where this digest and those rules differ, the team rules win until the owner approves a change.
 
-OFFSTAGE context: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: ignore India-specific timing, language and market tactics in the sources.
+Account context (D-27): read the account's profile (`accounts/<a>/config.json`: niche, niche pack, audience regions, language, timezone) and apply only what fits it. The notes below were researched for the example account OFFSTAGE (examples/accounts/offstage: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: ignore India-specific timing, language and market tactics in the sources.)
 
 Evidence tags: **[Official]** platform statement or help page · **[Verified]** checked against an official page in `research/cross_platform/V_verification.md` (number given) · **[Data]** third-party study of many posts · **[Creator]** creator or agency test or report · **[Opinion]**.
 
@@ -56,7 +56,7 @@ Source keys (under `../research/`): IG1 = `instagram/IG1_craft.md` · IG2 = `ins
 
 ## 8. Timing and cadence
 - Big studies disagree on best times; all agree weekdays beat weekends and the middle of the night is dead. Post 30-60 min before the audience is usually online (attributed to Mosseri via Buffer). [Data + Creator] (IG2 N16)
-- For OFFSTAGE's markets, test two weekday slots in the audience's local time: an EU/UK morning-to-midday slot and a slot that is EU late afternoon / Americas morning (roughly 13:00-16:00 UTC). The IST-based defaults in IG2 N16 were written with India in mind; drop the India part. Alternate slots for 2 weeks and keep the one with more reach and sends per reach. [Opinion, derived] (IG2 N16; see also `youtube/A2_growth.md` §4 for a UTC window)
+- For the brand's markets, test two weekday slots in the audience's local time: an EU/UK morning-to-midday slot and a slot that is EU late afternoon / Americas morning (roughly 13:00-16:00 UTC). The India-time-based defaults in IG2 N16 were written with India in mind; drop the India part. Alternate slots for 2 weeks and keep the one with more reach and sends per reach. [Opinion, derived] (IG2 N16; see also `youtube/A2_growth.md` §4 for a UTC window)
 - Cadence: a steady main grid (current team rule about 3 reels plus 1 carousel a week), extra volume through trial reels, each approved by the owner. [Creator] (IG2 N17)
 - Judge a post at 24 h, 72 h and 7 days. [Creator, Official freshness] (IG2 N1)
 
@@ -97,7 +97,7 @@ A "breakout" is 2x our median views. Insights now shows skip, share, like, save,
 - Scheduled and API posts may not get the Edits "optimised upload" path; compare one API reel with one Edits upload (unverified). (IG1 N15)
 
 ## 12. Things NOT to do
-- No OFFSTAGE logo or intro sting in the first 3 s. (IG2 N3)
+- No the brand logo or intro sting in the first 3 s. (IG2 N3)
 - No consumer-gambling words ("bet", "jackpot", "odds"), casino props, slot or betting-app screens; gambling content can be limited for non-followers. (IG1 N10; IG2 N2; `03_Instagram/rules/COMPLIANCE_BLOCKLIST.json`)
 - No visible watermark or end card from another editing app; Instagram's head said such posts get less distribution. [Official] (IG1 N15)
 - No text-only trial variants, no reposting exact duplicates as trials. (IG2 N8; V #12)
@@ -105,7 +105,7 @@ A "breakout" is 2x our median views. Insights now shows skip, share, like, save,
 - No third-party clips (conference panels, other shows). Our own footage only. (CLIP_RULES CL-52)
 - No unlabelled realistic AI visuals or voices. (V #28)
 - No relying on the old reel series-linking tool. (V #14)
-- No India-market tactics (Hindi dubbing tests, IST-first slots) for OFFSTAGE's main account.
+- No India-market tactics (Hindi dubbing tests, India-time-first slots) for the brand's main account.
 - No change to `03_Instagram/` from this digest without the owner's yes.
 
 ## Change log

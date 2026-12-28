@@ -1,6 +1,6 @@
 ---
 name: ig-08-audience-questions
-description: "IG-08 Audience Question Researcher. Collect the real questions, doubts and pain points of the audience, in their own words, so content answers what people actually want to know. Runs: Question scan Monday 09:00 (job research-weekly) (IST)."
+description: "IG-08 Audience Question Researcher. Collect the real questions, doubts and pain points of the audience, in their own words, so content answers what people actually want to know. Runs: Question scan Monday 09:00 (job research-weekly) (account time)."
 ---
 
 # IG-08 Audience Question Researcher
@@ -28,9 +28,9 @@ description: "IG-08 Audience Question Researcher. Collect the real questions, do
 - Lean team agent: **researcher (with community input)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Question scan | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 

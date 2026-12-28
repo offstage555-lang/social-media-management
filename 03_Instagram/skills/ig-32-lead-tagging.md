@@ -1,6 +1,6 @@
 ---
 name: ig-32-lead-tagging
-description: "IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass 10:00 and 18:00 (IST)."
+description: "IG-32 Lead Tagger. Find the people in comments and DMs who could become clients, partners, sponsors or guests, score them and log them so nobody is missed. Runs: Lead pass 10:00 and 18:00 (account time)."
 ---
 
 # IG-32 Lead Tagger
@@ -28,9 +28,9 @@ description: "IG-32 Lead Tagger. Find the people in comments and DMs who could b
 - Lean team agent: **community**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 2 for score 3, else 4 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Lead pass | Inside the comments and dms jobs | 10:00 and 18:00 | as needed |
 

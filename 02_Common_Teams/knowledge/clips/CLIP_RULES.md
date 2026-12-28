@@ -1,8 +1,10 @@
-# CLIP_RULES: picking, cutting and packaging OFFSTAGE interview clips
+# CLIP_RULES: picking, cutting and packaging interview clips
+
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
 
 Shared by every platform team (Instagram now; YouTube, Facebook, LinkedIn later) and by the clip picker, clip editor, caption QA and compliance agents. Built 24 Dec 2026 from our own paraphrased research. Nothing here is copied from a source.
 
-OFFSTAGE is a B2B iGaming interview podcast. Audience: industry people in EU/UK, LatAm and North America (not India). A clip is good when a payments, licensing or operator person would send it to a colleague.
+the brand is a B2B iGaming interview podcast. Audience: industry people in EU/UK, LatAm and North America (not India). A clip is good when a payments, licensing or operator person would send it to a colleague.
 
 Related files (read, don't duplicate):
 - Hook lines and hook types: `../hooks/HOOK_BANK.md` (HK-xx IDs).
@@ -49,7 +51,7 @@ Source keys (all under `../research/`):
 | CL-04 | Question 1 is never "how did you get here". Backstory comes later, if at all. | ALL | Opinion | RP B13 |
 | CL-05 | No "what does X mean to you" questions. Every abstract question asks for a named example. | ALL | Opinion | RP B14 |
 | CL-06 | In the last 5 minutes the host asks for a short redo of any clip target that came out long (for example a 3-minute answer asked again in about 45 seconds). | ALL | Opinion | RP B10 |
-| CL-07 | Before a well-known guest, list the 3 talking points they repeat on every show and write the OFFSTAGE angle that differs. Touring-guest answers make weak clips. | ALL | Creator-tested | RP A7 |
+| CL-07 | Before a well-known guest, list the 3 talking points they repeat on every show and write the the brand angle that differs. Touring-guest answers make weak clips. | ALL | Creator-tested | RP A7 |
 | CL-08 | Host reactions and real disagreement make clips. The host is allowed an opinion and an audible reaction; staged conflict is banned. | ALL | Opinion | R3D 7.3 rule 13; C7 examples (Jay Shetty, Flagrant); HOOK_BANK HK-27 |
 | CL-09 | Shoot so both 16:9 and 9:16 work: 9:16 frame guides on (or open gate), faces clear of the right and bottom UI zones, 1-2 people per vertical shot. | ALL | Opinion | RP C27; YSE N22 |
 | CL-10 | Keep a glossary of iGaming names and terms (operators, regulators, PSPs, people) updated before each recording. It feeds caption QA (CL-47). | ALL | House rule | RP D36 |
@@ -62,7 +64,7 @@ Source keys (all under `../research/`):
 | CL-12 | Prefer tension between people: a disagreement, a correction, a number that makes the host react, a confession. Pure explanation goes to LinkedIn only if it is useful (CL-35). | ALL | Opinion | R3D 7.3 rule 13; C7 rule 8 |
 | CL-13 | The moment must be funny, polarising (forces A or B), a surprising story or contrarian. Broad generic advice does not travel. | ALL | Creator-tested | C7 rule 8 |
 | CL-14 | Every candidate needs all three stages: hook, conflict/context, payoff. Reject a moment missing one. | ALL | Creator-tested | YSE N6 |
-| CL-15 | Stranger test: the clip makes sense to someone who has never heard of OFFSTAGE or the guest. If it needs more than about 60-90 s of earlier context, don't clip it. | ALL | Opinion | C7 rule 7; R3D 7.3 rule 7; A4 §4 |
+| CL-15 | Stranger test: the clip makes sense to someone who has never heard of the brand or the guest. If it needs more than about 60-90 s of earlier context, don't clip it. | ALL | Opinion | C7 rule 7; R3D 7.3 rule 7; A4 §4 |
 | CL-16 | Prefer moments where the guest shows a physical thing (document, screen, chart, device). | ALL | Data study (one channel) | C1-R4 |
 | CL-17 | Clip moments that are not already in the episode title or thumbnail, so each clip is a new way in. | YS, IG | Opinion | R3D 7.3 rule 20 |
 | CL-18 | Only about 1 in 8 minutes of a recording is clip-worthy. Propose 8-10 candidates with timestamps and a hook line; a human picks 3-5 to ship. Up to 10-20 strong clips from a great episode, never 50 weak ones. | ALL | Creator-tested | L2 F9; C7 rule 14 |
@@ -92,7 +94,7 @@ Source keys (all under `../research/`):
 | CL-32 | Never cut a qualifier off a claim ("in some markets", "for licensed operators", "under the current rule"). Legal, licensing and AML lines get a meaning check every time. | ALL | Opinion (one strong case) | R3D 7.3 rule 15; library row 93 |
 | CL-33 | Keep the pause before a reveal. Cut dead air and off-topic tangents. Keep human moments (a laugh, a small fumble); don't scrub every "um". | ALL | Creator-tested | C7 rule 5; R3D 7.3 rule 14; library row 372 |
 
-Note on a conflict: one LinkedIn source (L2 F9) says good clips are sometimes joined from parts of several sentences by a human editor. Our rule CL-31 still stands: for OFFSTAGE, joins happen only within one continuous answer, and any join that a viewer could read differently goes to the guest for approval (CL-49).
+Note on a conflict: one LinkedIn source (L2 F9) says good clips are sometimes joined from parts of several sentences by a human editor. Our rule CL-31 still stands: for the brand, joins happen only within one continuous answer, and any join that a viewer could read differently goes to the guest for approval (CL-49).
 
 ## 5. First frame
 
@@ -100,7 +102,7 @@ Note on a conflict: one LinkedIn source (L2 F9) says good clips are sometimes jo
 |---|---|---|---|---|
 | CL-34 | Frame 1 is the guest's face, in the chair, already mid-sentence on the claim. Never b-roll, a logo, a studio wide shot, an announcer card or the host's intro. | ALL | Creator-tested (DOAC A/B, no numbers) + Data study (one channel) | C7 rule 1; R3D 7.3 rule 1; C1-R2; library rows 62, 91, 377 |
 | CL-35 | Full-frame vertical close-up. No letterbox, no black bars, no static Zoom split grid. | YS, IG, FB | Data study (one channel) | C1-R2; R3D 7.3 rule 8; library rows 99, 427 |
-| CL-36 | No OFFSTAGE logo, name or sting in the first 3 s. Branding goes in a lower third or a short end card. | ALL | Creator-tested with numbers | IG2 N3 |
+| CL-36 | No the brand logo, name or sting in the first 3 s. Branding goes in a lower third or a short end card. | ALL | Creator-tested with numbers | IG2 N3 |
 | CL-37 | One text hook in frame 1: under 7 words, upper third, readable with sound off, a claim in the guest's voice (never "reveals", "opens up", "talks about"). Hook wording: see `../hooks/HOOK_BANK.md`. | ALL | Data study (one channel) | C1-R1; R3D 7.4 item 1; YSE N14 |
 | CL-38 | B2B framing must be visible and audible in the first seconds (payments, licensing, compliance, operators). No casino props, slot screens, chips or betting apps anywhere in frame, so platforms don't match the clip to consumer gamblers. | IG, FB, YS, LI | Official (Meta reads topic from speech, text and objects) + Opinion | IG1 N10; IG2 N2; F1 F1 |
 
@@ -120,7 +122,7 @@ Note on a conflict: one LinkedIn source (L2 F9) says good clips are sometimes jo
 |---|---|---|---|---|
 | CL-44 | Captions are burned in and proofread: 1-3 words at a time, one line, bold brand sans-serif, one highlight colour on the key word (number, market, money). | YS, IG, FB, LI | Opinion (consistent) | R3D 7.3 rule 10; YSE N13; IG1 N16 |
 | CL-45 | Caption position: middle third, clear of the platform UI. On 1080x1920 keep key text and faces roughly inside x 65-1015, y 270-1248 (Meta's ad safe zone, applied to organic). | IG, FB, YS | Official for ads, applied by us | V #17; YSE N13 |
-| CL-46 | Captions are styled for OFFSTAGE, not a default AI preset; identical auto-clipper captions blend into the feed. Save one style preset and use it everywhere. | ALL | Opinion | C7 rule 10; C1-R3 |
+| CL-46 | Captions are styled for the brand, not a default AI preset; identical auto-clipper captions blend into the feed. Save one style preset and use it everywhere. | ALL | Opinion | C7 rule 10; C1-R3 |
 | CL-47 | Every proper noun (operator, regulator, PSP, person, market) is checked against the glossary. Auto-captions get about 80% of words right and mishear iGaming names. | ALL | Opinion + Creator-tested | R3D 7.3 rule 10; RP D36 |
 | CL-48 | LinkedIn gets restrained captions (no bouncing karaoke). Busy text styles only where the platform's culture expects them. On-screen text stays up at least as long as it takes to read aloud. | LI, ALL | Opinion; "no flashing text" is a creator report, not an Instagram rule | R3D 7.3 rule 11; V #16 |
 
@@ -129,9 +131,9 @@ Note on a conflict: one LinkedIn source (L2 F9) says good clips are sometimes jo
 | ID | Rule | Tags | Evidence | Source |
 |---|---|---|---|---|
 | CL-49 | The guest approves clips before they go out: which clips, the quote cards, and tagging them or their company. Log the approval (Y/N) on the episode checklist. | ALL | House rule (LinkedIn policy checklist) | L1 §5 item 12; RLI N1 |
-| CL-50 | Send a thank-you, release date and release form within 1 day of recording. Whether OFFSTAGE needs a standard release (distribution, sponsor use, employer logo) is still an open legal question. | ALL | Opinion | RP B18 and §5 Q2 |
+| CL-50 | Send a thank-you, release date and release form within 1 day of recording. Whether the brand needs a standard release (distribution, sponsor use, employer logo) is still an open legal question. | ALL | Opinion | RP B18 and §5 Q2 |
 | CL-51 | Collab or co-author posts with the guest: the guest has approved the exact text before the invite is sent, because on LinkedIn the collaborator cannot edit it. | LI, IG, FB | Creator-tested | RLI N1; IG2 N13; FBR N15 |
-| CL-52 | Clips use only OFFSTAGE's own recordings. Never clip another podcast, a conference panel or news footage, even with credit. Platforms cut reach for re-uploaded or lightly edited third-party clips. | ALL | Official (YouTube, Meta) | YSE N1; F1 F3 |
+| CL-52 | Clips use only the brand's own recordings. Never clip another podcast, a conference panel or news footage, even with credit. Platforms cut reach for re-uploaded or lightly edited third-party clips. | ALL | Official (YouTube, Meta) | YSE N1; F1 F3 |
 | CL-53 | B2B wording only. Never "bet", "jackpot", "odds", bonuses, a call to play, or an operator shown as somewhere to play. Claim clips about named companies or regulators get a legal look first. Full rule list: `../hooks/HOOK_BANK.md` compliance section. | ALL | House rule + Official policies | HOOK_BANK; A4 §5; L1 §5 |
 | CL-54 | Label any realistic AI visual or voice (dubbed guest voice, voice clone). AI captions and noise cleanup need no label. | IG, FB, ALL | Official (via press) | V #28; F1 F14 |
 
@@ -158,7 +160,7 @@ Open: TikTok-style payouts push creators past 60 s, while clippers argue a clip 
 | CL-62 | Never ship a raw AI clip without a hook pass (new first line, title card, brand captions). | ALL | Creator-tested | library row 263; C7 rule 10 |
 | CL-63 | No editor watermark or end card from the tool (CapCut, Opus, Submagic etc.). Instagram shows clips with another app's visible watermark to fewer people. | IG, FB, ALL | Official (Instagram head, on record) | IG1 N15 |
 | CL-64 | AI summaries, quote cards and teaser text must quote a transcript timestamp. AI tools invent claims. | ALL | Creator-tested | RP D36 |
-| CL-65 | Before buying a clipping tool, run one OFFSTAGE episode through 2-3 tools and score each clip on interest, crop quality, fix time and number to review. | ALL | Creator-tested | YSE N8 |
+| CL-65 | Before buying a clipping tool, run one the brand episode through 2-3 tools and score each clip on interest, crop quality, fix time and number to review. | ALL | Creator-tested | YSE N8 |
 | CL-66 | Every automated edit ends with a contact sheet of frames and a frame-level QA step before the final render. | ALL | Creator-tested | RP D29 |
 
 ## 11. Packaging and release

@@ -1,6 +1,6 @@
 ---
 name: ig-27-seo-optimization
-description: "IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO (post pack) Daily 14:00 (IST)."
+description: "IG-27 SEO Optimizer. Make each post findable in Instagram search and recommendations through keywords, hashtags, alt text, on-screen text and location. Runs: SEO (post pack) Daily 14:00 (account time)."
 ---
 
 # IG-27 SEO Optimizer
@@ -28,9 +28,9 @@ description: "IG-27 SEO Optimizer. Make each post findable in Instagram search a
 - Lean team agent: **writer**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | SEO (post pack) | Inside the captions job | Daily 14:00 | per post |
 
@@ -76,14 +76,14 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Adds a location tag when it fits the target market.
 5. Lists accounts to tag or collaborate with, only when the content features them and permission exists.
 6. Checks every hashtag is not banned or broken.
-7. When Harsh hosts or appears (keywords Harsh Raj Pandey, Harsh Pandey, Harsh stay in the caption): adds #HarshRajPandey #HarshPandey to the hashtags. These two name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a).
+7. When a host from the profile hosts or appears (the host's name keywords stay in the caption): adds the profile's host name hashtags. These name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a).
 
 ## 7. Output
 
 Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives`. Outputs stay in `accounts/<a>/instagram/` on the owner's MacBook (never in git); the runner logs one Activity Log row per job in the Input Master sheet (job id and status only, no contents).
 
 ```
-Hashtags: <0-2 topic tags> + #HarshRajPandey #HarshPandey when the host is in the post (name tags not counted in the cap)
+Hashtags: <0-2 topic tags> + the profile's host name hashtags when the host is in the post (name tags not counted in the cap)
 Alt text: <plain description>
 Location: <real or none>
 Tags: <guest, collab>
@@ -91,15 +91,15 @@ Tags: <guest, collab>
 
 ## 8. Quality checks
 
-Code: python -m smm.checker (alt text not a keyword list, no gambling tags)
+Code: python -m smm.checker (alt text not a keyword list, no hashtags the niche pack blocks)
 
 IG Manager review (work is rejected if any is false):
 - Keyword placement, hashtags, alt text and location are set and checked.
 - Main keyword: caption L1–2, on-screen text, alt text.
-- At most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a); each topic tag from the bank and checked live today.
+- At most 4 hashtags: 0-2 topic tags + the host's 2 name tags (from the profile, `hosts`) (PLAYBOOK §6a); each topic tag from the bank and checked live today.
 - Location set when it helps local search.
 - Tags only for people in the content with permission; collab invite noted.
-- Host in the post: #HarshRajPandey and #HarshPandey are in the hashtags, and the topic hashtags are still 0-2.
+- Host in the post: the profile's host name hashtags are in the hashtags, and the topic hashtags are still 0-2.
 
 Common mistakes this role avoids:
 - More hashtags than the cap: at most 4 (0-2 topic + 2 name tags; F4, PLAYBOOK §6a).

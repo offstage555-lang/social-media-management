@@ -1,6 +1,6 @@
 ---
 name: ig-29-publishing
-description: "IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish Every hour (IST)."
+description: "IG-29 Publisher (Python). Schedule only approved posts, in the right slot, with every element correct, and keep an exact publish log. Runs: Publish Every hour (account time)."
 ---
 
 # IG-29 Publisher (Python)
@@ -12,7 +12,7 @@ description: "IG-29 Publisher (Python). Schedule only approved posts, in the rig
 | | |
 | --- | --- |
 | **Ye kya karta hai** | Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20). |
-| **Aapko kya dena hai** | Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, IST). Har post par: sirf aapki haan. |
+| **Aapko kya dena hai** | Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, account time). Har post par: sirf aapki haan. |
 | **Aapko kya milega** | Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai. |
 | **Aapki approval** | **Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14). |
 | **Aapko kab batayega** | Publish fail ho: same hour. Approval 48 ghante purani: expire. |
@@ -28,9 +28,9 @@ description: "IG-29 Publisher (Python). Schedule only approved posts, in the rig
 - Lean team agent: **publisher (Python); ig-manager starts it**, model **none (0 tokens)**.
 - Appointed by: IG Manager, through the queue, priority 2 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Publish | Owner approval recorded (job publish-due, hourly) | Every hour | per post |
 
@@ -43,7 +43,7 @@ description: "IG-29 Publisher (Python). Schedule only approved posts, in the rig
 | --- | --- | --- |
 | Approved post + approval ledger | accounts/<a>/instagram/board/approvals.csv | Yes |
 | Edited reel and cover | INPUT/02_EDITED (config.json edited_inbox, D-16) | Yes |
-| Slot | post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 IST, 16 a day, D-24); a slot missed while the PC was off moves to the next free one | Yes |
+| Slot | post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 account time, 16 a day, D-24); a slot missed while the PC was off moves to the next free one | Yes |
 | Postiz API URL + key, Instagram channel id | accounts/<a>/.env (POSTIZ_API_URL, POSTIZ_API_KEY) and accounts/<a>/postiz.json | Yes |
 
 Knowledge it must read before working (the research the team learned from; see `02_Common_Teams/knowledge/README.md`):

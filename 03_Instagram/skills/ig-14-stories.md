@@ -1,6 +1,6 @@
 ---
 name: ig-14-stories
-description: "IG-14 Own Stories Analyst. Find how our stories perform frame by frame: who finishes them, where people skip or leave, and which stickers get replies. Runs: Weekly section Friday 10:00 (IST)."
+description: "IG-14 Own Stories Analyst. Find how our stories perform frame by frame: who finishes them, where people skip or leave, and which stickers get replies. Runs: Weekly section Friday 10:00 (account time)."
 ---
 
 # IG-14 Own Stories Analyst
@@ -28,9 +28,9 @@ description: "IG-14 Own Stories Analyst. Find how our stories perform frame by f
 - Lean team agent: **analyst**, model **haiku**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly section | Only if stories were posted | Friday 10:00 | 1 a week |
 

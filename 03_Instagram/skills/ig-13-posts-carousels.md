@@ -1,6 +1,6 @@
 ---
 name: ig-13-posts-carousels
-description: "IG-13 Own Posts and Carousel Analyst. Find which of our feed posts and carousels get saved, shared and swiped through, and why, so designs and topics improve. Runs: Weekly section Friday 10:00 (IST)."
+description: "IG-13 Own Posts and Carousel Analyst. Find which of our feed posts and carousels get saved, shared and swiped through, and why, so designs and topics improve. Runs: Weekly section Friday 10:00 (account time)."
 ---
 
 # IG-13 Own Posts and Carousel Analyst
@@ -28,9 +28,9 @@ description: "IG-13 Own Posts and Carousel Analyst. Find which of our feed posts
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly section | Only if a carousel or image post has 7-day data | Friday 10:00 | 1 a week |
 

@@ -50,7 +50,7 @@
 
 ## Aapko kya milega
 
-| When (IST) | What |
+| When (account time) | What |
 | --- | --- |
 | Daily 20:00 | 5-line update |
 | Daily 10:00, 18:00 | Comment drafts to approve in chat (DMs 4 times) |
@@ -63,7 +63,7 @@
 
 | ID | Agent | What you get |
 | --- | --- | --- |
-| IG-00 | Instagram Manager | Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein. |
+| IG-00 | Instagram Manager | Roz 20:00 account time ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein. |
 | IG-01 | Trend Scout | Weekly plan mein picks. |
 | IG-02 | Trending News Scout | Badi khabar par ek post idea (Idea Proposals tab). Monday ko platform badlav ka note weekly plan mein. |
 | IG-03 | Hook Researcher | Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai. |
@@ -82,7 +82,7 @@
 | IG-16 | Competitor Posts Analyst | Monday brief mein ek carousel idea. |
 | IG-17 | Audience Analyst | Mahine mein ek baar: audience sahi hai ya galat, report mein. |
 | IG-18 | Growth Tracker | Friday report ka pehla hissa: on track / at risk / missed, aur sabse bada lever. |
-| IG-19 | Content Strategist | **Sunday 12:30 IST** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
+| IG-19 | Content Strategist | **Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
 | IG-20 | Differentiation Strategist | Plan mein har topic ke saath ek line: 'hum alag kyun'. |
 | IG-21 | Content Planner | Calendar (sheet + Drive), aur Owner To-do mein recording aur approval ki dates. |
 | IG-22 | Script Writer | Recording brief Tuesday 10:00 (one per reel that needs new footage; record only after the draft review, Tuesday 12:00). |

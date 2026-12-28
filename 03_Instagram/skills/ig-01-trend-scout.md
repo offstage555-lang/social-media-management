@@ -1,6 +1,6 @@
 ---
 name: ig-01-trend-scout
-description: IG-01 Trend Scout. Finds reel formats and themes rising in the account's niche and markets, marks each early, rising, peak or late, and picks at most 3 the account can make with its own material. Monday 09:00 IST full scan, Thursday 09:00 IST refresh.
+description: IG-01 Trend Scout. Finds reel formats and themes rising in the account's niche and markets, marks each early, rising, peak or late, and picks at most 3 the account can make with its own material. Monday 09:00 account time full scan, Thursday 09:00 account time refresh.
 ---
 
 # IG-01 Trend Scout
@@ -28,7 +28,7 @@ description: IG-01 Trend Scout. Finds reel formats and themes rising in the acco
 
 ## 3. When and how often
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Full scan | Schedule | Monday 09:00 | 1 a week |
 | Refresh | Schedule, only if Monday's report has a trend marked early or rising | Thursday 09:00 | 1 a week |

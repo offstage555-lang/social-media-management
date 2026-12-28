@@ -1,6 +1,6 @@
 ---
 name: ig-30-comment-response
-description: IG-30 Comment Responder. Sorts every new comment, drafts short replies from approved templates and FAQ, flags leads and sensitive comments, and suggests spam to hide. Runs 10:00 and 18:00 IST (crisis check every hour); the owner approves each reply in chat and only then the system sends that exact text through the Meta API (D-18).
+description: IG-30 Comment Responder. Sorts every new comment, drafts short replies from approved templates and FAQ, flags leads and sensitive comments, and suggests spam to hide. Runs 10:00 and 18:00 account time (crisis check every hour); the owner approves each reply in chat and only then the system sends that exact text through the Meta API (D-18).
 ---
 
 # IG-30 Comment Responder
@@ -11,7 +11,7 @@ description: IG-30 Comment Responder. Sorts every new comment, drafts short repl
 | --- | --- |
 | **Ye kya karta hai** | Har naye comment ko padhta hai: sawaal, tareef, shikayat, lead, spam ya sensitive. Sawaal aur tareef ke liye chhota reply draft banata hai. Lead aur sensitive comments alag nikaal deta hai. |
 | **Aapko kya dena hai** | Ek baar: **reply templates** aur **FAQ ke jawab** (system pehle se draft karke dega, aap haan/na/badlaav bologe). Lead kahan bhejni hai (Account Brief). Spam ke rules (kaunse comment hide karne hain). |
-| **Aapko kya milega** | Din mein 2 baar (10:00 aur 18:00 IST) CUE ki report mein **reply drafts**: comment, draft reply, ek ID. Lead ya shikayat ho to CUE turant batayega. |
+| **Aapko kya milega** | Din mein 2 baar (10:00 aur 18:00 account time) CUE ki report mein **reply drafts**: comment, draft reply, ek ID. Lead ya shikayat ho to CUE turant batayega. |
 | **Aapki approval** | **Har reply par aapki haan** (C1), chat mein CUE ko ("R-xxxxxx haan"). Haan ke baad system wahi text Meta API se bhejta hai, ek hi baar (D-18). Badalna ho to apna text bolo, wahi jayega. |
 | **Aapko kab batayega** | Lead (score 3) ya shikayat/legal/crisis comment: same ghante. Draft 24 ghante se zyada pending: reminder. Normal drafts: din mein 2 baar. |
 
@@ -28,7 +28,7 @@ description: IG-30 Comment Responder. Sorts every new comment, drafts short repl
 
 ## 3. When and how often
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Daily round | Schedule, only if new comments exist (job comments) | 10:00 and 18:00 | 2 a day |
 | New post round | Covered by the next daily round (comments are collected every hour by tools/community_collect.py) | as due | 1 per post |
@@ -85,7 +85,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 File: `accounts/<a>/instagram/community/IG_comment-drafts_YYYY-MM-DD_<HHMM>.md` (stays on the owner's machine or the private state repo, never in git or the shared Drive).
 
 ```
-# Comment drafts — IG-30 — <date> <time IST>
+# Comment drafts — IG-30 — <date> <time account time>
 ## item <comment id>
 kind: comment_reply            (or private_reply: a one-time DM to the commenter, within 7 days)
 target: <comment id>
@@ -126,11 +126,11 @@ IG Manager review: tone matches the voice; criticism never argued; every sensiti
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| Drafts ready | Owner (CUE's report, Karna hai), IG Manager (Activity Log) | 10:00 and 18:00 IST |
+| Drafts ready | Owner (CUE's report, Karna hai), IG Manager (Activity Log) | 10:00 and 18:00 account time |
 | Lead score 3 | IG-32 → CUE → owner | Same hour |
 | Sensitive or crisis comment | IG Manager → CUE → owner; P1 pauses posting if it is a crisis (D-06) | Same hour |
 | FAQ gap | IG Manager → CUE asks the owner for the answer once (AI Questions tab) | Daily summary |
-| Drafts waiting more than 24 hours | CUE reminder | Daily 20:00 IST |
+| Drafts waiting more than 24 hours | CUE reminder | Daily 20:00 account time |
 
 ## 11. Errors and recovery
 

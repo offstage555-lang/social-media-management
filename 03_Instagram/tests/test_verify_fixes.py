@@ -133,7 +133,7 @@ def test_b4_sandbox_covers_git_hooks_claude_settings_home_and_cli_is_restricted(
     assert not (acc.root / ".git" / "hooks" / "pre-commit").exists() and not (acc.root / ".claude" / "settings.local.json").exists()
     assert not (home / "Library" / "LaunchAgents" / "x.plist").exists() and (home / ".zshrc").read_text() == "ok\n"
     assert "metrics_calc" not in runner.CHECK_TOOLS
-    src = (TEAM / "src" / "smm" / "runner.py").read_text()
+    src = (TEAM.parent / "02_Common_Teams" / "engine" / "smm_core" / "runner.py").read_text()
     assert '"--restricted", "--tools", agent_tools(job["agent"])' in src
     for ag in ("ig-manager", "researcher", "auditor", "analyst", "writer", "clip-finder", "community"):
         assert set(runner.agent_tools(ag).split(",")) <= set(runner.AI_TOOLS.split(",")), ag

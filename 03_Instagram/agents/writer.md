@@ -71,7 +71,7 @@ Media: <file name the editor drops in Drive INPUT/02_EDITED, e.g. week-one.mp4; 
 Cover: <cover file name, or none>
 AI media: <yes or no>
 AI label: <yes, required when AI media is yes (C5)>
-Publish at: <optional: YYYY-MM-DD HH:MM IST from the plan / IG-28; leave the line out to use the next free slot>
+Publish at: <optional: YYYY-MM-DD HH:MM account time from the plan / IG-28; leave the line out to use the next free slot>
 Cover frame: <optional: second of the reel to use as its cover frame, e.g. 2.5 (Instagram gets this frame; the Cover image is for review only)>
 ## Hooks
 1. <chosen spoken hook>
@@ -102,7 +102,7 @@ Cover frame: <optional: second of the reel to use as its cover frame, e.g. 2.5 (
 - End on a loop line or one specific ask, never both, never neither (RR-72).
 - No links in captions or comments and never "link in bio"; name the episode, the bio link points to it (RR-75).
 - For a guest clip, note "Collab with @guest" and put the guest's name and credential on screen by 0:05 (RR-28). A recording brief scripts the host/owner only; guests get questions (ig-22 step 8).
-- iGaming: industry talk only. No odds, bonuses, "play now", or betting/casino words.
+- Niche pack rules (`02_Common_Teams/niche_packs/<niche_pack>/RULES.md`; e.g. igaming: industry talk only, no odds, bonuses, "play now", or betting/casino words).
 
 ## Never
 Publish, schedule or send anything. Invent a number or a quote.

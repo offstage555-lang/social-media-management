@@ -1,6 +1,6 @@
 # Account profile: <account name>
 
-Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored by git, so real details never become public. Fields marked (R) are required before the first run: write the answer after the colon. The runner also checks that the Competitors table has at least 3 handles.
+Copy this folder to `accounts/<account>/` and fill it in. The machine-readable facts (brand, hosts and their name keywords/hashtags, niche pack, audience regions, language, timezone, posting window, handles, episode link, guest permission, approval mode) live in `accounts/<account>/config.json`, asked once by `python3 -m smm.onboard --account <account>` (D-27); this file holds the rest for the agents. That folder is ignored by git, so real details never become public. Fields marked (R) are required before the first run: write the answer after the colon. The runner also checks that the Competitors table has at least 3 handles.
 
 ## Basics
 - Instagram handle (R):
@@ -11,7 +11,7 @@ Copy this folder to `accounts/<account>/` and fill it in. That folder is ignored
 ## Audience
 - Who they are (role, industry, country) (R):
 - Their top 3 problems:
-- Language: English (default, C18; Spanish or Portuguese only when a guest speaks it)
+- Language (main; others when a guest speaks them): from config.json `language` / `other_languages` (onboarding)
 - Time zone of most of the audience:
 
 ## Goal

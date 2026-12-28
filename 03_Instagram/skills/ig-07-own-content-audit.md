@@ -1,6 +1,6 @@
 ---
 name: ig-07-own-content-audit
-description: "IG-07 Own Content Quality Auditor. Give an honest quality score to our own content against the brand standard and the best in the niche, review every draft script before the IG Manager sees it, and name the fixes. Runs: Weekly post audit Monday 10:00; Full account audit on event; Draft review Tuesday 12:00; Plan review Sunday 12:00 (IST)."
+description: "IG-07 Own Content Quality Auditor. Give an honest quality score to our own content against the brand standard and the best in the niche, review every draft script before the IG Manager sees it, and name the fixes. Runs: Weekly post audit Monday 10:00; Full account audit on event; Draft review Tuesday 12:00; Plan review Sunday 12:00 (account time)."
 ---
 
 # IG-07 Own Content Quality Auditor
@@ -28,9 +28,9 @@ description: "IG-07 Own Content Quality Auditor. Give an honest quality score to
 - Lean team agent: **auditor**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (3 at a new account and for draft review) (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly post audit | Only if we posted last week (job weekly-audit) | Monday 10:00 | 1 a week |
 | Full account audit | New account (job first-audit), then every 90 days (job audit-90) | on event | 1 per 90 days |

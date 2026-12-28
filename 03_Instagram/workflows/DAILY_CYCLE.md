@@ -1,4 +1,4 @@
-# Daily cycle (IST)
+# Daily cycle (account time)
 
 launchd on the owner's MacBook runs `python3 -m smm.runner tick --account <a>` every hour (D-15; `01_Main_Manager/setup/DEPLOY.md`).
 A tick takes `board/tick.lock` (one tick at a time), runs every due Python job (0 tokens, not counted), then at most 3 AI jobs

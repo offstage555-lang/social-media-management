@@ -3,7 +3,7 @@
 
 Checks a post file (caption / post pack .md or .txt) and optionally the video:
   - hashtags: at most 5 (PLATFORM_FACTS F4; we use 0-2, PLAYBOOK §6)
-  - regulated niche (e.g. iGaming, from PROFILE.md "Regulated:" line or --niche): blocked hashtags and phrases
+  - regulated niche (the account profile's niche_pack, 02_Common_Teams/niche_packs, or --niche): blocked hashtags and phrases
     (bonus codes, free spins, win claims ...) and an 18+ / industry-talk disclaimer when gambling words appear (F22, C7)
   - reel length: at most 180 s if --video is given or "Duration:" is in the file (F14)
   - AI media: if the file says "AI media: yes", it must also say "AI label: yes" (F15, C5)
@@ -13,7 +13,7 @@ Checks a post file (caption / post pack .md or .txt) and optionally the video:
 --root is the repo root (where accounts/ lives; default: the HIVE_ROOT env var, else the current folder). SMM_ROOT is not read here.
 
 Usage:
-  python3 03_Instagram/tools/compliance_check.py --file <post.md> [--video clip.mp4] [--account <a>] [--niche igaming] [--json]
+  python3 03_Instagram/tools/compliance_check.py --file <post.md> [--video clip.mp4] [--account <a>] [--niche <pack id>] [--json]
 Exit code 0 = PASS (warnings allowed), 1 = FAIL. The IG Manager runs it on every post before it goes to the owner (pack job).
 Standard library only (ffprobe used for --video if installed).
 """
@@ -27,7 +27,16 @@ HASHTAG = re.compile(r"(?<![\w&])#([A-Za-z0-9_]+)")
 
 
 def load_rules(root, account):
+    """Platform rules (COMPLIANCE_BLOCKLIST.json) + every niche pack's compliance block (D-27) + the account's own
+    accounts/<a>/instagram/compliance.json (same keys)."""
+    import _common  # noqa: F401
+    from smm_core import niche as _niche
     rules = json.loads(DEFAULT_LIST.read_text(encoding="utf-8"))
+    rules.setdefault("regulated_niches", {})
+    for pid in _niche.available():
+        comp = _niche.pack(pid).get("compliance") or {}
+        if any(comp.values()):
+            rules["regulated_niches"].setdefault(pid, comp)
     if root and account:
         extra = Path(root) / "accounts" / account / "instagram" / "compliance.json"
         if extra.exists():
@@ -43,15 +52,21 @@ def load_rules(root, account):
 def niches_for(root, account, forced):
     if forced:
         return [n.strip().lower() for n in forced.split(",") if n.strip()]
-    if root and account:
-        prof = Path(root) / "accounts" / account / "PROFILE.md"
-        if prof.exists():
-            t = prof.read_text(encoding="utf-8", errors="ignore").lower()
-            found = []
-            if re.search(r"igaming|gambling|casino|betting|sportsbook", t):
-                found.append("igaming")
-            return found
-    return []
+    import _common  # noqa: F401
+    from smm_core import niche as _niche, profile as _profile
+    if root and account:                               # the profile's niche_pack; an old account: its PROFILE.md words
+        acc = Path(root) / "accounts" / account
+        _profile.activate(acc)
+        pid = _niche.active_id()
+        if pid:
+            return [pid]
+        prof = acc / "PROFILE.md"
+        if prof.exists() and not (acc / "config.json").exists():
+            found = _niche.detect(prof.read_text(encoding="utf-8", errors="ignore"))
+            return [found] if found else []
+        return []
+    pid = _niche.active_id()
+    return [pid] if pid else []
 
 
 def video_seconds(path):

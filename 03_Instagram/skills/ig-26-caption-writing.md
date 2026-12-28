@@ -1,6 +1,6 @@
 ---
 name: ig-26-caption-writing
-description: "IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption (post pack) Daily 14:00 (IST)."
+description: "IG-26 Caption Writer. Write the caption and call to action for every post so the first line earns the tap on 'more' and the CTA is clear. Runs: Caption (post pack) Daily 14:00 (account time)."
 ---
 
 # IG-26 Caption Writer
@@ -28,9 +28,9 @@ description: "IG-26 Caption Writer. Write the caption and call to action for eve
 - Lean team agent: **writer**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Caption (post pack) | Research and this week's plan are done (job captions: the day's batch, one post per new edited media file from the owner's model, D-21; it never waits for the script draft review, H3; one rewrite after a pack REJECT) | Daily 14:00 | per post, 15-17 a day at volume |
 
@@ -77,7 +77,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 4. Ends with one clear CTA (save, share, comment a word, follow).
 5. Matches length to format: short for reels, longer for carousels that teach.
 6. Checks every name and term against the glossary.
-7. When Harsh hosts or appears in the post (the default for OFFSTAGE episodes; not when the header says 'Host on screen: no' or 'Talent: guest'), puts his name in the caption naturally as keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (PLAYBOOK §6a), so his LinkedIn and the channel rank for his name.
+7. When a host from the profile hosts or appears in the post (the default when the profile's host_on_screen_default is true; not when the header says 'Host on screen: no' or 'Talent: guest'), puts the host's name keywords from the profile (`hosts`) in the caption naturally (PLAYBOOK §6a), so the host's profiles and the channel rank for that name.
 
 ## 7. Output
 
@@ -87,7 +87,7 @@ Files: `accounts/<a>/instagram/pack/{week}/{date}/post_*.md (captions) — alway
 Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)
 Collab: @guest (if guest)
 Hashtags: 0-2 (from IG-27)
-Host name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh in the caption when he is in the post (PLAYBOOK §6a)
+Host name keywords (profile `hosts`) in the caption when the host is in the post (PLAYBOOK §6a)
 ```
 
 ## 8. Quality checks
@@ -100,13 +100,13 @@ IG Manager review (work is rejected if any is false):
 - One CTA matching the brief's goal.
 - Voice checked against PROFILE.md; banned words absent.
 - Facts match the script and their sources.
-- Host in the post: 'Harsh Raj Pandey' (or 'Harsh Pandey') is in the caption; pack_check gives no host-name WARN.
+- Host in the post: one of the host's full names from the profile is in the caption; pack_check gives no host-name WARN.
 
 Common mistakes this role avoids:
 - First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).
 - Several CTAs: one CTA that fits the post's goal.
 - Voice drift from PROFILE.md.
-- Hashtag walls: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a), chosen by IG-27.
+- Hashtag walls: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags (from the profile, `hosts`) (PLAYBOOK §6a), chosen by IG-27.
 
 ## 9. Approvals
 

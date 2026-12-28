@@ -72,7 +72,7 @@
    "GD-05",
    "Published posts and log",
    "Approved posts at their slots, live links",
-   "At their slots, every day (accounts/<a>/postiz.json, IST)",
+   "At their slots, every day (accounts/<a>/postiz.json, account time)",
    "IG-29",
    [
     "IG-21",
@@ -177,7 +177,7 @@
    "box": {
     "does": "Poori Instagram team ka manager. Kaun sa agent kab chalega, kaam check karna, galti pakadna, fix karna, aur CUE ko report dena.",
     "give": "Kuch alag se nahi. Jo bhi chahiye woh CUE ke through ek sawaal banke aata hai (AI Questions tab).",
-    "get": "Roz 20:00 IST ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein.",
+    "get": "Roz 20:00 account time ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein.",
     "approval": "Ye khud approve nahi karwata, aapki approvals CUE tak pahunchata hai: Sunday plan, roz ke posts (ek-ek ya poore din ka pack), replies, leads, aur koi bhi workflow ya agent badlav.",
     "tell": "P1 (safety, legal, crisis, token, account warning): turant. Loop ya 48 ghante se pending approval: same day. Baaki: roz 20:00."
    },
@@ -340,7 +340,7 @@
     "Python logs every failure (smm.registry, board/errors.csv); you read the report's Dikkat part and propose the fix, never write errors.csv.",
     "The runner writes the sheet's Activity Log after every job (job id and status only).",
     "Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.",
-    "20:00 IST: write the 5-line daily update for CUE.",
+    "20:00 account time: write the 5-line daily update for CUE.",
     "New account: run the audit (IG-07 and others), then write WORKFLOW.md, MILESTONES.md and ROADMAP.md for the owner's yes.",
     "Pack review (daily 16:00, the day's batch): one line per post file, '<week>/<date>/post_<n>.md: PASS <score>' or 'REJECT <rule IDs> <fix>'; a REJECT sends the post back to the writer once (job captions, redo), the second time you drop it and log it (your own fix goes through the draft review once; nobody approves their own work, RR-146)."
    ],
@@ -1697,8 +1697,8 @@
     "Read the token and IDs from accounts/<a>/.env (never print them).",
     "Every 6 hours: write facts (followers, posts, stories, new comments) used to wake or skip jobs.",
     "For each published post: take snapshots at 1 h, 24 h, 72 h, 7 days and 28 days.",
-    "Daily 06:00 IST: account numbers for yesterday; stories within their 24 h window.",
-    "Monday 07:00 IST: competitors through Business Discovery (public Business/Creator accounts only).",
+    "Daily 06:00 account time: account numbers for yesterday; stories within their 24 h window.",
+    "Monday 07:00 account time: competitors through Business Discovery (public Business/Creator accounts only).",
     "Write every missing number with its reason to gaps.csv; never write 0 for missing.",
     "Check the live publish limit when the publisher asks."
    ],
@@ -2678,7 +2678,7 @@
     "## Findings (3, each quoting a number from the block)",
     "## Why (evidence)",
     "## Match with target",
-    "## Active hours (IST) per market",
+    "## Active hours (account time) per market",
     "## Data gaps",
     "## For IG-28",
     "## For IG-19",
@@ -2902,11 +2902,11 @@
     "GD-02",
     "GD-08"
    ],
-   "kpi": "Weekly plan approved by Sunday 20:00 IST; one experiment a week with a clear result.",
+   "kpi": "Weekly plan approved by Sunday 20:00 account time; one experiment a week with a clear result.",
    "box": {
     "does": "Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix.",
     "give": "Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko.",
-    "get": "**Sunday 12:30 IST** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos.",
+    "get": "**Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos.",
     "approval": "**Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi).",
     "tell": "Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi."
    },
@@ -3263,7 +3263,7 @@
     ],
     [
      "Best times",
-     "accounts/<a>/postiz.json slots (IST, per platform; D-23)",
+     "accounts/<a>/postiz.json slots (account time, per platform; D-23)",
      "Yes"
     ]
    ],
@@ -3919,7 +3919,7 @@
     "Caption (first line = keyword + hook; 2-5 lines; one CTA; ends with a question)",
     "Collab: @guest (if guest)",
     "Hashtags: 0-2 (from IG-27)",
-    "Host name keywords: Harsh Raj Pandey, Harsh Pandey, Harsh in the caption when he is in the post (PLAYBOOK §6a)"
+    "Host name keywords (profile `hosts`) in the caption when the host is in the post (PLAYBOOK §6a)"
    ],
    "code_check": "tools/pack_check.py (smm.checker + compliance_check) on every pack file; a missing 'Media:' or 'AI media:' line fails",
    "approvals": [
@@ -3957,7 +3957,7 @@
     "Ends with one clear CTA (save, share, comment a word, follow).",
     "Matches length to format: short for reels, longer for carousels that teach.",
     "Checks every name and term against the glossary.",
-    "When Harsh hosts or appears in the post (the default for OFFSTAGE episodes; not when the header says 'Host on screen: no' or 'Talent: guest'), puts his name in the caption naturally as keywords: Harsh Raj Pandey, Harsh Pandey, Harsh (PLAYBOOK §6a), so his LinkedIn and the channel rank for his name."
+    "When a host from the profile hosts or appears in the post (the default when the profile's host_on_screen_default is true; not when the header says 'Host on screen: no' or 'Talent: guest'), puts the host's name keywords from the profile (`hosts`) in the caption naturally (PLAYBOOK §6a), so the host's profiles and the channel rank for that name."
    ],
    "done": [
     "Caption, alternative first line and CTA are saved and checked against the glossary.",
@@ -3965,13 +3965,13 @@
     "One CTA matching the brief's goal.",
     "Voice checked against PROFILE.md; banned words absent.",
     "Facts match the script and their sources.",
-    "Host in the post: 'Harsh Raj Pandey' (or 'Harsh Pandey') is in the caption; pack_check gives no host-name WARN."
+    "Host in the post: one of the host's full names from the profile is in the caption; pack_check gives no host-name WARN."
    ],
    "mistakes": [
     "First lines that say nothing ('New episode!'): line 1 must say what it is and why it matters (F5).",
     "Several CTAs: one CTA that fits the post's goal.",
     "Voice drift from PROFILE.md.",
-    "Hashtag walls: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a), chosen by IG-27."
+    "Hashtag walls: at most 4 hashtags: 0-2 topic tags + the host's 2 name tags (from the profile, `hosts`) (PLAYBOOK §6a), chosen by IG-27."
    ],
    "never": "No claims that are not in the content. No emoji spam. No copying competitors' captions. No asking for likes in a spammy way.",
    "not_do": [
@@ -4043,12 +4043,12 @@
    ],
    "out_path": "@/pack/{week}/{date}/post_*.md (captions) — always the exact path the job prompt gives",
    "out_format": [
-    "Hashtags: <0-2 topic tags> + #HarshRajPandey #HarshPandey when the host is in the post (name tags not counted in the cap)",
+    "Hashtags: <0-2 topic tags> + the profile's host name hashtags when the host is in the post (name tags not counted in the cap)",
     "Alt text: <plain description>",
     "Location: <real or none>",
     "Tags: <guest, collab>"
    ],
-   "code_check": "python -m smm.checker (alt text not a keyword list, no gambling tags)",
+   "code_check": "python -m smm.checker (alt text not a keyword list, no hashtags the niche pack blocks)",
    "approvals": [
     [
      "SEO block",
@@ -4080,15 +4080,15 @@
     "Adds a location tag when it fits the target market.",
     "Lists accounts to tag or collaborate with, only when the content features them and permission exists.",
     "Checks every hashtag is not banned or broken.",
-    "When Harsh hosts or appears (keywords Harsh Raj Pandey, Harsh Pandey, Harsh stay in the caption): adds #HarshRajPandey #HarshPandey to the hashtags. These two name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a)."
+    "When a host from the profile hosts or appears (the host's name keywords stay in the caption): adds the profile's host name hashtags. These name tags are extra: they never count in the 0-2 topic hashtags (at most 2 + 2 = 4 hashtags, under Instagram's 5) (PLAYBOOK §6a)."
    ],
    "done": [
     "Keyword placement, hashtags, alt text and location are set and checked.",
     "Main keyword: caption L1–2, on-screen text, alt text.",
-    "At most 4 hashtags: 0-2 topic tags + the host's 2 name tags #HarshRajPandey #HarshPandey (PLAYBOOK §6a); each topic tag from the bank and checked live today.",
+    "At most 4 hashtags: 0-2 topic tags + the host's 2 name tags (from the profile, `hosts`) (PLAYBOOK §6a); each topic tag from the bank and checked live today.",
     "Location set when it helps local search.",
     "Tags only for people in the content with permission; collab invite noted.",
-    "Host in the post: #HarshRajPandey and #HarshPandey are in the hashtags, and the topic hashtags are still 0-2."
+    "Host in the post: the profile's host name hashtags are in the hashtags, and the topic hashtags are still 0-2."
    ],
    "mistakes": [
     "More hashtags than the cap: at most 4 (0-2 topic + 2 name tags; F4, PLAYBOOK §6a).",
@@ -4120,7 +4120,7 @@
    ],
    "kpi": "Posts at chosen times reach at least baseline in the first 24 h.",
    "box": {
-    "does": "Har format ke liye post karne ka best time (IST). 100 followers se pehle default times.",
+    "does": "Har format ke liye post karne ka best time (account time). 100 followers se pehle default times.",
     "give": "Kuch nahi.",
     "get": "Calendar mein times; mahine mein ek baar badlav ho to report mein.",
     "approval": "Nahi chahiye.",
@@ -4157,9 +4157,9 @@
    ],
    "out_path": "The timing table in the analyst's report (numbers block); proposals for accounts/<a>/postiz.json slots go to the owner through CUE",
    "out_format": [
-    "| Format | Market | Best time (IST) | Evidence |"
+    "| Format | Market | Best time (account time) | Evidence |"
    ],
-   "code_check": "Times in IST; changes only with data",
+   "code_check": "Times in account time; changes only with data",
    "approvals": [
     [
      "Times",
@@ -4227,7 +4227,7 @@
    "kpi": "100% of published posts match the approved version; 0 posts without approval.",
    "box": {
     "does": "Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20).",
-    "give": "Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, IST). Har post par: sirf aapki haan.",
+    "give": "Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, account time). Har post par: sirf aapki haan.",
     "get": "Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai.",
     "approval": "**Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14).",
     "tell": "Publish fail ho: same hour. Approval 48 ghante purani: expire."
@@ -4255,7 +4255,7 @@
     ],
     [
      "Slot",
-     "post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 IST, 16 a day, D-24); a slot missed while the PC was off moves to the next free one",
+     "post's 'Publish at:' line, else the next free slot inside the posting window (accounts/<a>/postiz.json window/per_day or slots; default 10:00-23:00 account time, 16 a day, D-24); a slot missed while the PC was off moves to the next free one",
      "Yes"
     ],
     [
@@ -4525,7 +4525,7 @@
    ],
    "out_path": "@/community/IG_dm-drafts_{date}_{time}.md (dms) — always the exact path the job prompt gives",
    "out_format": [
-    "# DM drafts — IG-31 — <date> <time IST>",
+    "# DM drafts — IG-31 — <date> <time account time>",
     "## item <message id>",
     "kind: dm",
     "target: <sender's Instagram-scoped ID>",

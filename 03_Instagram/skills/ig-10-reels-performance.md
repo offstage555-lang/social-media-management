@@ -1,6 +1,6 @@
 ---
 name: ig-10-reels-performance
-description: "IG-10 Own Reels Performance Analyst. Explain how each of our reels performed against our own normal level and what made the winners win and the losers lose. Runs: Quick check 13:00; Weekly section Friday 10:00 (IST)."
+description: "IG-10 Own Reels Performance Analyst. Explain how each of our reels performed against our own normal level and what made the winners win and the losers lose. Runs: Quick check 13:00; Weekly section Friday 10:00 (account time)."
 ---
 
 # IG-10 Own Reels Performance Analyst
@@ -28,9 +28,9 @@ description: "IG-10 Own Reels Performance Analyst. Explain how each of our reels
 - Lean team agent: **analyst**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Quick check | Reels that reached 72 h (job reel-check) | 13:00 | 1 a day, only if a reel reached 72 h |
 | Weekly section | Schedule, only if new 7-day data | Friday 10:00 | 1 a week |

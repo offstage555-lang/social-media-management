@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """plan_check.py — the gate on the weekly plan (plans/IG_plan_<date>.md, ig-19 format) before the auditor reviews it.
 
-    python3 03_Instagram/tools/plan_check.py --file accounts/<a>/instagram/plans/IG_plan_<date>.md [--niche igaming]
+    python3 03_Instagram/tools/plan_check.py --file accounts/<a>/instagram/plans/IG_plan_<date>.md [--niche <pack id>]
 
 Checks: a 'Goal this week:' number; the slot table (the table whose header starts with '| Slot |'; other tables, such as
 the verdicts, are never counted as slots) with 3 slots up to the volume cap (--max-per-day, default 17, x 7 days = 119;
 with a 'Day' column each day holds at most --max-per-day), each with a topic and a source; exactly one 'Experiment:' line
 (one experiment a week); the sections "Last week's verdicts", "Example to copy / to avoid per slot", "Owner to-dos" and
 "Counter-point / risk"; a GOOD and a BAD example per slot for a main-grid plan (up to 4 slots), per format for a volume plan;
-no blocked iGaming phrases. Exit 1 on any FAIL.
+no blocked phrases of the account's niche pack. Exit 1 on any FAIL.
 """
 import argparse, re, sys
 from pathlib import Path
 
 import _common  # noqa: F401
-from smm.checker import IGAMING_BLOCKED
+from smm_core import niche as niche_pack
 
 SECTIONS = ["Last week's verdicts", "Example to copy / to avoid per slot", "Owner to-dos", "Counter-point / risk"]
 
@@ -83,9 +83,8 @@ def check(text, niche="", max_per_day=MAX_PER_DAY):
         msg = "a volume plan needs a GOOD and a BAD example per format (EXAMPLES_INDEX)"
     if slots and (len(re.findall(r"\bGOOD\b", ex)) < need or len(re.findall(r"\bBAD\b", ex)) < need):
         fails.append(msg)
-    if niche == "igaming":
-        low = text.lower()
-        fails += [f"blocked phrase (C7): '{w}'" for w in IGAMING_BLOCKED if re.search(r"\b" + re.escape(w) + r"\b", low)]
+    if niche:                                          # the account's niche pack (D-27)
+        fails += niche_pack.phrase_problems(text, niche)
     return fails
 
 

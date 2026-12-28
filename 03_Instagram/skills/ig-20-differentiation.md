@@ -1,6 +1,6 @@
 ---
 name: ig-20-differentiation
-description: "IG-20 Differentiation Strategist. Make the account stand out: find the angle, voice, format and look that nobody else in the niche owns, so the content is recognisable and worth following. Runs: Angle check Sunday 10:00; New series check on event (IST)."
+description: "IG-20 Differentiation Strategist. Make the account stand out: find the angle, voice, format and look that nobody else in the niche owns, so the content is recognisable and worth following. Runs: Angle check Sunday 10:00; New series check on event (account time)."
 ---
 
 # IG-20 Differentiation Strategist
@@ -28,9 +28,9 @@ description: "IG-20 Differentiation Strategist. Make the account stand out: find
 - Lean team agent: **ig-manager**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Angle check | Inside the weekly-plan job | Sunday 10:00 | 1 a week |
 | New series check | Owner or IG-19 plans a series (manual: the IG Manager runs it inside the next plan) | on event | - |

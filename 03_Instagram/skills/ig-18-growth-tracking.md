@@ -1,6 +1,6 @@
 ---
 name: ig-18-growth-tracking
-description: "IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end 12:00 (IST)."
+description: "IG-18 Growth Tracker. Compare results with the monthly goals every week, show the gap and the pace needed, and warn early when a goal is slipping. Runs: Weekly growth Friday 12:00; Month end 12:00 (account time)."
 ---
 
 # IG-18 Growth Tracker
@@ -28,9 +28,9 @@ description: "IG-18 Growth Tracker. Compare results with the monthly goals every
 - Lean team agent: **analyst; ig-manager reads it**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 5 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly growth | Schedule (job growth-report) | Friday 12:00 | 1 a week |
 | Month end | Last day of the month (job growth-month) | 12:00 | 1 a month |

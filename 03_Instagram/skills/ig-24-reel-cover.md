@@ -1,6 +1,6 @@
 ---
 name: ig-24-reel-cover
-description: "IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Cover brief Wednesday 16:00 (IST)."
+description: "IG-24 Reel Cover Designer. Design the cover image for each reel so it makes people tap in the Reels tab and keeps the profile grid clean and consistent. Runs: Cover brief Wednesday 16:00 (account time)."
 ---
 
 # IG-24 Reel Cover Designer
@@ -28,9 +28,9 @@ description: "IG-24 Reel Cover Designer. Design the cover image for each reel so
 - Lean team agent: **writer (writes brief.json; the render job makes cover_a/cover_b for review)**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 3 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Cover brief | Script reviewed (job designs) | Wednesday 16:00 | per reel |
 

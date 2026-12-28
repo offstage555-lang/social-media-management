@@ -256,15 +256,16 @@ def fake_sections(ctx, block, receivers):
 
 
 def timing_block(ctx):
-    """IG-28: median S24 reach by IST day and 3-hour slot per format, plus followers online per IST hour (when Meta gives it)."""
-    from zoneinfo import ZoneInfo
-    ist = ZoneInfo("Asia/Kolkata")
+    """IG-28: median S24 reach by day and 3-hour slot per format (account time, D-27), plus followers online per hour."""
+    from smm_core import profile
+    tz = profile.TZ
+    lab = profile.tz_label()
     s24 = on_time(rows(ctx.base / "data" / "IG_metrics.csv"), "S24")
     buckets = {}
     for r in s24:
         reach = M.num(r.get("reach"))
         try:
-            t = dt.datetime.fromisoformat(r["published_at"][:19]).replace(tzinfo=dt.timezone.utc).astimezone(ist)
+            t = dt.datetime.fromisoformat(r["published_at"][:19]).replace(tzinfo=dt.timezone.utc).astimezone(tz)
         except (ValueError, KeyError):
             continue
         if reach is None:
@@ -272,17 +273,18 @@ def timing_block(ctx):
         key = (r.get("format"), t.strftime("%a"), f"{t.hour // 3 * 3:02d}-{t.hour // 3 * 3 + 3:02d}")
         buckets.setdefault(key, []).append(reach)
     data = [[f, d, h, len(v), f1(statistics.median(v), 0)] for (f, d, h), v in sorted(buckets.items(), key=lambda kv: (kv[0][0] or "", -statistics.median(kv[1])))]
-    lines = ["Source: data/IG_metrics.csv (IG-09) S24 on-time rows, published time in IST; median reach per slot. Fewer than 3 posts in a slot = a signal, not a rule.", ""]
-    lines += table(["Format", "Day (IST)", "Hours (IST)", "Posts", "Median reach S24"], data[:20])
+    lines = [f"Source: data/IG_metrics.csv (IG-09) S24 on-time rows, published time in account time ({lab}); median reach per slot. Fewer than 3 posts in a slot = a signal, not a rule.", ""]
+    lines += table(["Format", f"Day ({lab})", f"Hours ({lab})", "Posts", "Median reach S24"], data[:20])
     online = rows(ctx.base / "data" / "IG_online_followers.csv")
-    ist_rows = []
+    local_rows = []
+    off = profile.utc_offset_minutes()                                   # e.g. +330 for UTC+5:30: 00 UTC = 05:30, never 05:00
     for o in online:
         try:
-            m = (int(o["hour_utc"]) * 60 + 330) % (24 * 60)          # IST is UTC+5:30: 00 UTC = 05:30 IST, never 05:00
+            m = (int(o["hour_utc"]) * 60 + off) % (24 * 60)
         except (ValueError, KeyError):
             continue
-        ist_rows.append([f"{m // 60:02d}:{m % 60:02d}", o.get("followers")])
-    lines += ["", "### Followers online per hour (IST, Meta online_followers)"] + table(["Hour (IST)", "Followers online"], sorted(ist_rows))
+        local_rows.append([f"{m // 60:02d}:{m % 60:02d}", o.get("followers")])
+    lines += ["", f"### Followers online per hour ({lab}, Meta online_followers)"] + table([f"Hour ({lab})", "Followers online"], sorted(local_rows))
     g, n = gaps(ctx, days=31, kinds={"audience", "snapshot"})
     lines += g
     return lines, {"n": len(data), "gaps": n}

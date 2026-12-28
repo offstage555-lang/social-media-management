@@ -1,0 +1,75 @@
+{
+ "schema": 1,
+ "_example": "A made-up generic brand used by the general E2E test: another niche, language and timezone. Not a real business.",
+ "brand_name": "GreenLeaf Kitchen",
+ "hosts": [
+  {
+   "name": "Lucia Moreno",
+   "keywords": [
+    "Lucia Moreno",
+    "Chef Lucia"
+   ],
+   "hashtags": [
+    "#LuciaMoreno"
+   ]
+  }
+ ],
+ "host_on_screen_default": true,
+ "niche": "Plant-based home cooking for busy families",
+ "niche_pack": "default",
+ "audience_regions": [
+  "Spain",
+  "Mexico"
+ ],
+ "language": "Spanish",
+ "other_languages": [],
+ "timezone": "Europe/Madrid",
+ "posting_window": "08:00-21:00",
+ "posts_per_day": 6,
+ "approval_mode": "item",
+ "episode_link": {
+  "destination": "website",
+  "url": "https://example.com/recipes"
+ },
+ "guest_permission_by": "Lucia Moreno",
+ "leads_to": "email",
+ "platforms": {
+  "instagram": {
+   "enabled": true,
+   "handle": "@greenleaf_example",
+   "account_type": "Creator"
+  },
+  "youtube": {
+   "enabled": true,
+   "channel_name": "GreenLeaf Kitchen",
+   "handle": "@greenleaf_example"
+  },
+  "facebook": {
+   "enabled": true,
+   "page_name": "GreenLeaf Kitchen"
+  },
+  "linkedin": {
+   "enabled": false,
+   "lead_profile": "",
+   "company_page": ""
+  },
+  "x": {
+   "enabled": false,
+   "handle": ""
+  },
+  "others": {
+   "enabled": true,
+   "list": [
+    "pinterest"
+   ]
+  }
+ },
+ "competitors": {
+  "instagram": [
+   "@example_cook_one",
+   "@example_cook_two",
+   "@example_cook_three"
+  ]
+ },
+ "owner_language": "en"
+}

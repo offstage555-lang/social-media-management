@@ -13,7 +13,7 @@ the same columns. Missing values stay missing ("not available"); they are never 
 
 Usage:
   python3 metrics_calc.py posts   --csv <file> --snapshot S72 [--format reel] [--since 2026-11-01] [--out file.md]
-  python3 metrics_calc.py timing  --csv <file> --snapshot S72 --tz Asia/Kolkata [--out file.md]
+  python3 metrics_calc.py timing  --csv <file> --snapshot S72 --tz <account timezone, e.g. Europe/London> [--out file.md]
   python3 metrics_calc.py growth  --csv <file> --metric follows --target 1500 --month 2026-12 [--out file.md]
 Read-only. Standard library only.
 """

@@ -1,6 +1,6 @@
 ---
 name: ig-05-keyword-hashtag
-description: "IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 09:00 (job research-weekly); Full refresh Monday 10:30 (IST)."
+description: "IG-05 Keyword and Hashtag Researcher. Build the keyword and hashtag bank that helps the account's posts get found in Instagram search, grouped by size and relevance. Runs: Weekly update Monday 09:00 (job research-weekly); Full refresh Monday 10:30 (account time)."
 ---
 
 # IG-05 Keyword and Hashtag Researcher
@@ -28,9 +28,9 @@ description: "IG-05 Keyword and Hashtag Researcher. Build the keyword and hashta
 - Lean team agent: **researcher; writer reads it**, model **sonnet**.
 - Appointed by: IG Manager, through the queue, priority 6 (see `agents/ig-manager.md` section 2).
 
-## 3. When and how often (IST)
+## 3. When and how often (account time)
 
-| Run | Trigger | Time (IST) | Max |
+| Run | Trigger | Time (account time) | Max |
 | --- | --- | --- | --- |
 | Weekly update | Schedule | Monday 09:00 (job research-weekly) | 1 a week |
 | Full refresh | First Monday of the month (job keyword-monthly) | Monday 10:30 | 1 a month |

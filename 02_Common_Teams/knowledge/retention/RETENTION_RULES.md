@@ -1,6 +1,8 @@
-# RETENTION_RULES: why viewers stay or leave (OFFSTAGE, all platforms)
+# RETENTION_RULES: why viewers stay or leave (all platforms)
 
-**Purpose.** One shared list of checkable rules for keeping viewers watching OFFSTAGE videos: reels, Shorts, clips and full episodes. Each rule can be ticked yes or no against a script, an edit or a posted video's graph.
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). For any account, "the brand" is the profile's `brand_name`, niche rules come from its niche pack and the audience from its profile.
+
+**Purpose.** One shared list of checkable rules for keeping viewers watching the brand videos: reels, Shorts, clips and full episodes. Each rule can be ticked yes or no against a script, an edit or a posted video's graph.
 
 **Who uses it.**
 - Strategist: picks topics and angles (zone 1) and writes the verdict for every posted video (zone 9 plus `DIAGNOSIS_CHECKLIST.md` Part C).
@@ -21,7 +23,7 @@
 - **C** = Creator-tested with numbers: a creator's own before/after or A/B with figures.
 - **Op** = Opinion: expert or creator practice with no published numbers.
 
-Most of the research is Op or C from consumer channels. We found no B2B iGaming retention graphs with numbers. Treat every threshold as a starting value and replace it with OFFSTAGE's own median after about 20 posts per platform.
+Most of the research is Op or C from consumer channels. We found no B2B iGaming retention graphs with numbers. Treat every threshold as a starting value and replace it with the brand's own median after about 20 posts per platform.
 
 **Platforms (Pl):** IG = Instagram Reels · YS = YouTube Shorts · YL = YouTube long-form / full episodes · FB = Facebook Reels/video · LI = LinkedIn video. "All" = all five.
 
@@ -64,7 +66,7 @@ Example: "C5 3.2" = `C5_middle.md`, section 3, rule 2. "C4 C16" = `C4_hooks.md`,
 | ID | Rule | Pl | Ev | Source |
 |---|---|---|---|---|
 | RR-14 | Frame 0 shows the action, the result or the guest already mid-sentence. Nothing before it: no logo, sting, fade, wide building shot, greeting or self-intro. | All | C | C4 C1; C1 C1-R2; R3B R4; R3A R20 |
-| RR-15 | Open on the topic, never on the brand. OFFSTAGE branding goes in a lower third or the end card. | All | C | IG2 N3; R3E 9.4.1 |
+| RR-15 | Open on the topic, never on the brand. the brand branding goes in a lower third or the end card. | All | C | IG2 N3; R3E 9.4.1 |
 | RR-16 | Clip frame 0 is the guest's face, full-frame vertical: no b-roll, letterbox, title card or announcer. | IG YS FB LI | D (one channel) | C1 C1-R2; C7 3.1; R3D 7.3.1 |
 | RR-17 | One subject, one text block, one audio layer in the first 3 s. No stacked effects, split screens or moving captions in frame 0. | IG YS FB | Op | R3B R9; C1 C1-R9; R3B §5 |
 | RR-18 | Text hook visible from frame 0 (no fly-in) and held about 3-5 s. | IG YS FB LI | Op | C4 C2; R3A R1 |
@@ -153,7 +155,7 @@ Example: "C5 3.2" = `C5_middle.md`, section 3, rule 2. "C4 C16" = `C4_hooks.md`,
 | ID | Rule | Pl | Ev | Source |
 |---|---|---|---|---|
 | RR-83 | Pick the moment before the edit. Tag its type (contrarian, number, struggle, reframe, admission, funny, A-or-B), and its hook, twist and payoff sentences. No payoff sentence = reject. | All | Op | YSE N6; IGB N1; C7 3.8 |
-| RR-84 | Stranger test: it makes sense to someone who has never heard of OFFSTAGE. If it needs earlier episode context or more than 60-90 s of setup, don't clip it. | All | Op | C7 3.7; R3D 7.3.7; YSE N6 |
+| RR-84 | Stranger test: it makes sense to someone who has never heard of the brand. If it needs earlier episode context or more than 60-90 s of setup, don't clip it. | All | Op | C7 3.7; R3D 7.3.7; YSE N6 |
 | RR-85 | One clip, one point, one payoff. Don't stitch unrelated moments. | All | C | C7 3.3; R3E 10.3.2; C9 3.9 |
 | RR-86 | Story or argument clips keep a short setup with the payoff at ~10-25 s; punchline clips under 15 s open on the line itself. | All | Op | R3D 7.3.4, §Contradicts 3 |
 | RR-87 | Length follows the point: 30-60 s by default (IG target 45-60 s), 60-90 s only for a strong story, 90-180 s only as a test once retention passes. Never pad. [D-9] | IG YS FB | D (9.77M reels) | IG1 N5; R3D 7.3.6; C1 §5 |

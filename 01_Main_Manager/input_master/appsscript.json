@@ -1,5 +1,5 @@
 {
-  "timeZone": "Asia/Calcutta",
+  "timeZone": "Etc/UTC",
   "runtimeVersion": "V8",
   "exceptionLogging": "STACKDRIVER",
   "oauthScopes": [
