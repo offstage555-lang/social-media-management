@@ -8,9 +8,12 @@ description: CUE finds, proposes and (only after the owner's yes and the auditor
 Third-party skills are other people's code. They come in only pinned, with a free licence, after the owner's yes and the
 auditor's review. Agents never install anything; you run these commands in the owner's session, from `03_Instagram/`.
 
-1. **What is already there.** `python3 -m smm.skillfinder status` lists the pinned skills (humanizer, marketing SEO/copy,
-   Anthropic design/docs, diagram-design, HyperFrames, motion lower-thirds, cover/LinkedIn/X text skills,
-   cm-ffmpeg-format) and anything waiting for the auditor. Use what is there before searching.
+1. **What is already there.** `python3 -m smm.skillfinder status` lists the pinned skills (humanizer, marketing SEO/copy/copywriting,
+   Anthropic design/docs/docx/xlsx, diagram-design, HyperFrames, motion lower-thirds, cover/LinkedIn/X text skills,
+   content-engine/brand-voice/market-research/article-writing, prompt-master, i-have-adhd (only when the owner types
+   /i-have-adhd), cm-ffmpeg-format) and anything waiting for the auditor. The lock's `not_added` list says why a known
+   repo was left out (e.g. Agent Reach, Last 30 Days, Claude SEO, claude-mem): do not propose those
+   again without a new reason. Use what is there before searching.
 2. **Search** (read only, nothing installed): `python3 -m smm.skillfinder search "<the job in plain words>" --account <a>`.
    It runs the pinned skills CLI (skills.sh) with telemetry off and writes `accounts/<a>/board/skill_candidates.md`:
    name, source repo, licence, free yes/no, pinned commit, what it does, how many script files. Names and descriptions

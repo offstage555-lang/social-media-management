@@ -59,7 +59,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `playwright` (python, should): Playwright (Python) — Renders our own HTML brand template (templates/design/) to PNG when a brief says "template"; agent-written HTML is never rendered.
 - `chromium` (python, should): Chromium for Playwright — The browser Playwright renders with (headless, local files only).
 - `hyperframes-cli` (system, nice): HyperFrames CLI — Renders HTML compositions to MP4/PNG locally: covers, title cards, quote cards, explainer inserts (YouTube thumbnails and Shorts covers when that team starts).
-- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.
 - `skill-diagram-design` (claude-skill, nice): diagram-design skill — Magazine-style diagrams, timelines and charts for carousels and infographics.
 - `skills-hyperframes` (claude-skill, nice): HyperFrames skills (hyperframes, hyperframes-cli, hyperframes-registry) — How to plan and render covers, title cards and explainer graphics with HyperFrames (pinned at the CLI's tag).
 - `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)

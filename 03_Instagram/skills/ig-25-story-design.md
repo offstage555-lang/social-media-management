@@ -58,7 +58,7 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `pillow` (python, should): Pillow — Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.
 - `playwright` (python, should): Playwright (Python) — Renders our own HTML brand template (templates/design/) to PNG when a brief says "template"; agent-written HTML is never rendered.
 - `chromium` (python, should): Chromium for Playwright — The browser Playwright renders with (headless, local files only).
-- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.
 - `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
 - `openverse-search` (job): Openverse search (free-licence images and audio) — research/openverse/<type>_<query>.md (title, creator, licence, credit line, source page; CC0, PDM or CC BY only; nothing downloaded)
 <!-- tools:end -->

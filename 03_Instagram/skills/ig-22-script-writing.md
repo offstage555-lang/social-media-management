@@ -69,6 +69,8 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 
 - `faster-whisper` (python, must): faster-whisper — Transcripts with timestamps: new episodes (clip-finder) and our published reels (auditor).
 - `skill-humanizer` (claude-skill, should): Humanizer skill (humanizer) — Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.
+- `skills-marketing` (claude-skill, should): Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy, copywriting, marketing-psychology) — SEO for titles, descriptions and AI answers, copywriting (hooks, captions, cover text), honest persuasion checks, copy editing and content strategy.
+- `skills-ecc-content` (claude-skill, should): Content skills from Everything Claude Code (content-engine, brand-voice, market-research, article-writing) — Turn one episode into platform-native posts without generic AI phrasing, keep the hosts' own voice (profile built from their real posts), source-backed competitor and niche research, and long-form articles.
 - `transcribe` (job): Episode transcripts — episodes/<video>/transcript.txt (word-level end times)
 - `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
 <!-- tools:end -->

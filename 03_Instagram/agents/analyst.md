@@ -15,6 +15,7 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `tesseract` (system, nice): Tesseract OCR — Reads numbers from retention screenshots as a cross-check (the analyst still looks at the image).
 - `pytesseract` (python, nice): pytesseract — Python link to Tesseract for the photo inbox job.
 - `matplotlib` (python, nice): matplotlib — Follower and reach charts (PNG) next to the growth report for CUE.
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
 - `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.

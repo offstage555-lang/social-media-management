@@ -30,11 +30,13 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research. Also the Drive API for the Claude Code cloud media fetch (tools/drive_fetch.py, D-22).
 - `skills-cli` (system, should): Skill finder (skills CLI, skills.sh) — CUE and the platform managers find Claude skills for a task: `python3 -m smm.skillfinder search "<task>" --account <a>` writes accounts/<a>/board/skill_candidates.md (name, repo, licence, pinned commit, what it does). Installing one needs the owner's yes, then the auditor's PASS (D-26).
 - `skill-humanizer` (claude-skill, should): Humanizer skill (humanizer) — Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.
-- `skills-marketing` (claude-skill, should): Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy) — SEO for titles, descriptions and AI answers, copy editing and content strategy.
-- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.
+- `skills-marketing` (claude-skill, should): Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy, copywriting, marketing-psychology) — SEO for titles, descriptions and AI answers, copywriting (hooks, captions, cover text), honest persuasion checks, copy editing and content strategy.
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.
 - `skill-diagram-design` (claude-skill, nice): diagram-design skill — Magazine-style diagrams, timelines and charts for carousels and infographics.
 - `skills-hyperframes` (claude-skill, nice): HyperFrames skills (hyperframes, hyperframes-cli, hyperframes-registry) — How to plan and render covers, title cards and explainer graphics with HyperFrames (pinned at the CLI's tag).
 - `skills-ootto-text` (claude-skill, nice): Content text skills (cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy) — Cover text briefs now; LinkedIn posts and X threads for those teams.
+- `skills-ecc-content` (claude-skill, should): Content skills from Everything Claude Code (content-engine, brand-voice, market-research, article-writing) — Turn one episode into platform-native posts without generic AI phrasing, keep the hosts' own voice (profile built from their real posts), source-backed competitor and niche research, and long-form articles.
+- `skill-prompt-master` (claude-skill, nice): Prompt Master skill (prompt-master) — Writes a precise, ready-to-paste prompt for a named AI tool: YouTube Studio's own cover/thumbnail "Get suggestions" / "Ask something" box, image tools, and prompts for new team agents.
 - `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
 - `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
@@ -252,14 +254,18 @@ sends exactly that text through the Meta Graph API, once, inside Meta's windows 
    `team/jobs.json`, and why, each as an exact diff or new text.
 5. You never edit the repository (it is public, and the runner reverts it). CUE shows the proposals to the owner; after his
    yes a person applies them in a pull request with tests and a `CHANGELOG.md` line.
-6. Skills (D-26): the pinned third-party skills in `.claude/skills/` (humanizer, ai-seo, seo-audit, copy-editing, social,
-   content-strategy, frontend-design, canvas-design, theme-factory, diagram-design, hyperframes, cover-thumbnail-brief
+6. Skills (D-26): the pinned third-party skills in `.claude/skills/` (humanizer, ai-seo, seo-audit, copy-editing,
+   copywriting, marketing-psychology, content-strategy, content-engine, brand-voice, market-research, article-writing,
+   prompt-master, frontend-design, canvas-design, theme-factory, diagram-design, hyperframes, cover-thumbnail-brief
    ...; list: `02_Common_Teams/third_party/skills.lock.json`) are read-only help for the jobs in their tools block. When a job
    needs a skill the team does not have, write `Skill gap: <the job in plain words>` in your upskill file; CUE searches with
    the skill finder (`smm.skillfinder search`) and proposes one to the owner. You and the agents never install a skill.
    Third-party advice never overrides our rules: scheduling only through Postiz via `tools/postiz_publish.py` after the owner's
    yes, official APIs only, no scrapers (Apify, PhantomBuster ...), no other scheduling tool (Buffer, Typefully ...), free tools
-   only, no clip cutting (D-14, D-20, D-21, C-21). Reject any output that follows such advice.
+   only, no clip cutting (D-14, D-20, D-21, C-21). Never `x-api`, `crosspost` or live post pulls (brand-voice, content-engine):
+   voice samples come from the account's own exported posts; brand context only from `accounts/<a>/PROFILE.md` and
+   `config.json` (never `.agents/` or `.claude/product-marketing.md`); no firecrawl or other scraper MCP (market-research).
+   Reject any output that follows such advice.
 
 ## 10. Updates (owner always knows what is happening)
 

@@ -30,6 +30,7 @@ The owner asked for every agent to become a master, one at a time. An agent is a
 
 ## Rules
 - Mastery never loosens a safety rule (C-43, Instagram CONSTITUTION C7, compliance_check.py).
+- Third-party skills (D-26) are help, never rules, on every team: official APIs and public pages only; no scrapers or scraping MCPs (firecrawl, Apify, PhantomBuster, ScrapeCreators), no browser cookies, no yt-dlp; no posting tool or skill (x-api, crosspost ...): posting only through our Postiz sender after the owner's yes; brand context only from `accounts/<a>/PROFILE.md` and `config.json`; no skill skips an owner-approval step.
 - Numbers that come from vendor blogs are labelled "industry guidance, not Meta". Only PLATFORM_FACTS are treated as platform truth.
 - Each master update bumps the agent's version line, e.g. `Master v1 — 17 Dec 2026`.
 

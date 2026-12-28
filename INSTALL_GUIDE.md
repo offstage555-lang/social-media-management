@@ -366,9 +366,13 @@ python3 tools/postiz_publish.py --account <account> health     # one API call: P
    commit per repo (git sparse fetch into `~/.smm/third_party/src`), checks the licence file and the sha256 of each skill's
    files, and copies them to `.claude/skills/<name>/` (git-ignored) with `_SOURCE.md` (URL, commit, licence, hash) and `_LICENSE`.
    A licence or hash that does not match is not installed (NEED line). Skills: humanizer; ai-seo, seo-audit, copy-editing,
-   content-strategy; skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx; diagram-design;
-   hyperframes, hyperframes-cli, hyperframes-registry; lower-thirds, motion-art-direction, animation-principles;
-   cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy; and our own cm-ffmpeg-format.
+   content-strategy, copywriting, marketing-psychology; skill-creator, frontend-design, canvas-design, theme-factory, pdf,
+   pptx, docx, xlsx; diagram-design; hyperframes, hyperframes-cli, hyperframes-registry; lower-thirds, motion-art-direction,
+   animation-principles; cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy; content-engine, brand-voice,
+   market-research, article-writing (affaan-m/everything-claude-code, MIT, only these four folders); prompt-master
+   (nidhinjs/prompt-master, MIT); i-have-adhd (ayghri/i-have-adhd, MIT, only when you type `/i-have-adhd`); and our own
+   cm-ffmpeg-format. The repos from the "30 Claude Skills" list that were left out, and why (cookies or scrapers, coding
+   only, no licence, AGPL, binaries), are in the lock's `not_added`.
 
 3. **Session settings**: every sync merges into `.claude/settings.json` (git-ignored, your other keys stay) the env switches
    `HYPERFRAMES_NO_TELEMETRY=1`, `HYPERFRAMES_NO_UPDATE_CHECK=1`, `DO_NOT_TRACK=1`, `DISABLE_TELEMETRY=1`,
@@ -643,7 +647,7 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 - Cloudflare Tunnel: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/ (quick tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
 - Tailscale Funnel (all plans; needs MagicDNS, HTTPS certificates, the `funnel` node attribute; ports 443/8443/10000; URL `https://<device>.<tailnet>.ts.net`; non-configurable bandwidth limits): https://tailscale.com/docs/features/tailscale-funnel , CLI: https://tailscale.com/docs/reference/tailscale-cli/funnel
 - Docker Desktop (Homebrew cask `docker-desktop`): https://formulae.brew.sh/cask/docker-desktop
-- Third-party skills and CLIs (checked 28 Dec 2026, pinned commits in `02_Common_Teams/third_party/skills.lock.json`): skills CLI https://github.com/vercel-labs/skills (`skills find`, telemetry `DISABLE_TELEMETRY`/`DO_NOT_TRACK`); HyperFrames https://github.com/heygen-com/hyperframes ; ffmpeg-skill https://github.com/kajisho5/ffmpeg-skill ; https://github.com/anthropics/skills ; https://github.com/coreyhaines31/marketingskills ; https://github.com/blader/humanizer ; https://github.com/cathrynlavery/diagram-design ; https://github.com/iart-ai/motion-skills ; https://github.com/Ootto-AI/claude-content-skills ; Openverse API https://api.openverse.org/v1/ (WordPress/openverse, MIT). Remotion's licence (free only up to 3 people): https://www.remotion.dev/docs/license
+- Third-party skills and CLIs (checked 28 Dec 2026, pinned commits in `02_Common_Teams/third_party/skills.lock.json`): skills CLI https://github.com/vercel-labs/skills (`skills find`, telemetry `DISABLE_TELEMETRY`/`DO_NOT_TRACK`); HyperFrames https://github.com/heygen-com/hyperframes ; ffmpeg-skill https://github.com/kajisho5/ffmpeg-skill ; https://github.com/anthropics/skills ; https://github.com/coreyhaines31/marketingskills ; https://github.com/blader/humanizer ; https://github.com/cathrynlavery/diagram-design ; https://github.com/iart-ai/motion-skills ; https://github.com/Ootto-AI/claude-content-skills ; https://github.com/affaan-m/everything-claude-code ; https://github.com/nidhinjs/prompt-master ; https://github.com/ayghri/i-have-adhd ; Openverse API https://api.openverse.org/v1/ (WordPress/openverse, MIT). Remotion's licence (free only up to 3 people): https://www.remotion.dev/docs/license
 
 ---
 

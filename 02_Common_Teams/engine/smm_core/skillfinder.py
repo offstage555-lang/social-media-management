@@ -308,6 +308,61 @@ def copy_skill(src: Path, name: str, meta: dict, licence_text: str, pending: boo
     return h
 
 
+def _group_licence(g: dict, names: list[str], skill_path: str) -> str | None:
+    """The licence file for one skill: the lock's `licence_file` when it names one (a repo whose per-skill LICENSE.txt
+    only points at the top-level file), else licence_file()."""
+    lf = g.get("licence_file")
+    if lf:
+        return lf if lf in names else None
+    return licence_file(names, skill_path)
+
+
+def _include(s: dict) -> list[str]:
+    """`include` of a skill that lives at a repo's top level (e.g. SKILL.md + references/): only these paths are copied."""
+    inc = [str(x).strip("/") for x in s.get("include") or []]
+    for x in inc:
+        if not x or x.startswith(("/", ".")) or ".." in x.split("/") or "\\" in x:
+            raise ValueError(f"{s.get('name')}: bad include path {x!r}")
+    return inc
+
+
+def _sparse_paths(g: dict, names: list[str]) -> tuple[list[str], list[str]]:
+    """(folders, files) to check out for a group: each skill's folder, or only its `include` paths."""
+    dirs, files = [], []
+    for s in g["skills"]:
+        inc = _include(s)
+        if not inc:
+            dirs.append(s["path"])
+            continue
+        for x in inc:
+            p = "/".join(y for y in (s["path"].strip("/"), x) if y)
+            (files if p in names else dirs).append(p)
+    return dirs, files
+
+
+def _skill_src(base: Path, s: dict) -> Path:
+    """The folder whose files make up the skill: its own folder, or a staging copy of just its `include` paths."""
+    src = base / s["path"] if s["path"].strip("/") else base
+    inc = _include(s)
+    if not inc:
+        return src
+    stage = tp_dir() / "stage" / s["name"]
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    for x in inc:
+        p = src / x
+        if p.is_symlink():
+            raise RuntimeError(f"{s['name']}: {x} is a symlink: not installed")
+        if p.is_dir():
+            shutil.copytree(p, stage / x, symlinks=True, ignore=shutil.ignore_patterns(".git"))
+        elif p.is_file():
+            (stage / x).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(p, stage / x)
+        else:
+            raise RuntimeError(f"{s['name']}: {x} not found at the pinned commit")
+    return stage
+
+
 def _source_dir(g: dict) -> tuple[Path, str, list[str]]:
     """(folder, commit, file list) for a lock group: the repo itself for our own skills, else the pinned fetch."""
     if g.get("vendored"):
@@ -316,9 +371,10 @@ def _source_dir(g: dict) -> tuple[Path, str, list[str]]:
         return base, "repo", names
     d = fetch(g["repo"], g["commit"])
     names = files_at(d, g["commit"])
-    lic = {licence_file(names, s["path"]) for s in g["skills"]} - {None}
+    lic = {_group_licence(g, names, s["path"]) for s in g["skills"]} - {None}
     notice = [n for n in names if "/" not in n and re.match(r"(?i)notice", n)]           # Apache NOTICE (L5)
-    checkout(d, g["commit"], [s["path"] for s in g["skills"]], sorted(lic) + notice)
+    dirs, files = _sparse_paths(g, names)
+    checkout(d, g["commit"], dirs, files + sorted(lic) + notice)
     return d, g["commit"], names
 
 
@@ -363,10 +419,10 @@ def _sync_group(gid: str, g: dict, out) -> str:
         raise RuntimeError(f"licence {g.get('licence')} is not on the free list")
     base, commit, names = _source_dir(g)
     for s in g["skills"]:
-        src = base / s["path"]
+        src = _skill_src(base, s)
         if not (src / "SKILL.md").is_file():
-            raise RuntimeError(f"{s['path']}/SKILL.md not found at {commit[:10]}")
-        lf = licence_file(names, s["path"])
+            raise RuntimeError(f"{s['path'] or '(top level)'}/SKILL.md not found at {commit[:10]}")
+        lf = _group_licence(g, names, s["path"]) if not g.get("vendored") else licence_file(names, s["path"])
         ltext = (base / lf).read_text(encoding="utf-8", errors="replace") if lf else ""
         for nf in sorted(x for x in names if "/" not in x and re.match(r"(?i)notice", x) and (base / x).is_file()):
             ltext += f"\n\n----- {nf} (upstream) -----\n\n" + (base / nf).read_text(encoding="utf-8", errors="replace")

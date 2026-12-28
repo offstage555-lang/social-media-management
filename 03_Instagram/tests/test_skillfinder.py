@@ -176,6 +176,41 @@ def test_a_skill_folder_we_did_not_install_is_never_overwritten(env):
     assert "not overwritten" in r["grp-good"] and (d / "SKILL.md").read_text() == "the owner's own skill"
 
 
+def test_a_top_level_skill_copies_only_its_include_paths(env):
+    top = upstream(env["remotes"], "acme/top", {"LICENSE": MIT, "SKILL.md": SKILL.format(n="top-skill", d="Writes prompts."),
+                                                "references/templates.md": "t\n", "README.md": "readme\n", "media/big.bin": "x" * 50})
+    stage = env["tmp"] / "want"
+    (stage / "references").mkdir(parents=True)
+    (stage / "SKILL.md").write_text(SKILL.format(n="top-skill", d="Writes prompts."))
+    (stage / "references" / "templates.md").write_text("t\n")
+    h = F.tree_hash(stage)
+    set_lock(env, lambda d: d["groups"].update({"grp-top": {"repo": "acme/top", "commit": git("rev-parse", "HEAD", cwd=top), "licence": "MIT",
+                                                            "skills": [{"name": "top-skill", "path": "", "include": ["SKILL.md", "references"], "hash": h}]}}))
+    assert F.sync(["grp-top"], out=lambda *_: None) == {"grp-top": "ok"}
+    d = env["tmp"] / "claude" / "skills" / "top-skill"
+    assert (d / "SKILL.md").exists() and (d / "references" / "templates.md").exists()
+    assert not (d / "README.md").exists() and not (d / "media").exists() and not (d / "LICENSE").exists()
+    assert "Permission is hereby granted" in (d / "_LICENSE").read_text() and F.status("grp-top")
+    set_lock(env, lambda d: d["groups"]["grp-top"]["skills"][0].update(include=["../etc"]))
+    shutil.rmtree(d)
+    assert "bad include" in F.sync(["grp-top"], out=lambda *_: None)["grp-top"]
+
+
+def test_licence_file_in_the_lock_overrides_a_pointer_licence(env):
+    ptr = "MIT License - see repository root LICENSE file for complete terms.\n"
+    rp = upstream(env["remotes"], "acme/ptr", {"LICENSE": MIT, "skills/p1/LICENSE.txt": ptr, "skills/p1/SKILL.md": SKILL.format(n="p1", d="x")})
+    g = {"repo": "acme/ptr", "commit": git("rev-parse", "HEAD", cwd=rp), "licence": "MIT", "skills": [{"name": "p1", "path": "skills/p1"}]}
+    set_lock(env, lambda d: d["groups"].update({"grp-ptr": dict(g)}))
+    r = F.sync(["grp-ptr"], out=lambda *_: None)
+    assert "licence file says unknown" in r["grp-ptr"]                            # the pointer text is not a licence
+    set_lock(env, lambda d: d["groups"]["grp-ptr"].update(licence_file="LICENSE"))
+    assert F.sync(["grp-ptr"], out=lambda *_: None) == {"grp-ptr": "ok"}
+    assert "Permission is hereby granted" in (env["tmp"] / "claude" / "skills" / "p1" / "_LICENSE").read_text()
+    set_lock(env, lambda d: d["groups"]["grp-ptr"].update(licence_file="MISSING"))
+    shutil.rmtree(env["tmp"] / "claude" / "skills" / "p1")
+    assert "licence file says unknown" in F.sync(["grp-ptr"], out=lambda *_: None)["grp-ptr"]
+
+
 # ---------- search -> approve -> add -> audit -> release ----------
 
 def fake_cli(e, text=FIND_OUT):
@@ -435,6 +470,27 @@ def test_lock_and_tools_json_agree():
         assert f"Bash(hyperframes {sub}:*)" in deny and f"Bash(npx hyperframes {sub}:*)" in deny
     assert lk["claude_session"]["env"]["HYPERFRAMES_NO_TELEMETRY"] == "1" and lk["claude_session"]["env"]["DO_NOT_TRACK"] == "1"
     assert all(F._ver(n["node_min"]) >= (18, 0) for n in lk["npm"].values()) and lk["npm"]["skills-cli"]["node_min"] == "22.20"
+
+
+def test_the_30_skills_list_review_is_recorded():
+    """Owner's yes, 28 Dec: the reel "30 Claude Skills in 2027". Added ones are pinned; the rest are listed with a reason."""
+    lk = json.loads((REPO / "02_Common_Teams" / "third_party" / "skills.lock.json").read_text())
+    names = {s["name"] for g in lk["groups"].values() for s in g["skills"]}
+    for n in ("docx", "xlsx", "copywriting", "marketing-psychology", "content-engine", "brand-voice", "market-research",
+              "article-writing", "prompt-master", "i-have-adhd"):
+        assert n in names, n
+    assert lk["groups"]["skill-prompt-master"]["skills"][0]["include"] == ["SKILL.md", "references"]
+    out = " ".join(x["name"].lower() for x in lk["not_added"])
+    for n in ("karpathy", "claude mem", "agent reach", "graphify", "ponytail", "matt pocock", "superpowers", "craft anything",
+              "open montage", "archify", "taste skill", "stageshow", "hallmark", "get done", "last 30 days", "ai job search",
+              "headroom", "career ops", "understand anything", "claude seo", "impeccable"):
+        assert n in out, n
+    why = {x["name"]: x["why"] for x in lk["not_added"]}
+    assert "cookies" in why["Agent Reach"] and "yt-dlp" in why["Agent Reach"]
+    assert "ScrapeCreators" in why["Last 30 Days"] and "AGPL" in why["Open Montage"]
+    for bad in ("social", "video", "competitor-profiling", "customer-research", "x-api", "social-publisher", "crosspost", "last30days", "agent-reach"):
+        assert bad not in names, bad
+    assert lk["groups"]["skill-i-have-adhd"]["skills"][0]["name"] == "i-have-adhd"
 
 
 def test_ffmpeg_skill_upstream_skill_is_not_installed_and_ours_forbids_cutting():

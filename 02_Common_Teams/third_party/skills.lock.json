@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Pinned third-party skills and CLIs (D-26). `python3 -m smm.skillfinder sync` (run by smm.setup_tools) fetches exactly these commits into ~/.smm/third_party (an existing ~/.offstage is kept) (outside git), checks the licence file and the sha256 of each skill's files, and copies the skills into .claude/skills/<name>/ (git-ignored). Changing a commit, adding or removing a skill needs the owner's yes and a new review. No secrets here. Reviewed on 2026-12-28 by the build and an independent verifier: every SKILL.md and every script with a network or exec call read in full; the rest (HTML examples, schemas, fonts) pattern-scanned; notes per group. Third-party advice never overrides our rules (Postiz only, official APIs, no scrapers, free tools, D-21).",
+ "note": "Pinned third-party skills and CLIs (D-26). `python3 -m smm.skillfinder sync` (run by smm.setup_tools) fetches exactly these commits into ~/.smm/third_party (an existing ~/.offstage is kept) (outside git), checks the licence file and the sha256 of each skill's files, and copies the skills into .claude/skills/<name>/ (git-ignored). Changing a commit, adding or removing a skill needs the owner's yes and a new review. No secrets here. Reviewed on 2026-12-28 (second pass the same day for the \"30 Claude Skills\" reel list: docx, xlsx, copywriting, marketing-psychology, content-engine, brand-voice, market-research, article-writing, prompt-master, i-have-adhd added; 23 others not added, see not_added) by the build and an independent verifier: every SKILL.md and every script with a network or exec call read in full; the rest (HTML examples, schemas, fonts) pattern-scanned; notes per group. Third-party advice never overrides our rules (Postiz only, official APIs, no scrapers, free tools, D-21).",
  "free_licences": [
   "MIT",
   "Apache-2.0",
@@ -167,10 +167,20 @@
      "name": "content-strategy",
      "path": "skills/content-strategy",
      "hash": "36d68269151f5cf18c122516124e9427a1034132a2eb4ba977cb96a6c5ab927c"
+    },
+    {
+     "name": "copywriting",
+     "path": "skills/copywriting",
+     "hash": "2446a866518cae9503a96bb691c7233521bb99d0fc54b33a18d8bd8c4555609b"
+    },
+    {
+     "name": "marketing-psychology",
+     "path": "skills/marketing-psychology",
+     "hash": "9542dca644cf683b8d171b962054679a51b2e740bfad0692c2edcfd85d129c9c"
     }
    ],
-   "used_by_text": "writer (ig-27 SEO, ig-26 captions), IG Manager (ig-19 strategy, ig-21 planning); YouTube titles/descriptions, LinkedIn and X copy later",
-   "review": "Markdown references and evals, read 28 Dec; one script (ai-seo/scripts/check-ai-crawlers.mjs reads a site's robots.txt; not used by agents). seo-audit/references/technical-seo.md suggests `npx lighthouse` (unpinned; CUE-only, not run). The skills name paid tools: D-05 still holds (free only). `social` removed after the 28 Dec verification: it advises scheduling through Buffer/Typefully MCPs and Apify/PhantomBuster scrapers (against D-14, D-20, C-21)."
+   "used_by_text": "writer (ig-27 SEO, ig-26 captions), IG Manager (ig-19 strategy, ig-21 planning); YouTube titles/descriptions, LinkedIn and X copy later; copywriting and marketing-psychology: writer (ig-22 hooks, ig-26 captions, ig-24 cover text), IG Manager review; YouTube titles/descriptions/thumbnail text, LinkedIn and X copy later",
+   "review": "Markdown references and evals, read 28 Dec; one script (ai-seo/scripts/check-ai-crawlers.mjs reads a site's robots.txt; not used by agents). seo-audit/references/technical-seo.md suggests `npx lighthouse` (unpinned; CUE-only, not run). The skills name paid tools: D-05 still holds (free only). `social` removed after the 28 Dec verification: it advises scheduling through Buffer/Typefully MCPs and Apify/PhantomBuster scrapers (against D-14, D-20, C-21). copywriting and marketing-psychology (added 28 Dec): markdown and evals only, no scripts; copywriting mentions an optional third-party design library (not installed) and its sources are reading links. Not added from the same repo: video (HeyGen/Opus Clip/Descript editing, D-21), competitor-profiling and customer-research (scraping, ScrapeCreators), co-marketing (SaaS partner programs and paid partner tools), analytics (website GA4/GTM), community-marketing and schema (no job for our teams yet). copywriting reads product context from .agents/product-marketing.md or .claude/product-marketing.md: our agents use accounts/<a>/PROFILE.md and config.json instead and never create those files."
   },
   "skills-anthropic": {
    "repo": "anthropics/skills",
@@ -207,10 +217,20 @@
      "name": "pptx",
      "path": "skills/pptx",
      "hash": "e3c37c284de3a271a7e135d0cea5ead7cfaf002b83719d72e958963ccc5dd52f"
+    },
+    {
+     "name": "docx",
+     "path": "skills/docx",
+     "hash": "20881307726dc87b9a1b0b2f9770ae869c2753081faedb5f89249d89a94e30a2"
+    },
+    {
+     "name": "xlsx",
+     "path": "skills/xlsx",
+     "hash": "5100b54957a73ce2cb55933b224a483793f5f71555a181f287f43f94a9c1e149"
     }
    ],
-   "used_by_text": "CUE and IG Manager (skill-creator: new team skills), writer design briefs (ig-23/24/25: frontend-design, canvas-design, theme-factory), CUE (pdf, pptx: reports and sponsor decks)",
-   "review": "Official Anthropic skills, each with its own Apache-2.0 LICENSE.txt. skill-creator, pdf and pptx carry local Python helper scripts (no network); agents cannot run them (Bash allow list)."
+   "used_by_text": "CUE and IG Manager (skill-creator: new team skills), writer design briefs (ig-23/24/25: frontend-design, canvas-design, theme-factory), CUE (pdf, pptx: reports and sponsor decks); CUE (docx: guest briefs, sponsor one-pagers; xlsx: monthly analytics workbooks, Input Master sheet exports)",
+   "review": "Official Anthropic skills, each with its own Apache-2.0 LICENSE.txt. skill-creator, pdf and pptx carry local Python helper scripts (no network); agents cannot run them (Bash allow list). docx and xlsx (added 28 Dec, reels list \"30 Claude Skills\") carry the same local office helpers as pptx: scripts/office/soffice.py runs LibreOffice and, only where Unix sockets are blocked, compiles a small local C shim with gcc (LD_PRELOAD, AF_UNIX only, no network); docx/SKILL.md says `npm install docx` only if `require('docx')` fails (unpinned; CUE-only, agents cannot run npm). xlsx/SKILL.md says `pip install` openpyxl, pandas or markitdown only if an import fails (unpinned; CUE-only; agents cannot run pip; setup installs none of them). soffice.py reuses a fixed /tmp/lo_socket_shim.so if one exists: on a shared Linux host another user could plant it (upstream code, not changed; on macOS the shim is only built when AF_UNIX is blocked); run docx/xlsx/pptx helpers only on the owner's own machine."
   },
   "skill-diagram-design": {
    "repo": "cathrynlavery/diagram-design",
@@ -322,6 +342,70 @@
    ],
    "used_by_text": "CUE (reformat a finished clip for another platform); every platform team later",
    "review": "Our own adapter: formatting only (D-21)."
+  },
+  "skills-ecc-content": {
+   "repo": "affaan-m/everything-claude-code",
+   "url": "https://github.com/affaan-m/everything-claude-code",
+   "commit": "1ac9ecb1785281ed310d049b8561e09f8df6888e",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "content-engine",
+     "path": "skills/content-engine",
+     "hash": "6cbbbd65a16045c8407a2c293e9df0d565c4b2772aeb51ffd3792c74a97981a4"
+    },
+    {
+     "name": "brand-voice",
+     "path": "skills/brand-voice",
+     "hash": "a544208ea2d49615d4659c788903bd0b89b08d74ec2645e7f1974dc984572dcb"
+    },
+    {
+     "name": "market-research",
+     "path": "skills/market-research",
+     "hash": "a4aaf0165e60548c2a6d845efc39fc2b2373bb16e8cf47feb4b5405a0e4e6722"
+    },
+    {
+     "name": "article-writing",
+     "path": "skills/article-writing",
+     "hash": "6c7152e225bf13949c68f986ab59b62f486f7ef701b8ed27fd2e4fef37056ad2"
+    }
+   ],
+   "used_by_text": "writer (content-engine: one episode into platform-native posts, ig-22/ig-26; brand-voice: a voice profile from the hosts' own past posts, kept in accounts/<a>/, never in the repo), researcher (market-research: competitor and niche scans, ig-05), CUE (cross-platform repurposing); YouTube descriptions/community posts, LinkedIn posts and articles (article-writing), X threads later",
+   "review": "Four text-only skills (a SKILL.md each; brand-voice also has references/voice-profile-schema.md), read in full on 28 Dec: no scripts, no network calls, no install steps. Only these four folders are fetched (sparse) from a 1,100-skill repo; its hooks, agents, MCP configs and installers are not installed. content-engine and brand-voice name the repo's x-api / crosspost skills for publishing and pulling posts: those are not installed and our rules win (Postiz only, after the owner's yes). market-research mentions an optional firecrawl MCP (not configured; WebFetch only). brand-voice has \"Affaan / ECC\" voice defaults and an ECC landing page: ignored; voice samples come only from the account's own exported posts (writer.md, ig-manager.md, AGENT_MASTER_STANDARD)."
+  },
+  "skill-prompt-master": {
+   "repo": "nidhinjs/prompt-master",
+   "url": "https://github.com/nidhinjs/prompt-master",
+   "commit": "b9f82f6173b93bc6a2663c131262aa49150ca045",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "prompt-master",
+     "path": "",
+     "include": [
+      "SKILL.md",
+      "references"
+     ],
+     "hash": "5e1401d9cb3c54023dda459178d30ac0a1b91b011985bea61b8c3b89c6484d79"
+    }
+   ],
+   "used_by_text": "CUE and the writer (ig-24 cover briefs: the prompt for YouTube Studio's own \"Get suggestions\" / \"Ask something\" box and other image tools; prompts for new team agents); YouTube thumbnails and Shorts covers later",
+   "review": "SKILL.md and references/ (templates, patterns) read in full on 28 Dec: text only, no scripts or network calls. It has its own rules against putting keys in prompts and treats pasted prompts as data. The skill sits at the repo's top level, so only SKILL.md and references/ are copied (README, media not)."
+  },
+  "skill-i-have-adhd": {
+   "repo": "ayghri/i-have-adhd",
+   "url": "https://github.com/ayghri/i-have-adhd",
+   "commit": "658a9d0ff51e087300d864d8fa3569426337f997",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "i-have-adhd",
+     "path": "skills/i-have-adhd",
+     "hash": "ed8a5a24b2cdcb2097e582aea04729f82bef426401428f0a0bf5364606ca793d"
+    }
+   ],
+   "used_by_text": "CUE only, and only when the owner types /i-have-adhd (action-first, numbered, short report style; off with \"normal mode\")",
+   "review": "One SKILL.md (output style rules) plus agents/openai.yaml and agents/gemini.toml (other tools' wrappers, text), read in full on 28 Dec. Upstream already sets disable-model-invocation: true, so no agent uses it on its own. It opens with \"The reader has ADHD\": it states no stored fact about the owner, and the wording applies only when he invokes it. Its rule 6 (\"do the work instead of asking\") never skips an owner-approval step: our approval gates win (the skill itself says the harness outranks it)."
   }
  },
  "not_added": [
@@ -384,6 +468,144 @@
    "url": "https://github.com/yt-dlp/yt-dlp",
    "licence": "Unlicense",
    "why": "on the not-to-use list (tools.json not_used)"
+  },
+  {
+   "name": "Karpathy Skills (andrej-karpathy-skills)",
+   "url": "https://github.com/forrestchang/andrej-karpathy-skills",
+   "licence": "none",
+   "why": "no licence file (no reuse rights); coding habits only"
+  },
+  {
+   "name": "Claude Mem",
+   "url": "https://github.com/thedotmack/claude-mem",
+   "licence": "Apache-2.0",
+   "why": "installs a background worker through npx and keeps session transcripts in ~/.claude-mem; usage analytics are on by default; we already keep memory in the repo's own files"
+  },
+  {
+   "name": "Agent Reach",
+   "url": "https://github.com/Panniantong/Agent-Reach",
+   "licence": "MIT",
+   "why": "reads X/Twitter and Reddit through OpenCLI in a logged-in browser and copies the site's login cookies from the user's Chrome; Bilibili subtitles reuse browser cookies; YouTube goes through yt-dlp (not-to-use list); web reads go to Jina and Exa. Only its GitHub reader uses an official API (gh already does that). Its README is sponsored by scraper/proxy vendors"
+  },
+  {
+   "name": "Agent Skills (addyosmani)",
+   "url": "https://github.com/addyosmani/agent-skills",
+   "licence": "MIT",
+   "why": "software-engineering workflows (TDD, CI/CD, code review); no social-media job"
+  },
+  {
+   "name": "Graphify",
+   "url": "https://github.com/safishamsi/graphify",
+   "licence": "Apache-2.0",
+   "why": "code/document knowledge-graph CLI installed with uv/pipx (curl | sh for uv); a coding tool, no social job"
+  },
+  {
+   "name": "Ponytail",
+   "url": "https://github.com/DietrichGebert/ponytail",
+   "licence": "MIT",
+   "why": "\"lazy senior dev\" coding mode, PR and tech-debt skills; coding only"
+  },
+  {
+   "name": "Everything Claude Code (rest of the repo)",
+   "url": "https://github.com/affaan-m/everything-claude-code",
+   "licence": "MIT",
+   "why": "only content-engine, brand-voice, market-research and article-writing added; the rest is coding skills, hooks and installers, and its x-api, social-publisher, crosspost and short-video-distribution skills post on their own (D-14)"
+  },
+  {
+   "name": "Matt Pocock Skills",
+   "url": "https://github.com/mattpocock/skills",
+   "licence": "MIT",
+   "why": "TypeScript and software-process skills (TDD, PRs, specs); coding only"
+  },
+  {
+   "name": "Superpowers",
+   "url": "https://github.com/obra/superpowers",
+   "licence": "MIT",
+   "why": "software development workflow (plans, TDD, worktrees, code review); coding only; our managers have their own planning rules"
+  },
+  {
+   "name": "Craft Anything (artcraft-skills)",
+   "url": "https://github.com/gokalpgecekusu/artcraft-skills",
+   "licence": "MIT",
+   "why": "a Rust reverse-engineering workbench that studies and rebuilds other sites and apps (disassembler, decompiler); not our job and a binary to install"
+  },
+  {
+   "name": "Open Montage",
+   "url": "https://github.com/calesthio/OpenMontage",
+   "licence": "AGPL-3.0",
+   "why": "licence (AGPL, not on our free list) and it is an agentic video editor/producer (D-21: clips come from the owner's own model)"
+  },
+  {
+   "name": "Archify",
+   "url": "https://github.com/tt-a1i/archify",
+   "licence": "Apache-2.0",
+   "why": "architecture/code diagrams shipped as a Node package with a bin, MCP server and npm dependencies; diagram-design already covers our diagrams"
+  },
+  {
+   "name": "Impeccable",
+   "url": "https://github.com/pbakaus/impeccable",
+   "licence": "Apache-2.0",
+   "why": "rechecked at 4216d6b1d942 (28 Dec): the SKILL.md still runs every step through scripts/impeccable (downloads a native binary); no text-only part works without it"
+  },
+  {
+   "name": "Taste Skill",
+   "url": "https://github.com/Leonxlnx/taste-skill",
+   "licence": "MIT",
+   "why": "website/landing-page frontend design and website copy (taste-copywriting); about 3,000 files (4 MB of assets, JS) too large to review line by line; frontend-design, canvas-design and copywriting cover our covers and copy"
+  },
+  {
+   "name": "Stageshow",
+   "url": "https://github.com/benjitaylor/skills",
+   "licence": "none",
+   "why": "no licence file (no reuse rights); faux product UI mockups, no social job"
+  },
+  {
+   "name": "Hallmark",
+   "url": "https://github.com/Nutlope/hallmark",
+   "licence": "MIT",
+   "why": "website design skill; scripts/install-hook.mjs writes a PostToolUse hook into Claude settings, imagegen.mjs sends prompts to Together AI with a key, puppeteer screenshots; frontend-design covers the job"
+  },
+  {
+   "name": "Get Done (Get Shit Done, GSD)",
+   "url": "https://github.com/gsd-build/get-shit-done",
+   "licence": "MIT",
+   "why": "software project-management commands installed through npx; coding workflow, no social job"
+  },
+  {
+   "name": "Last 30 Days",
+   "url": "https://github.com/mvanhorn/last30days-skill",
+   "licence": "MIT",
+   "why": "sends TikTok/Instagram/Reddit/YouTube searches to ScrapeCreators (a scraper, free calls then paid), can read browser cookies (X, Reddit), uses yt-dlp, and optional paid keys (OpenAI, xAI, Perplexity, Brave, treg, Deepline). For YouTube research the YouTube team should use the official YouTube Data API v3 (API key, read only) in its own tool"
+  },
+  {
+   "name": "AI Job Search",
+   "url": "https://github.com/MadsLorentzen/ai-job-search",
+   "licence": "MIT",
+   "why": "job search assistant; no social job"
+  },
+  {
+   "name": "Headroom",
+   "url": "https://github.com/chopratejas/headroom",
+   "licence": "Apache-2.0",
+   "why": "a pip-installed proxy/SDK that sits between the agent and the model API to compress context; it would see all our traffic and is not a social skill"
+  },
+  {
+   "name": "Career Ops",
+   "url": "https://github.com/santifer/career-ops",
+   "licence": "MIT",
+   "why": "job applications and CV tooling; no social job"
+  },
+  {
+   "name": "Understand Anything",
+   "url": "https://github.com/Lum1104/Understand-Anything",
+   "licence": "MIT",
+   "why": "codebase understanding plugin, installed with curl | bash; coding only"
+  },
+  {
+   "name": "Claude SEO",
+   "url": "https://github.com/AgriciDaniel/claude-seo",
+   "licence": "MIT",
+   "why": "a website-SEO plugin: its skills run ${CLAUDE_PLUGIN_ROOT}/scripts (Python with pip requirements, install.sh) and name paid DataForSEO/Firecrawl MCPs; per-skill LICENSE.txt only points at the root file; the YouTube part (seo-google) is a script with a Google API key. ai-seo, seo-audit and content-strategy (marketingskills) cover the text side; revisit for the YouTube team as our own official-API tool"
   }
  ]
 }

@@ -825,14 +825,16 @@
   },
   {
    "id": "skills-marketing",
-   "name": "Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy)",
+   "name": "Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy, copywriting, marketing-psychology)",
    "kind": "claude-skill",
-   "purpose": "SEO for titles, descriptions and AI answers, copy editing and content strategy.",
+   "purpose": "SEO for titles, descriptions and AI answers, copywriting (hooks, captions, cover text), honest persuasion checks, copy editing and content strategy.",
    "used_by": {
     "skills": [
      "ig-05-keyword-hashtag",
      "ig-19-content-strategy",
      "ig-21-content-planning",
+     "ig-22-script-writing",
+     "ig-24-reel-cover",
      "ig-26-caption-writing",
      "ig-27-seo-optimization"
     ],
@@ -857,17 +859,18 @@
    ],
    "auto_install": true,
    "teams": {
-    "youtube": "titles, descriptions, chapters SEO (ai-seo has YouTube citation rules)",
+    "youtube": "titles, descriptions, chapters SEO (ai-seo has YouTube citation rules); thumbnail text (copywriting, marketing-psychology)",
     "linkedin": "post copy (ai-seo has LinkedIn citation rules)",
-    "x": "threads"
+    "x": "threads",
+    "facebook": "post copy (copywriting)"
    },
-   "notes": "Free tools only (D-05) even where a skill names a paid one; never a scheduling tool other than Postiz, never a scraper. `social` is not installed (it advises Buffer/Typefully and scrapers). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+   "notes": "Free tools only (D-05) even where a skill names a paid one; never a scheduling tool other than Postiz, never a scraper. `social` is not installed (it advises Buffer/Typefully and scrapers); `video`, `competitor-profiling`, `customer-research` are not installed (editing tools, scrapers). marketing-psychology is used to check that a hook is honest, never for fake scarcity or bait. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
   },
   {
    "id": "skills-anthropic",
-   "name": "Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx)",
+   "name": "Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx)",
    "kind": "claude-skill",
-   "purpose": "Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.",
+   "purpose": "Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.",
    "used_by": {
     "skills": [
      "ig-00-team-management",
@@ -877,7 +880,8 @@
     ],
     "agents": [
      "writer",
-     "ig-manager"
+     "ig-manager",
+     "analyst"
     ]
    },
    "free": true,
@@ -895,10 +899,10 @@
    ],
    "auto_install": true,
    "teams": {
-    "cue": "skill-creator for the YouTube/Facebook/LinkedIn/X teams; pdf/pptx for sponsor decks and monthly reports",
-    "youtube": "thumbnail design direction"
+    "cue": "skill-creator for the YouTube/Facebook/LinkedIn/X teams; pdf/pptx for sponsor decks and monthly reports; docx for guest briefs and sponsor one-pagers; xlsx for analytics workbooks and Input Master exports",
+    "youtube": "thumbnail design direction; xlsx analytics workbooks"
    },
-   "notes": "Agent-written HTML is still never rendered: designs go through brief.json and our renderer. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+   "notes": "Agent-written HTML is still never rendered: designs go through brief.json and our renderer. docx/xlsx/pdf/pptx helper scripts (LibreOffice, local only) run in CUE's session, not in agent runs. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
   },
   {
    "id": "skill-diagram-design",
@@ -1032,6 +1036,111 @@
     "youtube": "cover-thumbnail-brief for Shorts covers"
    },
    "notes": "Text skills only; the repo's scraping, downloading, autopilot and DM skills are not installed. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-ecc-content",
+   "name": "Content skills from Everything Claude Code (content-engine, brand-voice, market-research, article-writing)",
+   "kind": "claude-skill",
+   "purpose": "Turn one episode into platform-native posts without generic AI phrasing, keep the hosts' own voice (profile built from their real posts), source-backed competitor and niche research, and long-form articles.",
+   "used_by": {
+    "skills": [
+     "ig-05-keyword-hashtag",
+     "ig-06-competitor-research",
+     "ig-19-content-strategy",
+     "ig-22-script-writing",
+     "ig-26-caption-writing"
+    ],
+    "agents": [
+     "researcher",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/affaan-m/everything-claude-code @1ac9ecb, only these 4 folders)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-ecc-content"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-ecc-content"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "repurpose one episode across every platform (content-engine)",
+    "youtube": "descriptions, community posts, competitor scans",
+    "linkedin": "posts and articles (article-writing)",
+    "x": "threads",
+    "facebook": "posts"
+   },
+   "notes": "Text only. The voice profile (brand-voice) is account data: keep it in accounts/<a>/ (git-ignored), never in the repo; use the account's own samples, not the skill's \"Affaan / ECC\" defaults. Never call x-api or crosspost, never pull posts live. The repo's x-api, crosspost and social-publisher skills are not installed: publishing stays Postiz only, after the owner's yes. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-prompt-master",
+   "name": "Prompt Master skill (prompt-master)",
+   "kind": "claude-skill",
+   "purpose": "Writes a precise, ready-to-paste prompt for a named AI tool: YouTube Studio's own cover/thumbnail \"Get suggestions\" / \"Ask something\" box, image tools, and prompts for new team agents.",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management",
+     "ig-24-reel-cover"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/nidhinjs/prompt-master @b9f82f6)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-prompt-master"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-prompt-master"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "prompts for new team skills and agents",
+    "youtube": "the Studio cover/thumbnail prompt (real faces from the video's own frames, never changed)"
+   },
+   "notes": "Text only. A cover prompt never asks a tool to change or invent a face (the profile's cover rules win). No keys in prompts. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-i-have-adhd",
+   "name": "Action-first reply style (i-have-adhd)",
+   "kind": "claude-skill",
+   "purpose": "Optional reply style for CUE's messages to the owner: next action first, numbered steps, state restated, short lists. Only when the owner types /i-have-adhd; off with \"normal mode\".",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "MIT (github.com/ayghri/i-have-adhd @658a9d0)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-i-have-adhd"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-i-have-adhd"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "owner-invoked report style only"
+   },
+   "notes": "Upstream sets disable-model-invocation: true, so no agent turns it on by itself. It never skips an owner-approval step (our gates win over its \"do the work instead of asking\" rule). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
   },
   {
    "id": "skill-ffmpeg-format",
