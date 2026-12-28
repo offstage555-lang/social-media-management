@@ -190,6 +190,7 @@ Only Python sends. Agents draft and review; they never get Postiz (API, MCP or C
 | Docker | Docker Desktop (Mac) or Docker Engine + Compose v2 (Linux) | Compose v2.24+ | Our override uses `!override` (Compose 2.24+) |
 | Python | 3.10+ | 3.12 | `install.py` makes a private `.venv` (`bin/python`, Windows `Scripts\python.exe`) |
 | Other | git, ffmpeg/ffprobe, Claude Code CLI (logged in) | Tesseract, Chromium (Playwright) | installed by `install.sh` / `smm.setup_tools` |
+| Node.js | 22+ with npm (skill finder, HyperFrames, ffmpeg-skill) | current LTS | installed by `smm.setup_tools` (Homebrew `node`, winget `OpenJS.NodeJS.LTS`); on Linux a NEED line gives the NodeSource LTS one-liner (needs sudo). Without Node only the three CLIs wait; the skills still install (D-26) |
 | Network | Outbound HTTPS + Tailscale Funnel (free) | your own domain on Cloudflare (stable) | Postiz needs a public HTTPS address for OAuth callbacks and media fetches (section 7): free with Tailscale Funnel, stable with your own domain |
 | Power | MacBook awake most of the day | a server that never sleeps | While the machine sleeps nothing runs; CUE's report says so |
 
@@ -318,6 +319,37 @@ python3 -m pytest -q                                       # every test passes (
 python3 tools/postiz_publish.py --account <account> channels   # Postiz answers with your channels
 python3 tools/postiz_publish.py --account <account> health     # one API call: Postiz up and the key good
 ```
+
+### 4.1a Third-party skills and the skill finder (D-26, installed by the same command)
+
+`smm.setup_tools` also runs, with no questions:
+
+1. **Pinned npm CLIs** into `~/.offstage/third_party/node` (outside git, `npm install --save-exact`, telemetry off):
+   `skills@1.12.2` (the skill finder, vercel-labs/skills, MIT), `hyperframes@0.10.80` (HTML to MP4/PNG, Apache-2.0; then
+   `hyperframes telemetry disable`), `ffmpeg-skill@5.5.2` (formatting only, MIT). Needs Node.js 22+ (NEED NODEJS otherwise).
+2. **Pinned skills** from `02_Common_Teams/third_party/skills.lock.json`: `python3 -m smm.skillfinder sync` fetches exactly one
+   commit per repo (git sparse fetch into `~/.offstage/third_party/src`), checks the licence file and the sha256 of each skill's
+   files, and copies them to `.claude/skills/<name>/` (git-ignored) with `_SOURCE.md` (URL, commit, licence, hash) and `_LICENSE`.
+   A licence or hash that does not match is not installed (NEED line). Skills: humanizer; ai-seo, seo-audit, copy-editing,
+   content-strategy; skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx; diagram-design;
+   hyperframes, hyperframes-cli, hyperframes-registry; lower-thirds, motion-art-direction, animation-principles;
+   cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy; and our own cm-ffmpeg-format.
+
+3. **Session settings**: every sync merges into `.claude/settings.json` (git-ignored, your other keys stay) the env switches
+   `HYPERFRAMES_NO_TELEMETRY=1`, `HYPERFRAMES_NO_UPDATE_CHECK=1`, `DO_NOT_TRACK=1`, `DISABLE_TELEMETRY=1`,
+   `HYPERFRAMES_STANDALONE_CLI_VERSION=0.10.80` (the HyperFrames skills' launcher otherwise runs the newest npm version) and
+   deny rules for `hyperframes add/share/publish/cloud/lambda/auth/events/feedback`, `npx ffmpeg-skill`, `skills add`.
+   Agent runs get the same env switches from the runner. Skills dropped from the lock are removed from `.claude/skills/`.
+4. **npm lockfile**: the first install saves `02_Common_Teams/third_party/npm/package-lock.json` (integrity hashes of every
+   dependency): commit it; later installs use `npm ci`. If npm publishes a `gitHead` for a CLI that differs from the lock's
+   commit, that CLI is not used (NEED line).
+
+Check any time: `python3 -m smm.skillfinder status` (from `03_Instagram/`) or `python3 -m smm.setup_tools --account <account> --check`.
+
+New skills only through the gate (CUE, `01_Main_Manager/skills/mm-skill-finder/SKILL.md`): `search "<job>" --account <a>`
+(writes `accounts/<a>/board/skill_candidates.md`) -> the owner's yes -> `approve <name> --words "<his words>"` -> `add <name>`
+(pinned commit, installed gated with `disable-model-invocation`) -> the auditor's PASS in
+`accounts/<a>/instagram/audits/skill_<name>.md` -> `release <name>`. Agents never install skills; they cannot run these commands.
 
 Open the repo folder in Claude Code and say **"start, account <account>"**.
 
@@ -514,7 +546,11 @@ python3 install.py <account>                   # same steps as the first install
 cd 03_Instagram && source ../.venv/bin/activate
 python3 -m pytest -q
 python3 -m smm.postiz_stack backup && python3 -m smm.postiz_stack update     # git pull compose repo, docker compose pull, up -d
+python3 -m smm.skillfinder status                                             # pinned skills and CLIs (install.py re-syncs them)
 ```
+
+A new version of a third-party skill or CLI is a change to `02_Common_Teams/third_party/skills.lock.json` (new commit, hash,
+licence checked again, the auditor's review) with the owner's yes; `git pull` + `install.py` then installs exactly that.
 
 Before a Postiz major upgrade read the compose repo's warning (older versions needed a Temporal migration) [P2].
 Uploads housekeeping: at 500+ videos a month, delete published media older than 30-60 days from Postiz's media library
@@ -571,6 +607,7 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 - Cloudflare Tunnel: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/ (quick tunnels: https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/do-more-with-tunnels/trycloudflare/)
 - Tailscale Funnel (all plans; needs MagicDNS, HTTPS certificates, the `funnel` node attribute; ports 443/8443/10000; URL `https://<device>.<tailnet>.ts.net`; non-configurable bandwidth limits): https://tailscale.com/docs/features/tailscale-funnel , CLI: https://tailscale.com/docs/reference/tailscale-cli/funnel
 - Docker Desktop (Homebrew cask `docker-desktop`): https://formulae.brew.sh/cask/docker-desktop
+- Third-party skills and CLIs (checked 28 Dec 2026, pinned commits in `02_Common_Teams/third_party/skills.lock.json`): skills CLI https://github.com/vercel-labs/skills (`skills find`, telemetry `DISABLE_TELEMETRY`/`DO_NOT_TRACK`); HyperFrames https://github.com/heygen-com/hyperframes ; ffmpeg-skill https://github.com/kajisho5/ffmpeg-skill ; https://github.com/anthropics/skills ; https://github.com/coreyhaines31/marketingskills ; https://github.com/blader/humanizer ; https://github.com/cathrynlavery/diagram-design ; https://github.com/iart-ai/motion-skills ; https://github.com/Ootto-AI/claude-content-skills ; Openverse API https://api.openverse.org/v1/ (WordPress/openverse, MIT). Remotion's licence (free only up to 3 people): https://www.remotion.dev/docs/license
 
 ---
 

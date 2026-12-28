@@ -12,6 +12,7 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 
 - `claude-code` (system, must): Claude Code CLI — Runs every AI agent headless (claude -p --agent ...).
 - `google-api-client` (python, nice): google-api-python-client — YouTube Data API calls for cross-platform hook research. Also the Drive API for the Claude Code cloud media fetch (tools/drive_fetch.py, D-22).
+- `skills-marketing` (claude-skill, should): Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy) — SEO for titles, descriptions and AI answers, copy editing and content strategy.
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
 - `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).

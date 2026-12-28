@@ -53,6 +53,7 @@ Knowledge it must read before working (the research the team learned from; see `
 <!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
 Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
 
+- `skill-humanizer` (claude-skill, should): Humanizer skill (humanizer) — Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.
 - `meta-graph` (api, must): Meta Graph API (Instagram) — All official Instagram data: insights, audience, own media URLs, Business Discovery, hashtag search, comments, private replies, DMs.
 - `meta-app-review` (login, should): Meta App Review (advanced features) — Unlocks Hashtag Search (Instagram Public Content Access), DMs (instagram_manage_messages) and private replies for our own app.
 - `community-collect` (job): Comment and DM collector — community/comments_new.csv, dms_new.csv, items_seen.csv (paging: every media of 30 days, every comment page, every conversation)

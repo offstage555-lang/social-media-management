@@ -78,6 +78,8 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `claude-login` (login, must): Claude Code login — Lets the hourly runner start agents without anyone at the Mac.
 - `smm-agents` (claude-skill, must): Agents and skills in Claude Code — Copies the 7 agents, 33 Instagram skills and CUE's skills into .claude/ so `claude --agent` finds them.
 - `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
+- `skills-cli` (system, should): Skill finder (skills CLI, skills.sh) — CUE and the platform managers find Claude skills for a task: `python3 -m smm.skillfinder search "<task>" --account <a>` writes accounts/<a>/board/skill_candidates.md (name, repo, licence, pinned commit, what it does). Installing one needs the owner's yes, then the auditor's PASS (D-26).
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.
 - `input-sheet` (api, must): Input Master Google Sheet (Apps Script web app) — Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).
 - `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
 - `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only

@@ -1,6 +1,6 @@
 {
  "version": 1,
- "note": "Single source of truth for every tool the Instagram team uses. `python3 -m smm.setup_tools --account <a>` installs and checks them in this order; build_team_docs.py writes each skill's and agent's tool list from here. Placeholders: {python} = the python running setup, {team} = 03_Instagram, {root} = repo root, {account}. install.macos / install.linux: the command per OS (a linux command with sudo, or a shell pipe, is never run by setup: it is shown as a NEED line for the owner). os: only on these systems. platforms: only when that platform team is enabled (SMM_PLATFORMS, default instagram); others show as 'later'. kind: system | python | api | claude-skill | login. Free only (D-05), official APIs only (C-21).",
+ "note": "Single source of truth for every tool the Instagram team uses. `python3 -m smm.setup_tools --account <a>` installs and checks them in this order; build_team_docs.py writes each skill's and agent's tool list from here. Placeholders: {python} = the python running setup, {team} = 03_Instagram, {root} = repo root, {account}. install.macos / install.linux: the command per OS (a linux command with sudo, or a shell pipe, is never run by setup: it is shown as a NEED line for the owner). os: only on these systems. platforms: only when that platform team is enabled (SMM_PLATFORMS, default instagram); others show as 'later'. kind: system | python | api | claude-skill | login. Free only (D-05), official APIs only (C-21). Third-party skills and CLIs (D-26): pinned in 02_Common_Teams/third_party/skills.lock.json; `teams` says which future teams use a tool.",
  "not_used": [
   "instagrapi",
   "instaloader",
@@ -640,6 +640,430 @@
    ],
    "auto_install": true,
    "notes": "youtube_search.py also works with the standard library."
+  },
+  {
+   "id": "git",
+   "name": "Git",
+   "kind": "system",
+   "purpose": "Fetches the pinned third-party skills (one commit each, sparse) and checks skill finder candidates.",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "GPL-2.0",
+   "install": {
+    "macos": "brew install git",
+    "linux": "sudo apt-get install -y git",
+    "linux_dnf": "sudo dnf install -y git",
+    "windows": "winget install -e --id Git.Git --accept-source-agreements --accept-package-agreements"
+   },
+   "check": [
+    "git --version"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Usually there already (macOS Command Line Tools, Linux). Never asks for a GitHub login (public repos only, GIT_TERMINAL_PROMPT=0)."
+  },
+  {
+   "id": "nodejs",
+   "name": "Node.js (LTS) and npm",
+   "kind": "system",
+   "purpose": "Runs the pinned npm CLIs: the skill finder (skills), HyperFrames and ffmpeg-skill (D-26).",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "macos": "brew install node",
+    "linux": "curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash - && sudo apt-get install -y nodejs",
+    "linux_dnf": "curl -fsSL https://rpm.nodesource.com/setup_lts.x | sudo bash - && sudo dnf install -y nodejs",
+    "windows": "winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements"
+   },
+   "check": [
+    "node -e \"process.exit(+process.versions.node.split('.')[0]>=22?0:1)\"",
+    "npm --version"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "homebrew"
+   ],
+   "auto_install": true,
+   "notes": "Node 22 or newer (skills CLI needs 22.20+). Linux: the distro's nodejs is too old, so setup shows the NodeSource LTS one-liner as a NEED line for the owner's terminal (it needs sudo). macOS: Homebrew's current Node."
+  },
+  {
+   "id": "skills-cli",
+   "name": "Skill finder (skills CLI, skills.sh)",
+   "kind": "system",
+   "purpose": "CUE and the platform managers find Claude skills for a task: `python3 -m smm.skillfinder search \"<task>\" --account <a>` writes accounts/<a>/board/skill_candidates.md (name, repo, licence, pinned commit, what it does). Installing one needs the owner's yes, then the auditor's PASS (D-26).",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management"
+    ],
+    "agents": [
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/vercel-labs/skills, npm skills@1.12.2, tag v1.12.2 248fea6)",
+   "install": {
+    "any": "{python} -m smm.skillfinder npm skills-cli"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-cli"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "nodejs"
+   ],
+   "auto_install": true,
+   "notes": "Installed into ~/.offstage/third_party/node (outside git), pinned version, telemetry and skills.sh audit calls off (DISABLE_TELEMETRY, DO_NOT_TRACK). Only `find` is used; `skills add` is never run (smm.skillfinder add installs at a pinned commit after approve). Agents cannot run it (Bash allow list): the IG Manager writes 'Skill gap: <task>' in its report and CUE searches."
+  },
+  {
+   "id": "hyperframes-cli",
+   "name": "HyperFrames CLI",
+   "kind": "system",
+   "purpose": "Renders HTML compositions to MP4/PNG locally: covers, title cards, quote cards, explainer inserts (YouTube thumbnails and Shorts covers when that team starts).",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-24-reel-cover"
+    ],
+    "agents": []
+   },
+   "free": true,
+   "licence": "Apache-2.0 (github.com/heygen-com/hyperframes, npm hyperframes@0.10.80, tag v0.10.80 8913247)",
+   "install": {
+    "any": "{python} -m smm.skillfinder npm hyperframes-cli"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe hyperframes-cli"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "nodejs"
+   ],
+   "auto_install": true,
+   "notes": "Run by CUE in the owner's session (headless agents cannot run node). HYPERFRAMES_NO_TELEMETRY=1, DO_NOT_TRACK=1 and HYPERFRAMES_STANDALONE_CLI_VERSION=0.10.80 in CUE's session (generated .claude/settings.json), agent runs and setup; usage note / feedback: always no; never `share`, `auth login`, cloud or Lambda render (they upload to HeyGen), never generated avatars or voices. Faces: only real frames from our own video (owner preference)."
+  },
+  {
+   "id": "ffmpeg-skill-cli",
+   "name": "ffmpeg-skill CLI (formatting only)",
+   "kind": "system",
+   "purpose": "Reformats a finished clip for another platform (9:16 / 1:1 / 16:9 following the face, size, platform loudness) through our skill cm-ffmpeg-format. Never cuts (D-21).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing"
+    ],
+    "agents": []
+   },
+   "free": true,
+   "licence": "MIT (github.com/kajisho5/ffmpeg-skill, npm ffmpeg-skill@5.5.2, tag v5.5.2 460e629)",
+   "install": {
+    "any": "{python} -m smm.skillfinder npm ffmpeg-skill-cli"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe ffmpeg-skill-cli"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "nodejs"
+   ],
+   "auto_install": true,
+   "notes": "Its own SKILL.md (cut, join, make short) is not installed; only 02_Common_Teams/skills/cm-ffmpeg-format is. No telemetry (its PRIVACY.md). Never `setup` (writes into other agents' folders) or its MCP server."
+  },
+  {
+   "id": "skill-humanizer",
+   "name": "Humanizer skill (humanizer)",
+   "kind": "claude-skill",
+   "purpose": "Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.",
+   "used_by": {
+    "skills": [
+     "ig-22-script-writing",
+     "ig-26-caption-writing",
+     "ig-30-comment-response",
+     "ig-31-dm-response"
+    ],
+    "agents": [
+     "writer",
+     "community",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/blader/humanizer @772ddef)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-humanizer"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-humanizer"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "checks a draft before it goes to the owner",
+    "linkedin": "every post",
+    "x": "every post",
+    "youtube": "descriptions",
+    "facebook": "captions"
+   },
+   "notes": "English prose; Hinglish captions keep the owner's voice (PLAYBOOK) and the host's name tags (D-25). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-marketing",
+   "name": "Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy)",
+   "kind": "claude-skill",
+   "purpose": "SEO for titles, descriptions and AI answers, copy editing and content strategy.",
+   "used_by": {
+    "skills": [
+     "ig-05-keyword-hashtag",
+     "ig-19-content-strategy",
+     "ig-21-content-planning",
+     "ig-26-caption-writing",
+     "ig-27-seo-optimization"
+    ],
+    "agents": [
+     "researcher",
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/coreyhaines31/marketingskills @52e78c7)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-marketing"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-marketing"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "youtube": "titles, descriptions, chapters SEO (ai-seo has YouTube citation rules)",
+    "linkedin": "post copy (ai-seo has LinkedIn citation rules)",
+    "x": "threads"
+   },
+   "notes": "Free tools only (D-05) even where a skill names a paid one; never a scheduling tool other than Postiz, never a scraper. `social` is not installed (it advises Buffer/Typefully and scrapers). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-anthropic",
+   "name": "Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx)",
+   "kind": "claude-skill",
+   "purpose": "Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.",
+   "used_by": {
+    "skills": [
+     "ig-00-team-management",
+     "ig-23-post-design",
+     "ig-24-reel-cover",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0 (github.com/anthropics/skills @719bc4d, per-skill LICENSE.txt)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-anthropic"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-anthropic"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "skill-creator for the YouTube/Facebook/LinkedIn/X teams; pdf/pptx for sponsor decks (MetaBlock) and monthly reports",
+    "youtube": "thumbnail design direction"
+   },
+   "notes": "Agent-written HTML is still never rendered: designs go through brief.json and our renderer. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-diagram-design",
+   "name": "diagram-design skill",
+   "kind": "claude-skill",
+   "purpose": "Magazine-style diagrams, timelines and charts for carousels and infographics.",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/cathrynlavery/diagram-design @987b526)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-diagram-design"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-diagram-design"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "linkedin": "carousels and infographics",
+    "youtube": "explainer inserts"
+   },
+   "notes": "Never its report_issue.py or MCP server. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-hyperframes",
+   "name": "HyperFrames skills (hyperframes, hyperframes-cli, hyperframes-registry)",
+   "kind": "claude-skill",
+   "purpose": "How to plan and render covers, title cards and explainer graphics with HyperFrames (pinned at the CLI's tag).",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-24-reel-cover"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0 (github.com/heygen-com/hyperframes, tag v0.10.80)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-hyperframes"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-hyperframes"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "renders in the owner's session",
+    "youtube": "thumbnails, Shorts covers (real faces from our own video frames), title cards, intro/outro"
+   },
+   "notes": "The writer reads them to plan a brief; only CUE renders (hyperframes-cli). Usage note / feedback answer: always no (telemetry off); `hyperframes add` (unpinned registry fetch) only with the owner's yes. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-motion",
+   "name": "Motion skills (lower-thirds, motion-art-direction, animation-principles)",
+   "kind": "claude-skill",
+   "purpose": "Guest name straps (lower thirds) as transparent overlays and motion direction for graphics.",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "MIT (github.com/iart-ai/motion-skills @eaa7341)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-motion"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-motion"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "cue": "lower thirds with guest names for the long video",
+    "youtube": "lower thirds, animated stats"
+   },
+   "notes": "Graphics only, laid over by the owner's own editor (D-21). Remotion-based skills of the same repo are not added (licence). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-ootto-text",
+   "name": "Content text skills (cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy)",
+   "kind": "claude-skill",
+   "purpose": "Cover text briefs now; LinkedIn posts and X threads for those teams.",
+   "used_by": {
+    "skills": [
+     "ig-24-reel-cover"
+    ],
+    "agents": [
+     "writer",
+     "ig-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/Ootto-AI/claude-content-skills @b0331c0)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-ootto-text"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-ootto-text"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "teams": {
+    "linkedin": "linkedin-thought-leadership",
+    "x": "x-thread-strategy",
+    "youtube": "cover-thumbnail-brief for Shorts covers"
+   },
+   "notes": "Text skills only; the repo's scraping, downloading, autopilot and DM skills are not installed. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-ffmpeg-format",
+   "name": "cm-ffmpeg-format skill (ours)",
+   "kind": "claude-skill",
+   "purpose": "Our own rules for ffmpeg-skill: reformat a finished clip for another platform, never cut (D-21).",
+   "used_by": {
+    "skills": [
+     "ig-29-publishing"
+    ],
+    "agents": []
+   },
+   "free": true,
+   "licence": "this repo",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-ffmpeg-format"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-ffmpeg-format"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [],
+   "auto_install": true,
+   "teams": {
+    "cue": "reformats a finished clip",
+    "youtube": "Shorts 9:16",
+    "linkedin": "1:1 / 4:5",
+    "x": "16:9",
+    "facebook": "4:5"
+   },
+   "notes": "Lives in 02_Common_Teams/skills/cm-ffmpeg-format (tracked). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
   },
   {
    "id": "docker",
@@ -1776,6 +2200,27 @@
      "ig-29-publishing"
     ],
     "agents": [
+     "ig-manager"
+    ]
+   }
+  },
+  {
+   "id": "openverse-search",
+   "name": "Openverse search (free-licence images and audio)",
+   "file": "tools/openverse_search.py",
+   "job": "on demand (CUE, when a brief needs a licensed image or sound)",
+   "needs": [
+    "smm-core"
+   ],
+   "writes": "research/openverse/<type>_<query>.md (title, creator, licence, credit line, source page; CC0, PDM or CC BY only; nothing downloaded)",
+   "used_by": {
+    "skills": [
+     "ig-23-post-design",
+     "ig-24-reel-cover",
+     "ig-25-story-design"
+    ],
+    "agents": [
+     "writer",
      "ig-manager"
     ]
    }

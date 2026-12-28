@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — 28 Dec 2026 (third-party skills and the skill finder, D-26)
+
+- `smm.skillfinder`: `sync` installs the pinned skills of `02_Common_Teams/third_party/skills.lock.json` (one sparse git fetch per commit into `~/.offstage/third_party`, licence file and sha256 checked, copied to `.claude/skills/` with `_SOURCE.md` and `_LICENSE`); `npm <tool>` installs the pinned CLIs (skills 1.12.2, hyperframes 0.10.80, ffmpeg-skill 5.5.2) with telemetry off; `search` (skills CLI `find`) writes `accounts/<a>/board/skill_candidates.md`; `approve` (owner's words, 48 h) -> `add` (pinned, gated with `disable-model-invocation`) -> auditor PASS -> `release`; refused inside agent runs.
+- `team/tools.json`: git, nodejs, skills-cli, hyperframes-cli, ffmpeg-skill-cli and 8 skill groups (humanizer, marketing, Anthropic, diagram-design, HyperFrames, motion, Ootto text, our cm-ffmpeg-format) with `used_by` and `teams`; job `openverse-search` (`tools/openverse_search.py`, CC0/PDM/CC BY with credit lines). `setup_tools` probes lock entries; `--list` names the pinned skills.
+- CUE skill `mm-skill-finder`; auditor: third-party skill review; IG Manager: `Skill gap` line. D-26 in `docs/DECISIONS.md`, INSTALL_GUIDE 4.1a.
+
 ## 0.10.0 — 25 Dec 2026 (Postiz for every platform, D-20; clips from the owner's model, D-21)
 
 - `tools/postiz_publish.py` is the one sender of posts (replaces `buffer_publish.py`, removed): uploads the approved media file from the edited inbox to the self-hosted Postiz, schedules at the slot (post's `Publish at:`, else `accounts/<a>/postiz.json` slots, else Postiz find-slot), never twice (`board/postiz_log.csv`, media uploaded once: `board/postiz_media.csv`), `--dry-run`, `channels [--save]`, `reconcile` (published link / platform error back into `board/published.csv`), `cancel` (owner, on PAUSE). Refused inside agent runs.

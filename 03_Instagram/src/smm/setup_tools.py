@@ -278,12 +278,29 @@ PROBES = {
 }
 
 
+def probe_fn(pid: str):
+    """A fixed probe, or one for a pinned third-party CLI / skill group of 02_Common_Teams/third_party/skills.lock.json (D-26)."""
+    if pid in PROBES:
+        return PROBES[pid]
+    from smm import skillfinder
+    try:
+        lk = skillfinder.load_lock()
+    except (OSError, ValueError):
+        return None
+    if pid in lk.get("npm", {}):
+        return lambda ctx: skillfinder.npm_status(pid)
+    if pid in lk.get("groups", {}):
+        return lambda ctx: skillfinder.status(pid)
+    return None
+
+
 def check(ctx: Ctx, tool: dict) -> bool:
     for cmd in tool["check"]:
         if cmd.startswith(PROBE_PREFIX):
             pid = cmd[len(PROBE_PREFIX):].split()[0]
             try:
-                if not PROBES[pid](ctx):
+                f = probe_fn(pid)
+                if f is None or not f(ctx):
                     return False
             except Exception:
                 return False
@@ -694,6 +711,14 @@ def listing() -> str:
             how += f"; deploy: {', '.join(t['deploy'])}"
         lines.append(f"- {t['name']} [{t['priority']}, {how}]: {t['purpose']}")
     lines.append("Python jobs (repo mein, 0 tokens): " + ", ".join(j["name"] for j in d.get("jobs", [])))
+    try:
+        from smm import skillfinder
+        lk = skillfinder.load_lock()
+        names = [x["name"] for g in lk.get("groups", {}).values() for x in g["skills"]]
+        lines.append(f"Third-party Claude skills (pinned commit + licence, khud install honge, D-26): {', '.join(names)}. "
+                     "Naye skills: skill finder se dhoondhenge, aapki haan + auditor ka PASS ke baad hi.")
+    except (OSError, ValueError, KeyError):
+        pass
     return "\n".join(lines)
 
 
@@ -731,7 +756,7 @@ def main(argv: list[str] | None = None) -> int:
     add_brew_to_path()
     ctx = Ctx(a.account, yes=a.yes, check_only=a.check)
     if a.probe:
-        f = PROBES.get(a.probe)
+        f = probe_fn(a.probe)
         if f is None:
             t = toolbox.by_id().get(a.probe)
             return 0 if t and check(ctx, t) else 1

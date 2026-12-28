@@ -56,6 +56,8 @@ Knowledge it must read before working (the research the team learned from; see `
 <!-- tools:start (generated from team/tools.json by tools/build_team_docs.py; edit tools.json, not this block) -->
 Tools this skill uses (`team/tools.json`; installs and logins are done by `python3 -m smm.setup_tools --account <a>` (from 03_Instagram), never by an agent; jobs are Python runs whose output files the agent reads):
 
+- `skill-humanizer` (claude-skill, should): Humanizer skill (humanizer) — Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.
+- `skills-marketing` (claude-skill, should): Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy) — SEO for titles, descriptions and AI answers, copy editing and content strategy.
 - `checkers` (job): Read-only checkers (Bash allow-list) — PASS/FAIL on stdout only
 <!-- tools:end -->
 

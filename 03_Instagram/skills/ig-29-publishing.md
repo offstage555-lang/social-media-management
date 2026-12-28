@@ -60,6 +60,8 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `smm-core` (python, must): smm package (this repo) — The team's own code: runner, approvals, publisher, checkers.
 - `ffmpeg` (system, must): FFmpeg and ffprobe — Frames from our reels, cover frames, video specs (ratio, size, length) and loudness.
 - `pyloudnorm` (python, should): pyloudnorm — Integrated loudness (LUFS) of our reels: audit audio clarity and the publish spec warning (about -14 LUFS).
+- `ffmpeg-skill-cli` (system, nice): ffmpeg-skill CLI (formatting only) — Reformats a finished clip for another platform (9:16 / 1:1 / 16:9 following the face, size, platform loudness) through our skill cm-ffmpeg-format. Never cuts (D-21).
+- `skill-ffmpeg-format` (claude-skill, nice): cm-ffmpeg-format skill (ours) — Our own rules for ffmpeg-skill: reformat a finished clip for another platform, never cut (D-21).
 - `docker` (system, must): Docker (Docker Desktop on Mac, Docker Engine on Linux) — Runs the self-hosted Postiz scheduler stack (Postiz, Postgres, Redis, Temporal) on this machine (D-20).
 - `postiz-stack` (system, must): Postiz (self-hosted scheduler) — Every scheduled post on every platform goes through Postiz (D-20): it holds the queue and posts at the slot.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).

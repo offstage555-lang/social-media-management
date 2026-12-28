@@ -62,11 +62,16 @@ Tools this skill uses (`team/tools.json`; installs and logins are done by `pytho
 - `scenedetect` (python, should): PySceneDetect — Cut points in our reels, so the auditor sees one frame per shot.
 - `opencv` (python, should): OpenCV (headless) — Face detection to pick cover frames with a clear face (ig-24).
 - `pillow` (python, should): Pillow — Renders carousel slides, reel covers, story frames and the 3x3 grid mock-up; contrast and safe-zone checks.
+- `hyperframes-cli` (system, nice): HyperFrames CLI — Renders HTML compositions to MP4/PNG locally: covers, title cards, quote cards, explainer inserts (YouTube thumbnails and Shorts covers when that team starts).
+- `skills-anthropic` (claude-skill, should): Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx) — Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports and sponsor decks.
+- `skills-hyperframes` (claude-skill, nice): HyperFrames skills (hyperframes, hyperframes-cli, hyperframes-registry) — How to plan and render covers, title cards and explainer graphics with HyperFrames (pinned at the CLI's tag).
+- `skills-ootto-text` (claude-skill, nice): Content text skills (cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy) — Cover text briefs now; LinkedIn posts and X threads for those teams.
 - `google-drive` (system, must): Google Drive for Desktop — Syncs the Drive INPUT folders to the Mac (video, edited media, photos).
 - `drive-folders` (login, must): Drive INPUT folders — Tells the system where INPUT/01_VIDEO, 02_EDITED and 03_PHOTO are on this machine (D-16, D-21: finished clips from the owner's own model land in 02_EDITED; Postiz gets the file uploaded, no public link needed).
 - `media-frames` (job): Own media frames, transcript, cover candidates — media/<id>/ (frames/t00..t03.jpg, cuts/, cover_candidates/, transcript.txt, info.json) and media/INDEX.md
 - `render` (job): Design renderer (covers, slides, stories) — designs/<date>_<slug>/*.png, render_report.md, grid_preview.png (from brief.json; text only, our templates only)
 - `spec-check` (job): Publish spec check — refusal or warnings in publish-due's note (ratio, size, duration, loudness, cover)
+- `openverse-search` (job): Openverse search (free-licence images and audio) — research/openverse/<type>_<query>.md (title, creator, licence, credit line, source page; CC0, PDM or CC BY only; nothing downloaded)
 <!-- tools:end -->
 
 Missing required input: the job is parked as NEED (never guessed) and the IG Manager is told which setup step fixes it.

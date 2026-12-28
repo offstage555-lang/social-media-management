@@ -802,6 +802,7 @@ def agent_env() -> dict:
         v = fileio.read_env(tok).get("CLAUDE_CODE_OAUTH_TOKEN")
         if v:
             env["CLAUDE_CODE_OAUTH_TOKEN"] = v
+    env.update(AGENT_NO_TRACK)                           # D-26: no usage notes, telemetry or update checks from third-party tools
     return env
 
 
@@ -818,6 +819,7 @@ def secret_read_denies() -> list[str]:
     return out
 
 
+AGENT_NO_TRACK = {"HYPERFRAMES_NO_TELEMETRY": "1", "HYPERFRAMES_NO_UPDATE_CHECK": "1", "DO_NOT_TRACK": "1", "DISABLE_TELEMETRY": "1"}
 COMMUNITY_AGENTS = {"community"}         # the only agent that reads comments, DMs and leads (and it has no web tools)
 
 
@@ -840,6 +842,8 @@ def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
             # D-20: agents never get Postiz (API, MCP or CLI) or Docker; only tools/postiz_publish.py schedules, after the owner's yes
             "Bash(postiz:*)", "Bash(npx postiz:*)", "Bash(docker:*)", "Bash(python3 03_Instagram/tools/postiz_publish.py:*)", "mcp__postiz"]
     deny += [f"{tool}({a}/{p})" for p in PROTECTED for tool in ("Write", "Edit")]
+    if agent != "auditor":                               # D-26 (L6): only the auditor writes a third-party skill's review
+        deny += [f"{tool}({a}/audits/skill_*)" for tool in ("Write", "Edit")]
     # M7: followers' data (comments, DMs, leads) only for the community agent; other accounts' folders for nobody
     if agent not in COMMUNITY_AGENTS:
         deny += ["Read(accounts/*/instagram/community/**)", "Read(accounts/*/instagram/leads/**)", "Read(accounts/*/instagram/leads*.csv)"]

@@ -52,7 +52,8 @@ a = sys.argv[1:]
 if a == ["--version"]: print("Homebrew 4.9"); sys.exit(0)
 if a and a[0] == "install":
     name = a[-1]
-    made = {{"ffmpeg": ["ffmpeg", "ffprobe"], "tesseract": ["tesseract"], "claude-code": ["claude"], "python@3.12": []}}.get(name, [])
+    made = {{"ffmpeg": ["ffmpeg", "ffprobe"], "tesseract": ["tesseract"], "claude-code": ["claude"], "python@3.12": [],
+            "git": ["git"], "node": ["node", "npm"]}}.get(name, [])
     for m in made:
         p = bin_ / m; p.write_text("#!{exe}\nimport sys; sys.exit(0)\n"); p.chmod(0o755)
     if name == "google-drive": Path(os.environ["SMM_DRIVE_ROOT"]).mkdir(parents=True, exist_ok=True)

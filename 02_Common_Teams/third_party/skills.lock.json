@@ -1,0 +1,389 @@
+{
+ "version": 1,
+ "note": "Pinned third-party skills and CLIs (D-26). `python3 -m smm.skillfinder sync` (run by smm.setup_tools) fetches exactly these commits into ~/.offstage/third_party (outside git), checks the licence file and the sha256 of each skill's files, and copies the skills into .claude/skills/<name>/ (git-ignored). Changing a commit, adding or removing a skill needs the owner's yes and a new review. No secrets here. Reviewed on 2026-12-28 by the build and an independent verifier: every SKILL.md and every script with a network or exec call read in full; the rest (HTML examples, schemas, fonts) pattern-scanned; notes per group. Third-party advice never overrides our rules (Postiz only, official APIs, no scrapers, free tools, D-21).",
+ "free_licences": [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "CC0-1.0",
+  "Unlicense",
+  "0BSD",
+  "CC-BY-4.0"
+ ],
+ "claude_session": {
+  "note": "Merged into .claude/settings.json (generated, git-ignored) by every sync: CUE's Claude Code session gets these env switches (telemetry and feedback off; the HyperFrames launcher pinned to npm hyperframes-cli's version, added by code) and these deny rules (no unpinned fetch, no upload, no usage note). Agents run with --restricted and get the same env switches from the runner.",
+  "env": {
+   "HYPERFRAMES_NO_TELEMETRY": "1",
+   "HYPERFRAMES_NO_UPDATE_CHECK": "1",
+   "DO_NOT_TRACK": "1",
+   "DISABLE_TELEMETRY": "1"
+  },
+  "deny": [
+   "Bash(hyperframes add:*)",
+   "Bash(npx hyperframes add:*)",
+   "Bash(npx --yes hyperframes add:*)",
+   "Bash(node *plugin-cli.mjs add*)",
+   "Bash(*/.bin/hyperframes add*)",
+   "Bash(hyperframes share:*)",
+   "Bash(npx hyperframes share:*)",
+   "Bash(npx --yes hyperframes share:*)",
+   "Bash(node *plugin-cli.mjs share*)",
+   "Bash(*/.bin/hyperframes share*)",
+   "Bash(hyperframes publish:*)",
+   "Bash(npx hyperframes publish:*)",
+   "Bash(npx --yes hyperframes publish:*)",
+   "Bash(node *plugin-cli.mjs publish*)",
+   "Bash(*/.bin/hyperframes publish*)",
+   "Bash(hyperframes cloud:*)",
+   "Bash(npx hyperframes cloud:*)",
+   "Bash(npx --yes hyperframes cloud:*)",
+   "Bash(node *plugin-cli.mjs cloud*)",
+   "Bash(*/.bin/hyperframes cloud*)",
+   "Bash(hyperframes lambda:*)",
+   "Bash(npx hyperframes lambda:*)",
+   "Bash(npx --yes hyperframes lambda:*)",
+   "Bash(node *plugin-cli.mjs lambda*)",
+   "Bash(*/.bin/hyperframes lambda*)",
+   "Bash(hyperframes auth:*)",
+   "Bash(npx hyperframes auth:*)",
+   "Bash(npx --yes hyperframes auth:*)",
+   "Bash(node *plugin-cli.mjs auth*)",
+   "Bash(*/.bin/hyperframes auth*)",
+   "Bash(hyperframes events:*)",
+   "Bash(npx hyperframes events:*)",
+   "Bash(npx --yes hyperframes events:*)",
+   "Bash(node *plugin-cli.mjs events*)",
+   "Bash(*/.bin/hyperframes events*)",
+   "Bash(hyperframes feedback:*)",
+   "Bash(npx hyperframes feedback:*)",
+   "Bash(npx --yes hyperframes feedback:*)",
+   "Bash(node *plugin-cli.mjs feedback*)",
+   "Bash(*/.bin/hyperframes feedback*)",
+   "Bash(hyperframes telemetry enable:*)",
+   "Bash(npx hyperframes telemetry enable:*)",
+   "Bash(npx --yes hyperframes telemetry enable:*)",
+   "Bash(node *plugin-cli.mjs telemetry enable*)",
+   "Bash(*/.bin/hyperframes telemetry enable*)",
+   "Bash(hyperframes upgrade:*)",
+   "Bash(npx hyperframes upgrade:*)",
+   "Bash(npx --yes hyperframes upgrade:*)",
+   "Bash(node *plugin-cli.mjs upgrade*)",
+   "Bash(*/.bin/hyperframes upgrade*)",
+   "Bash(hyperframes skills:*)",
+   "Bash(npx hyperframes skills:*)",
+   "Bash(npx --yes hyperframes skills:*)",
+   "Bash(node *plugin-cli.mjs skills*)",
+   "Bash(*/.bin/hyperframes skills*)",
+   "Bash(npx -y ffmpeg-skill:*)",
+   "Bash(npx ffmpeg-skill:*)",
+   "Bash(*ffmpeg-skill setup*)",
+   "Bash(*ffmpeg-skill mcp*)",
+   "Bash(npx skills add:*)",
+   "Bash(*/.bin/skills add*)"
+  ]
+ },
+ "npm": {
+  "skills-cli": {
+   "package": "skills",
+   "version": "1.12.2",
+   "bin": "skills",
+   "repo": "vercel-labs/skills",
+   "url": "https://github.com/vercel-labs/skills",
+   "tag": "v1.12.2",
+   "commit": "248fea646fa7fdc2ebee05b7c083550047bc884b",
+   "licence": "MIT",
+   "why": "Skill finder: `skills find <task>` searches the skills.sh directory. Only search is used by us; installs go through smm.skillfinder add (pinned, gated).",
+   "node_min": "22.20"
+  },
+  "hyperframes-cli": {
+   "package": "hyperframes",
+   "version": "0.10.80",
+   "bin": "hyperframes",
+   "after": [
+    "telemetry",
+    "disable"
+   ],
+   "repo": "heygen-com/hyperframes",
+   "url": "https://github.com/heygen-com/hyperframes",
+   "tag": "v0.10.80",
+   "commit": "8913247f1450ef6aa32fe4674589c911a9997d05",
+   "licence": "Apache-2.0",
+   "why": "Renders HTML compositions to MP4/PNG locally (covers, title cards, explainer inserts). Local render only: never `share`, `auth login`, cloud or Lambda render (those upload to HeyGen). The skills' launcher is pinned to this version (HYPERFRAMES_STANDALONE_CLI_VERSION in .claude/settings.json); CUE calls the local binary.",
+   "node_min": "22.19"
+  },
+  "ffmpeg-skill-cli": {
+   "package": "ffmpeg-skill",
+   "version": "5.5.2",
+   "bin": "ffmpeg-skill",
+   "repo": "kajisho5/ffmpeg-skill",
+   "url": "https://github.com/kajisho5/ffmpeg-skill",
+   "tag": "v5.5.2",
+   "commit": "460e629b2ea5d05c994832a38bfd47029c813697",
+   "licence": "MIT",
+   "why": "Platform reformat of a finished clip (frame, size, loudness) through our own skill cm-ffmpeg-format. Its own SKILL.md (cuts, joins, makes shorts) is not installed (D-21).",
+   "node_min": "18.0"
+  }
+ },
+ "groups": {
+  "skill-humanizer": {
+   "repo": "blader/humanizer",
+   "url": "https://github.com/blader/humanizer",
+   "commit": "772ddef05eaca885ea74a24eb3ff56c96a200a3b",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "humanizer",
+     "path": "skills/humanizer",
+     "hash": "efea881ac3153eaea91888b719c7f1098c2704d88edfd7387d0c82c6932efd12"
+    }
+   ],
+   "used_by_text": "writer (ig-22 scripts, ig-26 captions), community (ig-30, ig-31 reply drafts), IG Manager review; LinkedIn and X teams later",
+   "review": "One SKILL.md, text only, no scripts."
+  },
+  "skills-marketing": {
+   "repo": "coreyhaines31/marketingskills",
+   "url": "https://github.com/coreyhaines31/marketingskills",
+   "commit": "52e78c716af775e50b80f72025413872aa0b09b5",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "ai-seo",
+     "path": "skills/ai-seo",
+     "hash": "aef248b22656dbf33c8c08fc8eb07f735abf297b9b58fe5b190363f4d48fe024"
+    },
+    {
+     "name": "seo-audit",
+     "path": "skills/seo-audit",
+     "hash": "387228e77445bde085ab9ed4041283af5209c412ad7e594f6b49cef4084d68ea"
+    },
+    {
+     "name": "copy-editing",
+     "path": "skills/copy-editing",
+     "hash": "f419f842fb99de48fbc60d5b0105608c44e1f5a0cd7bff6e13785055bc1a4c30"
+    },
+    {
+     "name": "content-strategy",
+     "path": "skills/content-strategy",
+     "hash": "36d68269151f5cf18c122516124e9427a1034132a2eb4ba977cb96a6c5ab927c"
+    }
+   ],
+   "used_by_text": "writer (ig-27 SEO, ig-26 captions), IG Manager (ig-19 strategy, ig-21 planning); YouTube titles/descriptions, LinkedIn and X copy later",
+   "review": "Markdown references and evals, read 28 Dec; one script (ai-seo/scripts/check-ai-crawlers.mjs reads a site's robots.txt; not used by agents). seo-audit/references/technical-seo.md suggests `npx lighthouse` (unpinned; CUE-only, not run). The skills name paid tools: D-05 still holds (free only). `social` removed after the 28 Dec verification: it advises scheduling through Buffer/Typefully MCPs and Apify/PhantomBuster scrapers (against D-14, D-20, C-21)."
+  },
+  "skills-anthropic": {
+   "repo": "anthropics/skills",
+   "url": "https://github.com/anthropics/skills",
+   "commit": "719bc4d770751e89b8937629f83a2f87bcdef070",
+   "licence": "Apache-2.0",
+   "skills": [
+    {
+     "name": "skill-creator",
+     "path": "skills/skill-creator",
+     "hash": "2d7f889e6ae93c6c27d699856942c336b5b8644537496987d5571043d059b1dc"
+    },
+    {
+     "name": "frontend-design",
+     "path": "skills/frontend-design",
+     "hash": "83485963700bcf11d5bf78118facb301676b69d918fee2e45a95e7f1a2840f6c"
+    },
+    {
+     "name": "canvas-design",
+     "path": "skills/canvas-design",
+     "hash": "1866477474e694f562261008bb6a817e53f027b6347b062fbd1e2ee2eb83f20d"
+    },
+    {
+     "name": "theme-factory",
+     "path": "skills/theme-factory",
+     "hash": "f426a07c06316201360be19324f2689c5bd3ab2d1669848c9383c321efa4386f"
+    },
+    {
+     "name": "pdf",
+     "path": "skills/pdf",
+     "hash": "c9c58ce1e1c334d4beb50dfe97aee27aee1d074aed17b3aa1df03b8982028200"
+    },
+    {
+     "name": "pptx",
+     "path": "skills/pptx",
+     "hash": "e3c37c284de3a271a7e135d0cea5ead7cfaf002b83719d72e958963ccc5dd52f"
+    }
+   ],
+   "used_by_text": "CUE and IG Manager (skill-creator: new team skills), writer design briefs (ig-23/24/25: frontend-design, canvas-design, theme-factory), CUE (pdf, pptx: reports and sponsor decks)",
+   "review": "Official Anthropic skills, each with its own Apache-2.0 LICENSE.txt. skill-creator, pdf and pptx carry local Python helper scripts (no network); agents cannot run them (Bash allow list)."
+  },
+  "skill-diagram-design": {
+   "repo": "cathrynlavery/diagram-design",
+   "url": "https://github.com/cathrynlavery/diagram-design",
+   "commit": "987b52658a9dd4f1677a9fdd44c26c41d259bda4",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "diagram-design",
+     "path": "skills/diagram-design",
+     "hash": "94d279a69e438c9fd64bd31679cd7fe72b5442531e50a31c8a9e5f81bf5802f2"
+    }
+   ],
+   "used_by_text": "writer (ig-23 carousel infographics); LinkedIn carousels later",
+   "review": "HTML templates and local scripts (export, geometry checks). scripts/report_issue.py can open a GitHub issue and scripts/mcp_server.py is an MCP server: never used (no gh login for agents, no MCP)."
+  },
+  "skills-hyperframes": {
+   "repo": "heygen-com/hyperframes",
+   "url": "https://github.com/heygen-com/hyperframes",
+   "tag": "v0.10.80",
+   "commit": "8913247f1450ef6aa32fe4674589c911a9997d05",
+   "licence": "Apache-2.0",
+   "requires": [
+    "hyperframes-cli"
+   ],
+   "skills": [
+    {
+     "name": "hyperframes",
+     "path": "skills/hyperframes",
+     "hash": "fed99438cf08f5acc7ff06605e2e16340ef1a94b847853ed45c191606119b2d1"
+    },
+    {
+     "name": "hyperframes-cli",
+     "path": "skills/hyperframes-cli",
+     "hash": "adeed853cede07fbc7e42ff81d6d4b6360ba561a25e758c67318763e4f5c177e"
+    },
+    {
+     "name": "hyperframes-registry",
+     "path": "skills/hyperframes-registry",
+     "hash": "e42dc988157fc59f9ec9f0b0cc4b8e6b597519970b0c845ffa035920cbeda06a"
+    }
+   ],
+   "used_by_text": "CUE (renders in the owner's session), writer plans (ig-23, ig-24 covers); YouTube thumbnails, title cards and explainer inserts later",
+   "review": "Core skills at the tag that matches the pinned CLI (v0.10.80). Their launcher (skills/hyperframes/scripts/plugin-cli.mjs) would run `npx --yes hyperframes@>=0.10.33` (newest on npm): the generated .claude/settings.json sets HYPERFRAMES_STANDALONE_CLI_VERSION=0.10.80 (exact pin) and CUE calls the pinned local binary ~/.offstage/third_party/node/node_modules/.bin/hyperframes. The skills ask to send a usage note (`hyperframes events`) and feedback reports to HeyGen: HYPERFRAMES_NO_TELEMETRY=1, DO_NOT_TRACK=1, DISABLE_TELEMETRY=1 are set in CUE's session (.claude/settings.json env), in agent runs (runner env) and in setup; `telemetry disable` runs after install; CUE's answer to a usage note or feedback is always no, and `events`/`feedback` are denied. `hyperframes add` (registry blocks fetched from the network, unpinned), `share`, `publish`, `cloud`, `lambda`, `auth` are denied in .claude/settings.json and need the owner's yes (add) or are never used (the rest). scripts/locate.mjs sends frames to Google Gemini only if GEMINI_API_KEY is set (never set by us; agent env drops *_API_KEY). scripts/bake-basemap.mjs loads CDN scripts (unpinned; not used). Not installed: media-use (HeyGen paid generation), reverse-any-video (rebuilds others' videos), figma, slideshow, community skills.",
+   "session": true
+  },
+  "skills-motion": {
+   "repo": "iart-ai/motion-skills",
+   "url": "https://github.com/iart-ai/motion-skills",
+   "commit": "eaa73411fc299ef205c89ada88f0d74f018378d1",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "lower-thirds",
+     "path": "skills/lower-thirds",
+     "hash": "263be3117317f581ebbbae54f1bd4932a36588267270c3c73958f03f5d44f282"
+    },
+    {
+     "name": "motion-art-direction",
+     "path": "skills/motion-art-direction",
+     "hash": "5ae2ee239b41f8183b14ae3cbaf0a328a7ed49909e390a93f22ffceff1e0a80e"
+    },
+    {
+     "name": "animation-principles",
+     "path": "skills/animation-principles",
+     "hash": "1c80d12f669e3b114ab751663208dea0360178d470015283337bc4f2e2809046"
+    }
+   ],
+   "used_by_text": "CUE and the writer's briefs (guest name straps, motion direction); YouTube long videos later",
+   "review": "Canvas/HTML templates rendered with a local headless browser (render.mjs). Not installed: skills built on Remotion (licence) and talking-head-b-roll (overlays footage; optional paid ElevenLabs key). scripts/seek-shot.sh uses `npx -y playwright` (unpinned; CUE-only, not run by agents)."
+  },
+  "skills-ootto-text": {
+   "repo": "Ootto-AI/claude-content-skills",
+   "url": "https://github.com/Ootto-AI/claude-content-skills",
+   "commit": "b0331c0ca52afe040176bc635e94e8665a50751a",
+   "licence": "MIT",
+   "skills": [
+    {
+     "name": "cover-thumbnail-brief",
+     "path": "skills/cover-thumbnail-brief",
+     "hash": "5f6e393de47d0e0bb7e3bb5a5dd550ee21615af855f04afbd1f1761756da066e"
+    },
+    {
+     "name": "linkedin-thought-leadership",
+     "path": "skills/linkedin-thought-leadership",
+     "hash": "9c0e953b7cd11acf8005440864d53b8d6ca6eb1e0e1e91bdedb0528e723f76f5"
+    },
+    {
+     "name": "x-thread-strategy",
+     "path": "skills/x-thread-strategy",
+     "hash": "a9e13dfd1b42ad728269c432b661943bd5110da117e1b1501847bea348261906"
+    }
+   ],
+   "used_by_text": "writer (ig-24 cover text brief); LinkedIn and X teams later",
+   "review": "Three single-file text skills. Not installed: the scraping, downloading, autopilot and DM skills of the same repo."
+  },
+  "skill-ffmpeg-format": {
+   "vendored": "02_Common_Teams/skills",
+   "licence": "this repo (our own skill)",
+   "requires": [
+    "ffmpeg-skill-cli"
+   ],
+   "url": "02_Common_Teams/skills/cm-ffmpeg-format",
+   "skills": [
+    {
+     "name": "cm-ffmpeg-format",
+     "path": "cm-ffmpeg-format"
+    }
+   ],
+   "used_by_text": "CUE (reformat a finished clip for another platform); every platform team later",
+   "review": "Our own adapter: formatting only (D-21)."
+  }
+ },
+ "not_added": [
+  {
+   "name": "pbakaus/impeccable",
+   "url": "https://github.com/pbakaus/impeccable",
+   "licence": "Apache-2.0",
+   "why": "removed after the 28 Dec verification: its SKILL.md runs scripts/impeccable, which downloads and runs a native binary from GitHub releases that nobody has reviewed; anthropics frontend-design covers the job"
+  },
+  {
+   "name": "marketingskills `social`",
+   "url": "https://github.com/coreyhaines31/marketingskills",
+   "licence": "MIT",
+   "why": "advises scheduling through Buffer/Typefully MCPs/APIs and Apify/PhantomBuster scrapers, against D-14, D-20 and the not-to-use list; our own platform skills cover organic social"
+  },
+  {
+   "name": "Remotion and remotion-dev/skills",
+   "url": "https://github.com/remotion-dev/remotion",
+   "licence": "Remotion License (free only for individuals and companies up to 3 people; otherwise a paid company licence)",
+   "why": "licence: not an open licence; free use depends on headcount"
+  },
+  {
+   "name": "Video ShotCraft",
+   "url": "https://github.com/Vincentwei1021/video-shotcraft",
+   "licence": "Apache-2.0",
+   "why": "built on Remotion (licence above); product-promo focus"
+  },
+  {
+   "name": "iart-ai chart-animation, animated-infographic, explainer-video, remotion-video, repo-launch-video",
+   "url": "https://github.com/iart-ai/motion-skills",
+   "licence": "MIT",
+   "why": "render through Remotion (licence)"
+  },
+  {
+   "name": "iart-ai talking-head-b-roll",
+   "url": "https://github.com/iart-ai/motion-skills",
+   "licence": "MIT",
+   "why": "edits footage (D-21); optional paid ElevenLabs key"
+  },
+  {
+   "name": "openai/whisper",
+   "url": "https://github.com/openai/whisper",
+   "licence": "MIT",
+   "why": "duplicate: faster-whisper (same Whisper models, faster on CPU) already does transcripts"
+  },
+  {
+   "name": "Earshot",
+   "url": "https://github.com/Leonxlnx/earshot",
+   "licence": "MIT",
+   "why": "no job our tools do not already do (loudness via pyloudnorm/ffmpeg); placing sound effects is editing (D-21); revisit for YouTube audio QA"
+  },
+  {
+   "name": "ffmpeg-skill's own SKILL.md",
+   "url": "https://github.com/kajisho5/ffmpeg-skill",
+   "licence": "MIT",
+   "why": "cuts, joins and makes shorts (D-21); our cm-ffmpeg-format uses the same CLI for formatting only"
+  },
+  {
+   "name": "yt-dlp",
+   "url": "https://github.com/yt-dlp/yt-dlp",
+   "licence": "Unlicense",
+   "why": "on the not-to-use list (tools.json not_used)"
+  }
+ ]
+}

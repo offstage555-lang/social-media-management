@@ -11,6 +11,8 @@ credentials*.json
 /.claude/agents/
 /.claude/skills/
 /.claude/.smm_install.json
+/.claude/.smm_third_party.json
+/.claude/settings.json
 .claude/settings.local.json
 
 # Real inputs stay on Drive
