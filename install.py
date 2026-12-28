@@ -15,7 +15,7 @@ The same 7 steps everywhere, Python only (install.sh and install.ps1 are thin wr
   3 agents and skills      into Claude Code (.claude/ at the repo root: python -m smm.install, every built team + CUE)
   4 account folder         accounts/<account>/ (git-ignored): python -m smm.runner start per team; then the onboarding
                            status (python -m smm.onboard --account <a> --status: CUE asks the missing profile answers)
-  5 every tool             03_Instagram/team/tools.json through smm.setup_tools: free tools install by themselves with
+  5 every tool             each enabled team's team/tools.json (03_Instagram, 04_YouTube) through smm.setup_tools: free tools install by themselves with
                            this OS's command (Homebrew, apt-get/dnf, winget, pip); sudo and piped scripts are shown as
                            NEED lines for the owner; then the logins one at a time (hidden prompts)
   6 hourly job             smm.host picks launchd (macOS), a systemd user timer or cron (Linux), Task Scheduler
@@ -42,6 +42,20 @@ def teams():
     sys.path.insert(0, str(ENGINE))
     from smm_core import platforms
     return platforms.built(ROOT)
+
+
+def enabled_teams(account):
+    """The built teams this account uses: its profile's platforms.<id>.enabled (config.json, from onboarding). Before
+    onboarding (no answer yet) every built team, so nothing is missed; an answered 'no' skips that team's setup."""
+    import json
+    try:
+        pl = json.loads((ROOT / "accounts" / account / "config.json").read_text(encoding="utf-8")).get("platforms") or {}
+    except (OSError, ValueError, AttributeError):
+        pl = {}
+    out = [p for p in teams() if not isinstance(pl.get(p.id), dict) or pl[p.id].get("enabled", p.id == "instagram")]
+    return out or teams()[:1]
+
+
 ACCOUNT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
 
@@ -159,9 +173,9 @@ def main(argv=None):
         keys = cloud.materialize_env(SimpleNamespace(name=account, dir=ROOT / "accounts" / account))
         print(f"cloud: {len(keys)} secret(s) from the task environment written to accounts/{account}/.env (names only: "
               f"{', '.join(keys) or 'none'})")
-    say("5/7 tools (each built team's team/tools.json)")
+    say("5/7 tools (each enabled team's team/tools.json: 03_Instagram, 04_YouTube, ...)")
     tools_rc = 0
-    for p in teams():
+    for p in enabled_teams(account):
         penv = dict(env, SMM_PLATFORM=p.id)
         run([py, "-m", "smm.setup_tools", "--list"], cwd=TEAM, env=penv)
         tools_rc = run([py, "-m", "smm.setup_tools", "--account", account] + (["--yes"] if yes else []), cwd=TEAM, env=penv) or tools_rc

@@ -1,0 +1,47 @@
+{
+ "id": "youtube",
+ "name": "YouTube",
+ "prefix": "YT",
+ "built": true,
+ "data_dir": "youtube",
+ "python_path": "src",
+ "manager_agent": "yt-manager",
+ "team": {
+  "jobs": "team/jobs.json",
+  "roster": "team/roster.json",
+  "tools": "team/tools.json"
+ },
+ "agents": "agents",
+ "skills": "skills",
+ "tools_dir": "tools",
+ "rules": "rules",
+ "postiz": {
+  "provider": "youtube",
+  "pull_media": false
+ },
+ "hooks": {
+  "jobs": "yt.yt_jobs",
+  "media_spec": "yt.media_spec",
+  "api": "yt.api",
+  "community": "yt.community",
+  "post_check": "yt.post_check",
+  "postiz_settings": "yt.postiz_settings"
+ },
+ "profile_keys": [
+  "platforms.youtube.channel_name",
+  "platforms.youtube.handle",
+  "platforms.youtube.channel_id",
+  "platforms.youtube.sender",
+  "platforms.youtube.default_privacy",
+  "platforms.youtube.long_slot",
+  "platforms.youtube.playlists"
+ ],
+ "coordination": {
+  "report": "one combined CUE report (smm.cue report) with Instagram and every other enabled team",
+  "approvals": "one CUE approval list; pack ids per platform and day (D-23); the owner's one yes is recorded per item, per platform ledger",
+  "shared_inputs": ["INPUT/01_VIDEO (the raw episode)", "INPUT/02_EDITED/youtube (long cut, Shorts, thumbnails, captions)"],
+  "cross_team": {
+   "instagram": "IG reels may link to the YouTube episode (profile episode_link); YT Shorts and IG reels are cut by the owner's own model from the same episode (D-21): the YT Manager and IG Manager share one clip list per episode (accounts/<a>/youtube/clips/<episode>.md is the YouTube copy)"
+  }
+ }
+}

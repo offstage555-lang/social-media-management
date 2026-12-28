@@ -3,14 +3,14 @@
 One file, one format, used by every sender: the publisher (schedules posts in Postiz, D-20), tools/postiz_publish.py and
 tools/community_send.py (comment and DM replies).
 
-    accounts/<a>/instagram/board/approvals.csv
+    accounts/<a>/<platform data_dir>/board/approvals.csv (<P> = the platform prefix: IG, YT)
     columns: at, id, kind, path, sha256, media_sha256, decision, by, expires_at, why
 
-- kind: post (pack/<week>/post_<n>.md or pack/<week>/<date>/post_<n>.md), plan (plans/IG_plan_<date>.md),
-  pillars (plans/IG_pillars_<date>.md), reply (one draft block in community/IG_*-drafts_*.md; path "<file>#<item id>").
+- kind: post (pack/<week>/post_<n>.md or pack/<week>/<date>/post_<n>.md), plan (plans/<P>_plan_<date>.md),
+  pillars (plans/<P>_pillars_<date>.md), reply (one draft block in community/<P>_*-drafts_*.md; path "<file>#<item id>").
 - id: <P|W|M|R>-<first 12 hex of the sha256>. 12 hex digits: no collision in millions of items; a short id that matches
   two live items is refused as ambiguous (never "the other one").
-- path is relative to accounts/<a>/instagram (so the ledger works on any machine).
+- path is relative to accounts/<a>/<data_dir> (so the ledger works on any machine).
 - sha256 is the hash of the exact version the owner saw: the file for post/plan/pillars, "<kind>|<target>|<text>" for a reply.
 - media_sha256: for a post, the hashes of its media files in the edited inbox (D-16), joined with ";".
 - decision: yes or no. A later "no" for the same sha revokes an earlier yes.
@@ -39,6 +39,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from smm_core import fileio, journal
+
+
+def _pfx() -> str:
+    """The active platform's file prefix (IG, YT, ...): plans/<P>_plan_*, checks/<P>_pack_*, community/<P>_*-drafts_* (D-27)."""
+    from smm_core import platforms
+    return platforms.active().prefix
 
 FIELDS = ["at", "id", "kind", "path", "sha256", "media_sha256", "decision", "by", "expires_at", "why"]
 VALID_FOR = {"post": timedelta(hours=48), "reply": timedelta(hours=48), "pillars": timedelta(days=35)}
@@ -194,7 +200,7 @@ def media_names(text: str) -> list[str]:
     for carousels) and 'Cover: x.jpg'."""
     from smm_core import checker
     out = []
-    for key in ("Media", "Cover"):
+    for key in ("Media", "Cover", *_extra_media_fields()):
         v = checker.field(text, key)
         if v and v.strip().lower() not in ("none", "-", "<file>"):
             out += [x.strip() for x in v.split(",") if x.strip()]
@@ -202,6 +208,16 @@ def media_names(text: str) -> list[str]:
 
 
 MEDIA_TYPES = {".mp4", ".mov", ".m4v", ".jpg", ".jpeg", ".png"}
+SIDE_TYPES = {".srt", ".vtt", ".sbv"}      # caption files: hashed into the yes only for a platform that names them (YouTube Captions:)
+
+
+def _extra_media_fields() -> tuple:
+    """Header fields beyond Media/Cover whose files belong to the yes (post_check.extra_media_fields; YouTube: Captions)."""
+    from smm_core import platforms
+    p = platforms.active()
+    if not p.hooks.get("post_check"):
+        return ()
+    return tuple(getattr(platforms._import(p, p.hooks["post_check"]), "extra_media_fields", ()) or ())
 
 
 def media_file(inbox: Path | str, name: str, ig: Path | None = None) -> tuple[Path | None, str]:
@@ -223,7 +239,7 @@ def media_file(inbox: Path | str, name: str, ig: Path | None = None) -> tuple[Pa
         return None, "no edited inbox"
     if not safe_name(name):
         return None, "not a plain file name"
-    if Path(name).suffix.lower() not in MEDIA_TYPES:
+    if Path(name).suffix.lower() not in MEDIA_TYPES and not (Path(name).suffix.lower() in SIDE_TYPES and _extra_media_fields()):
         return None, f"type {Path(name).suffix or '?'} not allowed (mp4, mov, m4v, jpg, jpeg, png)"
     f = Path(inbox) / name
     if f.is_symlink():
@@ -293,7 +309,7 @@ def review_map(ig: Path) -> dict[str, list[tuple[float, str]]]:
     newest first. A review line names the post at its start: '- 2026-W52/post_1.md: PASS ...'."""
     out: dict[str, list[tuple[float, str]]] = {}
     pat = re.compile(r"^\s*[-*]?\s*\**\s*((?:[\w-]+/){1,2}post_\d+\.md)\s*\**\s*[:\-\u2013\u2014|]\s*(.*)$")
-    files = sorted((Path(ig) / "checks").glob("IG_pack_*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
+    files = sorted((Path(ig) / "checks").glob(f"{_pfx()}_pack_*.md"), key=lambda f: f.stat().st_mtime, reverse=True)
     for f in files[:30]:
         mt = f.stat().st_mtime
         for line in f.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -314,7 +330,7 @@ def _review_for(rmap: dict, key: str, newer_than: float) -> str:
 
 
 def _plan_review(ig: Path, newer_than: float) -> str:
-    files = sorted((Path(ig) / "checks").glob("IG_plan_review_*.md"), key=lambda f: f.stat().st_mtime)
+    files = sorted((Path(ig) / "checks").glob(f"{_pfx()}_plan_review_*.md"), key=lambda f: f.stat().st_mtime)
     for f in reversed(files):
         if f.stat().st_mtime + 1 < newer_than:
             break
@@ -336,8 +352,8 @@ def post_files(ig: Path) -> list[Path]:
 
 
 def _sig(ig: Path, niche: str | None) -> tuple:
-    files = post_files(ig) + sorted(Path(ig).glob("plans/IG_p*_*.md"))[-4:] + sorted((Path(ig) / "checks").glob("IG_p*_*.md"))[-30:]
-    files += sorted((Path(ig) / "community").glob("IG_*-drafts_*.md"))[-200:]
+    files = post_files(ig) + sorted(Path(ig).glob(f"plans/{_pfx()}_p*_*.md"))[-4:] + sorted((Path(ig) / "checks").glob(f"{_pfx()}_p*_*.md"))[-30:]
+    files += sorted((Path(ig) / "community").glob(f"{_pfx()}_*-drafts_*.md"))[-200:]
     files += [Path(ig) / "community" / n for n in ("items_seen.csv", "comments_new.csv", "dms_new.csv")]
     files.append(Path(ig) / "config.json")
     inbox = _cfg(ig).get("edited_inbox", "")
@@ -376,7 +392,8 @@ def items(ig: Path, niche: str | None = None) -> list[dict]:
         out.append({"id": make_id("post", sha), "kind": "post", "path": rel, "sha256": sha, "title": title, "text": text,
                     "problems": problems, "review": review, "missing_media": missing, "pack": pack_keys(rel, text),
                     "ready": not problems and review == "pass"})
-    plans = sorted(ig.glob("plans/IG_plan_*.md"))
+    _one_post_per_media(ig, out)
+    plans = sorted(ig.glob(f"plans/{_pfx()}_plan_*.md"))
     if plans:
         plan = plans[-1]
         sha = file_hash(plan)
@@ -384,7 +401,7 @@ def items(ig: Path, niche: str | None = None) -> list[dict]:
         out.append({"id": make_id("plan", sha), "kind": "plan", "path": _rel(ig, plan), "sha256": sha,
                     "title": f"Weekly plan {plan.stem[8:]}", "text": plan.read_text(encoding="utf-8"), "pack": [],
                     "problems": [], "review": review, "missing_media": [], "ready": review == "pass"})
-    pillars = sorted(ig.glob("plans/IG_pillars_*.md"))
+    pillars = sorted(ig.glob(f"plans/{_pfx()}_pillars_*.md"))
     if pillars:
         p = pillars[-1]
         sha = file_hash(p)
@@ -393,7 +410,7 @@ def items(ig: Path, niche: str | None = None) -> list[dict]:
                     "text": p.read_text(encoding="utf-8"), "problems": [], "review": "", "missing_media": [], "ready": True})
     srcs = community.sources(ig)
     cut = datetime.now().timestamp() - DRAFT_DAYS * 86400
-    for f in sorted(ig.glob("community/IG_*-drafts_*.md")):
+    for f in sorted(ig.glob(f"community/{_pfx()}_*-drafts_*.md")):
         if f.stat().st_mtime < cut:
             continue
         for d in community.parse_drafts(f.read_text(encoding="utf-8")):
@@ -470,6 +487,67 @@ def _stale_yes(ig: Path, led, item: dict, t: datetime) -> bool:
         return False
     from smm_core import publisher
     return publisher.send_state(ig, item["sha256"]) not in ("queued", "error", "stuck")
+
+
+def _main_media(ig: Path, text: str) -> str:
+    """'name:sha256' of a post's main video/image file as it is now in the edited inbox ('' when none or missing).
+    By content, not name: the owner's model may reuse a file name for a new clip."""
+    from smm_core import checker
+    m = (checker.field(text, "Media") or "").split(",")[0].strip()
+    if m.lower() in ("", "none", "-", "<file>"):
+        return ""
+    _, joined = media_state(ig, f"Media: {m}\n")
+    return joined.split(";")[0] if joined else ""
+
+
+def sent_media(ig: Path, except_sha: str = "") -> dict[str, str]:
+    """{'name:sha256' of the main media: post path} of every version that is (or may be) in Postiz or live
+    (board/published.csv, latest row per version: queue, published or sending), from the media hashes of its yes.
+    One video goes out once (E2E 29 Dec 2026: a rewrite next to an approved version must never be a second upload)."""
+    live = ("queue", "published", "sending", "audit_locked")
+    out = {}
+    yes_media = {r["sha256"]: r.get("media_sha256", "") for r in rows(ig) if r.get("decision") == "yes" and r.get("kind") == "post"}
+    # every sender's own log: the runner's published.csv, the direct postiz_publish.py send (postiz_log.csv, VERIFY_YT B1)
+    # and the YouTube API sender (yt_api_log.csv); latest row per version in each
+    for name in ("published.csv", "postiz_log.csv", "yt_api_log.csv"):
+        last: dict[str, dict] = {}
+        for r in fileio.read_rows(Path(ig) / "board" / name):
+            last[r.get("sha256", "")] = r
+        for sha, r in last.items():
+            path = r.get("path") or r.get("file") or ""
+            if sha == except_sha or r.get("mode") not in live or not path:
+                continue
+            if "/pack/" in path:
+                path = "pack/" + path.split("/pack/", 1)[1]
+            first = (yes_media.get(sha, "").split(";") or [""])[0]
+            if first:
+                out.setdefault(first, path)
+    return out
+
+
+def _one_post_per_media(ig: Path, items_: list[dict]) -> None:
+    """Two pack files for one video (a rewrite next to the version it replaces, or a video already sent): only the
+    newest unsent one is offered; the others are not ready, with the reason."""
+    sent = sent_media(ig)
+    newest: dict[str, tuple[float, str]] = {}
+    for i in items_:
+        m = _main_media(ig, i["text"]) if i["ready"] else ""
+        i["_media"] = m
+        if m:
+            mt = (Path(ig) / i["path"]).stat().st_mtime
+            if m not in newest or (mt, i["path"]) > newest[m]:
+                newest[m] = (mt, i["path"])
+    for i in items_:
+        m = i.pop("_media", "")
+        if not m:
+            continue
+        name = m.split(":", 1)[0]
+        if m in sent and sent[m] != i["path"]:
+            i["ready"] = False
+            i["problems"] = i["problems"] + [f"its video {name} already went out as {sent[m]} (one video, one upload)"]
+        elif newest[m][1] != i["path"]:
+            i["ready"] = False
+            i["problems"] = i["problems"] + [f"a newer pack file names the same video {name}: {newest[m][1]}"]
 
 
 def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> list[dict]:
@@ -642,8 +720,20 @@ def pack_keys(rel: str, text: str) -> list[str]:
     return keys
 
 
-def pack_digest(its: list[dict]) -> str:
-    return hashlib.sha256("|".join(sorted(i["sha256"] for i in its)).encode()).hexdigest()[:8]
+def pack_digest(its: list[dict], ig: Path | None = None) -> str:
+    """The digest of exactly these versions AND their media bytes (VERIFY_YT B3: a video or thumbnail swapped between the
+    list and the owner's yes gives a new pack id, so the old yes is refused)."""
+    parts = []
+    for i in its:
+        media = media_state(ig, i.get("text", ""))[1] if ig is not None else ""
+        parts.append(f"{i['sha256']}#{media}")
+    return hashlib.sha256("|".join(sorted(parts)).encode()).hexdigest()[:8]
+
+
+def media_digest(ig: Path, text: str) -> str:
+    """8 hex of a post's media hashes as they are now (shown next to the item in list, so CUE shows what he approves)."""
+    m = media_state(ig, text)[1]
+    return hashlib.sha256(m.encode()).hexdigest()[:8] if m else ""
 
 
 def pack_items(ig: Path, key: str, niche: str | None = None, now: datetime | None = None) -> tuple[str, list[dict]]:
@@ -654,7 +744,7 @@ def pack_items(ig: Path, key: str, niche: str | None = None, now: datetime | Non
         raise Refused("pack key: a day YYYY-MM-DD or a week YYYY-Www")
     its = [i for i in pending(ig, niche, now) if i["kind"] == "post" and key in i.get("pack", [])
            and not i["expired"] and not i["missing_media"]]
-    return f"PK-{key}-{pack_digest(its)}", its
+    return f"PK-{key}-{pack_digest(its, ig)}", its
 
 
 def decide_pack(ig: Path, pack_id: str, by: str, why: str = "", skip: list[str] | None = None,
@@ -703,9 +793,9 @@ def superseded(ig: Path, row: dict) -> bool:
 
 
 def plan_pass(ig: Path, now: datetime | None = None) -> dict | None:
-    """The yes for THIS week's plan: the newest plans/IG_plan_*.md at its current sha, still valid. An older plan's yes
+    """The yes for THIS week's plan: the newest plans/<P>_plan_*.md at its current sha, still valid. An older plan's yes
     never counts for a newer plan (the Sunday pass is tied to that plan file)."""
-    plans = sorted(Path(ig).glob("plans/IG_plan_*.md"))
+    plans = sorted(Path(ig).glob(f"plans/{_pfx()}_plan_*.md"))
     if not plans:
         return None
     return valid_yes(ig, file_hash(plans[-1]), now)

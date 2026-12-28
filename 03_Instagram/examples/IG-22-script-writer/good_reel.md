@@ -4,6 +4,7 @@ Lane: payments
 Hook: Licensed, and the bank still closed your account? 3 reasons.
 Hook source: HK-01 (HOOK_BANK villain first / pain, archetype MISTAKE)
 Main keyword: payment gateway
+Name keywords: from the profile's hosts (example account OFFSTAGE: Harsh Raj Pandey, Harsh Pandey, Harsh), for IG-26/IG-27 (PLAYBOOK §6a)
 Audio: podcast audio (own)
 Format: reel
 Length target: 35 s

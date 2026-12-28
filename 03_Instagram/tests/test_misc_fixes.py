@@ -34,7 +34,7 @@ def test_sheet_launch_starts_the_runner_not_the_old_hive():
 
 
 def test_ledger_doc_path_and_relative_rows(tmp_path):
-    assert "accounts/<a>/instagram/board/approvals.csv" in approval.__doc__
+    assert "accounts/<a>/<platform data_dir>/board/approvals.csv" in approval.__doc__     # D-27/D-28: one ledger per platform folder
     post = tmp_path / "pack" / "w" / "post_1.md"
     post.parent.mkdir(parents=True)
     post.write_text("x")

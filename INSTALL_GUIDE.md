@@ -5,8 +5,8 @@ owner's own PC** (the MacBook first; a Windows or Linux PC works the same). Ther
 Postiz (Docker) and the Tailscale Funnel address run on the PC **only while it is on**; when it is off, nothing runs, and
 when it wakes the system catches up by itself (section 0.0). A Linux server and a Claude Code cloud task stay possible
 (optional). One Python installer does the same steps on each (`python3 install.py <account>`); section 0 gives the steps.
-It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram is ready now. The YouTube, Facebook and LinkedIn sections are filled
-in when those teams are built.
+It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram and YouTube are ready now (YouTube: D-28, 29 Dec 2026). The Facebook and
+LinkedIn sections are filled in when those teams are built.
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
 - Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
@@ -264,15 +264,37 @@ Tick each line. Secrets are always typed in **your own terminal** (hidden prompt
 - Alternative without a Facebook Page: "Instagram (Standalone)", Instagram Business Login, `INSTAGRAM_APP_ID/SECRET`, callback
   `/integrations/social/instagram-standalone`; no Reel audio there [P6]
 
-### YouTube (filled when that team is built)
+### YouTube (team built, D-28; `04_YouTube/team/tools.json` in this order)
 
-Known now:
-- Postiz posts to YouTube through your own Google Cloud OAuth client (Web application), redirect URI
-  `https://postiz.<domain>/integrations/social/youtube`; enable YouTube Data API v3, YouTube Analytics API, YouTube Reporting API;
-  add yourself as a test user; env `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` [P7]. Brand accounts need extra Workspace steps [P7].
-- Post settings: `title` (2-100 chars), `type` public/unlisted/private, `selfDeclaredMadeForKids`, optional thumbnail and tags [P8].
-- Google's verification of the upload scope can take weeks; unverified projects may have uploads locked to private (verify on install).
-- Our data side keeps using the YouTube Data API v3 key (`YOUTUBE_API_KEY`, already in `team/tools.json`).
+`python3 install.py <a>` runs these for an account with YouTube enabled (`SMM_PLATFORM=youtube python3 -m smm_core.setup_tools --account <a>`
+for the YouTube part alone). Each one is a NEED line until it is done; every step is the owner's own (logins, consent screens).
+
+- [ ] **Google Cloud project** (console.cloud.google.com): enable **YouTube Data API v3** and **YouTube Analytics API**;
+  OAuth consent screen **External**, add yourself as a test user; once the first sign-in works, **publish the app ("In production")**:
+  while it is in "Testing", Google expires refresh tokens after **7 days**.
+- [ ] **Desktop OAuth client** (Credentials > Create OAuth client ID > Desktop app), for our collector and the API fallback sender:
+  `python3 01_Main_Manager/setup/set_secret.py --account <a> --set YT_CLIENT_ID` and `--set YT_CLIENT_SECRET` (hidden prompts), then in
+  **your own terminal** `python3 04_YouTube/tools/yt_oauth.py --account <a>` (Google opens in your browser; the refresh token goes into
+  `.env` as `YT_REFRESH_TOKEN`). Check: `python3 04_YouTube/tools/yt_oauth.py --account <a> --check`.
+- [ ] **Web OAuth client for Postiz**: redirect URI `<Postiz URL>/integrations/social/youtube` (e.g. `https://postiz.<domain>/integrations/social/youtube`);
+  `python3 -m smm.postiz_stack set-provider YOUTUBE_CLIENT_ID` / `YOUTUBE_CLIENT_SECRET` (stack.env), then `python3 -m smm.postiz_stack up` [P7].
+  Brand accounts need extra Workspace steps [P7].
+- [ ] **Connect the channel in Postiz** (Add Channel > YouTube), then
+  `python3 04_YouTube/tools/postiz_publish.py --account <a> channels --save youtube=<id>`.
+- [ ] **Phone-verify the channel** (youtube.com/verify): needed for videos over 15 minutes (1-hour episodes) and custom thumbnails.
+  Setup asks "Channel phone-verified?" and records your yes (`youtube/config.json` `channel_verified`).
+- [ ] **YouTube API Services compliance audit form**: start it early (it can take weeks). Until it passes, uploads made through the
+  API may be locked to private; our sender reports that as an owner step, it never retries in a loop.
+- [ ] **Drive folders**: `INPUT/02_EDITED/youtube` (your model's long cut, Shorts, thumbnails, `.srt` captions) and `INPUT/04_GUESTS/<guest-slug>/`
+  (your own files about a guest), set in `accounts/<a>/youtube/config.json` (`video_inbox`, `edited_inbox`, `guest_inbox`).
+- [ ] Optional: `YOUTUBE_API_KEY` (competitor outliers, public data only).
+
+Settings Postiz sends: `title` (2-100 chars), `type` public/unlisted/private, `selfDeclaredMadeForKids`, thumbnail and tags [P8]; the post
+text is the description. No publishAt, captions or playlists in Postiz: captions and playlists go through the API "extras" after your yes
+(D-29); end screens, cards, Test & Compare, paid promotion, pinning and Collabs are Studio steps for you ("Karna hai" in CUE's report).
+Quota (Google quota page, updated 3 Dec 2026): an upload is 1 unit in its own 100/day bucket; 10,000 units/day for the rest;
+captions.insert 400, thumbnails.set 50 (ledger `youtube/board/yt_quota.json`; `SMM_YT_UPLOAD_COST=1600` restores the old cost).
+Guests (D-30): a LinkedIn URL is an identifier only; agents never open it (WebFetch to linkedin.com is denied).
 
 ### Facebook Pages (filled when that team is built)
 
@@ -429,12 +451,13 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 **Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
 
-### 4.3 Adding the next platform (YouTube, Facebook, LinkedIn)
+### 4.3 Adding the next platform (Facebook, LinkedIn, X; YouTube is built, D-28)
 
-1. Build the team folder (`04_YouTube/` …) with the owner's yes.
-2. `SMM_PLATFORMS=instagram,youtube` for setup (the `postiz-<platform>-app` tools stop showing as "later").
-3. Developer app (section 3) → keys via `python3 -m smm.postiz_stack set-provider` → `python3 -m smm.postiz_stack up` (both from
-   `03_Instagram/`, venv active) → connect the channel in Postiz → `python3 tools/postiz_publish.py --account <a> channels --save youtube=<id>` → add its `slots` to `accounts/<a>/postiz.json`.
+1. Build the team folder (`05_Facebook/` …) from `02_Common_Teams/platform_template/`, with the owner's yes.
+2. Enable it in the profile (`python3 -m smm.onboard --account <a> --platform <id>`); setup then covers its tools.json
+   (`SMM_PLATFORMS=instagram,youtube,...` overrides the list).
+3. Developer app (section 3) → keys via `python3 -m smm.postiz_stack set-provider` → `python3 -m smm.postiz_stack up` (venv
+   active, from any team folder) → connect the channel in Postiz → `python3 <team>/tools/postiz_publish.py --account <a> channels --save <id>=<channel id>` → add its `slots` to `accounts/<a>/postiz.json`.
 4. Its edited media go to `INPUT/02_EDITED/<platform>`. Update this guide (section 12).
 
 ---
@@ -443,9 +466,10 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 | Where | Names | Set by |
 | --- | --- | --- |
-| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY` | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
+| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (YouTube) | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
 | `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` account time, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (account time `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
+| `accounts/<account>/youtube/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/youtube`), `guest_inbox` (`INPUT/04_GUESTS`), `channel_verified` | `smm.setup_tools` (YouTube) |
 | `~/.smm/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
 | `~/.config/smm/claude.env` (server only; Windows `%APPDATA%\smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
 | Claude Code cloud task environment | the `.env` names above (optionally `SMM_<ACCOUNT>__<NAME>`), `GOOGLE_SERVICE_ACCOUNT_JSON` | the owner, in the task settings (section 0.1) |

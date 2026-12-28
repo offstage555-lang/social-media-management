@@ -9,7 +9,14 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
+import _common  # noqa: E402,F401  (puts the engine on the path)
 import metrics_calc as M  # noqa: E402
+from smm_core import fileio as _fileio  # noqa: E402
+
+
+def _utcnow():
+    return _fileio.utcnow().replace(tzinfo=None)              # the runner's clock (SMM_NOW), else the real one
+
 
 START, END = "<!-- numbers:start", "<!-- numbers:end -->"
 NA = M.NA
@@ -53,7 +60,7 @@ def on_time(rs, snap):
 
 
 def gaps(ctx, days=7, kinds=None):
-    cut = (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(days=days)).isoformat()
+    cut = (_utcnow() - dt.timedelta(days=days)).isoformat()
     g = [r for r in rows(ctx.base / "data" / "IG_data_gaps.csv") if r.get("time", "") >= cut and (not kinds or r.get("kind") in kinds)]
     return ["", "### Data gaps (from IG-09, last %d days)" % days] + table(["When (UTC)", "Kind", "Item", "Reason"],
                                                                          [[r["time"][:16], r["kind"], r["item"][:60], r["reason"][:160]] for r in g[-15:]]), len(g)
@@ -122,7 +129,7 @@ def retention_block(ctx):
 def spike_block(ctx):
     allr = rows(ctx.base / "data" / "IG_metrics.csv")
     s24 = on_time(allr, "S24")
-    cut = (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M")
+    cut = (_utcnow() - dt.timedelta(hours=26)).strftime("%Y-%m-%dT%H:%M")
     recent = [r for r in s24 if r.get("pulled_at", "") >= cut]
     base = M.baselines(s24)
     data, n = [], 0
@@ -148,7 +155,7 @@ RATIO_LABEL = {"sends": "Sends/1k", "follows": "Follows/1k", "likes": "Likes/1k"
 
 def stories_block(ctx):
     st = rows(ctx.base / "data" / "IG_stories.csv")
-    cut = (dt.datetime.now(dt.timezone.utc).replace(tzinfo=None) - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M")
+    cut = (_utcnow() - dt.timedelta(days=7)).strftime("%Y-%m-%dT%H:%M")
     week = [r for r in st if r.get("posted_at", "") >= cut]
     data = []
     for r in week:

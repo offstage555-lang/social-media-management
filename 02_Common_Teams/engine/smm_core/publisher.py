@@ -22,14 +22,18 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from smm_core import approval, checker, fileio
+from smm_core import approval, checker, fileio, platforms
 from smm_core.platforms import hook
 media_spec = hook("media_spec")
 
 VIDEO = {".mp4", ".mov", ".m4v"}
 from smm_core import profile  # noqa: E402
 from smm_core.profile import TZ, tz_label as _tzl  # noqa: E402  (the active account's timezone, D-27)
-PLATFORM = "instagram"
+PLATFORM = "instagram"        # kept for old imports; the slots key is the ACTIVE platform (_platform(), D-27)
+
+
+def _platform() -> str:
+    return platforms.active_id()
 MIN_LEAD = timedelta(minutes=15)        # a slot must be at least this far ahead when the post is scheduled
 LOOKAHEAD_DAYS = 21
 
@@ -136,9 +140,10 @@ def _hm(t: str) -> int | None:
     return int(t[:2]) * 60 + int(t[3:])
 
 
-def window(account: Path, platform: str = PLATFORM) -> tuple[int, int]:
+def window(account: Path, platform: str | None = None) -> tuple[int, int]:
     """(start, end) minutes of the day (account time) of the posting window: an override in postiz.json "window"
     {"<platform>": "HH:MM-HH:MM"}, else the profile's posting_window (D-27), else 10:00-23:00 (D-24)."""
+    platform = platform or _platform()
     raw = (postiz_cfg(account).get("window") or {})
     v = raw.get(platform) if isinstance(raw, dict) else None
     a, _, b = str(v or profile.current().get("posting_window") or DEFAULT_WINDOW).partition("-")
@@ -162,8 +167,9 @@ def horizon(account: Path) -> timedelta:
     return timedelta(minutes=max(MIN_HORIZON_MIN, n))
 
 
-def window_problem(account: Path, platform: str = PLATFORM) -> str:
+def window_problem(account: Path, platform: str | None = None) -> str:
     """'' when postiz.json "window" is fine or unset; else why it was ignored (the default 10:00-23:00 is used)."""
+    platform = platform or _platform()
     raw = postiz_cfg(account).get("window") or {}
     v = raw.get(platform) if isinstance(raw, dict) else None
     if not v:
@@ -177,7 +183,8 @@ def window_problem(account: Path, platform: str = PLATFORM) -> str:
     return ""
 
 
-def per_day(account: Path, platform: str = PLATFORM) -> int:
+def per_day(account: Path, platform: str | None = None) -> int:
+    platform = platform or _platform()
     raw = postiz_cfg(account).get("per_day") or {}
     try:
         n = int(raw.get(platform, profile.current().get("posts_per_day") or DEFAULT_PER_DAY) if isinstance(raw, dict) else raw)
@@ -198,10 +205,11 @@ def even_slots(start: int, end: int, n: int) -> list[str]:
     return sorted(set(out))
 
 
-def slot_table(account: Path, platform: str = PLATFORM) -> list[str]:
+def slot_table(account: Path, platform: str | None = None) -> list[str]:
     """The platform's account time slot times ("HH:MM", sorted, unique), always inside the posting window (D-24, default
     10:00-23:00 account time) and at most 16 a day. postiz.json "slots" (the owner's own list) is used when set: entries outside
     the window are dropped. Without a list: postiz.json "per_day" (default 16) slots spread evenly over the window."""
+    platform = platform or _platform()
     raw = (postiz_cfg(account).get("slots") or {}).get(platform, [])
     start, end = window(account, platform)
     own = []
@@ -220,9 +228,10 @@ def slot_table(account: Path, platform: str = PLATFORM) -> list[str]:
     return even_slots(start, end, per_day(account, platform))
 
 
-def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set[str] | None = None, except_sha: str = "",
+def next_slot(account: Path, now: datetime, platform: str | None = None, taken: set[str] | None = None, except_sha: str = "",
               dry: bool = False) -> datetime | None:
     """The next free slot from postiz.json "slots" (account time "HH:MM" list), at least MIN_LEAD ahead. None = no slots set."""
+    platform = platform or _platform()
     times = slot_table(account, platform)
     if not times:
         return None
@@ -243,7 +252,7 @@ def next_slot(account: Path, now: datetime, platform: str = PLATFORM, taken: set
 def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: datetime | None = None, check_sent: bool = True,
             strict_media: bool = True, spec: bool = True, dry: bool = False, jit: bool = True,
             extra_taken: set[str] | None = None) -> Result:
-    """account = accounts/<a>/instagram. Checks run cheapest first: PAUSE, checker, the owner's yes, already sent, then
+    """account = accounts/<a>/<platform data_dir>. Checks run cheapest first: PAUSE, checker, the owner's yes, already sent, then
     the media hashes (cached), then the media spec (cached per file version). check_sent=False: tools/postiz_publish.py,
     which checks its own board/postiz_log.csv. spec=False: the report (no decoding)."""
     account, post = Path(account), Path(post)
@@ -261,6 +270,10 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         return Result(False, "waiting: the old version of this post is still in Postiz; it is removed first (never two)")
     if check_sent and already_sent(account, digest, yes.get("at", "")):
         return Result(False, "already sent")
+    main = approval._main_media(account, text)
+    other = approval.sent_media(account, except_sha=digest).get(main) if main else None
+    if other and other != approval._rel(account, post):
+        return Result(False, f"already sent: its video {main.split(':', 1)[0]} went out as {other} (one video, one upload; never a double post)")
     missing, media_now = approval.media_state(account, text)
     if missing:
         return Result(False, "media missing in the edited inbox: " + ", ".join(missing))
@@ -276,6 +289,18 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
             return Result(False, f"media {n}: {why} (D-16: a regular mp4/mov/m4v/jpg/png file inside the edited inbox, "
                                  "or designs/<folder>/slide_NN.png made by the renderer)")
         paths[n] = f
+    p = platforms.active()
+    pc = platforms._import(p, p.hooks["post_check"]) if p.hooks.get("post_check") else None
+    fields = pc.sender_fields(text) if pc is not None and hasattr(pc, "sender_fields") else {}
+    extra: list[str] = []
+    if p.hooks.get("postiz_settings"):
+        for n in platforms._import(p, p.hooks["postiz_settings"]).extra_media(text):   # YouTube: the thumbnail
+            if n not in paths:
+                f, why = approval.media_file(inbox, n, account)
+                if f is None:
+                    return Result(False, f"media {n}: {why}")
+                paths[n] = f
+            extra.append(n)
     warns: list[str] = []
     if spec:
         role = "reel" if len(names) == 1 and Path(names[0]).suffix.lower() in VIDEO else "media"
@@ -283,7 +308,12 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
                                         strict=strict_media, ig=account)
         if fails:
             return Result(False, "media spec: " + "; ".join(fails[:3]))
-    if cover:
+        if hasattr(media_spec, "check_post"):                    # YouTube: a Short <= 180 s and vertical, a long video horizontal
+            fails, w2 = media_spec.check_post(text, paths, strict=strict_media)
+            if fails:
+                return Result(False, "media spec: " + "; ".join(fails[:3]))
+            warns += w2
+    if cover and p.id == "instagram":
         warns.append("cover image is not sent to Instagram (Postiz has no cover-image setting; verify on install): "
                      "'Cover frame: <seconds>' sets the reel's cover frame; the Cover file is for the owner's review only")
     now = now or datetime.now(TZ)
@@ -301,9 +331,13 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         slot_from = "post"
     else:
         taken = taken_slots(account, digest, dry) | set(extra_taken or ())     # extra: slots given to other posts this tick
-        slot = next_slot(account, now, taken=taken, except_sha=digest, dry=dry)
-        own = (postiz_cfg(account).get("slots") or {}).get(PLATFORM)
-        slot_from = ("postiz.json slots" if own else "posting window") if slot else "postiz find-slot"
+        pref = pc.preferred_slot(text, now, MIN_LEAD) if pc is not None and hasattr(pc, "preferred_slot") else None
+        if pref is not None and _slot_key(pref.isoformat()) not in taken:
+            slot, slot_from = pref, "profile slot"           # e.g. YouTube long_slot 'Tue 18:30' for the long episode (B5)
+        else:
+            slot, slot_from = next_slot(account, now, taken=taken, except_sha=digest, dry=dry), ""
+        own = (postiz_cfg(account).get("slots") or {}).get(_platform())
+        slot_from = slot_from or (("postiz.json slots" if own else "posting window") if slot else "postiz find-slot")
     if slot is not None:
         exp = _t(yes.get("expires_at", ""))
         if exp and slot >= exp:               # VERIFY_PC bug 2: the yes must still be valid AT the slot, not only now
@@ -315,8 +349,9 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
                           {"scheduled_at": slot.isoformat(timespec="minutes")})
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
-    return Result(True, "ready", {"mode": "queue", "caption": s.get("Caption", ""), "sha256": digest,
-                                  "media_kind": kind, "media_files": [str(paths[n]) for n in names],
+    return Result(True, "ready", {"mode": "queue", "caption": fields.get("description") or s.get("Caption", ""), "sha256": digest,
+                                  "media_kind": kind, "media_files": [str(paths[n]) for n in names + extra],
+                                  "platform_fields": fields, "post_file": str(post),
                                   "alt_text": s.get("Alt text", ""), "ai_media": field_yes(text, "AI media"),
                                   "media_sha256": yes.get("media_sha256", ""), "approval_at": yes.get("at", ""),
                                   "cover_frame_ms": _cover_ms(checker.field(text, "Cover frame")),

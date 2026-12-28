@@ -584,8 +584,13 @@ def session_env() -> dict:
     return env
 
 
+NO_SCRAPE = ("WebFetch(domain:linkedin.com)", "WebFetch(domain:www.linkedin.com)", "WebFetch(domain:*.linkedin.com)",
+             "WebFetch(domain:lnkd.in)", "WebFetch(domain:linkedin.cn)", "WebFetch(domain:www.linkedin.cn)")   # D-30, = runner.NO_SCRAPE
+
+
 def session_deny() -> list[str]:
-    return list(load_lock().get("claude_session", {}).get("deny", []))
+    out = list(load_lock().get("claude_session", {}).get("deny", []))
+    return out + [x for x in NO_SCRAPE if x not in out]
 
 
 def settings_path() -> Path:

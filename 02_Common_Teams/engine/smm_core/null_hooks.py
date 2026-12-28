@@ -21,7 +21,7 @@ media_spec = SimpleNamespace(check=lambda *_a, **_k: ([], []))
 api = SimpleNamespace(get=lambda *_a, **_k: (_ for _ in ()).throw(RuntimeError("this platform has no API hook")))
 
 jobs = SimpleNamespace(
-    PLATFORM_LABEL="", SECRET_KEYS=[], ENV_PREFIXES=[], TOKEN_MESSAGE="platform token khatam / refresh fail", NEEDS={},
+    PLATFORM_LABEL="", SECRET_KEYS=[], ENV_PREFIXES=[], TOKEN_MESSAGE="platform token expired / refresh failed", NEEDS={},
     FAKE_PLAN="# Weekly Plan — {week}\n(dry run, {date})\n", fake_pack_post=lambda n, week="": f"# Post {n} {week}\n",
     fake_output=lambda job, acc, out, now: (out.parent.mkdir(parents=True, exist_ok=True), out.write_text("# dry run\n", encoding="utf-8"), "dry run")[-1],
     fake_py=lambda job, acc, now: "dry run (no API call)")

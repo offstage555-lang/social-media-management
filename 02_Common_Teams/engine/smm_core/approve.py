@@ -61,8 +61,8 @@ def main(argv: list[str]) -> int:
         fileio.check_account(a.account)
     except fileio.BadName as e:
         ap.error(str(e))
-    now = now_ist(a.now) if a.now else None
-    ig, niche = _ig(a.account), _niche(a.account)
+    ig, niche = _ig(a.account), _niche(a.account)          # the account (and its timezone) first: TZ is the ACTIVE account's
+    now = now_ist(a.now) if a.now else None               # zone, so a --now parsed before would shift by the machine's offset
     if a.cmd == "list" and a.pack:
         try:
             pid, its = approval.pack_items(ig, a.pack, niche, now)
@@ -74,7 +74,7 @@ def main(argv: list[str]) -> int:
             return 0
         print(f"Pack {pid} ({len(its)} post(s), {a.pack}). The owner's one yes covers exactly these versions:")
         for i in its:
-            print(f"  {i['id']}  {i['title'][:70]}  sha256:{i['sha256'][:12]}")
+            print(f"  {i['id']}  {i['title'][:70]}  sha256:{i['sha256'][:12]}  media:{approval.media_digest(ig, i['text'])}")
         print(f"yes: python3 -m smm.approve --account {a.account} yes --pack {pid}   (leave some out: --skip <id>,<id>)")
         return 0
     if a.cmd == "yes" and a.pack:
@@ -95,7 +95,10 @@ def main(argv: list[str]) -> int:
             flag = ("  WINDOW CLOSED (Meta no longer allows this reply)" if i.get("expired_why") == "window"
                     else "  EXPIRED (relist first)" if i["expired"] else "")
             media = f"  media missing: {', '.join(i['missing_media'])}" if i["missing_media"] else ""
-            print(f"{i['id']}  {i['kind']:<7} {i['title'][:70]}  sha256:{i['sha256'][:12]}  waiting since {approval.show_time(i['first_seen'])}{flag}{media}")
+            packs = f"  pack:{','.join(i['pack'])}" if i.get("pack") else ""          # the day/week keys, never cut with the title
+            if i["kind"] == "post" and approval.media_digest(ig, i["text"]):
+                packs += f"  media:{approval.media_digest(ig, i['text'])}"         # the media bytes he approves (B3)
+            print(f"{i['id']}  {i['kind']:<7} {i['title'][:70]}  sha256:{i['sha256'][:12]}  waiting since {approval.show_time(i['first_seen'])}{flag}{media}{packs}")
             if i["kind"] == "reply":
                 print(f"         to:   {i['recipient']}")
                 print(f"         text: {i['text']}")

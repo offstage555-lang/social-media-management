@@ -236,6 +236,15 @@ def strip_zone_label(v: str, default_tz):
 
 
 def utcnow() -> datetime:
+    """Now in UTC: the runner's clock. `smm.runner tick --now T` sets SMM_NOW, so the Python jobs it starts (collectors,
+    analytics, community) see the same time as the runner (catch-up after sleep, tests, the E2E of 28 Dec 2026)."""
+    v = os.environ.get("SMM_NOW")
+    if v:
+        try:
+            t = datetime.fromisoformat(v)
+            return (t if t.tzinfo else t.replace(tzinfo=TZ)).astimezone(timezone.utc)
+        except ValueError:
+            pass
     return datetime.now(timezone.utc)
 
 

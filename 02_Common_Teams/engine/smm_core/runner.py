@@ -35,6 +35,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -184,12 +185,31 @@ def niche_of(acc: Account) -> str | None:
 
 # ---------- setup and needs ----------
 
+def _static_value(pf, dotted: str, name: str):
+    """A literal module constant of ANOTHER platform's hook, read without importing it (its module-level TEAM etc. would
+    be this team's). None when the file or the constant is missing or not a literal."""
+    import ast
+    f = pf.folder / pf.raw.get("python_path", "src") / (dotted.replace(".", "/") + ".py")
+    try:
+        for node in ast.parse(f.read_text(encoding="utf-8")).body:
+            if isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id == name for t in node.targets):
+                return ast.literal_eval(node.value)
+    except (OSError, SyntaxError, ValueError):
+        return None
+    return None
+
+
 def profile_missing(acc: Account) -> list[str]:
     """Required PROFILE.md (R) lines still empty, minus every one onboarding already answered in config.json (D-27:
     nothing is asked twice). The platform maps its (R) labels to profile keys (jobs hook PROFILE_FROM_CONFIG,
     COMPETITORS_KEY); the competitors table counts the profile's list too."""
     p = acc.dir / "PROFILE.md"
-    from_cfg = dict(getattr(jobs_hook, "PROFILE_FROM_CONFIG", {}) or {})
+    from_cfg: dict = {}
+    for pf in platforms.discover().values():            # PROFILE.md is shared by every team: any team's map counts (D-27)
+        if pf.id == acc.platform.id or not pf.hooks.get("jobs"):
+            continue
+        from_cfg.update(_static_value(pf, pf.hooks["jobs"], "PROFILE_FROM_CONFIG") or {})
+    from_cfg.update(getattr(jobs_hook, "PROFILE_FROM_CONFIG", {}) or {})
     comp_key = getattr(jobs_hook, "COMPETITORS_KEY", "") or ""
     own = profile._read(profile.config_path(acc.dir))          # the account's own answers, never defaults
     answered = lambda key: profile.get(own, key) not in (None, "", [], {})  # noqa: E731
@@ -231,6 +251,16 @@ def _review_failed(acc: Account, s: dict, jid: str) -> bool:
     outs = s["jobs"].get(jid, {}).get("outputs", [])
     return any(approval.REVIEW_FAIL.search((acc.root / o).read_text(encoding="utf-8", errors="ignore"))
                for o in outs if (acc.root / o).exists())
+
+
+def _failed_after_rewrite(s: dict, now: datetime) -> bool:
+    """The draft review failed AGAIN: the one rewrite of this week is used and the failing review is newer than it.
+    Before the review has read the rewrite, the old FAIL is not a second failure (E2E 28 Dec 2026: a false
+    'review failed twice' alarm in the hour between the rewrite and its review)."""
+    if s["redo"].get(f"scripts:{week_of(now)}", 0) < next((j for j in jobs() if j["id"] == "scripts"), {}).get("redo_on", {}).get("max", 1):
+        return False
+    rev, rew = _last(s, "draft-review", "last_ok"), _last(s, "scripts", "last_ok")
+    return bool(rev and rew and rev > rew)
 
 
 def _unsent_replies(acc: Account, now: datetime) -> int:
@@ -317,6 +347,28 @@ def real_secrets(acc: Account) -> list[str]:
     return [k for k in SECRET_KEYS + list(jobs_hook.SECRET_KEYS) if env.get(k) and not env[k].lower().startswith(("fake", "test"))]
 
 
+def merge_env_example(env: Path, example: Path) -> list[str]:
+    """Add the KEY= lines of a team's .env.example that the account's .env lacks (empty values, comments kept); never
+    changes or prints an existing value. Returns the keys added."""
+    if not example.is_file():
+        return []
+    have = set(fileio.read_env(env).keys()) | {ln.split("=", 1)[0].strip() for ln in env.read_text(encoding="utf-8").splitlines() if "=" in ln}
+    add, comment = [], []
+    for ln in example.read_text(encoding="utf-8").splitlines():
+        if ln.startswith("#"):
+            comment.append(ln)
+            continue
+        k = ln.split("=", 1)[0].strip()
+        if "=" in ln and k and k not in have:
+            add += comment[-2:] + [f"{k}="]
+            have.add(k)
+        comment = [] if ln.strip() == "" or "=" in ln else comment
+    if add:
+        with env.open("a", encoding="utf-8") as fh:
+            fh.write(f"\n# from {example.parent.parent.parent.name}/accounts/_template/.env.example\n" + "\n".join(add) + "\n")
+    return [x[:-1] for x in add if x.endswith("=")]
+
+
 def start(acc: Account, now: datetime) -> dict:
     for d in SUBDIRS:
         (acc.ig / d).mkdir(parents=True, exist_ok=True)
@@ -330,6 +382,7 @@ def start(acc: Account, now: datetime) -> dict:
             env.chmod(0o600)
         except OSError:
             pass
+    merge_env_example(env, tmpl / ".env.example")          # each team's own key names (YT_CLIENT_ID ...), values empty (B14)
     for f in sorted((TEAM / "templates" / "knowledge").glob("*.md")):
         if f.name != "README.md" and not (acc.ig / "knowledge" / f.name).exists():
             shutil.copy(f, acc.ig / "knowledge" / f.name)
@@ -494,6 +547,11 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
         key = f"{jid}:{week_of(now)}"
         if rok and mine and rok > mine and s["redo"].get(key, 0) < r.get("max", 1) and _review_failed(acc, s, r["job"]):
             reason = f"redo: {r['job']} asked for a rewrite"
+    if not reason and mine and job.get("redo_on"):
+        nos = owner_nos(job, acc, now)
+        if nos:
+            reason = "owner said no"                  # one rewrite of what he rejected, with his reason in the prompt
+            s["jobs"].setdefault(jid, {})["owner_nos"] = nos[:10]
     if not reason and job.get("rerun_on_input") and mine:
         for d in job.get("after", []):
             c = s["jobs"].get(d, {}).get("cascade_at")
@@ -552,6 +610,27 @@ def out_patterns(job: dict, acc: Account, now: datetime, episode: str = "") -> l
     pats = raw if isinstance(raw, list) else [raw]
     fmt = dict(date=now.date().isoformat(), week=week_of(now), time=now.strftime("%H%M"), episode=episode or "episode")
     return [p.format(**fmt) for p in pats]
+
+
+OWNER_NO_DAYS = 7
+
+
+def owner_nos(job: dict, acc: Account, now: datetime) -> list[dict]:
+    """The owner's 'no' (with his reason) on this job's own outputs since the job last succeeded, last 7 days. They go
+    back to the writer as one rewrite (E2E 28 Dec 2026: a 'no' used to end the post with nobody told why)."""
+    import fnmatch
+    raw = job.get("output")
+    if not raw or job.get("kind") != "ai":
+        return []
+    pats = [re.sub(r"\{[a-z]+\}", "*", p) for p in (raw if isinstance(raw, list) else [raw])]
+    js = (acc.state() if acc.state_file.exists() else {}).get("jobs", {}).get(job["id"], {})
+    since = max(filter(None, [_ts(js.get("last_ok", "")), now - timedelta(days=OWNER_NO_DAYS)]))
+    out = []
+    for r in approval.rows(acc.ig):
+        t = _ts(r.get("at", ""))
+        if r.get("decision") == "no" and t and since < t <= now and any(fnmatch.fnmatch(r.get("path", ""), p) for p in pats):
+            out.append({"path": r["path"], "why": (r.get("why") or "")[:200], "at": r["at"]})
+    return out
 
 
 def out_path(job: dict, acc: Account, now: datetime, episode: str = "") -> Path:
@@ -789,6 +868,82 @@ def agent_tools(agent: str) -> str:
     return ",".join(t for t in allowed if t in want) or "Read"
 
 
+_PLATFORM_SKILL_PREFIX = {"linkedin": "linkedin-", "x": "x-", "youtube": "youtube-", "facebook": "facebook-"}
+
+
+def _other_platform_prefixes(pid: str) -> tuple:
+    """Skill-name prefixes that belong to another platform's team (never offered to this one)."""
+    return tuple(v for k, v in _PLATFORM_SKILL_PREFIX.items() if k != pid)
+
+
+def third_party_skills(job: dict, acc: "Account") -> list[str]:
+    """Paths (from the repo root) of the pinned third-party skills this job may use (D-26; team/tools.json used_by x the lock).
+
+    `claude -p --restricted` loads no project skills and the Skill tool is not in an agent's --tools, so the prompt names
+    each SKILL.md and the agent reads it with Read (E2E 28 Dec 2026). Only installed copies are listed."""
+    try:
+        from smm_core import skillfinder, toolbox
+        tools_ = toolbox.load().get("tools", [])
+        groups = skillfinder.load_lock().get("groups", {})
+    except (OSError, ValueError, ImportError):
+        return []
+    mine, agent, out = set(job.get("skills", [])) | set(job.get("review_skills", [])), job.get("agent", ""), []
+    for t in tools_:
+        if t.get("kind") != "claude-skill" or t["id"] not in groups:
+            continue
+        ub = t.get("used_by") or {}
+        if not (mine & set(ub.get("skills", []))) or (ub.get("agents") and agent not in ub["agents"]):
+            continue
+        for sk in groups[t["id"]].get("skills", []):
+            if sk["name"].startswith(_other_platform_prefixes(acc.platform.id) or ("\0",)):
+                continue                                  # e.g. linkedin-thought-leadership is for the LinkedIn team
+            f = acc.root / ".claude" / "skills" / sk["name"] / "SKILL.md"
+            if f.is_file():
+                out.append(f.relative_to(acc.root).as_posix())
+    return sorted(set(out))
+
+
+def agent_definition(acc: "Account", agent: str) -> dict:
+    """The agent for `claude -p --agents <file>`: `--restricted` ignores .claude/agents/ ("--agent 'writer' not found",
+    E2E 28 Dec 2026), so the runner passes the installed agent file itself (frontmatter description, tools, model + body)."""
+    text = (acc.root / ".claude" / "agents" / f"{agent}.md").read_text(encoding="utf-8")
+    head, body = {}, text
+    parts = text.split("---", 2)
+    if text.startswith("---") and len(parts) > 2:
+        body = parts[2].lstrip("\n")
+        for line in parts[1].splitlines():
+            k, sep, v = line.partition(":")
+            if sep and k.strip() in ("name", "description", "tools", "model"):
+                head[k.strip()] = v.strip()
+    d = {"description": head.get("description") or agent, "prompt": body}
+    tools_ = [t.strip() for t in head.get("tools", "").split(",") if t.strip()]
+    if tools_:
+        d["tools"] = [t for t in tools_ if t in agent_tools(agent).split(",")] or ["Read"]
+    if head.get("model"):
+        d["model"] = head["model"]
+    return {agent: d}
+
+
+LOGIN_ERR = re.compile(r"not signed in|not logged in|authentication|invalid api key|please run /login|oauth token|401", re.I)
+LIMIT_ERR = re.compile(r"usage limit|rate limit|overloaded|quota|credit balance|429|529", re.I)
+
+
+def cli_error(stdout: str) -> tuple[str, str] | None:
+    """`claude -p --output-format json` can exit 0 with is_error true (no login, usage limit): a NEED, never a loop."""
+    try:
+        d = json.loads(stdout)
+    except (json.JSONDecodeError, TypeError):
+        return None
+    if not isinstance(d, dict) or not d.get("is_error"):
+        return None
+    why = str(d.get("result") or d.get("terminal_reason") or "error")[:200]
+    if LOGIN_ERR.search(why):
+        return "need", f"NEED CLAUDE_LOGIN: Claude Code is not logged in on this machine ({why[:120]}); run `claude` once in your own terminal and log in"
+    if LIMIT_ERR.search(why):
+        return "need", f"Claude usage limit / busy: {why[:150]} (retried next tick)"
+    return "agent_error", f"claude reported an error: {why}"
+
+
 def tool_outputs(agent: str) -> str:
     """One line for the prompt: the Python tools' outputs this agent can read (team/tools.json jobs)."""
     try:
@@ -848,6 +1003,12 @@ def py_cmd() -> str:
     return "python" if host.os_name() == "windows" else "python3"
 
 
+NO_SCRAPE = ("WebFetch(domain:linkedin.com)", "WebFetch(domain:www.linkedin.com)", "WebFetch(domain:*.linkedin.com)",
+             "WebFetch(domain:lnkd.in)", "WebFetch(domain:linkedin.cn)", "WebFetch(domain:www.linkedin.cn)")
+# D-30: also written into .claude/settings.json (skillfinder.write_settings), so interactive sessions (CUE, `claude --agent
+# yt-producer`) get the same denies as the headless runs (VERIFY_YT B8)
+
+
 def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
     a = f"accounts/{acc.name}/{acc.platform.data_dir}"
     allow = ["Read(./**)", "Glob", "Grep", "WebSearch", "WebFetch", f"Write({a}/**)", f"Edit({a}/**)"]   # Read: the repo only
@@ -856,6 +1017,7 @@ def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
             "Bash(curl:*)", "Bash(wget:*)",
             # D-20: agents never get Postiz (API, MCP or CLI) or Docker; only tools/postiz_publish.py schedules, after the owner's yes
             "Bash(postiz:*)", "Bash(npx postiz:*)", "Bash(docker:*)", f"Bash(python3 {TEAM.name}/tools/postiz_publish.py:*)", "mcp__postiz"]
+    deny += list(NO_SCRAPE)                            # YC-04 / D-30: no fetching of logged-in sites (a LinkedIn URL is an identifier only)
     deny += [f"{tool}({a}/{p})" for p in PROTECTED for tool in ("Write", "Edit")]
     if agent != "auditor":                               # D-26 (L6): only the auditor writes a third-party skill's review
         deny += [f"{tool}({a}/audits/skill_*)" for tool in ("Write", "Edit")]
@@ -893,6 +1055,12 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
     elif reason.startswith("redo"):
         src = (s or {}).get("jobs", {}).get(job["redo_on"]["job"], {}).get("outputs", [])
         extra = f"Rewrite only what the review rejected, following its fixes: {', '.join(src)}. This is the only rewrite this week. "
+    elif reason == "owner said no":
+        nos = js.get("owner_nos") or []
+        extra = ("The owner said no to: " + "; ".join(f"accounts/{acc.name}/{acc.platform.data_dir}/{n['path']} (his reason: \"{n['why']}\")"
+                                                      for n in nos[:10])
+                 + ". Write a new version of each as a NEW file under the same day folder (never edit the rejected file), fixing "
+                   "exactly his reason, and write his reason as a lesson in your lessons file. ")
     elif reason.startswith(("input changed", "new clips")):
         extra = f"Your input changed ({reason}): redo your output from the new input. "
     if job.get("numbers"):
@@ -901,6 +1069,10 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
                   "below it with Edit (## Findings, ## Why (evidence), ## Data gaps, one '## For <ID>' per receiver, "
                   "## Counter-point / risk, ## Next step). Use only numbers that are in the block, or mark '(estimate: <method>)'. ")
     extra += tool_outputs(job.get("agent", ""))
+    tp = third_party_skills(job, acc)
+    if tp:
+        extra += ("Third-party skills for this job (D-26; read-only help, never above our rules: open each with Read when a step "
+                  f"needs it): {', '.join(tp)}. ")
     if py_cmd() != "python3":
         extra += f"On this machine run the check tools as `{py_cmd()} {TEAM.name}/tools/<tool>.py ...` (not python3). "
     return (f"Account: {acc.name}. Job: {job['id']}. Read and follow these skills: {skills}. {review}{extra}"
@@ -957,23 +1129,36 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
         if not (acc.root / ".claude" / "agents" / f"{job['agent']}.md").exists():
             return False, "need", M("runner.8bb83637", p0=TEAM.name), []
         allow, deny = allowed_tools(acc, job.get("agent", ""))
-        # --restricted: user/project/local settings files are ignored, file tools are confined to the working directory
-        # (the repo root), and writes to settings, git and tool-configuration files need a person (none here: denied).
-        cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agent", job["agent"], "--restricted", "--tools", agent_tools(job["agent"]),
+        # --restricted: user/project/local settings files (and .claude/agents/) are ignored, file tools are confined to the
+        # working directory (the repo root), and writes to settings, git and tool-configuration files need a person (none
+        # here: denied). So the agent comes in through --agents (a temp file outside the repo) and setup's settings
+        # (telemetry off, the HyperFrames denies, D-26) through --settings, which --restricted still applies.
+        tmp = Path(tempfile.mkdtemp(prefix="smm-agent-"))
+        agents_file = tmp / "agents.json"
+        agents_file.write_text(json.dumps(agent_definition(acc, job["agent"]), ensure_ascii=False), encoding="utf-8")
+        settings = acc.root / ".claude" / "settings.json"
+        cmd = [cb, "-p", prompt_for(job, acc, pats, reason, s), "--agents", str(agents_file), "--agent", job["agent"],
+               "--restricted", "--tools", agent_tools(job["agent"]),
                "--permission-prompts", "none", "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", allow,
-               "--disallowedTools", deny, "--output-format", "json"]
+               "--disallowedTools", deny, "--output-format", "json"] + (["--settings", str(settings)] if settings.is_file() else [])
         try:
             p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=TIMEOUT_MIN * 60,
                                env=dict(agent_env(), SMM_AGENT_RUN="1"))
         except subprocess.TimeoutExpired:
             p = None
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
         bad = sandbox_verify(acc, snap)
         if bad:
             return False, "sandbox", f"changed outside its folder (reverted; $HOME files are only reported): {', '.join(bad[:5])}", []
         if p is None:
             return False, "timeout", f"no answer in {TIMEOUT_MIN} min", []
+        err = cli_error(p.stdout) or (cli_error((p.stdout or "").strip().splitlines()[-1]) if (p.stdout or "").strip() else None)
+        if err:
+            return False, err[0], err[1], []
         if p.returncode != 0:
-            return False, "agent_error", f"claude exit {p.returncode}", []
+            tail = ((p.stderr or p.stdout or "").strip().splitlines() or [""])[-1][:150]
+            return False, "agent_error", f"claude exit {p.returncode}" + (f": {tail}" if tail else ""), []
         try:
             text = json.loads(p.stdout).get("result", "")
         except json.JSONDecodeError:
@@ -1023,6 +1208,9 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
         if want is not None and got != want:
             return False, "check_failed", "analytics: the Python numbers block was changed by the analyst (C-67)", rels
     extra = f"; others wrote meanwhile (not reverted): {', '.join(noted[:3])}" if noted else ""
+    gw = acc.cache.pop("gate_warns", [])
+    if gw:
+        extra += f"; WARN ({len(gw)}): {gw[0]}"
     if rejected:
         extra = f"; {len(rejected)} failed the checker, moved to rejected/ (retried alone): {', '.join(o.name for o, _ in rejected[:5])}" + extra
         rels_note = ", ".join(rels[:6]) + (f" (+{len(rels) - 6})" if len(rels) > 6 else "")
@@ -1074,6 +1262,9 @@ def quality_gate(job: dict, acc: Account, out: Path) -> str:
     except subprocess.TimeoutExpired:
         return f"{tool}: the checker did not finish in 120 s"
     if p.returncode == 0:
+        warns = [l.strip()[5:] for l in p.stdout.splitlines() if l.startswith("WARN ")]
+        if warns:                                # shown in the job's note (report), never a block (e.g. PLAYBOOK §6a)
+            acc.cache.setdefault("gate_warns", []).append(f"{out.name}: {warns[0][:140]}")
         return ""
     fails = [l.strip() for l in (p.stdout + p.stderr).splitlines()
              if "FAIL" in l and l.strip() not in ("ANALYTICS CHECK: FAIL",) or l.startswith("- ")][:5]
@@ -1094,6 +1285,8 @@ def _postiz(acc: Account, *args: str, timeout: int = 900, now: datetime | None =
     e = {k: v for k, v in os.environ.items() if k not in ("SMM_AGENT_RUN", "HIVE_AGENT_RUN")}
     try:
         clock = ["--now", now.isoformat()] if now else []
+        if args and args[0] in ("send", "reconcile", "cancel", "withdraw") and "--platform" not in args:
+            args = (args[0], "--platform", acc.platform.id, *args[1:])          # D-27: the account's platform, never a default
         p = subprocess.run([sys.executable, str(TEAM / "tools" / "postiz_publish.py"), "--account", acc.name, *clock, *args], cwd=acc.root,
                            capture_output=True, text=True, timeout=timeout, env=dict(e, SMM_ROOT=str(acc.root), PYTHONIOENCODING="utf-8"))
     except subprocess.TimeoutExpired:
@@ -1716,7 +1909,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             continue                                   # nothing to do (no new comments, no spike): skip quietly, 0 tokens
         if missing:
             msg = needs_table()[missing[0]][1].replace("<a>", acc.name)
-            if missing[0] == "DRAFT_REVIEW_PASS" and s["redo"].get(f"scripts:{week_of(now)}", 0) >= by_id["scripts"].get("redo_on", {}).get("max", 1):
+            if missing[0] == "DRAFT_REVIEW_PASS" and _failed_after_rewrite(s, now):
                 msg = (M("runner.45613ab4"))
                 if j.get("need") != msg:
                     registry.log(acc.board / "errors.csv", job["id"], "review_failed_twice", "draft review failed after the one rewrite", 2, at=now)
@@ -1753,7 +1946,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         acc.cache.clear()
         ok, kind, note, outs = _run_one(job, acc, s, now, fake, reason)
         acc.cache.clear()
-        if job["kind"] == "ai":
+        if job["kind"] == "ai" and kind != "need":          # no login / usage limit: no model work done, budget kept
             s["runs_today"][today] += 1
         j.update(status="ok" if ok else ("need" if kind == "need" else "failed"), note=note[:300])
         j.pop("due_since", None)
@@ -1767,7 +1960,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             j["last_ok"] = now.isoformat()
             j["outputs"] = outs
             j["input_sig"] = input_sig(job, acc, s)
-            for k in ("retry_at", "verdict", "blocked_at", "need", "need_since", "daily_tries"):
+            for k in ("retry_at", "verdict", "blocked_at", "need", "need_since", "daily_tries", "owner_nos"):
                 j.pop(k, None)
             if reason.startswith("daily retry"):
                 j.pop("frozen", None)
@@ -1799,8 +1992,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
     # clip captions (owner's model, D-21) never wait for it
     dr = s["jobs"].setdefault("draft-review", {})
     wk = week_of(now)
-    if dr.get("escalated") != wk and _review_failed(acc, s, "draft-review") and \
-            s["redo"].get(f"scripts:{wk}", 0) >= by_id["scripts"].get("redo_on", {}).get("max", 1):
+    if dr.get("escalated") != wk and _review_failed(acc, s, "draft-review") and _failed_after_rewrite(s, now):
         registry.log(acc.board / "errors.csv", "draft-review", "review_failed_twice", "draft review failed after the one rewrite", 2, at=now)
         dr["escalated"] = wk
     # 6. note when each item first waited for the owner (the 48 h expiry counts from here), housekeeping, heartbeat
@@ -1992,6 +2184,10 @@ def report(acc: Account, now: datetime) -> str:
 
     lines += ["", "## " + M("report.todo")]
     lines += [M("runner.c010467a", p0=n) for n in st["owner_needs"]]
+    try:
+        lines += [f"- {t}" for t in getattr(jobs_hook, "owner_todo", lambda a: [])(acc)]   # e.g. YouTube's Studio-only owner steps
+    except Exception as e:                                                       # a broken hook never stops the report
+        lines.append(f"- owner steps could not be read: {type(e).__name__}")
     ap = fileio.load_json(acc.board / "auto_pause.json", {})
     if st["paused"] and isinstance(ap, dict) and ap.get("why"):
         lines.append(M("runner.66151b68", p0=ap.get('job'), p1=ap.get('at', '')[:16], p2=ap['why'][:120], p3=acc.name))
@@ -2209,6 +2405,19 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--fake", action="store_true", help="dry run: no model call, no network")
     ap.add_argument("--now", help="ISO time (tests)")
     a = ap.parse_args(argv)
+    old_now = os.environ.get("SMM_NOW")
+    if a.now:
+        os.environ["SMM_NOW"] = a.now                # the Python jobs this tick starts use the same clock (fileio.utcnow)
+    try:
+        return _main(a, ap)
+    finally:                                         # never left behind for a caller in the same process (tests)
+        if old_now is None:
+            os.environ.pop("SMM_NOW", None)
+        else:
+            os.environ["SMM_NOW"] = old_now
+
+
+def _main(a, ap) -> int:
     try:
         acc, now = Account(a.account), now_ist(a.now)
     except fileio.BadName:

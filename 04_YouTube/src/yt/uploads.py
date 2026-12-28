@@ -1,0 +1,385 @@
+"""The YouTube Data API fallback sender and the post-upload extras (skill yt-29-publishing). CLI: tools/yt_upload.py.
+
+Postiz is the sender (D-20). This module is used only when
+  - the profile says platforms.youtube.sender = "api" (owner decision, proposed as D-29: Postiz down for days, or a
+    long video that must go up while the PC is off: YouTube's own publishAt schedules it, no PC needed), for
+    `send_due`; or
+  - for the EXTRAS Postiz cannot set (captions.insert, playlistItems.insert), after the video is live (`extras`).
+Same guards as every sender (C1): the owner's valid yes for this exact file version, media unchanged since the yes
+(sha256), checker pass, PAUSE stops it, never inside an agent run, never twice (board/yt_api_log.csv by sha256).
+Owner steps the API cannot do (end screens, cards, Test & Compare titles, the paid-promotion tick, pinning the comment,
+Collab invites, YouTube Studio's thumbnail suggestions) go to board/owner_steps.md for CUE's report.
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime, timedelta
+from pathlib import Path
+
+from smm_core import approval, checker, fileio, profile, publisher
+
+from yt import api, post_check
+
+LOG_FIELDS = ["time", "path", "sha256", "video_id", "privacy", "publish_at", "mode", "note"]
+EXTRA_FIELDS = ["time", "video_id", "path", "sha256", "step", "status", "note"]
+PUB_FIELDS = ["time", "path", "sha256", "mode", "scheduled_at", "postiz_post_id", "note"]
+OWNER_STEPS = "owner_steps.md"
+
+
+def board(ig: Path) -> Path:
+    return Path(ig) / "board"
+
+
+def api_log(ig: Path) -> Path:
+    return board(ig) / "yt_api_log.csv"
+
+
+def sent_by_api(ig: Path) -> dict[str, dict]:
+    out = {}
+    for r in fileio.read_rows(api_log(ig)):
+        out[r.get("sha256", "")] = r
+    return out
+
+
+def sender(prof: dict) -> str:
+    return str(profile.get(prof, "platforms.youtube.sender") or "postiz").lower()
+
+
+def playlists(prof: dict) -> dict:
+    p = profile.get(prof, "platforms.youtube.playlists") or {}
+    return p if isinstance(p, dict) else {}
+
+
+def _owner_step(ig: Path, video: str, title: str, steps: list[str], now: datetime) -> None:
+    p = board(ig) / OWNER_STEPS
+    p.parent.mkdir(parents=True, exist_ok=True)
+    old = p.read_text(encoding="utf-8") if p.exists() else "# YouTube owner steps (Studio only; CUE lists them under To do)\n"
+    if f"({video})" in old:
+        return
+    block = [f"\n## {now.astimezone(profile.TZ):%Y-%m-%d %H:%M} {title[:70]} ({video})"] + [f"- [ ] {s}" for s in steps]
+    fileio.atomic_write_text(p, old.rstrip("\n") + "\n" + "\n".join(block) + "\n")
+
+
+def owner_steps_for(fields: dict) -> list[str]:
+    s = []
+    if fields["kind"] == "long":
+        if fields.get("end_screen"):
+            s.append("Studio > Editor: end screen and cards as in the upload file (## End screen and cards); the API cannot set them")
+        if fields.get("titles_ab"):
+            s.append("Studio > Test & Compare: add the A/B titles (and thumbnails) from the upload file (desktop only)")
+        if fields.get("pinned_comment"):
+            s.append("post the approved pinned comment from the channel and pin it")
+    if fields.get("paid_promotion"):
+        s.append("Studio > Details > Paid promotion: tick 'includes paid promotion' (not in the API)")
+    return s
+
+
+MAX_TRIES = 5                    # failed API uploads (network, API error): retried with backoff, then the owner is told
+BACKOFF_H = (1, 2, 4, 8, 12)     # hours after the 1st, 2nd, ... failure
+STALE_SENDING_MIN = 30           # a 'sending' row older than this is a crashed run: looked up on the channel first
+
+
+def upload_state(ig: Path, sha: str, now: datetime) -> tuple[str, str]:
+    """('done' | 'due' | 'wait' | 'stale' | 'gave_up', why) for one approved version on the API sender (VERIFY_YT B2).
+    done: uploaded (queue or audit_locked). quota_wait: refused by the local ledger, retried once the Pacific day changes
+    (not a try). failed: retried after the backoff, at most MAX_TRIES. sending: a run stopped mid-call."""
+    rows_ = [r for r in fileio.read_rows(api_log(ig)) if r.get("sha256") == sha]
+    if not rows_:
+        return "due", ""
+    last = rows_[-1]
+    m = last.get("mode", "")
+    t = fileio.parse_time(last.get("time", "")) or now
+    if m in ("queue", "audit_locked"):
+        return "done", ""
+    if m == "quota_wait":
+        return ("due", "quota day changed") if api.quota_day(now) != api.quota_day(t) else ("wait", "quota: " + last.get("note", "")[:100])
+    if m == "sending":
+        return ("stale", "a run stopped during the upload") if now - t >= timedelta(minutes=STALE_SENDING_MIN) else ("wait", "upload in progress")
+    if m == "failed":
+        n = sum(1 for r in rows_ if r.get("mode") == "failed")
+        if n >= MAX_TRIES:
+            return "gave_up", f"{n} failed tries: {last.get('note', '')[:100]}"
+        if now >= t + timedelta(hours=BACKOFF_H[min(n, len(BACKOFF_H)) - 1]):
+            return "due", f"retry {n + 1} of {MAX_TRIES}"
+        return "wait", f"retry {n + 1} after {BACKOFF_H[min(n, len(BACKOFF_H)) - 1]} h: {last.get('note', '')[:80]}"
+    return "due", ""
+
+
+def due_posts(ig: Path, now: datetime) -> list[tuple[dict, Path]]:
+    out = []
+    for row in approval.approved(ig, "post", now):
+        post = Path(ig) / row["path"]
+        if publisher.already_sent(ig, row["sha256"], row.get("at", "")):
+            continue                                   # Postiz has (or had) this version: never a second upload by the API
+        if not post.exists() or approval.file_hash(post) != row["sha256"]:
+            continue
+        if upload_state(ig, row["sha256"], now)[0] in ("due", "stale"):
+            out.append((row, post))
+    return out
+
+
+def upload_problems(ig: Path, now: datetime | None = None) -> list[str]:
+    """API uploads that need the owner (for CUE's To do): gave up after MAX_TRIES, waiting on quota for over a day, or a
+    crashed upload that could not be checked on the channel."""
+    now = now or fileio.utcnow()
+    out, seen = [], set()
+    for r in reversed(fileio.read_rows(api_log(ig))):
+        sha = r.get("sha256", "")
+        if sha in seen:
+            continue
+        seen.add(sha)
+        if not any(a["sha256"] == sha for a in approval.approved(ig, "post", now)):
+            continue
+        st, why = upload_state(ig, sha, now)
+        first = next((fileio.parse_time(x.get("time", "")) for x in fileio.read_rows(api_log(ig)) if x.get("sha256") == sha), None)
+        if st == "gave_up" or (st == "wait" and first and now - first > timedelta(hours=24)):
+            out.append(f"YouTube upload of {r.get('path', '')} still not done ({why or r.get('note', '')[:100]}): check Studio and "
+                       "the YouTube API quota; say 'retry' to try again or upload it in Studio yourself")
+    return out
+
+
+def _find_on_channel(cl, title: str) -> str:
+    """The video id of an upload with this exact title on the owner's channel ('' when none, raises ApiError)."""
+    ch = cl.channel()
+    pl = ((ch.get("contentDetails") or {}).get("relatedPlaylists") or {}).get("uploads", "")
+    ids = [(i.get("contentDetails") or {}).get("videoId", "") for i in (cl.uploads(pl, 20) if pl else [])]
+    for v in cl.videos([i for i in ids if i]):
+        if " ".join(((v.get("snippet") or {}).get("title") or "").split()).lower() == " ".join(title.split()).lower():
+            return v.get("id", "")
+    return ""
+
+
+def send_due(ig: Path, env: dict, niche: str | None, now: datetime | None = None, dry: bool = False, client=None) -> list[str]:
+    """Upload every approved, unsent upload through videos.insert. Returns one note per upload."""
+    now = now or fileio.utcnow()
+    if (board(ig) / "PAUSE").exists():
+        return ["PAUSED: nothing uploaded (board/PAUSE)"]
+    notes = []
+    todo = due_posts(ig, now)
+    if not todo:
+        waits = []
+        for row in approval.approved(ig, "post", now):
+            st, why = upload_state(ig, row["sha256"], now)
+            if st in ("wait", "gave_up") and not publisher.already_sent(ig, row["sha256"], row.get("at", "")):
+                waits.append(f"{row['id']}: {'waiting' if st == 'wait' else 'GAVE UP (owner told)'}: {why}")
+        return waits or ["nothing approved to upload"]
+    cl = client or (None if dry else api.Client(env, ig, now))
+    for row, post in todo:
+        if not dry and upload_state(ig, row["sha256"], now)[0] == "stale":       # crashed mid-upload: is it on the channel?
+            f0 = post_check.youtube_fields(post.read_text(encoding="utf-8"))
+            rel0 = approval._rel(ig, post)
+            try:
+                vid0 = _find_on_channel(cl, f0["title"])
+            except (api.ApiError, api.QuotaRefused) as e:
+                fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
+                                                            "mode": "failed", "note": f"after a crash, channel lookup failed: {e}"[:150]})
+                notes.append(f"{row['id']}: after a crash the channel could not be checked; retried later ({e})")
+                continue
+            if vid0:
+                fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
+                                                            "video_id": vid0, "mode": "queue", "note": "found on the channel after a crash"})
+                fileio.append_row(board(ig) / "published.csv", PUB_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
+                                                                            "mode": "queue", "scheduled_at": "", "postiz_post_id": f"yt:{vid0}",
+                                                                            "note": "YouTube Data API upload (found after a crash)"})
+                _record_video(ig, vid0, rel0, row["sha256"], f0, now)
+                notes.append(f"{row['id']}: the upload interrupted by a crash is on the channel ({vid0}): recorded, not sent again")
+                continue
+            notes.append(f"{row['id']}: the upload interrupted by a crash is not on the channel: uploading again")
+        r = publisher.prepare(ig, post, niche, now, check_sent=True, strict_media=not dry, dry=dry, jit=False)
+        if not r.ok:
+            notes.append(f"{row['id']}: {r.reason}")
+            continue
+        text = post.read_text(encoding="utf-8")
+        f = post_check.youtube_fields(text)
+        video = Path(r.payload["media_files"][0])
+        status = {"privacyStatus": f["privacy"], "selfDeclaredMadeForKids": False, "containsSyntheticMedia": f["ai_media"]}
+        at = r.payload.get("scheduled_at") or ""
+        if at and f["privacy"] == "public":
+            t = fileio.parse_time(at)
+            if t and t > now + timedelta(minutes=15):
+                status = {**status, "privacyStatus": "private", "publishAt": api.iso_z(t)}
+        snippet = {"title": f["title"], "description": f["description"], "tags": f["tags"], "categoryId": str(_category())}
+        lang = _lang()
+        if lang:
+            snippet["defaultLanguage"] = snippet["defaultAudioLanguage"] = lang
+        rel = approval._rel(ig, post)
+        if dry:
+            notes.append(f"{row['id']}: dry run: would upload {video.name} ({status.get('privacyStatus')}"
+                         f"{', publishAt ' + status['publishAt'] if status.get('publishAt') else ''})")
+            continue
+        fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "sending"})
+        try:
+            res = cl.insert_video(video, snippet, status)
+        except api.QuotaRefused as e:          # not a try: retried once the Pacific quota day changes (VERIFY_YT B2)
+            fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "quota_wait",
+                                                        "note": str(e)[:150]})
+            notes.append(f"NEED QUOTA: {e}")
+            break
+        except api.ApiError as e:
+            fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "failed",
+                                                        "note": str(e)[:150]})
+            notes.append(f"{row['id']}: {e}")
+            if e.reason in ("token_expired", "network", "quotaExceeded", "uploadLimitExceeded"):
+                break
+            continue
+        vid = res.get("id", "")
+        mode = "audit_locked" if res.get("audit_locked") else "queue"
+        fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "video_id": vid,
+                                                    "privacy": (res.get("status") or {}).get("privacyStatus", ""),
+                                                    "publish_at": status.get("publishAt", ""), "mode": mode})
+        fileio.append_row(board(ig) / "published.csv", PUB_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"],
+                                                                    "mode": "queue", "scheduled_at": at, "postiz_post_id": f"yt:{vid}",
+                                                                    "note": "YouTube Data API upload (publishAt)" if status.get("publishAt") else "YouTube Data API upload"})
+        _record_video(ig, vid, rel, row["sha256"], f, now)
+        if f["thumbnail"] and len(r.payload["media_files"]) > 1:
+            try:
+                cl.set_thumbnail(vid, Path(r.payload["media_files"][-1]))
+                _extra(ig, vid, rel, row["sha256"], "thumbnail", "done", now)
+            except (api.ApiError, api.QuotaRefused) as e:
+                _extra(ig, vid, rel, row["sha256"], "thumbnail", "failed", now, str(e))
+        steps = owner_steps_for(f)
+        if mode == "audit_locked":
+            steps.insert(0, "Google forced this upload to PRIVATE: the API project is not audited. Apply for the YouTube API "
+                            "compliance audit (INSTALL_GUIDE, YouTube part) and set the video public in Studio meanwhile")
+        if steps:
+            _owner_step(ig, vid, f["title"], steps, now)
+        notes.append(f"{row['id']}: uploaded {vid} ({mode})")
+    return notes
+
+
+def _category() -> int:
+    return int(profile.get(profile.current(), "platforms.youtube.category_id") or 22)      # 22 People & Blogs; 28 Sci & Tech
+
+
+def _lang() -> str:
+    lang = str(profile.current().get("language") or "").lower()
+    return {"english": "en", "spanish": "es", "portuguese": "pt", "hindi": "hi", "german": "de", "french": "fr"}.get(lang, "")
+
+
+def videos_file(ig: Path) -> Path:
+    return board(ig) / "yt_videos.csv"
+
+
+VID_FIELDS = ["time", "video_id", "path", "sha256", "title", "kind", "captions", "playlist"]
+
+
+def _record_video(ig: Path, vid: str, rel: str, sha: str, f: dict, now: datetime) -> None:
+    fileio.append_row(videos_file(ig), VID_FIELDS, {"time": fileio.ist_stamp(now), "video_id": vid, "path": rel, "sha256": sha,
+                                                    "title": f["title"], "kind": f["kind"], "captions": f["captions"], "playlist": f["playlist"]})
+
+
+def _extra(ig, vid, rel, sha, step, status, now, note=""):
+    fileio.append_row(board(ig) / "yt_extras.csv", EXTRA_FIELDS, {"time": fileio.ist_stamp(now), "video_id": vid, "path": rel, "sha256": sha,
+                                                                  "step": step, "status": status, "note": note[:150]})
+
+
+def match_postiz_uploads(ig: Path, now: datetime | None = None) -> int:
+    """Videos Postiz published: find their video id in data/YT_videos.csv (yt_collect) by the approved title, the one
+    published closest to our slot; a video id is never given to two uploads (two Shorts may share a title). Each match
+    also lists its Studio-only owner steps (end screen, Test & Compare, pinned comment, paid promotion)."""
+    now = now or fileio.utcnow()
+    rows = fileio.read_rows(videos_file(ig))
+    known = {r["sha256"] for r in rows}
+    used = {r["video_id"] for r in rows if r.get("video_id")}
+    by_title: dict = {}
+    for v in fileio.read_rows(Path(ig) / "data" / "YT_videos.csv"):
+        by_title.setdefault(" ".join((v.get("title") or "").split()).lower(), []).append(v)
+    n = 0
+    for r in fileio.read_rows(board(ig) / "published.csv"):
+        if r.get("mode") != "queue" or r.get("sha256") in known or not r.get("path") or str(r.get("postiz_post_id", "")).startswith("yt:"):
+            continue
+        post = Path(ig) / r["path"]
+        if not post.exists():
+            continue
+        f = post_check.youtube_fields(post.read_text(encoding="utf-8"))
+        slot = fileio.parse_time(r.get("scheduled_at", ""))
+        cands = [v for v in by_title.get(f["title"].lower(), []) if v.get("video_id") and v["video_id"] not in used]
+        if slot:
+            cands.sort(key=lambda v: abs(((fileio.parse_time(v.get("published_at", "")) or slot) - slot).total_seconds()))
+        if cands:
+            v = cands[0]
+            _record_video(ig, v["video_id"], r["path"], r["sha256"], f, now)
+            known.add(r["sha256"])
+            used.add(v["video_id"])
+            steps = owner_steps_for(f)
+            if steps:
+                _owner_step(ig, v["video_id"], f["title"], steps, now)
+            n += 1
+    return n
+
+
+def extras_todo(ig: Path) -> list[tuple[dict, str]]:
+    done = {(r["video_id"], r["step"]) for r in fileio.read_rows(board(ig) / "yt_extras.csv") if r.get("status") in ("done", "skipped")}
+    tries: dict = {}
+    for r in fileio.read_rows(board(ig) / "yt_extras.csv"):
+        if r.get("status") == "failed":
+            tries[(r["video_id"], r["step"])] = tries.get((r["video_id"], r["step"]), 0) + 1
+    out = []
+    for v in fileio.read_rows(videos_file(ig)):
+        for step in ("captions", "playlist"):
+            if v.get(step) and (v["video_id"], step) not in done and tries.get((v["video_id"], step), 0) < 3:
+                out.append((v, step))
+    return out
+
+
+def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox: Path | None = None) -> list[str]:
+    now = now or fileio.utcnow()
+    if (board(ig) / "PAUSE").exists():
+        return ["PAUSED: no extras"]
+    match_postiz_uploads(ig, now)
+    todo = extras_todo(ig)
+    if not todo:
+        return ["no extras due"]
+    cl = client or api.Client(env, ig, now)
+    inbox = inbox or Path(approval._cfg(ig).get("edited_inbox", "") or ".")
+    lists = playlists(profile.current())
+    notes = []
+    for v, step in todo:
+        vid = v["video_id"]
+        try:
+            if step == "captions":
+                cap = Path(inbox) / v["captions"]
+                if not checker.safe_name(v["captions"]) or not cap.is_file() or cap.is_symlink():
+                    _extra(ig, vid, v["path"], v["sha256"], step, "failed", now, "caption file missing in the edited inbox")
+                    notes.append(f"{vid}: caption file {v['captions']} missing")
+                    continue
+                if not _caption_approved(ig, v, cap):
+                    _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "caption file not part of the owner's yes")
+                    continue
+                cl.insert_caption(vid, cap, _lang() or "en", name="")
+            else:
+                pid = lists.get(v["playlist"]) or (v["playlist"] if re.match(r"^PL[\w-]{10,}$", v["playlist"]) else "")
+                if not pid:
+                    _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "playlist id unknown (profile platforms.youtube.playlists)")
+                    _owner_step(ig, vid + "-pl", v["title"], [f"add the video to the playlist '{v['playlist']}' in Studio"], now)
+                    continue
+                cl.add_to_playlist(pid, vid)
+            _extra(ig, vid, v["path"], v["sha256"], step, "done", now)
+            notes.append(f"{vid}: {step} done")
+        except api.QuotaRefused as e:
+            notes.append(f"NEED QUOTA: {e}")
+            break
+        except api.ApiError as e:
+            _extra(ig, vid, v["path"], v["sha256"], step, "failed", now, str(e))
+            notes.append(f"{vid}: {step} failed: {e}")
+            if e.reason in ("token_expired", "network"):
+                break
+    return notes
+
+
+def _caption_approved(ig: Path, v: dict, cap: Path) -> bool:
+    """The caption file is extra media of the upload: its bytes must be unchanged since the owner's yes when the yes
+    recorded it (media_sha256 'name:sha;...'). A yes without it (older ledger) accepts the file as it is now."""
+    from smm_core import media_cache
+    rows = [r for r in approval.rows(ig) if r.get("sha256") == v["sha256"] and r.get("decision") == "yes"]
+    want = dict(x.split(":", 1) for x in (rows[-1].get("media_sha256", "") if rows else "").split(";") if ":" in x)
+    return cap.name not in want or want[cap.name] == media_cache.sha(ig, cap)
+
+
+def extras_due(ig: Path) -> bool:
+    try:
+        return bool(extras_todo(ig)) or any(r.get("mode") == "queue" for r in fileio.read_rows(board(ig) / "published.csv")
+                                            if r.get("sha256") not in {x["sha256"] for x in fileio.read_rows(videos_file(ig))})
+    except OSError:
+        return False
+

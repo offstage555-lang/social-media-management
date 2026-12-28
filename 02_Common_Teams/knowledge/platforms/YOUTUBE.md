@@ -1,6 +1,6 @@
 # YOUTUBE: what is different here (digest for a future YouTube team)
 
-Read this first if you build or run the YouTube team (`04_YouTube/`, not built yet; no work there without the owner's yes). It sums up our research in plain words; the detail sits in the source files.
+Read this first if you build or run the YouTube team (`04_YouTube/`, built 29 Dec 2026 with the owner's yes, D-28). It sums up our research in plain words; the detail sits in the source files.
 
 Account context (D-27): read the account's profile (`accounts/<a>/config.json`: niche, niche pack, audience regions, language, timezone) and apply only what fits it. The notes below were researched for the example account OFFSTAGE (examples/accounts/offstage: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: ignore India-specific timing and market tactics in the sources (and keep India-facing content regulation-only, V #26).)
 

@@ -8,6 +8,8 @@ any user. Account facts live only in `accounts/<a>/config.json` + `PROFILE.md` (
   `02_Common_Teams/engine/smm_core`; platform teams plug in through their `platform.json`.
 - Instagram work: everything lives in `03_Instagram/` (its `CLAUDE.md` is the Instagram part). All Instagram paths are
   relative to that folder.
-- Other platform folders (`04_YouTube/` to `08_Others/`) are not built yet. Do not start work there without the
+- YouTube work: `04_YouTube/` is built (owner approved, D-28; its `CLAUDE.md` is the YouTube part). All YouTube paths are
+  relative to that folder.
+- Other platform folders (`05_Facebook/` to `08_Others/`) are not built yet. Do not start work there without the
   owner's yes. A new team starts from `02_Common_Teams/platform_template/`.
 - Never write tokens, account data or media into this repository; it is public.

@@ -54,7 +54,9 @@ def test_launchd_plist_parses_and_escapes_paths(monkeypatch, tmp_path):
 def test_systemd_units_cron_and_schtasks_are_complete(monkeypatch, tmp_path):
     monkeypatch.setenv("SMM_CONFIG_DIR", str(tmp_path / "cfg"))
     svc, tmr = host.systemd_units("demo", py="/srv/r/.venv/bin/python", root=tmp_path)
-    assert "ExecStart=/srv/r/.venv/bin/python -m smm.runner tick --account demo" in svc and "EnvironmentFile=-" in svc
+    mod = host.tick_args("demo", py="x")[2]                    # D-27: smm.cue once two teams are built (YouTube, D-28), else smm.runner
+    assert mod == ("smm.cue" if len(host.platforms.built()) > 1 else "smm.runner")
+    assert f"ExecStart=/srv/r/.venv/bin/python -m {mod} tick --account demo" in svc and "EnvironmentFile=-" in svc
     assert "OnCalendar=*-*-* *:02:00" in tmr and "Persistent=true" in tmr
     line = host.cron_line("demo", py="/srv/r/.venv/bin/python", root=tmp_path)
     assert line.startswith("2 * * * * cd ") and line.endswith("# smm demo")

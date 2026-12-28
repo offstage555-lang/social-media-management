@@ -1,5 +1,6 @@
 """Install, check and log in every tool the team uses, from team/tools.json (one list, one order).
-Run from 03_Instagram/ (works in a fresh clone too, before any pip install: the smm/ folder there points to src/smm).
+Run from the team folder (03_Instagram/, 04_YouTube/, ...; SMM_PLATFORM picks the team, D-27), or from the repo root
+through install.py. Works in a fresh clone too, before any pip install.
 
     python3 -m smm.setup_tools --account A            check all; install every free missing tool; then one login at a time
     python3 -m smm.setup_tools --account A --check    check only: change nothing, ask nothing
@@ -10,6 +11,7 @@ Run from 03_Instagram/ (works in a fresh clone too, before any pip install: the 
                                                       user timer or cron on Linux, Task Scheduler on Windows; in the Claude
                                                       Code cloud it prints the scheduled-task steps). --launchd: same thing.
     python3 -m smm.setup_tools --probe <tool id> [--account A]   exit 0 when that tool is ready (used by tools.json checks)
+    ... --platform youtube                           the same for another team (re-runs with SMM_PLATFORM=youtube)
 
 What happens, in order:
   1. Install phase (kinds system, python, claude-skill): check -> install if missing and free -> check again.
@@ -20,11 +22,11 @@ What happens, in order:
      The install command is chosen per OS from tools.json "install": macos (Homebrew), linux (apt-get) or linux_dnf
      (Fedora/RHEL, when there is dnf and no apt-get), windows (winget), any (pip and our own Python commands).
      Tools with "os" (or "deploy") for another system are skipped (n/a); tools with "platforms" for a team that is not
-     enabled (SMM_PLATFORMS, default "instagram") are listed as "later".
+     enabled (SMM_PLATFORMS, else the account profile's enabled platforms, else the active team) are listed as "later".
   2. Login phase (kinds login, api): for each one not ready, the owner gets the exact steps, the link opens in the browser,
      secrets are typed in the hidden prompt of 01_Main_Manager/setup/set_secret.py (never shown, never in chat), and a
      live call verifies it where possible.
-  3. Writes accounts/A/instagram/board/tools_status.json and tools_status.md (short Hinglish summary). No secret is ever
+  3. Writes accounts/A/<platform data_dir>/board/tools_status.json and tools_status.md (short Hinglish summary). No secret is ever
      written there or printed. Safe to run again any time (idempotent).
 
 Exit code: 0 when every "must" tool is ready, 1 otherwise (the NEED lines say what is left). Standard library only.
@@ -46,15 +48,21 @@ from datetime import datetime
 from pathlib import Path
 
 from smm_core.messages import L, M  # noqa: F401  (owner-facing lines: 02_Common_Teams/messages/catalogue.json)
-from smm_core import fileio, host, journal, toolbox
+from smm_core import fileio, host, journal, platforms, toolbox
 
 TEAM = toolbox.TEAM
 from smm_core.profile import TZ, tz_label as _tzl  # noqa: E402  (the active account's timezone, D-27)
 INSTALL_KINDS = ("system", "python", "claude-skill")
 LOGIN_KINDS = ("login", "api")
 PROBE_PREFIX = "{python} -m smm.setup_tools --probe "
+PROBE_PREFIXES = (PROBE_PREFIX, "{python} -m smm_core.setup_tools --probe ")
 ACCOUNT_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
-OWNER_CMD = "cd 03_Instagram && python3 -m smm.setup_tools --account {a}   (or from the repo root: python3 install.py {a})"
+OWNER_CMD = "python3 install.py {a} from the repo root, or this team only: cd {team} && python3 -m smm.setup_tools --account {a}{plat}"
+
+
+def owner_cmd(account: str) -> str:
+    pid = platforms.active_id()
+    return OWNER_CMD.format(a=account, team=TEAM.name, plat="" if pid == "instagram" else f" --platform {pid}")
 
 
 def os_name() -> str:
@@ -62,8 +70,18 @@ def os_name() -> str:
     return host.os_name()
 
 
-def enabled_platforms() -> set[str]:
-    return {x.strip() for x in os.environ.get("SMM_PLATFORMS", "instagram").split(",") if x.strip()}
+def enabled_platforms(account: str | None = None) -> set[str]:
+    """SMM_PLATFORMS (comma list), else the account profile's enabled platforms (config.json platforms.<id>.enabled),
+    else the active team only."""
+    if os.environ.get("SMM_PLATFORMS"):
+        return {x.strip() for x in os.environ["SMM_PLATFORMS"].split(",") if x.strip()}
+    out = {platforms.active_id()}
+    if account:
+        cfg = fileio.load_json(root_dir() / "accounts" / account / "config.json", {})
+        pl = cfg.get("platforms") if isinstance(cfg, dict) else None
+        if isinstance(pl, dict):
+            out |= {k for k, v in pl.items() if isinstance(v, dict) and v.get("enabled")}
+    return out
 
 
 def root_dir() -> Path:
@@ -108,7 +126,7 @@ class Ctx:
 
     @property
     def ig(self) -> Path:
-        return self.acc_dir / "instagram"
+        return self.acc_dir / platforms.active().data_dir
 
     def fmt(self, s: str) -> str:
         return (s.replace("{python}", shlex.quote(py())).replace("{team}", shlex.quote(str(TEAM)))
@@ -228,10 +246,36 @@ def _stack_has(*keys: str):
     return lambda ctx: all(_stack_env().get(k) for k in keys)
 
 
-def _postiz_channel(ctx: Ctx, platform_: str = "instagram") -> bool:
+def _postiz_channel(ctx: Ctx, platform_: str | None = None) -> bool:
     from smm_core import publisher
-    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get(platform_)
+    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get(platform_ or platforms.active_id())
     return bool(c.get("id") if isinstance(c, dict) else c)
+
+
+def _guest_folders(ctx: Ctx) -> bool:
+    """YouTube: the video, edited (INPUT/02_EDITED/youtube) and guest (INPUT/04_GUESTS) inboxes exist."""
+    c = ctx.cfg()
+    return all(c.get(k) and Path(c[k]).is_dir() for k in ("video_inbox", "edited_inbox", "guest_inbox"))
+
+
+def _owner_said(key: str):
+    """A step only the owner can do and only he can confirm (e.g. phone verification): config.json <key>: true."""
+    return lambda ctx: ctx.cfg().get(key) is True
+
+
+def _tool_ok(rel: str, *args: str):
+    """Run a team tool's own --check (exit 0 = ready)."""
+    def f(ctx: Ctx) -> bool:
+        tool = TEAM / rel
+        if not tool.is_file() or not ctx.account:
+            return False
+        try:
+            r = subprocess.run([py(), str(tool), "--account", ctx.account, *args], capture_output=True, timeout=120,
+                               cwd=str(ctx.root), env=dict(os.environ, SMM_ROOT=str(ctx.root)))
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        return r.returncode == 0
+    return f
 
 
 def _app_review(ctx: Ctx) -> bool:
@@ -270,7 +314,12 @@ PROBES = {
     "postiz-public-url": _postiz_public_url,
     "postiz-api": lambda c: _has(c, "POSTIZ_API_URL", "POSTIZ_API_KEY"),
     "postiz-meta-app": lambda c: _stack_has("FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET")(c) or _stack_has("INSTAGRAM_APP_ID", "INSTAGRAM_APP_SECRET")(c),
-    "postiz-channel-instagram": _postiz_channel,
+    "postiz-channel-instagram": lambda c: _postiz_channel(c, "instagram"),
+    "postiz-channel-youtube": lambda c: _postiz_channel(c, "youtube"),
+    "google-cloud-project": lambda c: _has(c, "YT_CLIENT_ID", "YT_CLIENT_SECRET"),
+    "yt-oauth": _tool_ok("tools/yt_oauth.py", "--check"),
+    "youtube-verified": _owner_said("channel_verified"),
+    "drive-folders-youtube": _guest_folders,
     "postiz-youtube-app": _stack_has("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"),
     "postiz-facebook-app": _stack_has("FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET"),
     "postiz-linkedin-app": _stack_has("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"),
@@ -298,8 +347,9 @@ def probe_fn(pid: str):
 
 def check(ctx: Ctx, tool: dict) -> bool:
     for cmd in tool["check"]:
-        if cmd.startswith(PROBE_PREFIX):
-            pid = cmd[len(PROBE_PREFIX):].split()[0]
+        pre = next((x for x in PROBE_PREFIXES if cmd.startswith(x)), "")
+        if pre:
+            pid = cmd[len(pre):].split()[0]
             try:
                 f = probe_fn(pid)
                 if f is None or not f(ctx):
@@ -441,8 +491,12 @@ def find_drive_inputs(ctx: Ctx) -> dict:
             for d in sorted(glob.glob(str(Path(b) / depth))):
                 d = Path(d)
                 found = {k: str(d / n) for k, n in (("video_inbox", "01_VIDEO"), ("edited_inbox", "02_EDITED"), ("photo_inbox", "03_PHOTO")) if (d / n).is_dir()}
-                if (d / "02_EDITED" / "instagram").is_dir():          # D-21: per-platform subfolders of the owner's clips
-                    found["edited_inbox"] = str(d / "02_EDITED" / "instagram")
+                pid = platforms.active_id()
+                if (d / "02_EDITED" / pid).is_dir():                  # D-21: per-platform subfolders of the owner's clips
+                    found["edited_inbox"] = str(d / "02_EDITED" / pid)
+                if pid == "youtube":
+                    (d / "04_GUESTS").mkdir(exist_ok=True)            # the owner's own guest files (D-30)
+                    found["guest_inbox"] = str(d / "04_GUESTS")
                 if "video_inbox" in found:
                     return found
     return {}
@@ -460,7 +514,9 @@ def set_secret(ctx: Ctx, key: str) -> None:
 
 def stack_cmd(ctx: Ctx, *args: str) -> int:
     """smm.postiz_stack in the owner's terminal (its prompts are hidden; nothing is captured here)."""
-    return subprocess.run([py(), "-m", "smm.postiz_stack", *args], cwd=str(TEAM)).returncode
+    eng = str(Path(__file__).resolve().parents[1])                 # 02_Common_Teams/engine: works from any team folder
+    pp = os.pathsep.join(x for x in (eng, os.environ.get("PYTHONPATH", "")) if x)
+    return subprocess.run([py(), "-m", "smm_core.postiz_stack", *args], cwd=str(TEAM), env=dict(os.environ, PYTHONPATH=pp)).returncode
 
 
 def login_one(ctx: Ctx, t: dict) -> None:
@@ -477,13 +533,16 @@ def login_one(ctx: Ctx, t: dict) -> None:
         ctx.ask(M("setup_tools.951f9de8"))
     if t["id"] == "google-drive":
         ctx.ask(M("setup_tools.477a6885"))
-    if t["id"] == "drive-folders":
+    if t["id"] == "youtube-verified":
+        if ctx.ask("  Channel phone-verified (youtube.com/verify)? [y/N] ").strip().lower() in ("y", "yes", "haan", "ha"):
+            ctx.save_cfg({"channel_verified": True})
+    if t["id"] in ("drive-folders", "drive-folders-youtube"):
         found = find_drive_inputs(ctx)
         if found:
             ctx.out("  Mile: " + "; ".join(f"{k} = {v}" for k, v in found.items()))
             if ctx.ask(M("setup_tools.1768d1a9")).strip().lower() in ("", "y", "yes", "haan", "ha"):
                 ctx.save_cfg(found)
-        for k in ("video_inbox", "edited_inbox", "photo_inbox"):
+        for k in ("video_inbox", "edited_inbox", "photo_inbox") if t["id"] == "drive-folders" else ("video_inbox", "edited_inbox", "guest_inbox"):
             if not ctx.cfg().get(k):
                 v = ctx.ask(M("setup_tools.28dee6db", p0=k)).strip()
                 if v and Path(os.path.expanduser(v)).is_dir():
@@ -508,12 +567,12 @@ def login_one(ctx: Ctx, t: dict) -> None:
                 stack_cmd(ctx, "set-provider", k)
         if all(_stack_env().get(k) for k in keys):
             stack_cmd(ctx, "up")
-    if t["id"] == "postiz-channel-instagram" and ctx.env().get("POSTIZ_API_KEY"):
+    if t["id"] in ("postiz-channel-instagram", "postiz-channel-youtube") and ctx.env().get("POSTIZ_API_KEY"):
         ok, note = VERIFY["postiz"](ctx)
         ctx.out("  " + note)
         v = ctx.ask(M("setup_tools.1edf0041")).strip()
         if v:
-            r = subprocess.run([py(), str(TEAM / "tools" / "postiz_publish.py"), "--account", ctx.account, "channels", "--save", f"instagram={v}"],
+            r = subprocess.run([py(), str(TEAM / "tools" / "postiz_publish.py"), "--account", ctx.account, "channels", "--save", f"{t['id'].rsplit('-', 1)[1]}={v}"],
                                cwd=str(ctx.root), capture_output=True, text=True, timeout=120, env=dict(os.environ, SMM_ROOT=str(ctx.root)))
             ctx.out("  " + ((r.stdout.strip().splitlines() or [""])[-1] or r.stderr.strip()[-150:]))
     for key in lg.get("secrets", []):
@@ -535,7 +594,7 @@ def login_phase(ctx: Ctx, tools: list[dict], status: dict) -> None:
             continue
         blocked = [r for r in t.get("requires", []) if r in status and not status[r]["ready"]]
         lg = t.get("login") or {}
-        hint = OWNER_CMD.format(a=ctx.account or "<a>")
+        hint = owner_cmd(ctx.account or "<a>")
         if t["id"] == "meta-app-review" and not blocked and (ctx.interactive or ctx.verify_live):
             ok, note = VERIFY["meta_permissions"](ctx)          # writes board/meta_permissions.json; then re-check
             if check(ctx, t):
@@ -597,17 +656,18 @@ def v_postiz(ctx: Ctx) -> tuple[bool, str]:
 
 def v_postiz_channel(ctx: Ctx) -> tuple[bool, str]:
     from smm_core import publisher
-    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get("instagram")
+    pf = platforms.active()
+    c = (publisher.postiz_cfg(ctx.ig).get("channels") or {}).get(pf.id)
     cid = str(c.get("id") if isinstance(c, dict) else c or "")
     rc, out = _postiz_channels(ctx)
     if rc != 0:
         return False, f"Postiz call failed: {out[-150:]}"
     line = next((l for l in out.splitlines() if l.split("  ")[0] == cid), "")
     if not line:
-        return False, f"channel {cid} is not in Postiz any more: connect Instagram again and save its id"
+        return False, f"channel {cid} is not in Postiz any more: connect {pf.name} again and save its id"
     if "DISABLED" in line:
-        return False, "Instagram channel is disabled in Postiz: reconnect it (Meta login)"
-    return True, "Instagram channel live in Postiz: " + line[:120]
+        return False, f"{pf.name} channel is disabled in Postiz: reconnect it" + (" (Meta login)" if pf.id == "instagram" else "")
+    return True, f"{pf.name} channel live in Postiz: " + line[:120]
 
 
 def v_sheet(ctx: Ctx) -> tuple[bool, str]:
@@ -616,9 +676,16 @@ def v_sheet(ctx: Ctx) -> tuple[bool, str]:
     return r.returncode == 0, "sheet pull OK" if r.returncode == 0 else f"sheet pull failed: {(r.stdout + r.stderr).strip()[-150:]}"
 
 
+def _region() -> str:
+    """Any valid region works for this 1-unit check; the profile's first audience region when it is a 2-letter code."""
+    from smm_core import profile
+    r = [str(x) for x in (profile.current().get("audience_regions") or [])]
+    return r[0].upper() if r and re.fullmatch(r"[A-Za-z]{2}", r[0]) else "US"
+
+
 def v_youtube(ctx: Ctx) -> tuple[bool, str]:
     key = ctx.env().get("YOUTUBE_API_KEY", "")
-    url = "https://www.googleapis.com/youtube/v3/videoCategories?" + urllib.parse.urlencode({"part": "snippet", "regionCode": "IN", "key": key})
+    url = "https://www.googleapis.com/youtube/v3/videoCategories?" + urllib.parse.urlencode({"part": "snippet", "regionCode": _region(), "key": key})
     try:
         with urllib.request.urlopen(url, timeout=30) as r:
             json.load(r)
@@ -672,7 +739,7 @@ def run(ctx: Ctx, only: str | None = None) -> dict:
         tools = [t for t in tools if t["priority"] in want or t["id"] in want]
     status = {t["id"]: {"ready": False, "action": "", "note": ""} for t in tools}
     ctx.out(f"Tools: {len(tools)} (team/tools.json). Python: {py()}. System: {os_name()} (deploy: {host.deploy_target()}). "
-            f"Platforms: {', '.join(sorted(enabled_platforms()))}")
+            f"Platforms: {', '.join(sorted(enabled_platforms(ctx.account)))}")
     active = []
     target = host.deploy_target()
     extras = set((os.environ.get("SMM_EXTRAS") or "all").split(","))
@@ -683,7 +750,7 @@ def run(ctx: Ctx, only: str | None = None) -> dict:
         elif target == "cloud" and t.get("extra") and not ({t["extra"], "all"} & extras):
             # M1: the hourly cloud session installs only what it runs (install.py --extras); media tools stay on the PC
             status[t["id"]].update(ready=True, action="n/a", note=f"cloud: not installed (pip extra '{t['extra']}' not asked; --extras {t['extra']})")
-        elif t.get("platforms") and not set(t["platforms"]) & enabled_platforms():
+        elif t.get("platforms") and not set(t["platforms"]) & enabled_platforms(ctx.account):
             status[t["id"]].update(action="later", note=f"later: {', '.join(t['platforms'])} team not built yet")
         else:
             active.append(t)
@@ -738,6 +805,9 @@ def systemd(ctx: Ctx) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    rc, argv = platforms.reexec(list(argv if argv is not None else sys.argv[1:]), "smm_core.setup_tools")   # --platform <id> (D-27)
+    if rc is not None:
+        return rc
     ap = argparse.ArgumentParser(prog="smm.setup_tools", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--account")
     ap.add_argument("--check", action="store_true")

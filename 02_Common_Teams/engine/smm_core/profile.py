@@ -43,9 +43,11 @@ DEFAULTS: dict = {
     "episode_link": {"destination": "", "url": ""},       # youtube | website | spotify | other
     "guest_permission_by": "",         # who confirms a guest said yes to a tag/collab (D-10)
     "leads_to": "",
+    "goal_90d": "",                    # one number for 90 days (PROFILE.md "90-day goal"; asked once by onboarding)
     "platforms": {
         "instagram": {"enabled": True, "handle": "", "account_type": ""},
-        "youtube": {"enabled": False, "channel_name": "", "handle": ""},
+        "youtube": {"enabled": False, "channel_name": "", "handle": "", "channel_id": "", "sender": "postiz",   # D-29: api only with his yes
+                    "long_slot": "", "default_privacy": "public", "playlists": {}, "category_id": 22},
         "facebook": {"enabled": False, "page_name": ""},
         "linkedin": {"enabled": False, "lead_profile": "", "company_page": ""},
         "x": {"enabled": False, "handle": ""},

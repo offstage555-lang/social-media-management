@@ -3,7 +3,7 @@
 
   python3 postiz_publish.py --account A channels                        Postiz channels: id, platform, name
   python3 postiz_publish.py --account A channels --save instagram=<id>  store the channel id in accounts/A/postiz.json
-  python3 postiz_publish.py --account A send --file <post.md> [--platform instagram] [--niche <pack id>] [--dry-run]
+  python3 postiz_publish.py --account A send --file <post.md> [--platform <id>] [--niche <pack id>] [--dry-run]
   python3 postiz_publish.py --account A reconcile [--offline FROM/TO]   ask Postiz what happened to our posts (JSON lines);
                                                                          posts missed while the PC was off are taken back (D-24)
   python3 postiz_publish.py --account A cancel                          OWNER ONLY (PAUSE): delete our future posts in Postiz
@@ -32,7 +32,9 @@ Exit 0 = done (last line is JSON); 2 = refused (never retried); 3 = NEED (setup 
 4 = this post failed for another reason (a crash, a bad file): a JSON {"status": "error"} line; retried, counted per post.
 Instagram settings sent: only the documented __type, post_type and collaborators. The undocumented made_with_ai and
 image thumbnailTimestamp go only with POSTIZ_IG_EXTRA_SETTINGS=1 in accounts/A/.env (verify on install against your Postiz
-version's InstagramDto, then turn it on).
+version's InstagramDto, then turn it on). A platform with a platform.json `postiz_settings` hook builds its own settings
+(YouTube: title, type, selfDeclaredMadeForKids, thumbnail, tags; the post text is the description). --platform defaults to
+the active platform (SMM_PLATFORM).
 """
 from __future__ import annotations
 
@@ -84,8 +86,9 @@ def env(root: Path, acct: str) -> dict:
     return fileio.read_env(root / "accounts" / acct / ".env")
 
 
-def board(root: Path, acct: str, platform: str = "instagram") -> Path:
-    return root / "accounts" / acct / platform / "board"
+def board(root: Path, acct: str, platform: str | None = None) -> Path:
+    pf = platforms.discover().get(platform or platforms.active_id())
+    return root / "accounts" / acct / (pf.data_dir if pf else (platform or platforms.active_id())) / "board"
 
 
 def read_csv(p: Path) -> list[dict]:
@@ -275,8 +278,8 @@ def client(root: Path, acct: str) -> Client:
     e = env(root, acct)
     base, key = e.get("POSTIZ_API_URL", ""), e.get("POSTIZ_API_KEY", "")
     if not base or not key:
-        print("NEED POSTIZ: POSTIZ_API_URL and POSTIZ_API_KEY are not set (cd 03_Instagram && python3 -m smm.setup_tools "
-              f"--account {acct}; the key is made in Postiz: Settings > Public API)")
+        print("NEED POSTIZ: POSTIZ_API_URL and POSTIZ_API_KEY are not set (python3 install.py "
+              f"{acct} or cd {TEAM.name} && python3 -m smm.setup_tools --account {acct}; the key is made in Postiz: Settings > Public API)")
         sys.exit(3)
     host = urllib.parse.urlparse(base).hostname or ""
     if not (base.startswith("https://") or host in ("localhost", "127.0.0.1", "::1")):
@@ -288,6 +291,13 @@ def client(root: Path, acct: str) -> Client:
 # ---------- send ----------
 
 def build_payload(prep: dict, cid: str, ptype: str, media: list[dict], when: datetime, platform: str) -> dict:
+    pf = platforms.discover().get(platform)
+    if pf and pf.hooks.get("postiz_settings"):               # the platform's own Postiz settings (YouTube: title, type, tags, thumbnail)
+        ps = platforms._import(pf, pf.hooks["postiz_settings"])
+        settings, images = ps.settings(prep, media)
+        settings["__type"] = ptype or settings.get("__type", platform)
+        return {"type": "schedule", "date": utc_z(when), "shortLink": False, "tags": [],
+                "posts": [{"integration": {"id": cid}, "value": [{"content": ps.caption(prep), "image": images}], "settings": settings}]}
     alt = prep.get("alt_text", "")[:1000]
     images = [{"id": m["id"], "path": m["path"], **({"alt": alt} if alt and prep["media_kind"] == "images" else {})} for m in media]
     if images and prep["media_kind"] == "video" and prep.get("cover_frame_ms") is not None:
@@ -413,7 +423,7 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
     cid, ptype = channel(root, acct, platform)
     if not cid and not dry:
         print(f"NEED POSTIZ_CHANNEL: no {platform} channel id in accounts/{acct}/postiz.json "
-              f"(python3 03_Instagram/tools/postiz_publish.py --account {acct} channels, then --save {platform}=<id>)")
+              f"(python3 {TEAM.name}/tools/postiz_publish.py --account {acct} channels, then --save {platform}=<id>)")
         return 3
     files = [Path(f) for f in p["media_files"]]
     if dry:
@@ -479,6 +489,14 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
         return 1
     pid = res[0]["postId"]
     append_csv(log, LOG_FIELDS, {**row, "time": stamp(), "postiz_post_id": pid, "mode": "queue"})
+    pf = platforms.discover().get(platform)
+    if pf and pf.hooks.get("postiz_settings"):
+        after = getattr(platforms._import(pf, pf.hooks["postiz_settings"]), "after_send", None)
+        if after:
+            try:
+                after(root / "accounts" / acct / pf.data_dir, p, now_utc())     # e.g. YouTube: count the upload in the quota ledger
+            except Exception as e:                                        # never fails a send that Postiz already took
+                print(f"note: after-send hook: {type(e).__name__}: {str(e)[:120]}", file=sys.stderr)
     print(json.dumps({"status": "queued", "post_id": pid, "scheduled_at": row["scheduled_at"], "slot_from": p["slot_from"],
                       "warnings": p.get("warnings", [])[:3]}))
     return 0
@@ -658,7 +676,7 @@ def withdraw(root: Path, acct: str, platform: str) -> int:
                 if pid:
                     slot = fileio.parse_time(r.get("scheduled_at", "")) or now_utc()
                     if slot <= now_utc():
-                        status, note = "too_late", "its slot has passed: it may be live; delete it in Instagram by hand if needed"
+                        status, note = "too_late", f"its slot has passed: it may be live; delete it in {platform.title()} by hand if needed"
                     else:
                         cl.delete(pid)
                         append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": pid, "mode": "withdrawn", "note": w.get("why", "")[:100]})
@@ -719,18 +737,18 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--now", help="ISO time with offset (the runner passes its clock)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     c = sub.add_parser("channels"); c.add_argument("--save")
-    s = sub.add_parser("send"); s.add_argument("--file", required=True); s.add_argument("--platform", default="instagram")
+    s = sub.add_parser("send"); s.add_argument("--file", required=True); s.add_argument("--platform", default=platforms.active_id())
     s.add_argument("--niche", default=None, help="niche pack id; default: the account profile's niche_pack"); s.add_argument("--dry-run", action="store_true")
-    r = sub.add_parser("reconcile"); r.add_argument("--platform", default="instagram")
+    r = sub.add_parser("reconcile"); r.add_argument("--platform", default=platforms.active_id())
     r.add_argument("--offline", action="append", help="FROM/TO (ISO): a time the PC was off (D-24); repeatable")
-    x = sub.add_parser("cancel"); x.add_argument("--platform", default="instagram")
-    w = sub.add_parser("withdraw"); w.add_argument("--platform", default="instagram")
+    x = sub.add_parser("cancel"); x.add_argument("--platform", default=platforms.active_id())
+    w = sub.add_parser("withdraw"); w.add_argument("--platform", default=platforms.active_id())
     sub.add_parser("health")
     a = ap.parse_args(argv)
     if not fileio.ACCOUNT_RE.match(a.account):
         ap.error("bad account name")
     if (os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN")) and not (a.cmd == "send" and a.dry_run):
-        print("REFUSED: agents never use Postiz; only the publisher step (IG-29, after the owner's yes) schedules a post (C-43, D-14, D-20).")
+        print("REFUSED: agents never use Postiz; only the publisher step (the team's publisher skill, IG-29 / YT-29, after the owner's yes) schedules a post (C-43, D-14, D-20).")
         return 2
     global NOW
     if a.now:

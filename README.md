@@ -7,7 +7,7 @@ One master repository for the AI social media team. Each folder is one team, on 
 | `01_Main_Manager/` | CUE, the main manager: the only one who talks to the owner, manages every platform team | `CLAUDE.md`, `agents/cue.md`, 13 `mm-*` skills; one report, approval list and calendar across platforms (`python3 -m smm.cue`) |
 | `02_Common_Teams/` | Shared by all platforms: the common engine `engine/` (`smm_core`), `platform_template/`, `niche_packs/`, `onboarding/` (question bank, profile schema), core rules, knowledge, third-party skills | engine v0.13; video editing and design teams planned |
 | `03_Instagram/` | Instagram team (a platform plug-in, `platform.json`): IG Manager, 6 agents, 33 skills, rules, Instagram checks, Graph API collectors and tools | v0.13 |
-| `04_YouTube/` | YouTube team | planned |
+| `04_YouTube/` | YouTube team (a platform plug-in, D-28): YT Manager, 6 agents, 34 skills, guest-episode pipeline (LinkedIn as identifier only), upload checker, Postiz YouTube settings, Data API fallback with quota ledger, Analytics collector | v0.1 |
 | `05_Facebook/` | Facebook team | planned |
 | `06_LinkedIn/` | LinkedIn team | planned |
 | `07_X_Twitter/` | X (Twitter) team | planned |

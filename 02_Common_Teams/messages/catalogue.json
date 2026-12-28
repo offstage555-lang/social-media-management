@@ -550,5 +550,29 @@
  "setup_tools.only_os": {
   "en": "; only {p0}",
   "hinglish": "; sirf {p0}"
+ },
+ "cue.not_built": {
+  "en": "enabled in the profile, team not built yet (starts only after your yes): {p0}",
+  "hinglish": "profile mein on hai, team abhi bani nahi (aapki haan ke baad hi shuru): {p0}"
+ },
+ "cue.broken_team": {
+  "en": "{p0}: platform.json is broken, team skipped (other teams run normally): {p1}",
+  "hinglish": "{p0}: platform.json kharab hai, ye team chhodi (baaki teams normal chal rahi): {p1}"
+ },
+ "cue.packs": {
+  "en": "Packs to approve with one yes (pack mode):",
+  "hinglish": "Ek haan se approve hone wale packs (pack mode):"
+ },
+ "yt_jobs.oauth": {
+  "en": "No YouTube login: run in your own terminal python3 04_YouTube/tools/yt_oauth.py --account <a> (Google Cloud project with YouTube Data API v3 + Analytics API on, an OAuth Desktop client; INSTALL_GUIDE, YouTube part)",
+  "hinglish": "YouTube login nahi hai: apne terminal mein python3 04_YouTube/tools/yt_oauth.py --account <a> chalao (Google Cloud project, YouTube Data API v3 + Analytics API on, OAuth Desktop client; INSTALL_GUIDE YouTube part)"
+ },
+ "yt_jobs.data": {
+  "en": "No YouTube numbers yet: first the YouTube login (yt_oauth.py), then collect-facts",
+  "hinglish": "YouTube numbers abhi nahi aaye: pehle YouTube login (yt_oauth.py), phir collect-facts"
+ },
+ "yt_jobs.token": {
+  "en": "YouTube login expired or the refresh failed: run python3 04_YouTube/tools/yt_oauth.py --account <a> in your terminal",
+  "hinglish": "YouTube login khatam / refresh fail: apne terminal mein python3 04_YouTube/tools/yt_oauth.py --account <a> chalao"
  }
 }

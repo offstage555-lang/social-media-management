@@ -113,3 +113,18 @@ def test_optional_show_questions_and_owner_language_question():
     qs = {q["id"]: q for q in onboard.bank()}
     assert not qs["episode_link_destination"]["required"] and not qs["guest_permission_by"]["required"]
     assert qs["owner_language"]["choices"] == ["en", "hinglish"] and qs["owner_language"]["default"] == "en"
+
+
+def test_e2e_onboarding_asks_hosts_and_niche_pack(tmp_path):
+    """E2E 28 Dec 2026: both were optional, so a host-led iGaming show finished onboarding with no host name tags
+    (D-25) and the 'default' rules pack (no 18+/bonus rules). Now asked once; 'none' / empty (= default) are answers."""
+    from smm_core import onboard
+    acc = tmp_path / "accounts" / "n"
+    acc.mkdir(parents=True)
+    ids = [q["id"] for q in onboard.missing(acc)]
+    assert "hosts" in ids and "niche_pack" in ids
+    r = _run(tmp_path, "smm_core.onboard", "--account", "n", "--no-sheet", "--answer", "hosts=none", "--answer", "niche_pack=")
+    assert "saved hosts" in r.stdout and "saved niche_pack" in r.stdout, r.stdout + r.stderr
+    left = [q["id"] for q in onboard.missing(acc)]
+    assert "hosts" not in left and "niche_pack" not in left
+    assert json.loads((acc / "config.json").read_text())["niche_pack"] == "default"

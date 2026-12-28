@@ -1,0 +1,834 @@
+{
+ "note": "Machine schedule for smm.runner (SMM_PLATFORM=youtube) and the single source of times: team/SCHEDULE.md and the skills' section 3 are generated from it (tools/build_team_docs.py; tests/test_team_docs.py). Times are in the account's timezone (profile timezone, D-27), 30 minutes after the Instagram slots so the shared AI budget (D-07: 3 a tick, 40 a day for ALL platforms, smm.cue tick) is not taken by both teams at once. Fields as in 03_Instagram/team/jobs.json. Guest pipeline jobs (guest-research, interview-script, interview-review) wake every hour and skip at 0 tokens until a guest card or a script waits (quiet NEEDS). Senders: publish-due (Postiz, D-20, the default) or api-upload (YouTube Data API fallback, only when the profile's platforms.youtube.sender is 'api'); never both.",
+ "timezone": "account",
+ "jobs": [
+  {
+   "id": "collect-facts",
+   "kind": "py",
+   "priority": 5,
+   "times": [
+    "06:30",
+    "18:30"
+   ],
+   "cmd": [
+    "tools/yt_collect.py",
+    "--due"
+   ],
+   "needs": [
+    "YT_OAUTH"
+   ],
+   "skills": [
+    "yt-11-metrics-collector"
+   ]
+  },
+  {
+   "id": "publish-due",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "cmd": [
+    "publish"
+   ],
+   "needs": [
+    "POSTIZ",
+    "POSTIZ_SENDER"
+   ],
+   "sending": true,
+   "skills": [
+    "yt-29-publishing"
+   ]
+  },
+  {
+   "id": "api-upload",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "cmd": [
+    "tools/yt_upload.py",
+    "send-due"
+   ],
+   "needs": [
+    "API_SENDER",
+    "YT_OAUTH"
+   ],
+   "sending": true,
+   "timeout_min": 120,
+   "skills": [
+    "yt-29-publishing"
+   ]
+  },
+  {
+   "id": "upload-extras",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "cmd": [
+    "tools/yt_upload.py",
+    "extras"
+   ],
+   "needs": [
+    "YT_OAUTH",
+    "EXTRAS_DUE"
+   ],
+   "sending": true,
+   "skills": [
+    "yt-29-publishing",
+    "yt-20-series-playlists"
+   ]
+  },
+  {
+   "id": "transcribe",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "cmd": [
+    "tools/transcribe.py",
+    "--max",
+    "1"
+   ],
+   "needs": [
+    "VIDEO_INBOX"
+   ],
+   "timeout_min": 55
+  },
+  {
+   "id": "thumb-frames",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 3,
+   "cmd": [
+    "tools/thumb_frames.py"
+   ],
+   "needs": [
+    "EDITED_INBOX"
+   ],
+   "skills": [
+    "yt-24-thumbnail-brief"
+   ]
+  },
+  {
+   "id": "token-check",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 168,
+   "cmd": [
+    "tools/yt_oauth.py",
+    "--check"
+   ],
+   "needs": [
+    "YT_OAUTH"
+   ]
+  },
+  {
+   "id": "first-audit",
+   "kind": "ai",
+   "agent": "yt-auditor",
+   "skills": [
+    "yt-07-channel-audit"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "output": "audits/YT_audit_{date}.md"
+  },
+  {
+   "id": "workflow-build",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-00-team-management"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "after": [
+    "first-audit"
+   ],
+   "rerun_after": [
+    "audit-90"
+   ],
+   "output": "WORKFLOW.md",
+   "also_outputs": [
+    "MILESTONES.md",
+    "ROADMAP.md"
+   ],
+   "review_skills": [
+    "yt-07-channel-audit",
+    "yt-18-growth-tracking",
+    "yt-19-content-strategy"
+   ]
+  },
+  {
+   "id": "audit-90",
+   "kind": "ai",
+   "agent": "yt-auditor",
+   "skills": [
+    "yt-07-channel-audit"
+   ],
+   "priority": 5,
+   "every_days": 90,
+   "anchor": "first-audit",
+   "output": "audits/YT_audit90_{date}.md"
+  },
+  {
+   "id": "research-weekly",
+   "kind": "ai",
+   "agent": "yt-researcher",
+   "skills": [
+    "yt-01-trend-scout",
+    "yt-03-hook-research",
+    "yt-05-competitor-research",
+    "yt-06-audience-questions"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "09:30",
+   "event": "first_run",
+   "output": "research/YT_research_{date}.md",
+   "check": "research_check"
+  },
+  {
+   "id": "keyword-monthly",
+   "kind": "ai",
+   "agent": "yt-seo",
+   "skills": [
+    "yt-04-keyword-research"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "11:00",
+   "monthly": "first_monday",
+   "output": "research/YT_keywords_{date}.md",
+   "check": "research_check"
+  },
+  {
+   "id": "platform-check",
+   "kind": "ai",
+   "agent": "yt-researcher",
+   "skills": [
+    "yt-02-news-scout"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "11:30",
+   "output": "board/platform_watch.md"
+  },
+  {
+   "id": "competitor-analysis",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-16-competitor-outliers"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "12:30",
+   "after": [
+    "research-weekly"
+   ],
+   "output": "analysis/YT_competitors_{date}.md",
+   "numbers": {
+    "id": "YT-16",
+    "title": "Competitor outliers",
+    "blocks": [
+     "competitors"
+    ],
+    "receivers": [
+     "YT-19"
+    ]
+   },
+   "check": "analytics_check"
+  },
+  {
+   "id": "research-brief",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-00-team-management"
+   ],
+   "priority": 3,
+   "days": [
+    "Mon"
+   ],
+   "time": "14:30",
+   "after": [
+    "research-weekly"
+   ],
+   "output": "research/YT_brief_{date}.md",
+   "review_skills": [
+    "yt-01-trend-scout",
+    "yt-02-news-scout",
+    "yt-03-hook-research",
+    "yt-04-keyword-research",
+    "yt-05-competitor-research",
+    "yt-06-audience-questions",
+    "yt-16-competitor-outliers"
+   ],
+   "skip_if_unchanged": true
+  },
+  {
+   "id": "upskill",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-00-team-management",
+    "yt-33-upskill-feedback"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "15:30",
+   "output": "board/upskill/{date}.md",
+   "review_skills": [
+    "yt-00-team-management",
+    "yt-01-trend-scout",
+    "yt-02-news-scout",
+    "yt-03-hook-research",
+    "yt-04-keyword-research",
+    "yt-05-competitor-research",
+    "yt-06-audience-questions",
+    "yt-07-channel-audit",
+    "yt-08-guest-research",
+    "yt-09-interview-script",
+    "yt-10-host-prep",
+    "yt-11-metrics-collector",
+    "yt-12-retention-analysis",
+    "yt-13-ctr-packaging",
+    "yt-14-shorts-performance",
+    "yt-15-episode-review",
+    "yt-16-competitor-outliers",
+    "yt-17-audience-analysis",
+    "yt-18-growth-tracking",
+    "yt-19-content-strategy",
+    "yt-20-series-playlists",
+    "yt-21-content-planning",
+    "yt-22-moment-finder",
+    "yt-23-shorts-scripts",
+    "yt-24-thumbnail-brief",
+    "yt-25-title-ab",
+    "yt-26-description-chapters",
+    "yt-27-video-seo",
+    "yt-28-channel-seo",
+    "yt-29-publishing",
+    "yt-30-comment-response",
+    "yt-31-community-posts",
+    "yt-32-end-screens-cards",
+    "yt-33-upskill-feedback"
+   ]
+  },
+  {
+   "id": "guest-research",
+   "kind": "ai",
+   "agent": "yt-producer",
+   "skills": [
+    "yt-08-guest-research"
+   ],
+   "priority": 3,
+   "every_hours": 1,
+   "needs": [
+    "NEW_GUEST"
+   ],
+   "output": "research/YT_guest_{date}_*.md",
+   "check": "research_check"
+  },
+  {
+   "id": "interview-script",
+   "kind": "ai",
+   "agent": "yt-producer",
+   "skills": [
+    "yt-09-interview-script",
+    "yt-10-host-prep",
+    "yt-03-hook-research"
+   ],
+   "priority": 3,
+   "every_hours": 1,
+   "needs": [
+    "INTERVIEW_TODO"
+   ],
+   "output": [
+    "scripts/YT_interview_{date}_*.md",
+    "scripts/YT_interview_{date}-r2_*.md",
+    "scripts/YT_record_{date}_*.md"
+   ],
+   "check": "script_check"
+  },
+  {
+   "id": "interview-review",
+   "kind": "ai",
+   "agent": "yt-auditor",
+   "skills": [
+    "yt-07-channel-audit"
+   ],
+   "priority": 3,
+   "every_hours": 1,
+   "needs": [
+    "INTERVIEW_UNREVIEWED"
+   ],
+   "output": "checks/YT_interview_review_{date}_*.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "yt-09-interview-script",
+    "yt-10-host-prep",
+    "yt-08-guest-research"
+   ]
+  },
+  {
+   "id": "clips",
+   "kind": "ai",
+   "agent": "yt-producer",
+   "skills": [
+    "yt-22-moment-finder",
+    "yt-03-hook-research"
+   ],
+   "priority": 3,
+   "event": "new_transcript",
+   "output": "clips/{episode}.md",
+   "check": "script_check"
+  },
+  {
+   "id": "weekly-plan",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-19-content-strategy",
+    "yt-20-series-playlists",
+    "yt-21-content-planning"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "10:30",
+   "event": "first_run",
+   "after": [
+    "research-weekly",
+    "first-audit"
+   ],
+   "redo_on": {
+    "job": "plan-review",
+    "max": 1
+   },
+   "output": "plans/YT_plan_{date}.md",
+   "check": "plan_check",
+   "review_skills": [
+    "yt-12-retention-analysis",
+    "yt-13-ctr-packaging",
+    "yt-14-shorts-performance",
+    "yt-15-episode-review",
+    "yt-16-competitor-outliers",
+    "yt-18-growth-tracking",
+    "yt-01-trend-scout",
+    "yt-03-hook-research",
+    "yt-04-keyword-research",
+    "yt-05-competitor-research",
+    "yt-06-audience-questions"
+   ]
+  },
+  {
+   "id": "plan-review",
+   "kind": "ai",
+   "agent": "yt-auditor",
+   "skills": [
+    "yt-07-channel-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "12:30",
+   "event": "first_run",
+   "after": [
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "output": "checks/YT_plan_review_{date}.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "yt-19-content-strategy",
+    "yt-20-series-playlists",
+    "yt-21-content-planning"
+   ]
+  },
+  {
+   "id": "pillars-monthly",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-19-content-strategy"
+   ],
+   "priority": 5,
+   "days": [
+    "Sun"
+   ],
+   "time": "14:30",
+   "monthly": "last_sunday",
+   "output": "plans/YT_pillars_{date}.md"
+  },
+  {
+   "id": "scripts",
+   "kind": "ai",
+   "agent": "yt-writer",
+   "skills": [
+    "yt-23-shorts-scripts",
+    "yt-31-community-posts",
+    "yt-03-hook-research"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "10:30",
+   "event": "first_run",
+   "after": [
+    "weekly-plan",
+    "plan-review"
+   ],
+   "needs": [
+    "PLAN_APPROVED"
+   ],
+   "redo_on": {
+    "job": "draft-review",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "output": [
+    "scripts/YT_short_{date}_*.md",
+    "scripts/YT_community_{date}_*.md"
+   ],
+   "check": "script_check",
+   "rerun_after": [
+    "clips"
+   ]
+  },
+  {
+   "id": "draft-review",
+   "kind": "ai",
+   "agent": "yt-auditor",
+   "skills": [
+    "yt-07-channel-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "12:30",
+   "event": "first_run",
+   "after": [
+    "scripts"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "output": "checks/YT_draft_review_{date}_*.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "yt-23-shorts-scripts",
+    "yt-31-community-posts"
+   ]
+  },
+  {
+   "id": "thumbnails",
+   "kind": "ai",
+   "agent": "yt-seo",
+   "skills": [
+    "yt-24-thumbnail-brief"
+   ],
+   "priority": 4,
+   "time": "13:00",
+   "after": [
+    "weekly-plan"
+   ],
+   "skip_if_unchanged": true,
+   "watch_inbox": "edited_inbox",
+   "needs": [
+    "NEW_FRAMES"
+   ],
+   "output": "designs/YT_thumbs_{date}.md",
+   "check": "compliance_check"
+  },
+  {
+   "id": "packaging",
+   "kind": "ai",
+   "agent": "yt-writer",
+   "skills": [
+    "yt-25-title-ab",
+    "yt-26-description-chapters",
+    "yt-27-video-seo",
+    "yt-30-comment-response",
+    "yt-32-end-screens-cards"
+   ],
+   "priority": 3,
+   "time": "14:30",
+   "after": [
+    "research-weekly",
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "redo_on": {
+    "job": "pack",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "output": "pack/{week}/{date}/post_*.md",
+   "check": "pack_check",
+   "watch_inbox": "edited_inbox",
+   "batch": "day",
+   "needs": [
+    "NEW_EDITED_MEDIA"
+   ]
+  },
+  {
+   "id": "pack",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-00-team-management"
+   ],
+   "priority": 3,
+   "time": "16:30",
+   "after": [
+    "packaging"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "output": "checks/YT_pack_{date}.md",
+   "check": "verdict_check",
+   "review_skills": [
+    "yt-25-title-ab",
+    "yt-26-description-chapters",
+    "yt-27-video-seo",
+    "yt-24-thumbnail-brief",
+    "yt-30-comment-response",
+    "yt-32-end-screens-cards",
+    "yt-23-shorts-scripts",
+    "yt-07-channel-audit"
+   ]
+  },
+  {
+   "id": "channel-seo",
+   "kind": "ai",
+   "agent": "yt-seo",
+   "skills": [
+    "yt-28-channel-seo",
+    "yt-20-series-playlists",
+    "yt-32-end-screens-cards"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "16:00",
+   "monthly": "first_monday",
+   "output": "plans/YT_channel_seo_{date}.md",
+   "check": "compliance_check"
+  },
+  {
+   "id": "comments",
+   "kind": "ai",
+   "agent": "yt-writer",
+   "skills": [
+    "yt-30-comment-response"
+   ],
+   "priority": 4,
+   "times": [
+    "11:00",
+    "19:00"
+   ],
+   "needs": [
+    "NEW_YT_COMMENTS"
+   ],
+   "output": "community/YT_comment-drafts_{date}_{time}.md",
+   "check": "community_check"
+  },
+  {
+   "id": "daily-update",
+   "kind": "ai",
+   "agent": "yt-manager",
+   "skills": [
+    "yt-00-team-management"
+   ],
+   "priority": 3,
+   "times": [
+    "20:30"
+   ],
+   "output": "board/updates/{date}.md",
+   "review_skills": [
+    "yt-08-guest-research",
+    "yt-09-interview-script",
+    "yt-10-host-prep",
+    "yt-12-retention-analysis",
+    "yt-13-ctr-packaging",
+    "yt-14-shorts-performance",
+    "yt-15-episode-review",
+    "yt-22-moment-finder",
+    "yt-23-shorts-scripts",
+    "yt-24-thumbnail-brief",
+    "yt-25-title-ab",
+    "yt-26-description-chapters",
+    "yt-27-video-seo",
+    "yt-29-publishing",
+    "yt-30-comment-response",
+    "yt-31-community-posts"
+   ]
+  },
+  {
+   "id": "episode-review",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-12-retention-analysis",
+    "yt-13-ctr-packaging",
+    "yt-15-episode-review"
+   ],
+   "priority": 4,
+   "times": [
+    "13:30"
+   ],
+   "needs": [
+    "EPISODE_DUE"
+   ],
+   "output": "analysis/YT_episode_{date}.md",
+   "numbers": {
+    "id": "YT-15",
+    "title": "Episode review (7, 28, 90 days)",
+    "blocks": [
+     "episodes",
+     "retention"
+    ],
+    "receivers": [
+     "YT-09",
+     "YT-25"
+    ]
+   },
+   "check": "analytics_check"
+  },
+  {
+   "id": "shorts-check",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-14-shorts-performance"
+   ],
+   "priority": 5,
+   "days": [
+    "Thu"
+   ],
+   "time": "13:00",
+   "needs": [
+    "SHORTS_7D"
+   ],
+   "output": "analysis/YT_shorts_{date}.md",
+   "numbers": {
+    "id": "YT-14",
+    "title": "Shorts check",
+    "blocks": [
+     "shorts"
+    ],
+    "receivers": [
+     "YT-23"
+    ]
+   },
+   "check": "analytics_check"
+  },
+  {
+   "id": "analysis-weekly",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-12-retention-analysis",
+    "yt-13-ctr-packaging",
+    "yt-14-shorts-performance",
+    "yt-17-audience-analysis"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "10:30",
+   "needs": [
+    "YT_DATA"
+   ],
+   "output": "analysis/YT_week_{date}.md",
+   "numbers": {
+    "id": "YT-13",
+    "title": "Weekly numbers",
+    "blocks": [
+     "long",
+     "shorts",
+     "retention",
+     "traffic"
+    ],
+    "receivers": [
+     "YT-19",
+     "YT-09"
+    ]
+   },
+   "check": "analytics_check"
+  },
+  {
+   "id": "growth-report",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-18-growth-tracking"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "12:30",
+   "after": [
+    "analysis-weekly"
+   ],
+   "needs": [
+    "YT_DATA"
+   ],
+   "output": "reports/YT_growth_{date}.md",
+   "numbers": {
+    "id": "YT-18",
+    "title": "Growth report",
+    "blocks": [
+     "channel"
+    ],
+    "receivers": []
+   },
+   "check": "analytics_check"
+  },
+  {
+   "id": "monthly-audience",
+   "kind": "ai",
+   "agent": "yt-analyst",
+   "skills": [
+    "yt-17-audience-analysis"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "13:00",
+   "monthly": "first_monday",
+   "needs": [
+    "YT_DATA"
+   ],
+   "output": "analysis/YT_audience_{date}.md",
+   "numbers": {
+    "id": "YT-17",
+    "title": "Audience, timing and devices",
+    "blocks": [
+     "traffic",
+     "channel"
+    ],
+    "receivers": [
+     "YT-21"
+    ]
+   },
+   "check": "analytics_check"
+  }
+ ]
+}

@@ -26,7 +26,14 @@ from smm_core import fileio
 
 SECRET_ENV = ["IG_USER_ID", "IG_ACCESS_TOKEN", "IG_GRAPH_HOST", "IG_API_VERSION", "FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET",
               "POSTIZ_API_URL", "POSTIZ_API_KEY", "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN", "OUTPUT_WEBHOOK_URL",
-              "OUTPUT_WEBHOOK_TOKEN", "YOUTUBE_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "SMM_RCLONE_REMOTE"]
+              "OUTPUT_WEBHOOK_TOKEN", "YOUTUBE_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "SMM_RCLONE_REMOTE",
+              "YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"]          # YouTube team (D-28): owner OAuth for collector/API sender
+
+
+def _su(acc_dir, pid: str | None = None) -> Path:
+    """board/secret_update_needed.json of a platform's data folder (default: the active platform)."""
+    pf = platforms.discover().get(pid or platforms.active_id())
+    return Path(acc_dir) / (pf.data_dir if pf else (pid or platforms.active_id())) / "board" / "secret_update_needed.json"
 
 
 def env_values(account: str, environ: dict | None = None) -> dict:
@@ -47,11 +54,12 @@ def materialize_env(acc, environ: dict | None = None) -> list[str]:
     vals = env_values(acc.name, environ)
     if not vals:
         return []
-    su = Path(acc.dir) / "instagram" / "board" / "secret_update_needed.json"
-    d = fileio.load_json(su, {})
-    if isinstance(d, dict) and d.get("env_sha"):                     # the owner put the new value into the task: done
-        if all(_sha(vals.get(k, "")) != d["env_sha"].get(k) for k in d.get("keys", []) if k in d["env_sha"]):
-            su.unlink(missing_ok=True)
+    for pf in platforms.built():                                     # every team's note (Meta token, YouTube refresh token)
+        su = _su(acc.dir, pf.id)
+        d = fileio.load_json(su, {})
+        if isinstance(d, dict) and d.get("env_sha"):                 # the owner put the new value into the task: done
+            if all(_sha(vals.get(k, "")) != d["env_sha"].get(k) for k in d.get("keys", []) if k in d["env_sha"]):
+                su.unlink(missing_ok=True)
     p = Path(acc.dir) / ".env"
     for k, v in vals.items():
         if "\n" in v or "\r" in v:
@@ -70,7 +78,8 @@ def _sha(v: str) -> str:
 def note_secret_update(acc_dir: Path, keys: list[str], why: str, environ: dict | None = None) -> None:
     """Record that a secret changed and must be copied into the cloud task's environment (names only, never values)."""
     from datetime import datetime, timezone
-    p = Path(acc_dir) / "instagram" / "board" / "secret_update_needed.json"
+    p = _su(acc_dir)
+    p.parent.mkdir(parents=True, exist_ok=True)
     d = fileio.load_json(p, {})
     if not isinstance(d, dict):
         d = {}
@@ -83,7 +92,7 @@ def note_secret_update(acc_dir: Path, keys: list[str], why: str, environ: dict |
 
 
 def clear_secret_update(acc_dir: Path) -> None:
-    (Path(acc_dir) / "instagram" / "board" / "secret_update_needed.json").unlink(missing_ok=True)
+    _su(acc_dir).unlink(missing_ok=True)
 
 
 def prepare_inboxes(acc_dir: Path) -> list[str]:
@@ -91,10 +100,10 @@ def prepare_inboxes(acc_dir: Path) -> list[str]:
     (only folders inside accounts/<a>/cache/drive/), so the inbox checks of transcribe, media and approvals see a folder
     and drive-fetch fills it in the same tick. Returns the keys created."""
     acc_dir = Path(acc_dir)
-    cfg = fileio.load_config(acc_dir / "instagram")      # M4: relative or old-checkout paths land under this checkout
+    cfg = fileio.load_config(acc_dir / platforms.active().data_dir)      # M4: relative or old-checkout paths land under this checkout
     base = (acc_dir / "cache" / "drive").resolve()
     made = []
-    for k in ("video_inbox", "edited_inbox", "photo_inbox"):
+    for k in ("video_inbox", "edited_inbox", "photo_inbox", "guest_inbox"):
         v = cfg.get(k)
         if not v or not cfg.get("drive_folders", {}).get(k):
             continue

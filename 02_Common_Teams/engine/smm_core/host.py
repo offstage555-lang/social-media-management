@@ -132,11 +132,15 @@ def pid_alive(pid: int) -> bool:
         return bool(ok) and code.value == 259                         # STILL_ACTIVE
     try:
         os.kill(pid, 0)
-        return True
     except PermissionError:
         return True
     except (OSError, ValueError):
         return False
+    try:                                  # Linux: a killed tick nobody reaped yet (a container whose PID 1 does not reap)
+        stat = Path(f"/proc/{pid}/stat").read_text()
+        return stat.rsplit(")", 1)[1].split()[0] not in ("Z", "X")
+    except (OSError, IndexError):
+        return True
 
 
 def proc_start(pid: int) -> str | None:

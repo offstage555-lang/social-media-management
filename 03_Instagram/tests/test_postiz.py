@@ -314,7 +314,8 @@ def test_linux_server_never_runs_sudo_and_gets_a_systemd_timer(tmp_path, monkeyp
     msg = S.systemd(S.Ctx("demo", yes=True))
     t = (tmp_path / "sd" / "smm-demo.timer").read_text()
     assert "OnCalendar=*-*-* *:02:00" in t and "not enabled" in msg
-    assert "smm.runner tick --account demo" in (tmp_path / "sd" / "smm-demo.service").read_text()
+    from smm_core import host as _host
+    assert f"{_host.tick_args('demo', py='x')[2]} tick --account demo" in (tmp_path / "sd" / "smm-demo.service").read_text()
 
 
 def test_rulebook_and_install_guide_say_postiz():

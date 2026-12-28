@@ -1,5 +1,28 @@
 # Changelog
 
+## Unreleased — 29 Dec 2026 (YouTube team built, D-28..D-30; combined CUE -> IG + YT E2E)
+
+- Engine (shared with YouTube): platform prefix in approval file names; the platform's `post_check` hook in the checker;
+  the publisher's platform fields, extra media (YouTube thumbnail) and `media_spec.check_post`; Postiz settings hook and
+  `--platform` default = the active platform; the runner passes `--platform` to the Postiz sender; WebFetch to linkedin.com
+  denied for every agent (D-30); `owner_todo` hook in "Karna hai"; PROFILE.md answers counted across teams; caption files
+  hashed into the yes. Setup/cloud/install are platform-neutral (Ctx data folder, enabled platforms from the profile,
+  YouTube probes, YouTube secrets, per-team secret notes). Onboarding: YouTube sender/slot/privacy/channel id, the 90-day goal.
+- CUE: `smm.cue decide` routes the owner's words to the team whose ledger has the id; `smm.cue approvals` ends with ONE yes
+  for every pack across platforms; one team that hangs no longer stops the tick; account-level to-dos shown once.
+- Tests: the hourly job ticks `smm.cue` once two teams are built (host tests follow it).
+
+## Unreleased — 29 Dec 2026 (full headless E2E: CUE -> IG Manager -> every agent, 14 simulated days)
+
+- Runner: `claude -p --restricted` ignores `.claude/agents/` (the real CLI answered "--agent 'writer' not found", so no AI job could run headless): the agent now comes in through `--agents <temp file outside the repo>` and setup's `.claude/settings.json` through `--settings`. A `claude -p` that is not logged in or hit its usage limit (exit 0, `is_error`) is a NEED (`CLAUDE_LOGIN`), never a loop, and does not use the AI budget.
+- Runner: the prompt names the pinned third-party skills of the job (`.claude/skills/<name>/SKILL.md`, from tools.json `used_by` x the lock; other platforms' skills left out). Checker WARN lines (e.g. host name tags, PLAYBOOK §6a) appear in the job's note.
+- An owner `no` with a reason sends the post back to the writer once (`owner said no`, his words in the prompt, a new file). No false "draft review failed twice" before the rewrite is reviewed.
+- `smm.runner tick --now` is the clock of the Python jobs it starts (`SMM_NOW`, `fileio.utcnow`: collectors, analytics, community), restored after the call. A killed tick that is a zombie no longer holds `board/tick.lock`.
+- `pack_check.py` reads the account profile (`checker.activate_for`): the host-name WARN fired for no real account before.
+- CUE: a broken or half-built team folder (`platform.json` invalid, or `built: true` without team files) is skipped and reported, never a crash for the other teams; platforms enabled in the profile without a team are named (report, approvals, `platforms`); `approvals` passes `--now` and lists one pack id per day in pack mode; `tick` shows each team's FAIL lines.
+- Onboarding asks `hosts` and `niche_pack` (both were optional: a host-led iGaming show ended onboarding with no name tags and the default rules pack).
+- Examples: IG-27 good SEO (2 topic tags + the host's 2 name tags, no market-only tag), IG-26 good caption and IG-22 good reel carry the host name keywords.
+
 ## 0.13.0 — 28 Dec 2026 (a general repository, D-27)
 
 - Common engine `02_Common_Teams/engine/smm_core` (runner core, queue, registry, approval ledger, publisher, the one Postiz sender, setup_tools, install, host adapters, fileio, skill finder, cloud, checker framework) with platform plug-ins (`platform.json`, `smm_core.platforms`, hooks for community / graph / media_spec). `src/smm/<module>.py` are shims (same module objects), so `python3 -m smm.*` and `tools/postiz_publish.py` keep working.

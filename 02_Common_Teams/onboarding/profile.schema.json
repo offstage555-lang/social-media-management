@@ -113,6 +113,51 @@
       "type": "boolean"
      }
     }
+   },
+   "properties": {
+    "youtube": {
+     "type": "object",
+     "properties": {
+      "enabled": {
+       "type": "boolean"
+      },
+      "channel_name": {
+       "type": "string"
+      },
+      "handle": {
+       "type": "string"
+      },
+      "channel_id": {
+       "type": "string",
+       "pattern": "^(|UC[A-Za-z0-9_-]{22})$"
+      },
+      "sender": {
+       "enum": [
+        "postiz",
+        "api"
+       ]
+      },
+      "long_slot": {
+       "type": "string"
+      },
+      "default_privacy": {
+       "enum": [
+        "public",
+        "unlisted",
+        "private"
+       ]
+      },
+      "playlists": {
+       "type": "object",
+       "additionalProperties": {
+        "type": "string"
+       }
+      },
+      "category_id": {
+       "type": "integer"
+      }
+     }
+    }
    }
   },
   "competitors": {
@@ -123,6 +168,10 @@
      "type": "string"
     }
    }
+  },
+  "goal_90d": {
+   "type": "string",
+   "description": "one number for the next 90 days (PROFILE.md 90-day goal)"
   }
  },
  "default": {
@@ -154,7 +203,13 @@
    "youtube": {
     "enabled": false,
     "channel_name": "",
-    "handle": ""
+    "handle": "",
+    "channel_id": "",
+    "sender": "postiz",
+    "long_slot": "",
+    "default_privacy": "public",
+    "playlists": {},
+    "category_id": 22
    },
    "facebook": {
     "enabled": false,
@@ -174,6 +229,7 @@
     "list": []
    }
   },
-  "competitors": {}
+  "competitors": {},
+  "goal_90d": ""
  }
 }

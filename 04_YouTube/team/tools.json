@@ -1,0 +1,651 @@
+{
+ "version": 1,
+ "note": "Single source of truth for every tool the YouTube team uses (format: 03_Instagram/team/tools.json). `python3 -m smm.setup_tools --account <a> --platform youtube` installs and checks them; tools/build_team_docs.py writes each skill's and agent's tool block from here. Placeholders: {python}, {team} = 04_YouTube, {root}, {account}. Logins are done only by the owner in his own terminal or browser (YC-03); agents never install or log in.",
+ "not_used": [
+  "yt-dlp",
+  "youtube-dl",
+  "pytube",
+  "invidious",
+  "any LinkedIn scraper",
+  "any logged-in scraping"
+ ],
+ "tools": [
+  {
+   "id": "python",
+   "name": "Python 3.10+",
+   "kind": "system",
+   "purpose": "Runs the engine, the checkers, the collectors and the senders.",
+   "used_by": {
+    "skills": [
+     "yt-00-team-management"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "PSF",
+   "install": {},
+   "check": [
+    "{python} --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Shared with every team (installed once by install.py)."
+  },
+  {
+   "id": "smm-core",
+   "name": "Common engine (smm_core)",
+   "kind": "python",
+   "purpose": "Runner, approvals, the Postiz sender, profiles, niche packs (02_Common_Teams/engine).",
+   "used_by": {
+    "skills": [
+     "yt-00-team-management",
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "any": "{python} -m pip install -e {root}/02_Common_Teams/engine"
+   },
+   "check": [
+    "{python} -c \"import smm_core\""
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Also found without install (src/yt/__init__.py adds the engine to the path)."
+  },
+  {
+   "id": "claude-code",
+   "name": "Claude Code CLI",
+   "kind": "system",
+   "purpose": "Runs every AI agent headless (claude -p --agent yt-...).",
+   "used_by": {
+    "skills": [
+     "yt-00-team-management"
+    ],
+    "agents": [
+     "yt-manager",
+     "yt-researcher",
+     "yt-producer",
+     "yt-writer",
+     "yt-seo",
+     "yt-analyst",
+     "yt-auditor"
+    ]
+   },
+   "free": false,
+   "licence": "Anthropic",
+   "install": {
+    "any": "npm install -g @anthropic-ai/claude-code"
+   },
+   "check": [
+    "claude --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Shared with every team."
+  },
+  {
+   "id": "yt-agents",
+   "name": "YouTube agents and skills in Claude Code",
+   "kind": "claude-skill",
+   "purpose": "Copies the 7 YouTube agents and 34 skills into .claude/ so `claude --agent yt-manager` finds them.",
+   "used_by": {
+    "skills": [
+     "yt-00-team-management"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "any": "{python} -m smm_core.install {team}"
+   },
+   "check": [
+    "{python} -m smm_core.install {team} --check"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "smm-core"
+   ],
+   "auto_install": true,
+   "notes": "Run again after every git pull. Agent names start with yt- so they never collide with the Instagram team's."
+  },
+  {
+   "id": "ffmpeg",
+   "name": "FFmpeg and ffprobe",
+   "kind": "system",
+   "purpose": "Video facts for the publish spec (length, ratio, Short or long), thumbnail candidate frames from the episode.",
+   "used_by": {
+    "skills": [
+     "yt-24-thumbnail-brief",
+     "yt-29-publishing",
+     "yt-22-moment-finder"
+    ],
+    "agents": [
+     "yt-seo",
+     "yt-manager",
+     "yt-producer"
+    ]
+   },
+   "free": true,
+   "licence": "LGPL/GPL",
+   "install": {
+    "macos": "brew install ffmpeg",
+    "linux": "sudo apt-get install -y ffmpeg",
+    "windows": "winget install Gyan.FFmpeg"
+   },
+   "check": [
+    "ffprobe -version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": true,
+   "notes": "Shared with Instagram."
+  },
+  {
+   "id": "faster-whisper",
+   "name": "faster-whisper",
+   "kind": "python",
+   "purpose": "Episode transcripts (moments, chapters, Shorts) when the Instagram team has not transcribed the episode already.",
+   "used_by": {
+    "skills": [
+     "yt-22-moment-finder",
+     "yt-26-description-chapters"
+    ],
+    "agents": [
+     "yt-producer",
+     "yt-writer"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "any": "{python} -m pip install faster-whisper"
+   },
+   "check": [
+    "{python} -c \"import faster_whisper\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "tools/transcribe.py copies the Instagram transcript of the same video first (never twice)."
+  },
+  {
+   "id": "google-cloud-project",
+   "name": "Google Cloud project (owner's own)",
+   "kind": "login",
+   "purpose": "Holds the YouTube Data API v3 and YouTube Analytics API, the OAuth consent screen and the OAuth clients (one Desktop client for our collector and fallback sender, one Web client for Postiz).",
+   "used_by": {
+    "skills": [
+     "yt-11-metrics-collector",
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager",
+     "yt-analyst"
+    ]
+   },
+   "free": true,
+   "licence": "free (official)",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe google-cloud-project"
+   ],
+   "login": {
+    "steps": [
+     "console.cloud.google.com: naya project banao (naam: <brand>-youtube).",
+     "APIs & Services > Library: 'YouTube Data API v3' aur 'YouTube Analytics API' Enable karo.",
+     "OAuth consent screen: External, app name, aapka email; Test users mein apna Google account add karo.",
+     "Credentials > Create OAuth client ID > Desktop app (hamare collector aur fallback ke liye). Client ID aur Secret hidden prompt mein: python3 01_Main_Manager/setup/set_secret.py --account <a> YT_CLIENT_ID (aur YT_CLIENT_SECRET).",
+     "Upload aur publishAt ke liye: YouTube API Services compliance audit form bharo (hafton lag sakte hain; tab tak API uploads private lock ho sakte hain): jaldi shuru karo."
+    ],
+    "link": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+    "secrets": [
+     "YT_CLIENT_ID",
+     "YT_CLIENT_SECRET"
+    ]
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Quota: 10,000 units/day for most calls; uploads and search have their own bucket of 100 calls/day (Google quota calculator, 3 Dec 2026)."
+  },
+  {
+   "id": "yt-oauth",
+   "name": "YouTube login (owner OAuth)",
+   "kind": "login",
+   "purpose": "The owner's one-time Google sign-in for the collector, the comment list and the API fallback sender (refresh token in .env).",
+   "used_by": {
+    "skills": [
+     "yt-11-metrics-collector",
+     "yt-12-retention-analysis",
+     "yt-13-ctr-packaging",
+     "yt-29-publishing",
+     "yt-30-comment-response"
+    ],
+    "agents": [
+     "yt-manager",
+     "yt-analyst"
+    ]
+   },
+   "free": true,
+   "licence": "free (official)",
+   "install": {},
+   "check": [
+    "{python} {team}/tools/yt_oauth.py --account {account} --check"
+   ],
+   "login": {
+    "steps": [
+     "Apne terminal mein chalao: python3 04_YouTube/tools/yt_oauth.py --account <a>",
+     "Browser mein Google khulega: channel wale account se sign in karo (password sirf Google ke page par, kabhi chat mein nahi).",
+     "Permissions allow karo; terminal 'Saved' bolega.",
+     "Check: python3 04_YouTube/tools/yt_oauth.py --account <a> --check"
+    ],
+    "link": "https://myaccount.google.com/permissions",
+    "secrets": [
+     "YT_REFRESH_TOKEN"
+    ]
+   },
+   "priority": "must",
+   "requires": [
+    "google-cloud-project"
+   ],
+   "auto_install": false,
+   "notes": "While the consent screen is in 'Testing', Google expires the refresh token after 7 days: publish the consent screen (In production) once it works. token-check runs weekly."
+  },
+  {
+   "id": "postiz-youtube-app",
+   "name": "Google OAuth Web client for Postiz (YouTube)",
+   "kind": "login",
+   "platforms": [
+    "youtube"
+   ],
+   "purpose": "Postiz uploads the approved long videos and Shorts through the owner's own Google Cloud OAuth Web client (D-20).",
+   "used_by": {
+    "skills": [
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe postiz-youtube-app"
+   ],
+   "login": {
+    "steps": [
+     "Same Google Cloud project: Credentials > OAuth client ID > Web application.",
+     "Authorized redirect URI: <Postiz public URL>/integrations/social/youtube",
+     "Client ID aur Secret setup ke hidden prompt mein (Postiz stack.env: YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET); Postiz restart."
+    ],
+    "link": "https://docs.postiz.com/providers/youtube",
+    "secrets": [],
+    "stack_keys": [
+     "YOUTUBE_CLIENT_ID",
+     "YOUTUBE_CLIENT_SECRET"
+    ]
+   },
+   "priority": "must",
+   "requires": [
+    "google-cloud-project"
+   ],
+   "auto_install": false,
+   "notes": "Same audit note: an unaudited project may lock uploads to private."
+  },
+  {
+   "id": "postiz-channel-youtube",
+   "name": "YouTube channel connected in Postiz",
+   "kind": "login",
+   "platforms": [
+    "youtube"
+   ],
+   "purpose": "The channel id our sender schedules to (accounts/<a>/postiz.json channels.youtube).",
+   "used_by": {
+    "skills": [
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe postiz-channel-youtube"
+   ],
+   "login": {
+    "steps": [
+     "Postiz kholo > Add channel > YouTube > channel wale Google account se sign in.",
+     "Phir: python3 04_YouTube/tools/postiz_publish.py --account <a> channels (id dikhega)",
+     "Save: python3 04_YouTube/tools/postiz_publish.py --account <a> channels --save youtube=<id>"
+    ],
+    "link": "https://docs.postiz.com/providers/youtube",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [
+    "postiz-youtube-app"
+   ],
+   "auto_install": false,
+   "notes": "Channel ids are not secrets."
+  },
+  {
+   "id": "youtube-verified",
+   "name": "Channel phone verification",
+   "kind": "login",
+   "purpose": "Videos over 15 minutes, custom thumbnails and live need a verified channel (1-hour episodes!).",
+   "used_by": {
+    "skills": [
+     "yt-24-thumbnail-brief",
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe youtube-verified"
+   ],
+   "login": {
+    "steps": [
+     "youtube.com/verify kholo, channel wale account se, phone number se verify karo (ek baar).",
+     "Studio > Settings > Channel > Feature eligibility: 'Intermediate features' on hona chahiye.",
+     "Ho gaya? Setup poochega 'Channel phone-verified?': y likho (youtube/config.json mein channel_verified: true; sirf aap confirm karte ho)."
+    ],
+    "link": "https://www.youtube.com/verify",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Without it, a 1-hour upload fails and custom thumbnails are refused."
+  },
+  {
+   "id": "youtube-api-key",
+   "name": "YouTube Data API key (public data)",
+   "kind": "api",
+   "purpose": "Optional: competitor channels' public uploads and views for the outlier index (yt-16).",
+   "used_by": {
+    "skills": [
+     "yt-05-competitor-research",
+     "yt-16-competitor-outliers"
+    ],
+    "agents": [
+     "yt-researcher",
+     "yt-analyst"
+    ]
+   },
+   "free": true,
+   "licence": "free quota",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe youtube-api"
+   ],
+   "login": {
+    "steps": [
+     "Same project > Credentials > API key; restrict it to YouTube Data API v3.",
+     "Hidden prompt: python3 01_Main_Manager/setup/set_secret.py --account <a> YOUTUBE_API_KEY"
+    ],
+    "link": "https://console.cloud.google.com/apis/credentials",
+    "secrets": [
+     "YOUTUBE_API_KEY"
+    ]
+   },
+   "priority": "nice",
+   "requires": [
+    "google-cloud-project"
+   ],
+   "auto_install": false,
+   "notes": "Shared with the Instagram team's youtube-search."
+  },
+  {
+   "id": "drive-folders-youtube",
+   "name": "Drive INPUT folders for YouTube",
+   "kind": "login",
+   "purpose": "INPUT/01_VIDEO (raw episode, shared with Instagram), INPUT/02_EDITED/youtube (the owner's model's long cut, Shorts, thumbnails, caption files; D-21), INPUT/04_GUESTS (the owner's own files about a guest).",
+   "used_by": {
+    "skills": [
+     "yt-08-guest-research",
+     "yt-22-moment-finder",
+     "yt-24-thumbnail-brief",
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-producer",
+     "yt-seo",
+     "yt-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe drive-folders-youtube"
+   ],
+   "login": {
+    "steps": [
+     "accounts/<a>/youtube/config.json mein: video_inbox = INPUT/01_VIDEO, edited_inbox = INPUT/02_EDITED/youtube, guest_inbox = INPUT/04_GUESTS (local synced paths).",
+     "Guest ki profile PDF ya notes (jo aapne khud save kiye) INPUT/04_GUESTS/<guest-slug>/ mein rakho."
+    ],
+    "link": "https://drive.google.com",
+    "secrets": [],
+    "config": [
+     "video_inbox",
+     "edited_inbox",
+     "guest_inbox"
+    ]
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Media never goes into the repository."
+  }
+ ],
+ "jobs": [
+  {
+   "id": "yt-collect",
+   "name": "YouTube numbers collector",
+   "file": "tools/yt_collect.py",
+   "job": "collect-facts",
+   "needs": [
+    "yt-oauth"
+   ],
+   "writes": "data/YT_videos.csv, YT_metrics.csv (D1/D7/D28/D90), YT_retention.csv, YT_traffic.csv, YT_devices.csv, YT_channel.csv, YT_competitors.csv, community/yt_comments_new.csv, hive/facts.json",
+   "used_by": {
+    "skills": [
+     "yt-11-metrics-collector",
+     "yt-12-retention-analysis",
+     "yt-13-ctr-packaging",
+     "yt-14-shorts-performance",
+     "yt-15-episode-review",
+     "yt-16-competitor-outliers",
+     "yt-17-audience-analysis",
+     "yt-18-growth-tracking",
+     "yt-30-comment-response"
+    ],
+    "agents": [
+     "yt-analyst",
+     "yt-manager",
+     "yt-writer"
+    ]
+   }
+  },
+  {
+   "id": "numbers",
+   "name": "Analytics numbers blocks",
+   "file": "tools/analytics.py",
+   "job": "runner (before analyst jobs)",
+   "needs": [
+    "smm-core"
+   ],
+   "writes": "the hash-locked numbers block at the top of each analyst report (C-67)",
+   "used_by": {
+    "skills": [
+     "yt-12-retention-analysis",
+     "yt-13-ctr-packaging",
+     "yt-14-shorts-performance",
+     "yt-15-episode-review",
+     "yt-16-competitor-outliers",
+     "yt-17-audience-analysis",
+     "yt-18-growth-tracking"
+    ],
+    "agents": [
+     "yt-analyst",
+     "yt-manager"
+    ]
+   }
+  },
+  {
+   "id": "postiz-sender",
+   "name": "Postiz YouTube sender",
+   "file": "tools/postiz_publish.py",
+   "job": "publish-due",
+   "needs": [
+    "postiz-channel-youtube"
+   ],
+   "writes": "board/published.csv, board/postiz_log.csv (Python only; the approved version only)",
+   "used_by": {
+    "skills": [
+     "yt-29-publishing"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   }
+  },
+  {
+   "id": "api-sender",
+   "name": "YouTube Data API fallback sender and extras",
+   "file": "tools/yt_upload.py",
+   "job": "api-upload, upload-extras",
+   "needs": [
+    "yt-oauth"
+   ],
+   "writes": "board/yt_api_log.csv, board/yt_videos.csv, board/yt_extras.csv, board/yt_quota.json, board/owner_steps.md",
+   "used_by": {
+    "skills": [
+     "yt-29-publishing",
+     "yt-20-series-playlists"
+    ],
+    "agents": [
+     "yt-manager"
+    ]
+   }
+  },
+  {
+   "id": "transcribe",
+   "name": "Episode transcripts",
+   "file": "tools/transcribe.py",
+   "job": "transcribe",
+   "needs": [
+    "faster-whisper"
+   ],
+   "writes": "episodes/<video>/transcript.txt",
+   "used_by": {
+    "skills": [
+     "yt-22-moment-finder",
+     "yt-26-description-chapters",
+     "yt-23-shorts-scripts"
+    ],
+    "agents": [
+     "yt-producer",
+     "yt-writer"
+    ]
+   }
+  },
+  {
+   "id": "thumb-frames",
+   "name": "Thumbnail candidate frames",
+   "file": "tools/thumb_frames.py",
+   "job": "thumb-frames",
+   "needs": [
+    "ffmpeg"
+   ],
+   "writes": "media/<video>/frames/*.jpg and media/<video>/INDEX.md (real frames only)",
+   "used_by": {
+    "skills": [
+     "yt-24-thumbnail-brief"
+    ],
+    "agents": [
+     "yt-seo"
+    ]
+   }
+  },
+  {
+   "id": "guest-intake",
+   "name": "Guest intake (owner via CUE)",
+   "file": "tools/guest_intake.py",
+   "job": "(CUE runs it with the owner's words)",
+   "needs": [],
+   "writes": "inputs/guests/<slug>.md and inputs/guests/<slug>/ (owner files); the LinkedIn URL as an identifier only",
+   "used_by": {
+    "skills": [
+     "yt-08-guest-research",
+     "yt-09-interview-script",
+     "yt-10-host-prep"
+    ],
+    "agents": [
+     "yt-producer",
+     "yt-manager"
+    ]
+   }
+  },
+  {
+   "id": "checkers",
+   "name": "Read-only checkers (Bash allow-list)",
+   "file": "tools/*_check.py",
+   "job": "runner quality gate",
+   "needs": [],
+   "writes": "PASS/FAIL on stdout only",
+   "used_by": {
+    "skills": [
+     "yt-00-team-management",
+     "yt-07-channel-audit",
+     "yt-08-guest-research",
+     "yt-09-interview-script",
+     "yt-23-shorts-scripts",
+     "yt-25-title-ab",
+     "yt-26-description-chapters",
+     "yt-27-video-seo"
+    ],
+    "agents": [
+     "yt-manager",
+     "yt-researcher",
+     "yt-producer",
+     "yt-writer",
+     "yt-seo",
+     "yt-analyst",
+     "yt-auditor"
+    ]
+   }
+  }
+ ]
+}

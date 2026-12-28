@@ -76,8 +76,10 @@ def main():
     except fileio.BadName as e:
         sys.exit(str(e))
     if a.show_cloud_update:
-        need = fileio.load_json(envf.parent / "instagram" / "board" / "secret_update_needed.json", {})
-        keys = (need or {}).get("keys", []) if isinstance(need, dict) else []
+        keys = []
+        for su in sorted(envf.parent.glob("*/board/secret_update_needed.json")):     # every team (instagram, youtube, ...)
+            need = fileio.load_json(su, {})
+            keys += [k for k in ((need or {}).get("keys", []) if isinstance(need, dict) else []) if k not in keys]
         if not keys:
             print("nothing to copy: the cloud task's environment is up to date")
             return

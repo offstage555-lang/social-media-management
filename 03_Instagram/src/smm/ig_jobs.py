@@ -24,7 +24,7 @@ SECRET_KEYS = ["IG_ACCESS_TOKEN", "FACEBOOK_APP_SECRET"]
 ENV_PREFIXES = ["IG_", "INSTAGRAM_", "FACEBOOK_"]
 TOKEN_MESSAGE = "Meta token khatam / refresh fail"
 # PROFILE.md (R) labels that onboarding answers in config.json (never asked twice, D-27)
-PROFILE_FROM_CONFIG = {"Instagram handle": "platforms.instagram.handle", "Account type, Business or Creator": "platforms.instagram.account_type",
+PROFILE_FROM_CONFIG = {"90-day goal (one number, e.g. 1,000 followers or 30 leads)": "goal_90d", "Instagram handle": "platforms.instagram.handle", "Account type, Business or Creator": "platforms.instagram.account_type",
                        "What the company does, in one line": "niche", "Who they are (role, industry, country)": "audience_regions"}
 COMPETITORS_KEY = "competitors.instagram"
 

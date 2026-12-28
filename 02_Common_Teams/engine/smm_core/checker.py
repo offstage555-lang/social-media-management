@@ -79,7 +79,16 @@ def safe_name(n: str) -> bool:
     return bool(n) and "/" not in n and "\\" not in n and ".." not in n and not n.startswith(".")
 
 
+def _hook():
+    """The active platform's own upload checker (platform.json hooks.post_check), or None (Instagram: the rules below)."""
+    p = platforms.active()
+    return platforms._import(p, p.hooks["post_check"]) if p.hooks.get("post_check") else None
+
+
 def check(text: str, regulated: str | None = ACTIVE) -> list[str]:
+    h = _hook()
+    if h is not None:                                   # e.g. YouTube: Title/Description/Chapters/Tags, not Hooks/Caption
+        return h.check(text, regulated)
     if regulated == ACTIVE:
         regulated = niche.active_id()
     s = sections(text)
@@ -165,6 +174,9 @@ def host_appears(text: str) -> bool:
 def name_warnings(text: str) -> list[str]:
     """WARN (never blocks): a post where the host appears carries the host's name as keywords (caption) and as hashtags
     (PLAYBOOK §6a, D-25): one of the profile's full host names in the caption and every host name hashtag."""
+    h = _hook()
+    if h is not None and hasattr(h, "warnings"):
+        return h.warnings(text)
     if not host_appears(text):
         return []
     prof = profile.current()
@@ -200,6 +212,23 @@ def run_script_check(path: Path) -> int:
     return subprocess.run(cmd).returncode
 
 
+def activate_for(file: str | Path, root: str = "", account: str = "") -> None:
+    """Make the file's own account profile active (host names, niche pack, D-27): from --root/--account, else from an
+    accounts/<a>/ part of the file's path. Without it, a checker run by the runner saw an empty profile and the host-name
+    WARN (PLAYBOOK §6a, D-25) never fired (E2E 28 Dec 2026)."""
+    import os
+    if account:
+        d = Path(root or os.environ.get("SMM_ROOT") or platforms.REPO) / "accounts" / account
+        if d.is_dir():
+            profile.activate(d)
+            return
+    parts = Path(file).resolve().parts
+    if "accounts" in parts:
+        i = len(parts) - 1 - parts[::-1].index("accounts")
+        if i + 1 < len(parts):
+            profile.activate(Path(*parts[:i + 2]))
+
+
 def main(argv: list[str]) -> int:
     pack = ACTIVE
     if "--niche" in argv:
@@ -209,11 +238,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2:
         print(__doc__)
         return 2
-    parts = Path(argv[1]).resolve().parts
-    if "accounts" in parts:                          # the account's own profile (host names, niche pack, D-27)
-        i = len(parts) - 1 - parts[::-1].index("accounts")
-        if i + 1 < len(parts):
-            profile.activate(Path(*parts[:i + 2]))
+    activate_for(argv[1])                            # the account's own profile (host names, niche pack, D-27)
     if "scripts" in Path(argv[1]).parts:
         return run_script_check(Path(argv[1]))
     problems = check(Path(argv[1]).read_text(encoding="utf-8"), regulated=pack)

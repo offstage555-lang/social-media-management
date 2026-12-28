@@ -208,7 +208,7 @@ HANDLED_DAYS = 30
 def handled_ids(ig: Path) -> set[str]:
     """Items a draft file (of the last 30 days) or sent.csv already covers."""
     ids = set()
-    cut = datetime.now().timestamp() - HANDLED_DAYS * 86400
+    cut = fileio.utcnow().timestamp() - HANDLED_DAYS * 86400
     for f in Path(ig).glob("community/IG_*.md"):
         if f.stat().st_mtime < cut:
             continue
@@ -311,7 +311,7 @@ def collect(root: Path, account: str, media_days: int = 30, max_media: int = 200
     env = load_env(root, account)
     if not (env.get("IG_USER_ID") and env.get("IG_ACCESS_TOKEN")):
         raise SystemExit("NEED IG_TOKEN: no Instagram token in .env (set_secret.py)")
-    t = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    t = (now or fileio.utcnow()).astimezone(timezone.utc)
     ig = Path(root) / "accounts" / account / "instagram"
     st_p = ig / "community" / "collect_state.json"
     st = _load_state(st_p)
@@ -421,7 +421,7 @@ def _log_sent(ig: Path, row: dict, dry: bool) -> None:
 def send(root: Path, account: str, dry_run: bool = False, now: datetime | None = None) -> dict:
     """Send each approved reply once, exactly as approved, inside Meta's windows. Nothing else is ever sent."""
     from smm import approval
-    t = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    t = (now or fileio.utcnow()).astimezone(timezone.utc)
     ig = Path(root) / "accounts" / account / "instagram"
     if (ig / "board" / "PAUSE").exists():
         return {"sent": 0, "skipped": ["PAUSE: sending is stopped (D-06)"]}

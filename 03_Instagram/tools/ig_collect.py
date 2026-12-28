@@ -63,7 +63,7 @@ def due_snapshots(hours_since_post, done):
 
 
 def utcnow():
-    return dt.datetime.now(dt.timezone.utc).replace(tzinfo=None)
+    return fileio.utcnow().replace(tzinfo=None)                     # the runner's clock (SMM_NOW), else the real one
 
 
 def acc_dir(account):

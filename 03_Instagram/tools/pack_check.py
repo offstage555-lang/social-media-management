@@ -26,6 +26,7 @@ def main():
     ap.add_argument("--niche", default="")
     a = ap.parse_args()
     text = Path(a.file).read_text(encoding="utf-8")
+    checker.activate_for(a.file, a.root, a.account)      # the account's host names and niche pack (D-27)
     fails = check(text, a.root, a.account, a.niche)
     for f in fails:
         print("FAIL", f)

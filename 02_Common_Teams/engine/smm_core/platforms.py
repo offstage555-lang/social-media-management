@@ -75,6 +75,7 @@ def load(folder: Path) -> Platform:
 
 
 _CACHE: dict = {}
+_BROKEN: dict = {}
 
 
 def discover(repo: Path | None = None) -> dict[str, Platform]:
@@ -82,13 +83,28 @@ def discover(repo: Path | None = None) -> dict[str, Platform]:
     repo = Path(repo or os.environ.get("SMM_CODE_ROOT") or REPO)
     key = str(repo)
     if key not in _CACHE:
-        found = {}
+        found, bad = {}, {}
         for d in sorted(repo.glob("[0-9][0-9]_*")):
             if (d / "platform.json").is_file():
-                p = load(d)
+                try:
+                    p = load(d)
+                    miss = [k for k in ("jobs", "tools") if p.built and not p.path(k).is_file()]
+                    if miss:
+                        raise ValueError(f"built: true but {', '.join(p.raw['team'][k] for k in miss)} missing")
+                except (ValueError, OSError, KeyError, TypeError) as e:
+                    bad[d.name] = str(e)[:200]          # a half-built team (e.g. YouTube in progress) never stops the others
+                    continue
                 found[p.id] = p
         _CACHE[key] = found
+        _BROKEN[key] = bad
     return dict(_CACHE[key])
+
+
+def broken(repo: Path | None = None) -> dict[str, str]:
+    """Folders whose platform.json could not be loaded: {folder: why} (CUE reports them; E2E 28 Dec 2026)."""
+    repo = Path(repo or os.environ.get("SMM_CODE_ROOT") or REPO)
+    discover(repo)
+    return dict(_BROKEN.get(str(repo), {}))
 
 
 def built(repo: Path | None = None) -> list[Platform]:

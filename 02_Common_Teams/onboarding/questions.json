@@ -72,8 +72,9 @@
     "section": "0. Account profile",
     "field": "Hosts (name | keywords | hashtags)"
    },
-   "required": false,
-   "example": "First Last | First Last, First | #FirstLast"
+   "required": true,
+   "example": "First Last | First Last, First | #FirstLast",
+   "note": "required (E2E 28 Dec 2026): a host-led show without its name keywords/hashtags loses D-25; 'none' is a valid answer"
   },
   {
    "id": "host_on_screen_default",
@@ -116,9 +117,10 @@
     "section": "0. Account profile",
     "field": "Niche rules pack"
    },
-   "required": false,
+   "required": true,
    "default": "default",
-   "choices_from": "niche_packs"
+   "choices_from": "niche_packs",
+   "note": "required (E2E 28 Dec 2026): a regulated niche (e.g. igaming) silently fell back to 'default' and lost its rules; an empty answer stores 'default'"
   },
   {
    "id": "audience_regions",
@@ -313,6 +315,20 @@
    "required": false
   },
   {
+   "id": "goal_90d",
+   "platform": "all",
+   "question": "Your 90-day goal, as one number (e.g. 1,000 followers, 500 watch hours, 30 leads or 10 guest requests)?",
+   "hint_hinglish": "Agle 90 din ka goal, ek number mein (jaise 1,000 followers, 500 watch hours, 30 leads)?",
+   "type": "text",
+   "store": "config:goal_90d",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "90-day goal"
+   },
+   "required": true
+  },
+  {
    "id": "ig_handle",
    "platform": "instagram",
    "question": "Instagram handle (with @)?",
@@ -390,14 +406,81 @@
   {
    "id": "yt_competitors",
    "platform": "youtube",
-   "question": "YouTube channels you watch as competitors, comma separated.",
-   "hint_hinglish": "Competitor YouTube channels, comma se.",
+   "question": "Competitor YouTube channel ids (UC..., from each channel's About > Share > Copy channel ID), comma separated.",
+   "hint_hinglish": "Competitor YouTube channel ids (UC...), comma se (channel > About > Share > Copy channel ID).",
    "type": "list",
    "store": "config:competitors.youtube",
    "sheet": {
     "tab": "Account Brief",
     "section": "0. Platform: youtube",
     "field": "YouTube competitors"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_sender",
+   "platform": "youtube",
+   "question": "Who uploads to YouTube: 'postiz' (default, D-20) or 'api' (YouTube Data API with publishAt; your yes needed, D-29)?",
+   "hint_hinglish": "YouTube par upload kaun kare: 'postiz' (default) ya 'api'?",
+   "type": "choice",
+   "choices": [
+    "postiz",
+    "api"
+   ],
+   "default": "postiz",
+   "store": "config:platforms.youtube.sender",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "YouTube sender"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_long_slot",
+   "platform": "youtube",
+   "question": "Fixed weekly slot for the long episode, e.g. 'Tue 18:30' (your timezone)?",
+   "hint_hinglish": "Lambi episode har hafte kis din aur time? jaise 'Tue 18:30'",
+   "type": "text",
+   "store": "config:platforms.youtube.long_slot",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "Long video slot"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_default_privacy",
+   "platform": "youtube",
+   "question": "Default privacy for new uploads: public, unlisted or private?",
+   "hint_hinglish": "Naye video by default: public, unlisted ya private?",
+   "type": "choice",
+   "choices": [
+    "public",
+    "unlisted",
+    "private"
+   ],
+   "default": "public",
+   "store": "config:platforms.youtube.default_privacy",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "Default privacy"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_channel_id",
+   "platform": "youtube",
+   "question": "YouTube channel id (UC..., Studio > Settings > Channel > Advanced), or Enter to fill later.",
+   "hint_hinglish": "YouTube channel id (UC...), ya Enter.",
+   "type": "text",
+   "store": "config:platforms.youtube.channel_id",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "Channel id"
    },
    "required": false
   },
