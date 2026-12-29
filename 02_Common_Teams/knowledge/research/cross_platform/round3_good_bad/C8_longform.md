@@ -1,4 +1,7 @@
 # C8: Long-form YouTube, first 30-60 s, retention curves, podcast episode intros, re-edit case studies
+
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
 Agent 8, round 3, 23 Dec 2026. Method: owner's Chrome, own tab, videos muted, transcripts read via the YouTube transcript panel.
 
 ## Notes (raw, per video)

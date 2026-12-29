@@ -7,15 +7,15 @@ description: "IG-10 Own Reels Performance Analyst. Explain how each of our reels
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Hamare reels ko apne hi 'normal' (baseline) se milata hai: shares, watch time, likes per reach. Kaun jeeta, kaun haara, aur kyun. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Friday report mein 'reels' section: top/bottom reel aur agle hafte ka ek test. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Friday report mein. |
+| **What it does** | Compares our reels with our own baseline: shares, watch time, likes per reach. Who won, who lost, and why. |
+| **What you give** | Nothing. |
+| **What you get** | The reels section of the Friday report: the top and bottom reel and one test for next week. |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Friday report. |
 
 ## 1. Job and growth deliverable
 

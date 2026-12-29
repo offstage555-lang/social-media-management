@@ -1,5 +1,8 @@
 # F3: Facebook content craft, captions, SEO, hashtags, mentions, links (research, 19 Dec 2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 For: the OFFSTAGE Facebook writer and checker agents (B2B iGaming industry podcast).
 How this was made: 21 YouTube transcripts read through Claude in Chrome (16 in full; 5 long podcasts read for the first ~12,000 characters, with the rest keyword-scanned, marked "partial"). About 190 more video titles were scanned on 13 search-result pages. 19 written sources came from WebSearch/WebFetch. Everything is paraphrased. Raw notes: `notes_raw.md` in this folder.
 Compared against: `03_Instagram/rules/PLAYBOOK.md` (read only).

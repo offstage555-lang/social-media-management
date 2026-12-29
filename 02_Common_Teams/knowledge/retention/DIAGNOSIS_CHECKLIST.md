@@ -88,7 +88,7 @@ Ask in this order. Stop at the first "no" in A1: a weak topic is not fixed by ed
 
 | # | Question | Fix | Rules |
 |---|---|---|---|
-| A41 | Stranger test: makes sense with no OFFSTAGE context, needs under 60-90 s of setup? | Re-cut or drop the clip | RR-84 |
+| A41 | Stranger test: makes sense with no context about the show, needs under 60-90 s of setup? | Re-cut or drop the clip | RR-84 |
 | A42 | Length earned by the story (30-60 s default, IG target 45-60 s; 60-90 s strong story only), not padded? | Trim to the complete exchange | RR-87 |
 | A43 | Mirror test: next to our best clip in the same format, would a stranger stop for this one? | Don't post; re-cut first | RR-144, HOOK_BANK T10 |
 | A44 | Never list clear (fake engagement, frankenbites, gambling words, logo first, fake loops, AI people)? | Fix before anything else | Never list |

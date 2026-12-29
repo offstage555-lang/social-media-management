@@ -7,15 +7,15 @@ description: "IG-28 Timing Analyst. Find the best days and times to post each fo
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har format ke liye post karne ka best time (account time). 100 followers se pehle default times. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Calendar mein times; mahine mein ek baar badlav ho to report mein. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Monthly report. |
+| **What it does** | The best time to post each format (account time). Default times before 100 followers. |
+| **What you give** | Nothing. |
+| **What you get** | Times in the calendar; a monthly change in the report. |
+| **Your approval** | Not needed. |
+| **When you hear** | Monthly report. |
 
 ## 1. Job and growth deliverable
 

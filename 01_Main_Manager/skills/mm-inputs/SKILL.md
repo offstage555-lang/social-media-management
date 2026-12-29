@@ -33,7 +33,7 @@ The Rulebook tab is the owner's law for this account. Read every Active clause a
 Whenever the owner states a rule, preference, limit or "it should be like this" in chat:
 1. Turn it into one clear clause (one rule per clause, the owner's meaning, plain words).
 2. Tell the owner in the same reply, before or as you write it, exactly:
-   `Rulebook mein likh raha hoon - C-nn (<Area>): <rule>`
+   `Writing it into the Rulebook - C-nn (<Area>): <rule>`
 3. Write it in BOTH layers: the one-line pointer with `input_master.py rule --area "<Area>" --rule "<one line>" --why "<owner's intent>"`, and the full clause for agents in `02_Common_Teams/core_rules/OWNER_RULEBOOK.md` (see mm-owner-voice).
 4. If it changes an existing clause, write a new clause with `--replaces C-xx` (the old one is marked Replaced, never deleted) and say so: `C-xx badal raha hoon -> C-nn`.
 5. If a new rule conflicts with another clause or a platform rule, say so and ask which wins before writing.
@@ -55,7 +55,7 @@ The only path:
    Also give `--creator`, `--platform`, `--found-in` (Competitor / Content source / Owner input / Trend search) and `--format`.
 3. Show it to the owner in chat in the same three parts (what, how we make ours, why), with the link, and wait.
 4. Record the answer with `decide --id IDEA-000n --status ...`:
-   - "Approved" (yes, kar sakte hain): the sync copies it to References. Only now is it a reference.
+   - "Approved" (yes, we may use it): the sync copies it to References. Only now is it a reference.
    - "Changes asked": note what they want in `--comment`, revise the proposal, ask again.
    - "Rejected": note why in `--comment`, and learn from it (do not propose the same thing again).
    The owner can also change the Status in the sheet; the result is the same.

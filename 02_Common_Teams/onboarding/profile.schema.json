@@ -81,6 +81,21 @@
     "item"
    ]
   },
+  "sleep_guard": {
+   "type": "object",
+   "description": "D-31: keep the PC awake in the posting window; hand posts to Postiz only while it is kept awake; take future posts back before sleep",
+   "properties": {
+    "keep_awake": {
+     "type": "boolean"
+    },
+    "hold_handoff": {
+     "type": "boolean"
+    },
+    "pre_sleep_hold": {
+     "type": "boolean"
+    }
+   }
+  },
   "episode_link": {
    "type": "object",
    "properties": {
@@ -188,6 +203,11 @@
   "posting_window": "10:00-23:00",
   "posts_per_day": 16,
   "approval_mode": "pack",
+  "sleep_guard": {
+   "keep_awake": true,
+   "hold_handoff": true,
+   "pre_sleep_hold": true
+  },
   "episode_link": {
    "destination": "",
    "url": ""

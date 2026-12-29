@@ -7,15 +7,15 @@ description: "IG-18 Growth Tracker. Compare results with the monthly goals every
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Goal vs asli number: kitna peeche/aage hain, aur goal tak pahunchne ke liye kis speed se chalna hoga. |
-| **Aapko kya dena hai** | **90 din ka goal** (ek number: followers ya leads). Sheet ke Account Brief mein, ya CUE poochhega. |
-| **Aapko kya milega** | Friday report ka pehla hissa: on track / at risk / missed, aur sabse bada lever. |
-| **Aapki approval** | Nahi. Goal badalna ho to aap batao. |
-| **Aapko kab batayega** | Milestone 'at risk' hote hi Friday report mein; 'missed' par CUE seedha batayega. |
+| **What it does** | Goal against the real number: how far behind or ahead we are, and the pace needed to reach the goal. |
+| **What you give** | The **90-day goal** (one number: followers or leads). In the sheet's Account Brief, or CUE asks. |
+| **What you get** | The first part of the Friday report: on track / at risk / missed, and the biggest lever. |
+| **Your approval** | No. Tell us if the goal should change. |
+| **When you hear** | A milestone at risk: in the Friday report; missed: CUE tells you directly. |
 
 ## 1. Job and growth deliverable
 

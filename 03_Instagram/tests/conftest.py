@@ -23,4 +23,5 @@ def _hermetic(monkeypatch):
     # The just-in-time hand-off (D-24, default 90 min) is tested in test_verify_pc.py with this unset; the older tests
     # schedule posts hours ahead to test other things, so for them the horizon is wide open.
     monkeypatch.setenv("SMM_HORIZON_MIN", "1000000")
+    monkeypatch.setenv("SMM_SLEEP_GUARD", "off")             # D-31: no keep-awake process from a test (tests turn it on)
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)

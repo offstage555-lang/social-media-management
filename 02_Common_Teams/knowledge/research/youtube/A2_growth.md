@@ -1,5 +1,8 @@
 # A2 - YouTube growth playbook research: small to big (2025-2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research agent A2 for OFFSTAGE (a B2B iGaming industry interview podcast: payments, licensing, markets, operators). Research date: 19 Dec 2026.
 Method: I read transcripts in Harsh's Chrome (my own tab, closed at the end) and scanned YouTube search results (titles, views, dates). I added two written data studies found with WebSearch/WebFetch (Buffer timing study, vidIQ first-10-videos study). Everything is paraphrased. Timestamps are approximate (the transcript shows a marker every ~25 lines).
 Count: 21 videos read in full, 1 read in part (V22), about 150 titles scanned across 12 searches.

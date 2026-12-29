@@ -49,6 +49,7 @@ def test_cli_gets_the_agents_own_tools(acc, monkeypatch):
         return P()
     monkeypatch.setattr(runner.shutil, "which", lambda n: "/usr/bin/claude" if n == "claude" else None)
     monkeypatch.setattr(runner.subprocess, "run", fake_run)
+    monkeypatch.setattr(runner, "run_agent", lambda a, jid, cmd, timeout, env: fake_run(cmd))   # the agent's own process group
     runner.run_ai(job("first-audit"), acc, runner.now_ist("2026-12-21T09:30:00+05:30"), fake=False)
     cmd = seen["cmd"]
     assert cmd[cmd.index("--tools") + 1] == runner.agent_tools("auditor") == "Read,Glob,Grep,Write,Bash"

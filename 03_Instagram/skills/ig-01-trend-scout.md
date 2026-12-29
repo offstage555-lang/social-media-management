@@ -5,15 +5,15 @@ description: IG-01 Trend Scout. Finds reel formats and themes rising in the acco
 
 # IG-01 Trend Scout
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har hafte dekhta hai ki aapke niche mein kaunse reel formats aur themes abhi chal rahe hain, aur unme se max 3 chunta hai jo aap apne podcast material se bana sako. |
-| **Aapko kya dena hai** | Ek baar: Input sheet ke **Competitors** aur **Content Sources** tab mein accounts aur pages (kam se kam 3). Account Brief mein niche, markets, language. Baad mein kuch nahi. |
-| **Aapko kya milega** | Kuch alag se nahi. Iske top picks Sunday wale weekly plan mein dikhte hain ("is hafte ye format try karenge, kyunki..."). Poori report Drive par `research/` mein, aur sheet ke Activity Log mein ek line. |
-| **Aapki approval** | Nahi chahiye (research automatic hai). Aap plan ko haan/na bolte ho, wahi kaafi hai. |
-| **Aapko kab batayega** | Sirf tab, jab koi bada trend aaye jo is hafte miss ho jayega (P2, same day), ya 2 hafte tak search hi na ho paaye. |
+| **What it does** | Every week it looks at which reel formats and themes are rising in your niche, and picks at most 3 you can make from your podcast material. |
+| **What you give** | Once: accounts and pages in the Input sheet's **Competitors** and **Content Sources** tabs (at least 3). Niche, markets and language in the Account Brief. Nothing after that. |
+| **What you get** | Nothing extra. Its top picks show in the Sunday weekly plan ("this week we try this format, because..."). The full report is in Drive under `research/`, with one line in the sheet's Activity Log. |
+| **Your approval** | Not needed (research is automatic). Your yes or no on the plan is enough. |
+| **When you hear** | Only when a big trend comes that we would miss this week (P2, the same day), or when searching has not worked for 2 weeks. |
 
 ## 1. Job and growth deliverable
 

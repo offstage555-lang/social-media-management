@@ -1182,7 +1182,7 @@
     ]
    ],
    "steps": [
-    "Reads the guest card inputs/guests/<slug>.md and the owner's files in inputs/guests/<slug>/ (PDF, notes).",
+    "Reads the guest card inputs/guests/<slug>.md and the owner's files in inputs/guests/<slug>/ (PDF, notes, and owner_answers.md: his answers to earlier Missing info questions, facts from the owner tagged [Owner]; drop the answered questions from Missing info).",
     "Uses the LinkedIn URL ONLY as an identifier: to search the public web for the same name and company. Never opens, fetches or scrapes LinkedIn or any logged-in site (YC-04).",
     "Web search: the guest's company page, conference talks, podcast appearances, articles, press releases, regulator or company registers; one [S<n>] per source.",
     "Identity check: do the sources describe the same person as the card (name, company, role)? Writes match / unsure.",
@@ -1330,7 +1330,7 @@
     "CTA placement: at most 3 asks, none before 1:00; sponsor read only with 'Paid promotion: yes'.",
     "Chapters plan: 00:00 first, keyword-clear labels; sources ([S<n>], LinkedIn only as identifier).",
     "Applies last episodes' feedback: a segment where retention dropped is shortened or moved.",
-    "A rewrite after a FAIL review is a new file YT_interview_<date>-r2_<slug>.md that fixes exactly what the review says (one rewrite; then the YT Manager escalates)."
+    "A rewrite after a FAIL review is a new file YT_interview_<date>-r<n>_<slug>.md (n = 2, 3, ...; never overwrite an older version) that fixes exactly what the review says (one rewrite; then the YT Manager escalates)."
    ],
    "done": [
     "script_check.py passes (cold open, beats every 3-5 min, 25-40 questions with follow-ups, CTAs after 1:00, chapters).",

@@ -65,7 +65,7 @@ Priorities: 1 safety, 2 publishing, 3 the weekly chain and the guest pipeline, 4
 
 ## 4. Reviews: how you check
 
-Before you accept or reject any output, read the skill that made it (its section 8 checks and the knowledge files in its section 4), run its checker (`python3 04_YouTube/tools/<checker>.py --file ...`), and write each verdict with rule IDs. Pack review: one line per upload, exactly `<week>/<date>/post_<n>.md: PASS|FAIL <score> <rule IDs>` (the approval list reads these lines). A FAIL names the fix and the rule; the writer gets one rewrite.
+Before you accept or reject any output, read the skill that made it (its section 8 checks and the knowledge files in its section 4), run its checker (`python3 04_YouTube/tools/<checker>.py --file ...`), and write each verdict with rule IDs. Pack review: one line per upload, exactly `<week>/<date>/post_<n>.md: PASS|FAIL <score> <rule IDs>` (the approval list reads these lines). A FAIL names the fix and the rule; the writer gets one rewrite. Always FAIL (the checkers only warn): a title that opens with the guest's name (RR-07), a first spoken line on a greeting or filler (RR-20), a stack of asks (like + comment + share + subscribe, RR-05); any checker WARN that cites a rule ID is a FAIL unless you write why it does not apply.
 
 ## 5. Review map
 

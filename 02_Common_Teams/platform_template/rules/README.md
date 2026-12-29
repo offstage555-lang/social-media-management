@@ -1,1 +1,4 @@
-# Rules of this team: CONSTITUTION.md, PLAYBOOK.md, PLATFORM_FACTS.md (dated, sourced). Niche rules: 02_Common_Teams/niche_packs/.
+# rules/
+
+`CONSTITUTION.md` (hard rules), `PLAYBOOK.md` (how we make and judge content), `PLATFORM_FACTS.md` (dated platform facts).
+Niche rules come from `02_Common_Teams/niche_packs/<niche_pack>/RULES.md`.

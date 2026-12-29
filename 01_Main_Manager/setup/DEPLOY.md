@@ -78,7 +78,7 @@ python3 01_Main_Manager/setup/set_secret.py --account <name>
 | `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN` | step 5 (`setup_tools` runs `input_master.py init`, which writes the token) |
 | `YOUTUBE_API_KEY` (optional) | Google Cloud console, YouTube Data API v3 (free quota) |
 
-The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Dikkat.
+The token is refreshed every week by the runner (`tools/refresh_token.py`), which writes the new token to this local `.env` (D-15). CUE's report warns 7 days before expiry (from `board/token.json`), and a failed refresh shows as "token" in Problems.
 
 ## 4. Posting window and slots (Postiz, D-20, D-24)
 
@@ -94,7 +94,7 @@ Every scheduled post goes through Postiz via `tools/postiz_publish.py`. `smm.run
 Change `window` / `per_day` (max 16) per account, or give your own `"slots": {"instagram": ["10:00", "13:00", ...]}` (kept
 inside the window). A post with a `Publish at: YYYY-MM-DD HH:MM` line uses that time (it must be inside the window); otherwise the next free slot in
 the window. Posts are handed to Postiz **just in time**, about 90 minutes before their slot (`"horizon_min"`, at least 75), so
-the report says "line mein hain" for approved posts that wait for their hand-off; at hand-off the yes must still be valid at the
+the report says "approved post(s) in line" for approved posts that wait for their hand-off; at hand-off the yes must still be valid at the
 slot time. When the PC was off at a slot, that post moves to the next free slot inside the window when the PC wakes (only
 while your yes is valid; never two at one slot) and CUE's report lists what moved (`INSTALL_GUIDE.md` 0.0). Approved posts are uploaded and scheduled
 within the hour; Postiz posts them (decision D-14). You never press publish. Do not schedule our posts by hand in Postiz.
@@ -151,13 +151,13 @@ python3 -m smm.runner report --account <name>
   <key>Label</key><string>com.smm.<name></string>
   <key>WorkingDirectory</key><string>/Users/<you>/social-media-management/03_Instagram</string>
   <key>ProgramArguments</key><array>
-    <string>/usr/bin/python3</string><string>-m</string><string>smm.runner</string>
+    <string>/usr/bin/python3</string><string>-m</string><string>smm.cue</string>
     <string>tick</string><string>--account</string><string><name></string>
   </array>
   <key>EnvironmentVariables</key><dict><key>PATH</key><string>/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin</string></dict>
   <key>StartCalendarInterval</key><dict><key>Minute</key><integer>2</integer></dict>
-  <key>StandardOutPath</key><string>/Users/<you>/social-media-management/accounts/<name>/instagram/logs/tick.log</string>
-  <key>StandardErrorPath</key><string>/Users/<you>/social-media-management/accounts/<name>/instagram/logs/tick.err</string>
+  <key>StandardOutPath</key><string>/Users/<you>/social-media-management/accounts/<name>/logs/tick.log</string>
+  <key>StandardErrorPath</key><string>/Users/<you>/social-media-management/accounts/<name>/logs/tick.err</string>
 </dict></plist>
 ```
 
@@ -168,8 +168,8 @@ launchctl start com.smm.<name>                       # one tick now; check logs/
 
 Use the python that has `smm` installed (`which python3` after `pip install -e .`) and make sure `claude` is on that PATH.
 launchd runs a missed hour when the Mac wakes; `board/tick.lock` stops two ticks overlapping. A cron line works too:
-`2 * * * * cd /Users/<you>/social-media-management/03_Instagram && python3 -m smm.runner tick --account <name> >> ../accounts/<name>/instagram/logs/tick.log 2>&1`.
-While the Mac sleeps or is off nothing runs (D-24); CUE's report says "Runner N ghante se nahi chala". When it wakes: posts whose
+`2 * * * * cd /Users/<you>/social-media-management/03_Instagram && python3 -m smm.cue tick --account <name> >> ../accounts/<name>/logs/tick.log 2>&1`.
+While the Mac sleeps or is off nothing runs (D-24); CUE's report says "The runner has not run for N hours". When it wakes: posts whose
 Postiz slot passed get the next free slots inside the window, a missed weekly job runs once, and the report says which posts
 moved. Suggested (not forced): System Settings > Battery > Options > "Prevent automatic sleeping on power adapter when the
 display is off". Only one runner per account: do not also turn on the cloud task. The cloud task is optional and also needs the
@@ -179,7 +179,7 @@ Mac on (Postiz lives on it): `CLOUD_TASK_PROMPT.md` (read its token caveat first
 
 CUE shows the day's pack (bulk approval is the policy, D-23): say yes to the whole list in chat and CUE runs
 `python3 -m smm.approve --account <name> yes --pack <pack id>` (each post still gets its own row and sha256; say no to any single
-post, or leave it out, and CUE records that too). Within the hour it is scheduled in Postiz at its slot; check it once in Postiz's calendar. After the slot, CUE's report says "live" (or shows Instagram's error in Dikkat).
+post, or leave it out, and CUE records that too). Within the hour it is scheduled in Postiz at its slot; check it once in Postiz's calendar. After the slot, CUE's report says "live" (or shows Instagram's error in Problems).
 
 ## Stop at any time
 

@@ -29,11 +29,11 @@ report it. Never print an environment variable's value.
 4. cd .. && python3 01_Main_Manager/setup/state_sync.py --account <ACCOUNT> push
 5. cd 03_Instagram && ../.venv/bin/python -m smm.runner report --account <ACCOUNT>
 Never post, send, reply or publish anything yourself; only the runner's publisher sends, and only approved versions.
-Report in 3 lines: jobs done, items waiting for the owner (with IDs), alerts (the report's Dikkat part).
+Report in 3 lines: jobs done, items waiting for the owner (with IDs), alerts (the report's Problems part).
 ```
 
 Notes
-- The weekly token refresh cannot rewrite this task's environment: the report's "cloud task ke environment mein naya value"
+- The weekly token refresh cannot rewrite this task's environment: the report's "put a new value into the cloud task's environment"
   line tells the owner to copy the new token (`set_secret.py --account <ACCOUNT> --show-cloud-update`). A Page or Business
   System User token never expires and avoids that.
 - Comment/DM drafts and the collected text are personal data and are not pushed to the state repo unless the owner sets
@@ -47,7 +47,7 @@ Notes
   archive folder), or use a server for heavy video volume: a session that downloads several GB an hour is slow.
 - Two writers at once (this task and a CUE chat session) do not lose rows: `state_sync.py` keeps a `.gitattributes`
   (`*.csv merge=union`, `*.json merge=smm-json`, a key-wise merge), retries a refused push 3 times, and on a final failure
-  exits 1 and writes `board/sync_conflict.json` (a Dikkat line in the report). Before every Postiz create the sender also
+  exits 1 and writes `board/sync_conflict.json` (a Problems line in the report). Before every Postiz create the sender also
   looks for the same post in Postiz, so a lost log row never sends a post twice (H1, H2).
 - The cloud session installs only what its extras ask for (`--extras youtube`): the media tools of `team/tools.json`
   (Whisper, OpenCV, Playwright ...) show as `n/a` there unless `media` is in `--extras` (M1).

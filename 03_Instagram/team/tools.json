@@ -162,9 +162,9 @@
    ],
    "login": {
     "steps": [
-     "Terminal mein `claude` chalao.",
-     "Browser khulega: apne Claude account se login karo (Pro/Max plan).",
-     "Login ho jaaye to `/exit` likho."
+     "Run `claude` in a terminal.",
+     "A browser opens: sign in with your Claude account (Pro/Max plan).",
+     "When you are signed in, type `/exit`."
     ],
     "link": "https://claude.ai/login",
     "secrets": [],
@@ -1278,9 +1278,9 @@
    ],
    "login": {
     "steps": [
-     "Google Drive app kholo (Applications).",
-     "Apne Google account se sign in karo.",
-     "Drive ka INPUT folder 'Stream' ya 'Mirror' mode mein dikhna chahiye."
+     "Open the Google Drive app (Applications).",
+     "Sign in with your Google account.",
+     "Drive's INPUT folder must show in 'Stream' or 'Mirror' mode."
     ],
     "link": "https://www.google.com/drive/download/",
     "secrets": [],
@@ -1366,9 +1366,9 @@
    ],
    "login": {
     "steps": [
-     "Setup khud Drive ke INPUT folders dhoondhega aur dikhayega (Mac: Drive for Desktop; Linux server: rclone copy, INSTALL_GUIDE.md).",
-     "Sahi ho to 'y' likho; warna folder ka path paste karo.",
-     "Finished clips (aapke model se kate hue) INPUT/02_EDITED mein aate hain; platform ke hisaab se subfolder bhi chalega (02_EDITED/instagram)."
+     "Setup finds and shows Drive's INPUT folders itself (Mac: Drive for Desktop; Linux server: rclone copy, INSTALL_GUIDE.md).",
+     "If it is right, type 'y'; else paste the folder's path.",
+     "Finished clips (cut by your own model) arrive in INPUT/02_EDITED; a per-platform subfolder works too (02_EDITED/instagram)."
     ],
     "link": "https://drive.google.com",
     "link_linux": "https://rclone.org/drive/",
@@ -1473,12 +1473,12 @@
    ],
    "login": {
     "steps": [
-     "Meta app (D-01) kholo: developers.facebook.com > My Apps > apna app.",
-     "Tools > Graph API Explorer: apna app chuno, 'Get User Access Token'.",
-     "Permissions tick karo: instagram_basic, instagram_manage_insights, instagram_manage_comments, instagram_manage_messages, pages_show_list, pages_read_engagement, business_management.",
-     "Generate Token, phir Access Token Debugger mein 'Extend Access Token' (60 din wala).",
-     "Instagram account ID: Explorer mein `me/accounts?fields=instagram_business_account` chalao; woh number IG_USER_ID hai.",
-     "Neeche hidden prompt mein token aur ID paste karo (screen par nahi dikhega)."
+     "Open the Meta app (D-01): developers.facebook.com > My Apps > your app.",
+     "Tools > Graph API Explorer: choose your app, 'Get User Access Token'.",
+     "Tick the permissions: instagram_basic, instagram_manage_insights, instagram_manage_comments, instagram_manage_messages, pages_show_list, pages_read_engagement, business_management.",
+     "Generate Token, then 'Extend Access Token' in the Access Token Debugger (the 60-day one).",
+     "Instagram account ID: run `me/accounts?fields=instagram_business_account` in the Explorer; that number is IG_USER_ID.",
+     "Paste the token and the ID into the hidden prompt below (nothing shows on screen)."
     ],
     "link": "https://developers.facebook.com/tools/explorer/",
     "secrets": [
@@ -1521,10 +1521,10 @@
    ],
    "login": {
     "steps": [
-     "developers.facebook.com > apna app > App Review > Permissions and Features.",
-     "Request karo: 'Instagram Public Content Access' (hashtag search), 'instagram_manage_messages' (DMs), 'instagram_manage_comments' (replies, private replies).",
-     "Har ek ke liye use-case likho: 'own brand account: read hashtag top/recent media for research; reply to our own comments and DMs after owner approval' aur screencast upload karo.",
-     "Approve hone par naya token banao (meta-graph step) taaki nayi permissions token mein aa jaayein."
+     "developers.facebook.com > your app > App Review > Permissions and Features.",
+     "Request: 'Instagram Public Content Access' (hashtag search), 'instagram_manage_messages' (DMs), 'instagram_manage_comments' (replies, private replies).",
+     "For each one write the use case: 'own brand account: read hashtag top/recent media for research; reply to our own comments and DMs after owner approval', and upload a screencast.",
+     "Once approved, make a new token (the meta-graph step) so the new permissions are in the token."
     ],
     "link": "https://developers.facebook.com/apps/",
     "secrets": [],
@@ -1559,10 +1559,10 @@
    ],
    "login": {
     "steps": [
-     "Browser mein Postiz kholo (http://localhost:4007 ya aapka https://postiz.<domain>).",
-     "Pehla sign up = admin account (email + password; password sirf Postiz mein, chat mein kabhi nahi). Uske baad naya sign up band hai (DISABLE_REGISTRATION=true).",
-     "Postiz mein Settings > Public API: API key copy karo (verify on install: menu ka naam version ke saath badal sakta hai).",
-     "Neeche hidden prompt mein POSTIZ_API_URL = http://localhost:4007/api/public/v1 aur POSTIZ_API_KEY paste karo."
+     "Open Postiz in a browser (http://localhost:4007 or your https://postiz.<domain>).",
+     "The first sign-up is the admin account (email + password; the password only in Postiz, never in chat). After it new sign-ups are closed (DISABLE_REGISTRATION=true).",
+     "In Postiz, Settings > Public API: copy the API key (check at install: the menu name may change between versions).",
+     "Paste POSTIZ_API_URL = http://localhost:4007/api/public/v1 and POSTIZ_API_KEY into the hidden prompt below."
     ],
     "link": "http://localhost:4007",
     "secrets": [
@@ -1600,11 +1600,11 @@
    ],
    "login": {
     "steps": [
-     "Free, no domain: Tailscale Funnel. `brew install --cask tailscale`, sign in, admin console mein MagicDNS + HTTPS Certificates on, phir `tailscale funnel --bg 4007` (pehli baar ek link aata hai: Funnel allow karo). Address: https://<mac>.<tailnet>.ts.net (Mac ka naam baad mein mat badlo).",
-     "Stable (apna domain): Cloudflare Tunnel: `brew install cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create postiz`, `cloudflared tunnel route dns postiz postiz.<domain>`, config mein service http://localhost:4007, `cloudflared service install`.",
-     "Quick tunnel (trycloudflare.com) sirf test ke liye: har restart par URL badalta hai, OAuth toot jaata hai.",
-     "Phir 03_Instagram se: `python3 -m smm.postiz_stack set-url https://<address>` aur `python3 -m smm.postiz_stack up` (INSTALL_GUIDE.md section 7).",
-     "Ab `python3 -m smm.postiz_stack callbacks` jo URLs dikhaye, wahi developer apps mein redirect URI banenge. Mac har slot par jaga hona chahiye."
+     "Free, no domain: Tailscale Funnel. `brew install --cask tailscale`, sign in, turn on MagicDNS + HTTPS Certificates in the admin console, then `tailscale funnel --bg 4007` (the first time a link appears: allow Funnel). Address: https://<mac>.<tailnet>.ts.net (do not rename the Mac later).",
+     "Stable (your own domain): Cloudflare Tunnel: `brew install cloudflared`, `cloudflared tunnel login`, `cloudflared tunnel create postiz`, `cloudflared tunnel route dns postiz postiz.<domain>`, service http://localhost:4007 in the config, `cloudflared service install`.",
+     "Quick tunnel (trycloudflare.com) for tests only: the URL changes at every restart and OAuth breaks.",
+     "Then, from 03_Instagram: `python3 -m smm.postiz_stack set-url https://<address>` and `python3 -m smm.postiz_stack up` (INSTALL_GUIDE.md section 7).",
+     "The URLs that `python3 -m smm.postiz_stack callbacks` shows are the redirect URIs for the developer apps. The PC must be awake at every slot (the sleep guard, D-31, keeps it awake in the posting window)."
     ],
     "link": "https://tailscale.com/docs/features/tailscale-funnel",
     "secrets": []
@@ -1646,11 +1646,11 @@
    ],
    "login": {
     "steps": [
-     "developers.facebook.com > My Apps > Create App: business portfolio chuno, use case 'Other', type Business (wahi D-01 app bhi chalega).",
-     "'Facebook Login for Business' add karo; Valid OAuth Redirect URI: <Postiz public URL>/integrations/social/instagram (exact: `python3 -m smm.postiz_stack callbacks`).",
-     "Advanced permissions maango: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement, business_management.",
-     "App Review + Business Verification: Meta ko HAFTE lag sakte hain. Aaj hi shuru karo. Tab tak apna account app ka tester/admin ho to post ho jayega.",
-     "App settings > Basic se App ID aur App Secret: setup hidden prompt mein poochega (Postiz ke stack.env mein jaata hai, repo mein nahi)."
+     "developers.facebook.com > My Apps > Create App: choose the business portfolio, use case 'Other', type Business (the D-01 app works too).",
+     "Add 'Facebook Login for Business'; Valid OAuth Redirect URI: <Postiz public URL>/integrations/social/instagram (exact: `python3 -m smm.postiz_stack callbacks`).",
+     "Ask for advanced permissions: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement, business_management.",
+     "App Review + Business Verification: Meta can take WEEKS. Start today. Until then posting works when your own account is a tester/admin of the app.",
+     "App ID and App Secret from App settings > Basic: setup asks for them in a hidden prompt (they go to Postiz's stack.env, never the repo)."
     ],
     "link": "https://developers.facebook.com/apps/",
     "secrets": [],
@@ -1696,9 +1696,9 @@
    ],
    "login": {
     "steps": [
-     "Postiz mein 'Add Channel' > Instagram (Facebook Business) > Meta login, apna Page aur Instagram account chuno.",
-     "Postiz Settings mein channel ke posting times (time table) set karo agar slots postiz.json mein nahi diye (find-slot unhi times ko use karta hai).",
-     "Setup khud channel list dikhayega; Instagram wala id type karo (shown, not a secret)."
+     "In Postiz: 'Add Channel' > Instagram (Facebook Business) > Meta login, choose your Page and Instagram account.",
+     "Set the channel's posting times (time table) in Postiz Settings when postiz.json has no slots (find-slot uses those times).",
+     "Setup shows the channel list; type the Instagram one's id (shown, not a secret)."
     ],
     "link": "http://localhost:4007",
     "secrets": [],
@@ -1738,11 +1738,11 @@
    ],
    "login": {
     "steps": [
-     "console.cloud.google.com: naya project; OAuth consent screen (External) banao; khud ko test user add karo.",
+     "console.cloud.google.com: a new project; create the OAuth consent screen (External); add yourself as a test user.",
      "APIs enable: YouTube Data API v3, YouTube Analytics API, YouTube Reporting API.",
      "Credentials > OAuth client ID > Web application; Authorized redirect URI: <Postiz public URL>/integrations/social/youtube.",
-     "Upload scope ke liye Google verification HAFTON le sakta hai (unverified app ke videos private lock ho sakte hain): jaldi shuru karo.",
-     "Client ID aur Secret setup hidden prompt mein (stack.env)."
+     "Google's verification for the upload scope can take WEEKS (an unverified app's videos may be locked private): start early.",
+     "Client ID and Secret in setup's hidden prompt (stack.env)."
     ],
     "link": "https://console.cloud.google.com/apis/credentials",
     "secrets": [],
@@ -1783,9 +1783,9 @@
    ],
    "login": {
     "steps": [
-     "Wahi Meta app; Facebook Login for Business redirect URI: <Postiz public URL>/integrations/social/facebook.",
+     "The same Meta app; Facebook Login for Business redirect URI: <Postiz public URL>/integrations/social/facebook.",
      "Permissions: pages_show_list, business_management, pages_manage_posts, pages_manage_engagement, pages_read_engagement, read_insights.",
-     "App Mode Live karo (Development mode mein posts sirf app roles ko dikhte hain). App Review hafton le sakta hai."
+     "Set App Mode to Live (in Development mode posts show only to app roles). App Review can take weeks."
     ],
     "link": "https://developers.facebook.com/apps/",
     "secrets": [],
@@ -1826,11 +1826,11 @@
    ],
    "login": {
     "steps": [
-     "linkedin.com/developers/apps: app banao, apne LinkedIn Page se verify karo.",
-     "Products: Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, Advertising API (form bharna padta hai; iske bina token refresh nahi hota). Company Page posting ke liye Community Management API access bhi maango.",
-     "Auth tab redirect URLs: <Postiz public URL>/integrations/social/linkedin aur /integrations/social/linkedin-page.",
-     "Access approval mein din/hafte lag sakte hain: jaldi shuru karo.",
-     "Client ID aur Secret setup hidden prompt mein (stack.env)."
+     "linkedin.com/developers/apps: create an app and verify it with your LinkedIn Page.",
+     "Products: Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, Advertising API (it needs a form; without it the token does not refresh). For Company Page posting also ask for Community Management API access.",
+     "Auth tab redirect URLs: <Postiz public URL>/integrations/social/linkedin and /integrations/social/linkedin-page.",
+     "Access approval can take days or weeks: start early.",
+     "Client ID and Secret in setup's hidden prompt (stack.env)."
     ],
     "link": "https://www.linkedin.com/developers/apps",
     "secrets": [],
@@ -1869,9 +1869,9 @@
    ],
    "login": {
     "steps": [
-     "01_Main_Manager/input_master/SETUP_INPUT_MASTER.md follow karo: sheet copy, Extensions > Apps Script mein InputMaster.gs paste.",
-     "Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) > Deploy, Google login allow karo.",
-     "Web app URL (/exec par khatam) neeche paste karo; setup khud init chalayega."
+     "Follow 01_Main_Manager/input_master/SETUP_INPUT_MASTER.md: copy the sheet, paste InputMaster.gs into Extensions > Apps Script.",
+     "Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone) > Deploy, allow the Google login.",
+     "Paste the web app URL (it ends in /exec) below; setup runs init itself."
     ],
     "link": "https://sheets.google.com",
     "secrets": [
@@ -1908,9 +1908,9 @@
    ],
    "login": {
     "steps": [
-     "console.cloud.google.com > naya project > APIs & Services > Library > 'YouTube Data API v3' Enable.",
-     "Credentials > Create credentials > API key; key ko 'YouTube Data API v3' tak restrict karo.",
-     "Neeche hidden prompt mein key paste karo."
+     "console.cloud.google.com > a new project > APIs & Services > Library > 'YouTube Data API v3' Enable.",
+     "Credentials > Create credentials > API key; restrict the key to 'YouTube Data API v3'.",
+     "Paste the key into the hidden prompt below."
     ],
     "link": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
     "secrets": [
@@ -1945,8 +1945,8 @@
    ],
    "login": {
     "steps": [
-     "Apne niche ke 3-10 trusted news sites ke RSS links do (comma se alag).",
-     "Setup unhe config.json 'news_feeds' mein likhega."
+     "Give the RSS links of 3-10 trusted news sites of your niche (comma separated).",
+     "Setup writes them into config.json 'news_feeds'."
     ],
     "link": "",
     "secrets": [],

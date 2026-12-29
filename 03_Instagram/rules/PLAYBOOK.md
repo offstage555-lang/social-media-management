@@ -18,7 +18,7 @@ Re-check this file every Monday (Researcher, platform watch). Sources are listed
 | `hooks/HOOK_BANK.md` | Hook patterns (HK-xx), researched on B2B interview content (example niche: iGaming), with when each backfires |
 | `clips/CLIP_RULES.md` | Podcast and interview clip craft (CL-xx) |
 | `platforms/INSTAGRAM.md` | Instagram digest: what is different here, verified vs claimed |
-| `proposals/RESEARCH_PROPOSALS_A_F.md` | The owner's approval list (IG-A to IG-L, G1-G12, decisions, Part E checks, Part F) |
+| `examples/accounts/offstage/history/RESEARCH_PROPOSALS_A_F.md` | The example account's approval list (IG-A to IG-L, G1-G12, decisions, Part E checks, Part F); history only, the rules here already carry what was approved |
 | `research/` | The full research reports, rounds 1-3, by platform |
 
 When this playbook and the library disagree, this playbook wins until IG-00 updates it.

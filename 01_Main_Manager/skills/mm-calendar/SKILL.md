@@ -1,6 +1,6 @@
 ---
 name: mm-calendar
-description: "One calendar across platforms. Use when the owner asks \"kab post hoga\", \"calendar\", \"is hafte kya jayega\"."
+description: "One calendar across platforms. Use when the owner asks \"when does it post\", \"calendar\", \"what goes out this week\" (in any language)."
 ---
 
 # mm-calendar — what goes out when

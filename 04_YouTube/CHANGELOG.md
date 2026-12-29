@@ -1,5 +1,12 @@
 # Changelog (YouTube team)
 
+## 0.1.2 — 29 Dec 2026 (fix-all pass)
+- Guest research Missing info as owner questions with ids (GQ-...): `smm.cue done <id> [answer]`; an answer goes into the
+  guest's owner files, so research and the interview script rerun (one script round per research version, `-r<n>`).
+- Playlists: onboarding question `yt_playlists` (name=id, or auto) and the channel's own playlists read by name
+  (`playlists.list`, `yt_upload.py playlists`, also once inside `extras` when a name is unknown).
+- The dry-run pack and draft reviews can fail (RR-07 title, RR-05 stack of asks); `postiz_publish.py hold` (D-31).
+
 ## 0.1.1 — 29 Dec 2026 (shared changes applied, combined CUE E2E)
 - The shared engine changes (docs/SHARED_CHANGES.md 1-9) are in the engine; `src/yt/compat.py` and `tests/_bridge/` removed.
 - Fixed in the combined E2E (/tmp/E2E_CUE_IG_YT.md): the YouTube tools and the quota day used the machine clock instead of

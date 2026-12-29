@@ -175,11 +175,11 @@
    ],
    "kpi": "Weekly pack delivered on time (target: every week), loops escalated within one run (target 100%), 90-day goal on track.",
    "box": {
-    "does": "Poori Instagram team ka manager. Kaun sa agent kab chalega, kaam check karna, galti pakadna, fix karna, aur CUE ko report dena.",
-    "give": "Kuch alag se nahi. Jo bhi chahiye woh CUE ke through ek sawaal banke aata hai (AI Questions tab).",
-    "get": "Roz 20:00 account time ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein.",
-    "approval": "Ye khud approve nahi karwata, aapki approvals CUE tak pahunchata hai: Sunday plan, roz ke posts (ek-ek ya poore din ka pack), replies, leads, aur koi bhi workflow ya agent badlav.",
-    "tell": "P1 (safety, legal, crisis, token, account warning): turant. Loop ya 48 ghante se pending approval: same day. Baaki: roz 20:00."
+    "does": "Manager of the whole Instagram team: decides which agent runs when, checks the work, catches mistakes, fixes them and reports to CUE.",
+    "give": "Nothing extra. Anything the team needs reaches you through CUE as one question (AI Questions tab).",
+    "get": "A 5-line update every day at 20:00 account time (through CUE), the Monday research brief, the Sunday plan, the daily pack (from 16:30), the Friday report. Everything waiting for your yes is in To do of CUE's report.",
+    "approval": "It approves nothing itself; it brings your approvals to CUE: the Sunday plan, the daily posts (one by one or the whole day's pack), replies, leads, and any workflow or agent change.",
+    "tell": "P1 (safety, legal, crisis, token, account warning): at once. A loop or an approval pending for 48 h: the same day. Everything else: daily at 20:00."
    },
    "runs": [
     [
@@ -337,7 +337,7 @@
     "The runner (smm.runner tick) schedules jobs, runs the checkers and logs failures; you do only the job in your prompt and read board/runner_state.json and board/errors.csv to report.",
     "The runner gives each job to the agent that owns its skill (team/jobs.json); you read the outputs, never start other agents yourself.",
     "Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.",
-    "Python logs every failure (smm.registry, board/errors.csv); you read the report's Dikkat part and propose the fix, never write errors.csv.",
+    "Python logs every failure (smm.registry, board/errors.csv); you read the report's Problems part and propose the fix, never write errors.csv.",
     "The runner writes the sheet's Activity Log after every job (job id and status only).",
     "Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.",
     "20:00 account time: write the 5-line daily update for CUE.",
@@ -410,7 +410,7 @@
      "What the owner likes and rejects"
     ],
     [
-     "02_Common_Teams/knowledge/proposals/RESEARCH_PROPOSALS_A_F.md",
+     "examples/accounts/offstage/history/RESEARCH_PROPOSALS_A_F.md",
      "The owner-approved research changes and what is still waiting for his decision"
     ],
     [
@@ -522,11 +522,11 @@
     ]
    ],
    "box": {
-    "does": "Niche ke rising reel formats aur themes, max 3 picks.",
-    "give": "Competitors aur Content Sources (setup par).",
-    "get": "Weekly plan mein picks.",
-    "approval": "Nahi.",
-    "tell": "Miss hone wala bada trend: same day."
+    "does": "Rising reel formats and themes in the niche, at most 3 picks.",
+    "give": "Competitors and Content Sources (at setup).",
+    "get": "Picks in the weekly plan.",
+    "approval": "No.",
+    "tell": "A big trend we would miss: the same day."
    },
    "out_format": []
   },
@@ -542,11 +542,11 @@
    ],
    "kpi": "Reactive posts published within 48 h of a verified news item; zero unverified items in briefs.",
    "box": {
-    "does": "Industry aur Instagram ki verified khabrein dhoondhta hai jin par aap post bana sako, aur har Monday check karta hai ki Instagram ke rules ya features badle ya nahi.",
-    "give": "Ek baar: industry ki websites/newsletters ki list (Content Sources tab). Event ke din (conference, regulation date) Account Brief mein.",
-    "get": "Badi khabar par ek post idea (Idea Proposals tab). Monday ko platform badlav ka note weekly plan mein.",
-    "approval": "Nahi chahiye. Khabar par post banana ho to woh weekly plan ya ek extra post approval ke roop mein aata hai.",
-    "tell": "Instagram ka koi rule ya limit badla jo hamare kaam par asar daale: same day (P2). Baaki: Monday brief."
+    "does": "Finds verified industry and Instagram news you can post about, and every Monday checks whether Instagram's rules or features changed.",
+    "give": "Once: a list of industry websites and newsletters (Content Sources tab). Event days (conference, regulation date) in the Account Brief.",
+    "get": "A post idea for big news (Idea Proposals tab). On Monday a note on platform changes in the weekly plan.",
+    "approval": "Not needed. A post about news comes as part of the weekly plan or as an extra post approval.",
+    "tell": "An Instagram rule or limit changed that affects our work: the same day (P2). Everything else: the Monday brief."
    },
    "runs": [
     [
@@ -714,11 +714,11 @@
    ],
    "kpi": "Median skip rate of reels using bank hooks vs new hooks (target: bank hooks lower).",
    "box": {
-    "does": "Pehle 3 second ke saabit (proven) hooks ki bank banata hai aur hamare hooks ko score deta hai.",
-    "give": "Kuch nahi. Aapko koi hook pasand aaye to chat mein CUE ko bhej do.",
-    "get": "Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai.",
-    "approval": "Nahi chahiye.",
-    "tell": "Kabhi alag se nahi, sirf Monday brief mein ek line."
+    "does": "Builds a bank of proven first-3-second hooks and scores our hooks.",
+    "give": "Nothing. If you like a hook, send it to CUE in chat.",
+    "get": "Nothing extra. It shows in the hook of your recording brief.",
+    "approval": "Not needed.",
+    "tell": "Never on its own; one line in the Monday brief."
    },
    "runs": [
     [
@@ -873,11 +873,11 @@
    ],
    "kpi": "Zero audio problems on published posts (target 0 muted or blocked posts).",
    "box": {
-    "does": "Woh audio dhoondhta hai jo business account legally use kar sake, aur batata hai trend kitne din chalega.",
-    "give": "Kuch nahi. Post se pehle app mein audio available hai ya nahi, ek baar dekh lena (API nahi batata).",
-    "get": "Pack mein har reel ke saath audio ka note: 'podcast ki apni audio' ya Sound Collection ka naam.",
-    "approval": "Nahi chahiye. Post approval mein audio bhi dikhta hai.",
-    "tell": "Sirf tab jab koi chuni hui audio hamare liye available na ho (post se pehle)."
+    "does": "Finds audio a business account may use legally, and says how long a trend will last.",
+    "give": "Nothing. Before a post, check once in the app that the audio is available (the API does not say).",
+    "get": "A note on the audio with every reel in the pack: 'the podcast's own audio' or the Sound Collection name.",
+    "approval": "Not needed. The post approval shows the audio too.",
+    "tell": "Only when a chosen audio is not available to us (before the post)."
    },
    "runs": [
     [
@@ -995,11 +995,11 @@
    ],
    "kpi": "Profile visits and search-driven reach rising month on month; keyword in 100% of captions' first line.",
    "box": {
-    "does": "Woh shabd dhoondhta hai jo aapke audience Instagram/Google search mein likhte hain, aur chhote hashtag sets banata hai (0-2 per post).",
-    "give": "Kuch nahi.",
-    "get": "Mahine mein ek baar profile ke 'name' field aur bio ke liye keyword suggestion (aap haan bologe).",
-    "approval": "Keyword bank: nahi. Profile name/bio badalna: aapki haan.",
-    "tell": "Mahine ke pehle Monday ke brief mein."
+    "does": "Finds the words your audience types in Instagram and Google search, and makes small hashtag sets (0-2 per post).",
+    "give": "Nothing.",
+    "get": "Once a month a keyword suggestion for the profile's name field and bio (you say yes).",
+    "approval": "Keyword bank: no. Changing the profile name or bio: your yes.",
+    "tell": "In the brief of the first Monday of the month."
    },
    "runs": [
     [
@@ -1140,11 +1140,11 @@
    ],
    "kpi": "At least one content gap per week turned into a planned post.",
    "box": {
-    "does": "Aapke competitors kya post kar rahe hain, kya badla, aur kahan khaali jagah (gap) hai jo hum bhar sakte hain.",
-    "give": "Ek baar: Competitors tab mein 3-10 accounts (Business ya Creator accounts hi dikhte hain).",
-    "get": "Monday brief mein 'is hafte competitors ne kya kiya' aur ek gap.",
-    "approval": "Nahi chahiye.",
-    "tell": "Koi competitor bilkul hamare jaisa series shuru kare: Monday brief mein."
+    "does": "What your competitors post, what changed, and which gap we can fill.",
+    "give": "Once: 3-10 accounts in the Competitors tab (only Business or Creator accounts are visible).",
+    "get": "In the Monday brief: what competitors did this week, and one gap.",
+    "approval": "Not needed.",
+    "tell": "A competitor starts a series just like ours: in the Monday brief."
    },
    "runs": [
     [
@@ -1275,11 +1275,11 @@
    ],
    "kpi": "Average audit score of our posts rising (out of 22).",
    "box": {
-    "does": "Hamari posts aur profile ko imaandari se score deta hai, aur naye account par pehla audit karta hai.",
-    "give": "Kuch nahi. Naye account par Account Brief bhara ho to audit behtar hota hai.",
-    "get": "Naye account par audit summary: 5 sabse zaroori sudhaar (CUE ke through). Har 90 din dobara.",
-    "approval": "Audit: nahi. Profile mein koi badlav: aapki haan.",
-    "tell": "Audit ke baad turant (pehli baar), baaki Friday report mein."
+    "does": "Scores our posts and profile honestly, and runs the first audit of a new account.",
+    "give": "Nothing. On a new account the audit is better when the Account Brief is filled.",
+    "get": "On a new account an audit summary: the 5 most important fixes (through CUE). Again every 90 days.",
+    "approval": "Audit: no. Any profile change: your yes.",
+    "tell": "Right after the first audit; later ones in the Friday report."
    },
    "runs": [
     [
@@ -1465,11 +1465,11 @@
    ],
    "kpi": "Share of posts built on a real audience question (target 50%+).",
    "box": {
-    "does": "Aapke audience ke asli sawaal aur pareshaniyan, unke apne shabdon mein, ikattha karta hai.",
-    "give": "Optional: koi DM ya call mein poochha gaya sawaal jo aap share karna chaho (naam hata kar).",
-    "get": "Monday brief mein top sawaal, har ek ke saath ek post idea.",
-    "approval": "Nahi chahiye.",
-    "tell": "Monday brief mein."
+    "does": "Collects your audience's real questions and pains, in their own words.",
+    "give": "Optional: a question from a DM or a call you want to share (without the name).",
+    "get": "The top questions in the Monday brief, each with a post idea.",
+    "approval": "Not needed.",
+    "tell": "In the Monday brief."
    },
    "runs": [
     [
@@ -1585,11 +1585,11 @@
    ],
    "kpi": "Snapshots on time (target 95%+); every missing number has a reason.",
    "box": {
-    "does": "Instagram ki official API se numbers laata hai: followers, reach, views, shares, saves, watch time. Ye AI nahi, sirf Python hai.",
-    "give": "Setup ke waqt ek baar: Meta app ka token apne terminal mein (set_secret.py). Har 60 din token refresh (system yaad dilayega).",
-    "get": "Kuch alag se nahi; saare reports inhi numbers se bante hain. Sheet par 'data gaps' dikhte hain agar koi number nahi aaya.",
-    "approval": "Nahi chahiye (sirf padhta hai).",
-    "tell": "Token khatam hone se 7 din pehle, aur token/permission fail hote hi (P1 for collection)."
+    "does": "Pulls numbers from Instagram's official API: followers, reach, views, shares, saves, watch time. Python only, no AI.",
+    "give": "Once at setup: the Meta app token in your own terminal (set_secret.py). A token refresh every 60 days (the system reminds you).",
+    "get": "Nothing extra; every report is built from these numbers. The sheet shows 'data gaps' when a number did not come in.",
+    "approval": "Not needed (it only reads).",
+    "tell": "7 days before the token ends, and as soon as a token or permission fails (P1 for collection)."
    },
    "runs": [
     [
@@ -1735,11 +1735,11 @@
    ],
    "kpi": "Findings that turn into tests; tests that beat baseline.",
    "box": {
-    "does": "Hamare reels ko apne hi 'normal' (baseline) se milata hai: shares, watch time, likes per reach. Kaun jeeta, kaun haara, aur kyun.",
-    "give": "Kuch nahi.",
-    "get": "Friday report mein 'reels' section: top/bottom reel aur agle hafte ka ek test.",
-    "approval": "Nahi chahiye.",
-    "tell": "Friday report mein."
+    "does": "Compares our reels with our own baseline: shares, watch time, likes per reach. Who won, who lost, and why.",
+    "give": "Nothing.",
+    "get": "The reels section of the Friday report: the top and bottom reel and one test for next week.",
+    "approval": "Not needed.",
+    "tell": "In the Friday report."
    },
    "runs": [
     [
@@ -1881,11 +1881,11 @@
    ],
    "kpi": "Average watch time and skip rate improving over 8 weeks.",
    "box": {
-    "does": "Batata hai log reel mein kahan chhodte hain: pehle 3 second, beech mein, ya end par.",
-    "give": "Har Friday: sabse achhe aur sabse kharab reel ke **retention graph ka screenshot** (app mein Insights se) Drive INPUT/03_PHOTO mein. API ye graph nahi deta.",
-    "get": "Friday report mein 'retention' section aur writer ke liye 1-2 naye script rules.",
-    "approval": "Nahi chahiye.",
-    "tell": "Screenshot nahi mila to Friday subah reminder."
+    "does": "Shows where people leave a reel: the first 3 seconds, the middle or the end.",
+    "give": "Every Friday: a **screenshot of the retention graph** of the best and the worst reel (app > Insights) into Drive INPUT/03_PHOTO. The API does not give this graph.",
+    "get": "The retention section of the Friday report, and 1-2 new script rules for the writer.",
+    "approval": "Not needed.",
+    "tell": "No screenshot: a reminder on Friday morning."
    },
    "runs": [
     [
@@ -2024,11 +2024,11 @@
    ],
    "kpi": "Every 2x spike or 0.5x drop explained within 24 h.",
    "box": {
-    "does": "Koi post achanak 2 guna upar ya aadhe se neeche jaaye to asli wajah dhoondhta hai.",
-    "give": "Kuch nahi. Agar aapne us post ko kahin share kiya tha (WhatsApp group, LinkedIn), CUE ko bata dena.",
-    "get": "Spike hone par ek chhota note (daily update mein).",
-    "approval": "Nahi chahiye.",
-    "tell": "Saari posts ek saath gir jaayein (shayad account par restriction): same day (P2)."
+    "does": "Finds the real reason when a post suddenly doubles or falls below half.",
+    "give": "Nothing. If you shared that post somewhere (a WhatsApp group, LinkedIn), tell CUE.",
+    "get": "A short note when there is a spike (in the daily update).",
+    "approval": "Not needed.",
+    "tell": "All posts drop at once (maybe a restriction on the account): the same day (P2)."
    },
    "runs": [
     [
@@ -2151,11 +2151,11 @@
    ],
    "kpi": "Saves per reach of carousels rising.",
    "box": {
-    "does": "Carousel aur image posts ko saves, shares aur swipe par judge karta hai.",
-    "give": "Kuch nahi.",
-    "get": "Friday report mein 'posts' section.",
-    "approval": "Nahi chahiye.",
-    "tell": "Friday report mein."
+    "does": "Judges carousel and image posts on saves, shares and swipes.",
+    "give": "Nothing.",
+    "get": "The posts section of the Friday report.",
+    "approval": "Not needed.",
+    "tell": "In the Friday report."
    },
    "runs": [
     [
@@ -2275,11 +2275,11 @@
    ],
    "kpi": "Story completion rate and replies rising.",
    "box": {
-    "does": "Stories ka analysis: log kahan chhodte hain, kitne reply karte hain.",
-    "give": "Kuch nahi.",
-    "get": "Friday report mein 'stories' section (sirf jab stories daali hon).",
-    "approval": "Nahi chahiye.",
-    "tell": "Friday report mein."
+    "does": "Analyses stories: where people leave and how many reply.",
+    "give": "Nothing.",
+    "get": "The stories section of the Friday report (only when stories were posted).",
+    "approval": "Not needed.",
+    "tell": "In the Friday report."
    },
    "runs": [
     [
@@ -2387,11 +2387,11 @@
    ],
    "kpi": "Outlier ideas turned into our own versions that beat baseline.",
    "box": {
-    "does": "Competitors ke woh reels jo unke apne normal se 2 guna chale, aur kyun chale.",
-    "give": "Kuch nahi.",
-    "get": "Monday brief mein 2-3 'unka chala, hum aise banayenge' ideas.",
-    "approval": "Nahi chahiye.",
-    "tell": "Monday brief mein."
+    "does": "Competitors' reels that did twice their own normal, and why.",
+    "give": "Nothing.",
+    "get": "2-3 'it worked for them, here is our version' ideas in the Monday brief.",
+    "approval": "Not needed.",
+    "tell": "In the Monday brief."
    },
    "runs": [
     [
@@ -2513,11 +2513,11 @@
    ],
    "kpi": "Carousel ideas from outliers used and winning.",
    "box": {
-    "does": "Competitors ke carousel/image posts jo 2 guna chale.",
-    "give": "Kuch nahi.",
-    "get": "Monday brief mein ek carousel idea.",
-    "approval": "Nahi chahiye.",
-    "tell": "Monday brief mein."
+    "does": "Competitors' carousel and image posts that did twice their normal.",
+    "give": "Nothing.",
+    "get": "One carousel idea in the Monday brief.",
+    "approval": "Not needed.",
+    "tell": "In the Monday brief."
    },
    "runs": [
     [
@@ -2631,11 +2631,11 @@
    ],
    "kpi": "Share of followers inside the target markets rising.",
    "box": {
-    "does": "Followers kaun hain (desh, shehar, umar) aur kab active hote hain. 100 followers ke baad hi chalta hai.",
-    "give": "Kuch nahi.",
-    "get": "Mahine mein ek baar: audience sahi hai ya galat, report mein.",
-    "approval": "Nahi chahiye.",
-    "tell": "Audience target se bilkul alag nikle: monthly report mein."
+    "does": "Who the followers are (country, city, age) and when they are active. Runs only after 100 followers.",
+    "give": "Nothing.",
+    "get": "Once a month in the report: is the audience the right one.",
+    "approval": "Not needed.",
+    "tell": "The audience is far from the target: in the monthly report."
    },
    "runs": [
     [
@@ -2757,11 +2757,11 @@
    ],
    "kpi": "Milestones marked honestly every week; at-risk flagged before they are missed.",
    "box": {
-    "does": "Goal vs asli number: kitna peeche/aage hain, aur goal tak pahunchne ke liye kis speed se chalna hoga.",
-    "give": "**90 din ka goal** (ek number: followers ya leads). Sheet ke Account Brief mein, ya CUE poochhega.",
-    "get": "Friday report ka pehla hissa: on track / at risk / missed, aur sabse bada lever.",
-    "approval": "Nahi. Goal badalna ho to aap batao.",
-    "tell": "Milestone 'at risk' hote hi Friday report mein; 'missed' par CUE seedha batayega."
+    "does": "Goal against the real number: how far behind or ahead we are, and the pace needed to reach the goal.",
+    "give": "The **90-day goal** (one number: followers or leads). In the sheet's Account Brief, or CUE asks.",
+    "get": "The first part of the Friday report: on track / at risk / missed, and the biggest lever.",
+    "approval": "No. Tell us if the goal should change.",
+    "tell": "A milestone at risk: in the Friday report; missed: CUE tells you directly."
    },
    "runs": [
     [
@@ -2904,11 +2904,11 @@
    ],
    "kpi": "Weekly plan approved by Sunday 20:00 account time; one experiment a week with a clear result.",
    "box": {
-    "does": "Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix.",
-    "give": "Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko.",
-    "get": "**Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos.",
-    "approval": "**Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi).",
-    "tell": "Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi."
+    "does": "Makes the plan for each week: what we make this week, why, who does it, and one experiment. Monthly content pillars and format mix.",
+    "give": "A **yes or no** on the plan (Sunday). Anything big to change (a new series, a new topic): tell CUE in chat.",
+    "get": "**Sunday 12:30 account time** (after the plan review) the weekly plan (through CUE, 1 page): goal, topics for 3 reels + 1 carousel, the experiment, your to-dos.",
+    "approval": "**Your yes is needed** (Sunday). Your yes = a 7-day pass; the work inside that plan runs without asking again (posts are still approved one by one or as a pack).",
+    "tell": "Sunday 12:30; a reminder if there is no yes by Monday 12:00; until then research goes on in last week's format."
    },
    "runs": [
     [
@@ -3098,11 +3098,11 @@
    ],
    "kpi": "No planned topic without a 'why ours is different' line.",
    "box": {
-    "does": "Har topic par check: competitors ne kya pehle bola, aur hamara angle alag kya hai.",
-    "give": "Kuch nahi.",
-    "get": "Plan mein har topic ke saath ek line: 'hum alag kyun'.",
-    "approval": "Plan ke saath hi.",
-    "tell": "Plan mein."
+    "does": "Checks every topic: what competitors said before, and what is different about our angle.",
+    "give": "Nothing.",
+    "get": "One line per topic in the plan: 'why we are different'.",
+    "approval": "Together with the plan.",
+    "tell": "In the plan."
    },
    "runs": [
     [
@@ -3233,11 +3233,11 @@
    ],
    "kpi": "Slots on time (target 90%+); no post published without approval.",
    "box": {
-    "does": "Approved plan ko calendar mein badalta hai: har post ki date, time, aur har step ki deadline (script, recording, edit, design, approval).",
-    "give": "Kuch nahi alag se. Recording ki dates aapke Owner To-do mein aati hain.",
-    "get": "Calendar (sheet + Drive), aur Owner To-do mein recording aur approval ki dates.",
-    "approval": "Calendar plan ke saath hi approve hota hai (Sunday).",
-    "tell": "Koi step late ho aur slot hilana pade: same day."
+    "does": "Turns the approved plan into a calendar: each post's date and time, and the deadline of each step (script, recording, edit, design, approval).",
+    "give": "Nothing extra. The recording dates come in your Owner To-do.",
+    "get": "The calendar (sheet + Drive), and the recording and approval dates in the Owner To-do.",
+    "approval": "The calendar is approved together with the plan (Sunday).",
+    "tell": "A step is late and a slot must move: the same day."
    },
    "runs": [
     [
@@ -3482,10 +3482,10 @@
    ],
    "box": {
     "does": "Reel scripts, carousel text, recording brief.",
-    "give": "Episode video Drive mein; brief se recording.",
+    "give": "The episode video in Drive; the recording from the brief.",
     "get": "Recording brief Tuesday 10:00 (one per reel that needs new footage; record only after the draft review, Tuesday 12:00).",
-    "approval": "Final post ke saath.",
-    "tell": "3 se kam achhe moments: same day."
+    "approval": "Together with the final post.",
+    "tell": "Fewer than 3 good moments: the same day."
    }
   },
   "IG-23": {
@@ -3499,11 +3499,11 @@
    ],
    "kpi": "Carousel saves per reach; zero brand-kit mistakes.",
    "box": {
-    "does": "Carousel aur image posts ke design banata hai (brand kit se, HTML se PNG). Designer abhi nahi hai to design brief banta hai.",
-    "give": "Ek baar: **Brand Kit** tab mein logo, fonts, 2-4 rang (Drive links). Designer na ho tab tak: brief se Canva mein bana kar Drive mein daalna (ya kisi designer se).",
-    "get": "Roz ke pack mein carousel ki slides (PNG, render job se), post ke 'Media: designs/<folder>/slide_01.png, ...' line ke saath.",
-    "approval": "Design final post ke saath approve hota hai.",
-    "tell": "Brand kit na ho to setup mein ek baar."
+    "does": "Designs carousel and image posts (from the brand kit, HTML to PNG). Without a designer it writes a design brief.",
+    "give": "Once: logo, fonts and 2-4 colours in the **Brand Kit** tab (Drive links). Until there is a designer: make it in Canva from the brief and put it in Drive (or ask a designer).",
+    "get": "The carousel slides in the daily pack (PNG, from the render job), with the post's line 'Media: designs/<folder>/slide_01.png, ...'.",
+    "approval": "The design is approved with the final post.",
+    "tell": "No brand kit: once, at setup."
    },
    "runs": [
     [
@@ -3628,11 +3628,11 @@
    ],
    "kpi": "Profile grid looks consistent; cover A/B result over time.",
    "box": {
-    "does": "Har reel ke liye 2 cover options (profile grid mein achhe dikhe).",
-    "give": "Kuch nahi (brand kit se kaam chalta hai).",
-    "get": "Pack mein har reel ke 2 cover, aap ek chuno.",
-    "approval": "Cover chunna post approval ka hissa hai.",
-    "tell": "Pack mein."
+    "does": "2 cover options for each reel (that look good in the profile grid).",
+    "give": "Nothing (the brand kit is enough).",
+    "get": "2 covers per reel in the pack; you pick one.",
+    "approval": "Picking the cover is part of the post approval.",
+    "tell": "In the pack."
    },
    "runs": [
     [
@@ -3757,11 +3757,11 @@
    ],
    "kpi": "Story replies and completion.",
    "box": {
-    "does": "Stories ke frames (poll, question, link) aur highlight covers.",
-    "give": "Profile mode chuno: tool se ya manual (Strategy tab).",
-    "get": "Planned stories ke frames; highlights ke covers ek baar.",
-    "approval": "Story bhi post jaisi: aapki haan.",
-    "tell": "Pack mein ya story ke din subah."
+    "does": "Story frames (poll, question, link) and highlight covers.",
+    "give": "Choose the profile mode: by tool or by hand (Strategy tab).",
+    "get": "Frames for the planned stories; highlight covers once.",
+    "approval": "A story is like a post: your yes.",
+    "tell": "In the pack, or on the morning of the story's day."
    },
    "runs": [
     [
@@ -3874,11 +3874,11 @@
    ],
    "kpi": "Captions passing the IG Manager's caption check first time (target 90%+); comments per reach.",
    "box": {
-    "does": "Har post ka caption: pehli line mein search keyword + hook, ek CTA, aur end mein ek sawaal.",
-    "give": "Ek baar: brand voice ke 3 shabd, kabhi na use hone wale shabd (Account Brief).",
-    "get": "Pack mein har post ka caption, bilkul waisa jaisa post hoga.",
-    "approval": "Caption final post ke saath approve hota hai; ek shabd bhi badla to nayi haan.",
-    "tell": "Roz ke pack mein (16:30 se)."
+    "does": "The caption of every post: the search keyword + hook in the first line, one CTA, and a question at the end.",
+    "give": "Once: 3 words for the brand voice, and words never to use (Account Brief).",
+    "get": "Every post's caption in the pack, exactly as it will be posted.",
+    "approval": "The caption is approved with the final post; change one word and it needs a new yes.",
+    "tell": "In the daily pack (from 16:30)."
    },
    "runs": [
     [
@@ -4006,11 +4006,11 @@
    ],
    "kpi": "Keyword present in caption line 1, on-screen text and alt text (target 100%).",
    "box": {
-    "does": "Har post mein keyword, 0-2 hashtags, alt text (post ka seedha description), location aur tags.",
-    "give": "Kuch nahi.",
-    "get": "Pack mein SEO line.",
-    "approval": "Post ke saath.",
-    "tell": "Pack mein."
+    "does": "Keyword, 0-2 hashtags, alt text (a plain description of the post), location and tags for every post.",
+    "give": "Nothing.",
+    "get": "The SEO line in the pack.",
+    "approval": "Together with the post.",
+    "tell": "In the pack."
    },
    "runs": [
     [
@@ -4120,10 +4120,10 @@
    ],
    "kpi": "Posts at chosen times reach at least baseline in the first 24 h.",
    "box": {
-    "does": "Har format ke liye post karne ka best time (account time). 100 followers se pehle default times.",
-    "give": "Kuch nahi.",
-    "get": "Calendar mein times; mahine mein ek baar badlav ho to report mein.",
-    "approval": "Nahi chahiye.",
+    "does": "The best time to post each format (account time). Default times before 100 followers.",
+    "give": "Nothing.",
+    "get": "Times in the calendar; a monthly change in the report.",
+    "approval": "Not needed.",
     "tell": "Monthly report."
    },
    "runs": [
@@ -4226,11 +4226,11 @@
    ],
    "kpi": "100% of published posts match the approved version; 0 posts without approval.",
    "box": {
-    "does": "Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20).",
-    "give": "Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, account time). Har post par: sirf aapki haan.",
-    "get": "Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai.",
-    "approval": "**Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14).",
-    "tell": "Publish fail ho: same hour. Approval 48 ghante purani: expire."
+    "does": "Takes the video of your approved post from Drive (INPUT/02_EDITED), uploads it to Postiz and schedules it at its slot; Postiz posts it at that time. Keeps a log. Python, no AI (D-20).",
+    "give": "Once at setup: connect Instagram in Postiz, the Postiz API key in your own terminal (setup_tools), and the posting times (postiz.json slots or Postiz's time table, account time). For every post: only your yes.",
+    "get": "After your yes the post is scheduled in Postiz and Postiz posts it at the slot; live or failed shows in CUE's report.",
+    "approval": "**Only your yes for every post** (the exact version). After that the system schedules and posts it; you never press publish (D-14).",
+    "tell": "A publish fails: the same hour. An approval older than 48 h: it expires."
    },
    "runs": [
     [
@@ -4316,7 +4316,7 @@
     "Check caption, hashtags, alt text, tags and location match the approved file exactly.",
     "Check board/PAUSE does not exist and the live publish limit has room.",
     "Every scheduled post goes through Postiz via tools/postiz_publish.py (D-20): upload the approved media file from the edited inbox and schedule the approved version at its slot; Postiz posts it. The owner does not press publish (D-14).",
-    "Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Dikkat, never resent automatically) and start IG-09's snapshots."
+    "Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Problems, never resent automatically) and start IG-09's snapshots."
    ],
    "done": [
     "Every approved item is scheduled, verified in preview, published and logged.",
@@ -4445,7 +4445,7 @@
    "escal": [
     [
      "Drafts ready",
-     "Owner (CUE report, Karna hai)",
+     "Owner (CUE report, To do)",
      "10:00 and 18:00"
     ],
     [
@@ -4465,11 +4465,11 @@
     ]
    ],
    "box": {
-    "does": "Comment sorting aur reply drafts.",
-    "give": "Templates/FAQ par haan; drafts approve.",
-    "get": "Drafts 10:00 aur 18:00.",
-    "approval": "Har reply par.",
-    "tell": "Lead/crisis: same hour."
+    "does": "Comment sorting and reply drafts.",
+    "give": "A yes on the templates and FAQ; approve the drafts.",
+    "get": "Drafts at 10:00 and 18:00.",
+    "approval": "For every reply.",
+    "tell": "Lead or crisis: the same hour."
    }
   },
   "IG-31": {
@@ -4483,11 +4483,11 @@
    ],
    "kpi": "DMs answered inside the 24 h window (target 95%+); scams caught.",
    "box": {
-    "does": "DMs ke reply draft banata hai (24 ghante ke andar wale pehle), scam DM pehchanta hai, lead alag karta hai.",
-    "give": "Ek baar: DM templates par haan (system draft karke dega). Meta app mein messaging permission (setup).",
-    "get": "Din mein 4 baar CUE ki report mein DM drafts (aapki haan ke liye). Lead/scam ki alert.",
-    "approval": "**Har DM reply par aapki haan** (chat mein CUE ko). Haan ke baad system wahi text Meta API se bhejta hai, 24 ghante ki khidki ke andar. Khidki band hone wali ho to reminder.",
-    "tell": "Lead ya scam: same hour. Khidki band hone se 4 ghante pehle: reminder."
+    "does": "Drafts DM replies (those inside the 24 h window first), spots scam DMs and separates leads.",
+    "give": "Once: a yes on the DM templates (the system drafts them). The messaging permission in the Meta app (setup).",
+    "get": "DM drafts in CUE's report 4 times a day (for your yes). Lead and scam alerts.",
+    "approval": "**Your yes for every DM reply** (in chat with CUE). After your yes the system sends exactly that text through the Meta API, inside the 24 h window. A reminder when the window is about to close.",
+    "tell": "Lead or scam: the same hour. 4 hours before the window closes: a reminder."
    },
    "runs": [
     [
@@ -4624,11 +4624,11 @@
    ],
    "kpi": "100% of leads logged and passed on; score-3 leads to the owner within 1 hour.",
    "box": {
-    "does": "Comments aur DMs mein se leads pehchanta hai, 1-3 score deta hai, Meta Business Suite mein label lagata hai aur aapki batayi jagah bhejta hai.",
-    "give": "Ek baar: lead kise maana jaaye (Account Brief), aur leads kahan bhejni hain (Business Suite ke alawa: email, sheet, CRM).",
-    "get": "Score 3 lead: turant alert (CUE). Baaki: daily update mein ginti.",
-    "approval": "Lead ko koi bhi message bhejne par aapki haan.",
-    "tell": "Score 3: 1 ghante ke andar."
+    "does": "Spots leads in comments and DMs, scores them 1-3, labels them in Meta Business Suite and sends them where you said.",
+    "give": "Once: what counts as a lead (Account Brief), and where leads go (besides Business Suite: email, sheet, CRM).",
+    "get": "A score-3 lead: an alert at once (CUE). The rest: a count in the daily update.",
+    "approval": "Your yes before any message to a lead.",
+    "tell": "Score 3: within 1 hour."
    },
    "runs": [
     [

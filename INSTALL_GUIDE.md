@@ -45,6 +45,14 @@ detected: OS, deploy target, scheduler, Python.
   of posts inside Postiz: if Postiz fires overdue posts the moment Docker starts again, that can be one or two posts at most
   (they are recorded as `late` and named in the report). At hand-off the publisher checks again: inside the posting window,
   no PAUSE, and the owner's yes still valid **at the slot time** (not only now); otherwise the post is held and offered again.
+- **Sleep guard (D-31, profile `sleep_guard`, on by default)**: each tick keeps the PC awake through the posting window
+  (from 90 min before it) and through every slot already handed to Postiz (macOS `caffeinate -i`, Linux `systemd-inhibit`,
+  Windows `SetThreadExecutionState`, the same as `powercfg /requestsoverride` without admin rights); it lapses by itself if
+  the runner stops. Where nothing can keep the PC awake, a post goes to Postiz only in the last 75 minutes before its slot.
+  Before the PC sleeps, `python3 -m smm_core.sleep_guard pre-sleep --account <a>` (the OS hook: sleepwatcher on macOS, a
+  systemd unit before `sleep.target`, a Task Scheduler event trigger on Windows; `sleep_guard hooks` writes them, deploy
+  turns them on: `02_Common_Teams/DEPLOY_TODO.md`) takes every future post back out of Postiz; the next tick hands it over
+  again while the owner's yes is valid. Status: `python3 -m smm_core.sleep_guard status --account <a>`.
 - **While it is off or asleep**: nothing runs, nothing posts, nothing is lost. Nothing is sent "blind" either.
 - **Docker Desktop / Postiz start with the PC** (Mac and Windows: Docker Desktop > Settings > General > "Start Docker Desktop
   when you sign in"; Linux: `sudo systemctl enable docker`; the Postiz containers restart by themselves). The scheduler runs the
@@ -59,7 +67,7 @@ detected: OS, deploy target, scheduler, Python.
      valid at the new slot; a post whose yes ran out comes back to the owner as a fresh pack: `relist --pack <day>`, then one yes);
   2. approved posts that never reached Postiz simply take the next free slots the same way;
   3. a weekly or monthly job whose slot fell in the gap (Monday research, Sunday plan, Friday numbers ...) runs **once**;
-  4. CUE's report says which posts moved and from which slot to which ("PC band hone se ... post ... agle khaali slot par").
+  4. CUE's report says which posts moved and from which slot to which ("Because the PC was off, N post(s) missed their slot; they moved to the next free slots").
 - **Posting window**: 10:00-23:00 in the account's timezone (profile `posting_window`) by default, slots spread evenly, up to 16 a day per platform (`accounts/<a>/postiz.json`
   `"window": {"instagram": "10:00-23:00"}`, `"per_day": {"instagram": 16}`; or the owner's own `"slots"` list, which is
   kept inside the window). No night slots.
@@ -68,7 +76,7 @@ detected: OS, deploy target, scheduler, Python.
     `sudo pmset -c sleep 0` in your terminal). The lid can stay closed only with an external display.
   - Windows: Settings > System > Power & battery > Screen and sleep > "When plugged in, put my device to sleep after: Never"
     (or `powercfg /change standby-timeout-ac 0`).
-    The hourly task itself (`schtasks /Create /XML`, file `accounts\<a>\instagram\logs\tick_task.xml`) has StartWhenAvailable,
+    The hourly task itself (`schtasks /Create /XML`, file `accounts\<a>\logs\tick_task.xml`) has StartWhenAvailable,
     DisallowStartIfOnBatteries=false and StopIfGoingOnBatteries=false.
   - Linux: Settings > Power > Automatic Suspend: off when plugged in (or `systemd-inhibit` around a session).
 
@@ -291,7 +299,7 @@ for the YouTube part alone). Each one is a NEED line until it is done; every ste
 
 Settings Postiz sends: `title` (2-100 chars), `type` public/unlisted/private, `selfDeclaredMadeForKids`, thumbnail and tags [P8]; the post
 text is the description. No publishAt, captions or playlists in Postiz: captions and playlists go through the API "extras" after your yes
-(D-29); end screens, cards, Test & Compare, paid promotion, pinning and Collabs are Studio steps for you ("Karna hai" in CUE's report).
+(D-29); end screens, cards, Test & Compare, paid promotion, pinning and Collabs are Studio steps for you ("To do" in CUE's report).
 Quota (Google quota page, updated 3 Dec 2026): an upload is 1 unit in its own 100/day bucket; 10,000 units/day for the rest;
 captions.insert 400, thumbnails.set 50 (ledger `youtube/board/yt_quota.json`; `SMM_YT_UPLOAD_COST=1600` restores the old cost).
 Guests (D-30): a LinkedIn URL is an identifier only; agents never open it (WebFetch to linkedin.com is denied).
@@ -447,7 +455,7 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 `~/.config/systemd/user/smm-<account>.{service,timer}` (minute 2 of every hour; the service reads
 `~/.config/smm/claude.env`). Keep user timers running after logout: `sudo loginctl enable-linger $USER`. Cron alternative
 (used by itself when there is no user systemd):
-`2 * * * * cd ~/social-media-management/03_Instagram && ../.venv/bin/python -m smm.runner tick --account <account> >> ../accounts/<account>/instagram/logs/tick.log 2>&1`
+`2 * * * * cd ~/social-media-management/03_Instagram && ../.venv/bin/python -m smm.cue tick --account <account> >> ../accounts/<account>/logs/tick.log 2>&1`
 
 **Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
 
@@ -492,7 +500,7 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
 - Never twice: `board/postiz_log.csv` (+ `board/published.csv`); before **every** create the tool looks for the same post
   (channel + caption) in Postiz (`GET /posts`, one call), so even a lost log row never sends it again [P15].
 - After the slot, `reconcile` reads each post's state (`QUEUE`, `PUBLISHED` with `releaseURL`, `ERROR` with `error`) [P15]:
-  live links appear in CUE's report; errors go to **Dikkat** and are never resent automatically.
+  live links appear in CUE's report; errors go to **Problems** and are never resent automatically.
 - Volume (D-23): ~400-500 shorts a month per platform ≈ 15-17 a day per platform. The caption job writes a daily batch
   (`pack/<week>/<date>/`), `postiz.json` starts with the posting window (16 slots a day per platform), and **bulk approval is
   the policy**: CUE offers a day's (or a week's) pack and the owner answers it in one go (`smm.approve list --pack <date>`,
@@ -504,7 +512,7 @@ Never in git, chat, the sheet or a report. Agents' environment has no `POSTIZ_*`
   runs `python3 03_Instagram/tools/postiz_publish.py --account <account> cancel` from the repo root (`DELETE /posts/{id}`) [P17].
 - The owner says **no** to, or **edits**, a post that is already in Postiz: `smm.approve` deletes the old version from Postiz at
   once (`withdraw`; the hourly tick retries if Postiz is down) and the new version waits until the old one is gone: never two.
-- Failures are per post: a post Postiz refuses is final for that version (Dikkat; a new yes lifts it); other errors retry at most
+- Failures are per post: a post Postiz refuses is final for that version (Problems; a new yes lifts it); other errors retry at most
   3 times. A Postiz-wide outage (not reachable, 5xx, 429) is a wait, not a failure: the job backs off (1, 2, 4 h) and resumes
   by itself; nothing is frozen. A create call with a lost answer is looked up at the next tick by our key (channel + our slot,
   caption compared without HTML): found = recorded, never sent twice; nothing at our slot = sent again (counts in the 3 tries).
@@ -627,22 +635,22 @@ Uploads housekeeping: at 500+ videos a month, delete published media older than 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `NEED DOCKER_RUNNING` | Docker Desktop not started / terms not accepted | open Docker, wait for "Engine running", run setup again |
-| Report: "PC band hone se N post ... agle khaali slot par" | the PC was off or asleep at those slots (D-24) | nothing to do: they moved inside the posting window; to avoid it, keep the PC awake while plugged in (section 0.0) |
-| Report: "State repo push nahi hua" (cloud only) | two sessions pushed at once and 3 merges failed | run `state_sync.py --account <a> push` once more; nothing was deleted |
+| Report: "Because the PC was off, N post(s) missed their slot; they moved to the next free slots" | the PC was off or asleep at those slots (D-24) | nothing to do: they moved inside the posting window; to avoid it, keep the PC awake while plugged in (section 0.0) |
+| Report: "State repo push failed" (cloud only) | two sessions pushed at once and 3 merges failed | run `state_sync.py --account <a> push` once more; nothing was deleted |
 | `Postiz did not answer on http://localhost:4007` | first image download, low RAM, a failed container | `cd 03_Instagram && ../.venv/bin/python -m smm.postiz_stack status`; `docker compose logs postiz` in `~/.smm/postiz/postiz-docker-compose`; give Docker 4 GB+ |
 | Login page loops back | HTTP on a non-localhost address (Secure cookie) | use the HTTPS address; `NOT_SECURED` only on a trusted LAN [P4] |
 | `NEED POSTIZ` / HTTP 401 | key missing or wrong | new key in Postiz > Settings > Public API; `set_secret.py --account <a> --set POSTIZ_API_KEY` |
 | `NEED POSTIZ_CHANNEL` | channel id not saved | `postiz_publish.py --account <a> channels --save instagram=<id>` |
-| HTTP 429 in Dikkat | Postiz hourly `API_LIMIT` reached | retried next tick by itself; raise `API_LIMIT` in `stack.env`, then `up` |
-| "Instagram ne mana kiya" (Postiz ERROR) | permission not approved, media not reachable from the internet, spec problem | check the error text; App Review / tester role [P6]; public HTTPS or R2; fix it, then the owner gives a new yes (a new version) and the publisher sends it (never post from the Postiz app) |
+| HTTP 429 in Problems | Postiz hourly `API_LIMIT` reached | retried next tick by itself; raise `API_LIMIT` in `stack.env`, then `up` |
+| "Postiz posted at the slot but Instagram refused it" (Postiz ERROR) | permission not approved, media not reachable from the internet, spec problem | check the error text; App Review / tester role [P6]; public HTTPS or R2; fix it, then the owner gives a new yes (a new version) and the publisher sends it (never post from the Postiz app) |
 | "Insufficient developer role" | account is not a tester on the app | App Roles > Instagram Tester, accept in Instagram settings [P6] |
 | LinkedIn `NotEnoughScopes` | a scope/product missing | add the products of section 3 [P10] |
 | Post stays `sending` | the run stopped mid-call | the next tick looks it up in Postiz by our key; never doubled |
-| "Postiz band/bigda hai" in Dikkat | Postiz down (Mac asleep, Docker stopped) or overloaded | nothing to do if it comes back; else `postiz_stack status`; posts resume by themselves |
+| "Postiz is down/broken" in Problems | Postiz down (Mac asleep, Docker stopped) or overloaded | nothing to do if it comes back; else `postiz_stack status`; posts resume by themselves |
 | `NEED POSTIZ_PUBLIC_URL` | Postiz gave a localhost media URL | set the public HTTPS address (section 7) or R2 |
 | "old version ... still in Postiz" | your no/edit could not delete the old post yet (Postiz down) | the next tick deletes it; the new version waits |
 | Runner did not run | Mac asleep / timer off | `launchctl list | grep smm`, `systemctl --user list-timers`, `crontab -l`, `schtasks /Query /TN SMM-<a>`, or the cloud task's run history |
-| "cloud task ke environment mein naya value" in Karna hai | the weekly token refresh in the cloud | section 0.1 step 5 |
+| "put a new value into the cloud task's environment" in To do | the weekly token refresh in the cloud | section 0.1 step 5 |
 | `NEED DRIVE_API` / `NEED DRIVE_FOLDERS` | cloud or server without Drive for Desktop | section 0.1 step 3 |
 
 ---

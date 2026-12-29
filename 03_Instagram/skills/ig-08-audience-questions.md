@@ -7,15 +7,15 @@ description: "IG-08 Audience Question Researcher. Collect the real questions, do
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Aapke audience ke asli sawaal aur pareshaniyan, unke apne shabdon mein, ikattha karta hai. |
-| **Aapko kya dena hai** | Optional: koi DM ya call mein poochha gaya sawaal jo aap share karna chaho (naam hata kar). |
-| **Aapko kya milega** | Monday brief mein top sawaal, har ek ke saath ek post idea. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Monday brief mein. |
+| **What it does** | Collects your audience's real questions and pains, in their own words. |
+| **What you give** | Optional: a question from a DM or a call you want to share (without the name). |
+| **What you get** | The top questions in the Monday brief, each with a post idea. |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Monday brief. |
 
 ## 1. Job and growth deliverable
 

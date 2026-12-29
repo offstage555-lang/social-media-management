@@ -75,13 +75,13 @@ class Golden(unittest.TestCase):
 
     # Round 3 research rules (02_Common_Teams/knowledge/retention/)
     def test_consumer_gambling_hook_fails(self):
-        t = GOOD.replace('"You have the licence, and the bank still closed your account."', '"Best odds and a jackpot every week."', 1)
-        t = t.replace("| 0:00-0:03 | HOOK | \"You have the licence, and the bank still closed your account.\"", "| 0:00-0:03 | HOOK | \"Best odds and a jackpot every week.\"")
+        t = GOOD.replace('"Licensed, yet the bank closed your account."', '"Best odds and a jackpot every week."', 1)
+        t = t.replace("| 0:00-0:03 | HOOK | \"Licensed, yet the bank closed your account.\"", "| 0:00-0:03 | HOOK | \"Best odds and a jackpot every week.\"")
         f, _ = run(t)
         self.assertTrue(any("consumer-gambling" in x for x in f), f)
 
     def test_context_free_curiosity_hook_fails(self):
-        t = GOOD.replace("| 0:00-0:03 | HOOK | \"You have the licence, and the bank still closed your account.\"", "| 0:00-0:03 | HOOK | \"You won't believe what our guest said.\"")
+        t = GOOD.replace("| 0:00-0:03 | HOOK | \"Licensed, yet the bank closed your account.\"", "| 0:00-0:03 | HOOK | \"You won't believe what our guest said.\"")
         f, _ = run(t)
         self.assertTrue(any("curiosity without context" in x for x in f), f)
 
@@ -114,13 +114,13 @@ class Golden(unittest.TestCase):
 
     # Decision 5: "payout" is B2B, gambling-play words stay banned
     def test_payout_hook_is_allowed(self):
-        t = GOOD.replace('| 0:00-0:03 | HOOK | "You have the licence, and the bank still closed your account."',
+        t = GOOD.replace('| 0:00-0:03 | HOOK | "Licensed, yet the bank closed your account."',
                          '| 0:00-0:03 | HOOK | "Your payout queue froze again, and the bank closed your account."')
         f, _ = run(t)
         self.assertFalse(any("consumer-gambling" in x for x in f), f)
 
     def test_free_spins_hook_fails(self):
-        t = GOOD.replace('| 0:00-0:03 | HOOK | "You have the licence, and the bank still closed your account."',
+        t = GOOD.replace('| 0:00-0:03 | HOOK | "Licensed, yet the bank closed your account."',
                          '| 0:00-0:03 | HOOK | "Free spins for every payment gateway user."')
         f, _ = run(t)
         self.assertTrue(any("consumer-gambling" in x for x in f), f)
@@ -156,7 +156,7 @@ class Golden(unittest.TestCase):
         self.assertTrue(any("link in bio" in x and "RR-75" in x for x in f), f)
 
     def test_spoken_line_without_topic_word_warns(self):
-        t = GOOD.replace('| 0:00-0:03 | HOOK | "You have the licence, and the bank still closed your account."',
+        t = GOOD.replace('| 0:00-0:03 | HOOK | "Licensed, yet the bank closed your account."',
                          '| 0:00-0:03 | HOOK | "Nobody warned you about this one."')
         _, w = run(t)
         self.assertTrue(any("spoken line 1" in x for x in w), w)

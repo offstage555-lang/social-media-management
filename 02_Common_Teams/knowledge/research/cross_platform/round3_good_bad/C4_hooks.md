@@ -1,5 +1,8 @@
 # C4 (agent# 4): The first 3 seconds. Hooks that stop the scroll vs hooks that make people swipe
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: round 3, Chrome research agent #4. Date: 23 December 2026. Browser: the owner's Chrome (Harsh's MacBook Air), in my own tab of the shared group. Videos were muted and paused before transcripts were read. I read R3_B_graphs_hooks.md first. Everything below is NEW (not in R3_B or the TSV rows from agents 1-3), except where I mark that it confirms an earlier rule.
 
 ## Counts and honest shortfall

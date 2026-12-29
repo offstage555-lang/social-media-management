@@ -30,7 +30,6 @@ in chat, or later a Telegram bot through decide()). The runner reverts any chang
 """
 from __future__ import annotations
 
-import csv
 import hashlib
 import os
 import re
@@ -480,7 +479,7 @@ def _first_seen(ig: Path, ready: list[dict], now: datetime, all_items: list[dict
 
 
 def _stale_yes(ig: Path, led, item: dict, t: datetime) -> bool:
-    """VERIFY_PC bug 1: a post whose yes ran out before it ever reached Instagram (never sent, missed while the PC was off,
+    """VERIFY_PC bug 1: a post whose yes ran out before it ever reached the platform (never sent, missed while the PC was off,
     failed, cancelled) is waiting for the owner again, so list/relist/yes --pack cover it like any other post."""
     r = led.last.get(item["sha256"])
     if not r or item["kind"] != "post" or r["decision"] != "yes" or led.valid_yes(item["sha256"], t):
@@ -570,6 +569,18 @@ def pending(ig: Path, niche: str | None = None, now: datetime | None = None) -> 
     return sorted(ready, key=lambda i: i["first_seen"])
 
 
+def repeated_nos(ig: Path, niche: str | None = None) -> list[dict]:
+    """Post files that are byte for byte a version the owner said no to, under another name (a 'rewrite' that changed
+    nothing): never offered again (same sha256), so the report says so instead of the post going quiet (E2E_FULL)."""
+    led = ledger(ig)
+    out = []
+    for i in items(ig, niche):
+        r = led.latest(i["sha256"]) if i["kind"] == "post" else None
+        if r and r.get("decision") == "no" and r.get("path") and r["path"] != i["path"]:
+            out.append({"path": i["path"], "same_as": r["path"], "why": (r.get("why") or "")[:120]})
+    return out
+
+
 class Refused(Exception):
     pass
 
@@ -587,7 +598,7 @@ def find(ig: Path, item_id: str, niche: str | None = None) -> dict | None:
 
 
 def relist(ig: Path, item_id: str, now: datetime | None = None) -> str:
-    """Restart the 48 h clock of an expired item (the IG Manager lists it again in the next pack)."""
+    """Restart the 48 h clock of an expired item (the platform manager lists it again in the next pack)."""
     i = find(ig, item_id)
     if not i:
         raise Refused(f"no item {item_id} at its current version")
@@ -647,9 +658,10 @@ def decide(ig: Path, item_id: str, decision: str, by: str, why: str = "", new_te
     if item["kind"] in ("post", "reply"):
         first = _first_seen_of(ig, item["sha256"])
         if first and t - first > PENDING_EXPIRES and not ledger(ig).latest(item["sha256"]):
-            raise Refused("expired: waited more than 48 h. Ask the IG Manager to list it again (smm.approve relist)")
+            raise Refused("expired: waited more than 48 h. Ask the platform manager to list it again (smm.approve relist)")
         if item["kind"] == "reply" and community.window_closed_src(item["draft"], item.get("source"), t):
-            raise Refused("Instagram's reply window has closed for this message (F16); it cannot be sent")
+            from smm_core import platforms
+            raise Refused(f"{platforms.active().name}'s reply window has closed for this message (F16); it cannot be sent")
     old_post = (item["path"], item["sha256"]) if item["kind"] == "post" and decision == "edit" else None
     old_draft = (item.get("draft") or {}).get("draft")
     write_after = None
@@ -770,6 +782,24 @@ def decide_pack(ig: Path, pack_id: str, by: str, why: str = "", skip: list[str] 
     return out
 
 
+def undo_pack(ig: Path, pack_id: str, by: str, why: str = "", now: datetime | None = None) -> list[dict]:
+    """Take back a pack yes that is only part of a combined yes which could not be recorded for every team (D-32: all or
+    nothing). Each of its posts that is not in Postiz yet gets a row that ends its yes at once (expires_at = now): it is
+    not sent, and it is offered again for the owner's answer. Never touches a post already handed to Postiz."""
+    from smm_core import publisher
+    t = _now(now)
+    led = ledger(ig)
+    out = []
+    for r in list(led.last.values()):
+        if r.get("decision") == "yes" and r.get("kind") == "post" and (r.get("why") or "").startswith(f"pack {pack_id.strip()}") \
+                and publisher.send_state(ig, r["sha256"]) not in ("queued", "stuck", "error"):
+            row = {**r, "at": t.isoformat(timespec="seconds"), "by": by, "expires_at": t.isoformat(timespec="seconds"),
+                   "why": (f"undone: {why}" if why else "undone")[:300]}
+            _write(ig, row)
+            out.append(row)
+    return out
+
+
 # ---------- readers for the senders and the report ----------
 
 def approved(ig: Path, kind: str, now: datetime | None = None) -> list[dict]:
@@ -816,11 +846,3 @@ def show_time(v: str) -> str:
     """A stored time as the owner reads it: account time, minute precision."""
     d = _t(v)
     return (d.astimezone(fileio.TZ).strftime("%Y-%m-%d %H:%M ") + fileio.TZ.tzname(d)) if d else v
-
-
-def ledger_csv_header_ok(ig: Path) -> bool:
-    p = ledger_path(ig)
-    if not p.exists():
-        return True
-    with p.open(newline="", encoding="utf-8") as f:
-        return next(csv.reader(f), []) == FIELDS

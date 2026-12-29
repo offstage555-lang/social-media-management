@@ -7,15 +7,15 @@ description: "IG-06 Competitor Content Researcher. Map what each competitor publ
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Aapke competitors kya post kar rahe hain, kya badla, aur kahan khaali jagah (gap) hai jo hum bhar sakte hain. |
-| **Aapko kya dena hai** | Ek baar: Competitors tab mein 3-10 accounts (Business ya Creator accounts hi dikhte hain). |
-| **Aapko kya milega** | Monday brief mein 'is hafte competitors ne kya kiya' aur ek gap. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Koi competitor bilkul hamare jaisa series shuru kare: Monday brief mein. |
+| **What it does** | What your competitors post, what changed, and which gap we can fill. |
+| **What you give** | Once: 3-10 accounts in the Competitors tab (only Business or Creator accounts are visible). |
+| **What you get** | In the Monday brief: what competitors did this week, and one gap. |
+| **Your approval** | Not needed. |
+| **When you hear** | A competitor starts a series just like ours: in the Monday brief. |
 
 ## 1. Job and growth deliverable
 

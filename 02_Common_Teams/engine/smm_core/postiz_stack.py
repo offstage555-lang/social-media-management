@@ -134,7 +134,7 @@ def run(args: list[str], cwd: Path | None = None, timeout: int = 1800) -> subpro
 
 def docker_ok() -> tuple[bool, str]:
     if not shutil.which("docker"):
-        return False, "NEED DOCKER: docker is not installed (cd 03_Instagram && python3 -m smm.setup_tools --account <a> --only docker)"
+        return False, "NEED DOCKER: docker is not installed (python3 -m smm_core.setup_tools --account <a> --only docker)"
     r = run(["docker", "info"], timeout=60)
     if r.returncode != 0:
         return False, ("NEED DOCKER_RUNNING: Docker is installed but not running. Mac: open Docker Desktop once (accept its terms), "

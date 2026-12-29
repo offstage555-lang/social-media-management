@@ -1,5 +1,8 @@
 # R2: Facebook in 2026, deeper (Reels craft, long video and podcasts, growth case studies, Professional Mode vs Pages, Groups, India and LatAm, crossposting, Meta Business Suite automation, Meta AI search)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research date: 19 Dec 2026. Method: owner's Chrome only (own tab), transcripts read through the YouTube transcript panel; every video was muted and paused first. Raw notes per video: `/home/claude/research/round2/R2_fb_deeper_notes.md`.
 Counts: **28 videos read (22 full, 6 partial)**, about 200 titles scanned from 33 searches (EN, Hindi, ES, PT). All 28 were new (none appear in `read_video_ids.txt` or round 1). 1 written source was checked (Creator Fast Track, already covered in round 1 as S38).
 

@@ -2,7 +2,7 @@
 For: host/owner to camera
 Language: English (say the lines exactly as written)
 For post: 2026-12-26 19:30 IST, slot 2
-Say first (exactly): "You have the licence, and the bank still closed your account."
+Say first (exactly): "Licensed, yet the bank closed your account."
 Also record (test hooks): "Three things every payment gateway checks before it says no." | "What if your payment gateway shut you off tomorrow?"
 First frame: close-up, you mid-sentence, no logo
 On screen (clip model adds): Licensed, and the bank still closed your account? 3 reasons.

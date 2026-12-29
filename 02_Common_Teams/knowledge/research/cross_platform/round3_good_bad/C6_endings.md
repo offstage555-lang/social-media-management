@@ -1,4 +1,7 @@
 # C6: Endings and loops (payoff, loops, rewatches, shares/saves, weak endings)
+
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
 Agent 6, round 3, 23 Dec 2026. Owner's Chrome (Harsh's MacBook Air), own tab, every video muted and paused on load (no video was played).
 Raw notes per video: /home/claude/research/round3/_C6_notes.md
 

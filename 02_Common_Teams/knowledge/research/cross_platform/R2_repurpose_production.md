@@ -1,5 +1,8 @@
 # R2 - Cross-platform podcast repurposing, production quality and AI content workflows (2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research for OFFSTAGE (B2B iGaming interview podcast; YouTube, Instagram, Facebook, LinkedIn).
 Date: 19 December 2026. Method: transcripts read in the owner's Chrome (Claude in Chrome, own tab, every video muted and paused on load), plus 2 written sources checked for loudness specs. All findings are paraphrased. "Vn mm:ss" = video number in the table + transcript timestamp.
 Raw notes: /home/claude/research/round2/_R2_repurpose_notes.md

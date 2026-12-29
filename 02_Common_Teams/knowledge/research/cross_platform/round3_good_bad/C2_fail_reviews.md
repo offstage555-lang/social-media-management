@@ -1,4 +1,7 @@
 # C2: "Why your reel/video failed" reviews (agent C2, round 3)
+
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
 Source: owner's Chrome (Browser 1), own tab, videos muted before reading; transcripts read from YouTube's transcript panel. Raw notes: _C2_notes.md.
 Status: 14 videos read (11 full, 3 partial). The Chrome extension disconnected partway through the run ("Browser extension is not connected"), twice; the run stopped short of the 25-video minimum. The queue of unread candidates is at the end.
 

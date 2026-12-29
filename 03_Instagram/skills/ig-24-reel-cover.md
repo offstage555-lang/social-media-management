@@ -7,15 +7,15 @@ description: "IG-24 Reel Cover Designer. Design the cover image for each reel so
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har reel ke liye 2 cover options (profile grid mein achhe dikhe). |
-| **Aapko kya dena hai** | Kuch nahi (brand kit se kaam chalta hai). |
-| **Aapko kya milega** | Pack mein har reel ke 2 cover, aap ek chuno. |
-| **Aapki approval** | Cover chunna post approval ka hissa hai. |
-| **Aapko kab batayega** | Pack mein. |
+| **What it does** | 2 cover options for each reel (that look good in the profile grid). |
+| **What you give** | Nothing (the brand kit is enough). |
+| **What you get** | 2 covers per reel in the pack; you pick one. |
+| **Your approval** | Picking the cover is part of the post approval. |
+| **When you hear** | In the pack. |
 
 ## 1. Job and growth deliverable
 

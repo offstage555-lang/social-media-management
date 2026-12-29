@@ -4,10 +4,15 @@
     python3 -m smm.onboard --account A --next [--json]                 CUE in chat: print the ONE next missing question
     python3 -m smm.onboard --account A --answer <id>=<value> [...]     CUE in chat: store the owner's own answer(s)
     python3 -m smm.onboard --account A --status                        what is filled, what is missing (0 tokens)
+    python3 -m smm.onboard --account A --sheet-file export.csv|.json  read a sheet export (File > Download) instead of the
+                                                                      web app, then the same as above
 
 Order of sources: accounts/<a>/config.json (already answered) -> the Input Master sheet cache (accounts/<a>/cache/
 input_master.json, Account Brief tab: the question's section + field; `input_master.py pull` refreshes it) -> the
 owner. Answers go to accounts/<a>/config.json (smm_core.profile) and a summary block in accounts/<a>/PROFILE.md.
+A sheet answer is never asked again. When the owner later changes an answer IN THE SHEET, the next run takes the new
+value (an update; cache/onboard_sheet.json remembers the last sheet value used per question). An answer he gave in chat
+stays until the sheet value changes after it was first read.
 Never a password, token or key: a value that looks like one is refused (use set_secret.py's hidden prompt).
 Question bank: 02_Common_Teams/onboarding/questions.json (simple English + a Hinglish hint per question).
 """
@@ -75,6 +80,40 @@ def applies(q: dict, cfg: dict, only: str | None) -> bool:
     return q["platform"] == "all" or q["platform"] in enabled_platforms(cfg)
 
 
+SHEET_SEEN = "onboard_sheet.json"          # cache/: {question id: the sheet value last used or seen}
+
+
+def import_sheet_export(d: Path, path: Path) -> int:
+    """A sheet export instead of the web app (File > Download): a CSV of the Account Brief tab (columns Section, Field,
+    Your answer), or JSON shaped like the web app's read (tab name -> rows). Written to the same cache `pull` writes.
+    Returns the number of Account Brief rows."""
+    import csv
+    path = Path(path)
+    if path.suffix.lower() == ".json":
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(data, list):
+            data = {"Account Brief": data}
+        if not isinstance(data, dict):
+            raise Invalid("the JSON export must be an object (tab name -> rows) or a list of Account Brief rows")
+    else:
+        with path.open(encoding="utf-8-sig", newline="") as fh:
+            rows = [{k.strip(): (v or "").strip() for k, v in r.items() if k} for r in csv.DictReader(fh)]
+        data = {"Account Brief": rows}
+    rows = [r for r in data.get("Account Brief", []) if isinstance(r, dict)]
+    for r in rows:
+        if SECRETISH.search(str(r.get("Your answer", ""))):
+            r["Your answer"] = ""                          # never a secret from a sheet: asked again in chat (set_secret.py)
+    cache = d / "cache" / "input_master.json"
+    old = fileio.load_json(cache, {}) or {}
+    old = old if isinstance(old, dict) else {}
+    old.update({k: v for k, v in data.items() if isinstance(v, list)})
+    old["Account Brief"] = rows
+    old["read_at"] = fileio.utcnow().isoformat(timespec="seconds")
+    old["source"] = f"file:{path.name}"
+    fileio.atomic_write_json(cache, old)
+    return len(rows)
+
+
 def sheet_answers(d: Path) -> dict[str, str]:
     """Account Brief rows of the sheet cache: field name (lower case) -> answer."""
     cache = fileio.load_json(d / "cache" / "input_master.json", {}) or {}
@@ -99,7 +138,7 @@ def parse(q: dict, raw: str):
     if not v:
         if "default" in q:
             v = profile.machine_tz_name() or "UTC" if q["default"] == "<machine>" else q["default"]
-            return v if not isinstance(v, str) or t not in ("bool", "int") else parse(q, str(v))
+            return v if not isinstance(v, str) or t not in ("bool", "int", "map") else parse(q, str(v))
         if q.get("required"):
             raise Invalid("an answer is needed")
         return "" if t not in ("list", "hosts") else []
@@ -158,6 +197,21 @@ def parse(q: dict, raw: str):
         if bad or not ids:
             raise Invalid("one or more of: " + ", ".join(PLATFORM_IDS))
         return ids
+    if t == "map":                                     # 'Name=id, Name2=id2'; 'auto' / 'none' = an empty map (read later)
+        if v.lower() in ("auto", "none", "-", "no"):
+            return {}
+        out, pos = {}, 0                               # a name may hold a comma ("My Show, Ep=PL..."): an id never does
+        for m in re.finditer(r"\s*([^=\n]+?)\s*=\s*([^\s,]+)\s*(?:[,\n]|$)", v):
+            if m.start() != pos:
+                break
+            name, ident = m.group(1).strip(" ,"), m.group(2)
+            if q.get("id_pattern") and not re.fullmatch(q["id_pattern"], ident):
+                raise Invalid(f"{ident[:40]} is not an id of the right form")
+            out[name] = ident
+            pos = m.end()
+        if not out or pos != len(v) or any(not k for k in out):
+            raise Invalid("Name=id pairs, comma separated (or 'auto')")
+        return out
     if t == "hosts":
         if v.lower() in ("none", "-", "no"):
             return []
@@ -189,18 +243,37 @@ def missing(d: Path, only: str | None = None, required_only: bool = True) -> lis
     return [q for q in bank() if applies(q, cfg, only) and current_value(q, cfg) is None and (q.get("required") or not required_only)]
 
 
-def from_sheet(d: Path, only: str | None = None) -> list[str]:
-    """Fill every unanswered question that the sheet already answers. Returns the ids filled."""
+def from_sheet(d: Path, only: str | None = None, updated: list | None = None) -> list[str]:
+    """Fill every unanswered question that the sheet already answers, and take a sheet answer the owner CHANGED since it
+    was last read (an update). Returns the ids filled; `updated` gets the ids updated."""
     sheet = sheet_answers(d)
-    done = []
-    for q in missing(d, only, required_only=False):
+    seen_p = d / "cache" / SHEET_SEEN
+    seen = fileio.load_json(seen_p, {}) or {}
+    seen = seen if isinstance(seen, dict) else {}
+    todo = {q["id"] for q in missing(d, only, required_only=False)}
+    cfg = _raw_config(d)
+    done, changed = [], False
+    for q in bank():
+        if not applies(q, cfg, only):
+            continue
         raw = sheet.get(q["sheet"]["field"].lower())
-        if raw:
-            try:
-                store(d, q, parse(q, raw))
-                done.append(q["id"])
-            except Invalid:
-                pass                                   # a bad sheet answer is asked again in chat
+        if not raw:
+            continue
+        if q["id"] not in todo and seen.get(q["id"]) in (None, raw):
+            if q["id"] not in seen:
+                seen[q["id"]], changed = raw, True     # answered in chat first: his chat answer stands until the sheet changes
+            continue
+        try:
+            store(d, q, parse(q, raw))
+        except Invalid:
+            continue                                   # a bad sheet answer is asked again in chat (or kept as it was)
+        (done if q["id"] in todo else (updated if updated is not None else [])).append(q["id"])
+        seen[q["id"]], changed = raw, True
+        if q["type"] == "platforms":                   # new platforms bring their own questions
+            todo |= {x["id"] for x in missing(d, only, required_only=False)}
+            cfg = _raw_config(d)
+    if changed:
+        fileio.atomic_write_json(seen_p, seen)
     return done
 
 
@@ -264,13 +337,24 @@ def main(argv=None) -> int:
     ap.add_argument("--all", action="store_true", help="also ask the optional questions")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--no-sheet", action="store_true", help="do not read the Input Master sheet cache")
+    ap.add_argument("--sheet-file", help="a sheet export (CSV of the Account Brief tab, or JSON) to read first")
     a = ap.parse_args(argv)
     d = acc_dir(a.account)
     d.mkdir(parents=True, exist_ok=True)
     byid = {q["id"]: q for q in bank()}
-    filled = [] if a.no_sheet else from_sheet(d, a.platform)
+    if a.sheet_file:
+        try:
+            print(f"sheet export: {import_sheet_export(d, Path(a.sheet_file))} Account Brief row(s) read")
+        except (OSError, ValueError) as e:
+            print(f"REFUSED: the sheet export could not be read: {e}")
+            return 2
+    updated: list = []
+    filled = [] if a.no_sheet else from_sheet(d, a.platform, updated)
     if filled:
         print(f"from the Input Master sheet: {', '.join(filled)}")
+    if updated:
+        print(f"updated from the Input Master sheet (the owner changed them there): {', '.join(updated)}")
+        write_profile_md(d)
     if a.answer:
         rc = 0
         for item in a.answer:

@@ -1,4 +1,4 @@
-"""Error and loop registry (IG Manager §7, constitution C9).
+"""Error and loop registry (the platform manager's §7, constitution C9).
 
 Every failure is logged with a fingerprint (job + error type). The registry decides what happens next:
   retry    - first failure: try once more with a fix
@@ -34,7 +34,7 @@ def _at(v: str) -> datetime | None:
 def log(path: Path, job: str, kind: str, detail: str = "", priority: int = 3, at: datetime | None = None,
         since: datetime | None = None) -> str:
     """Log one failure and return the verdict. at: the run's time (the runner passes --now); since: ignore older rows
-    (set when the IG Manager or the owner cleared the job)."""
+    (set when the platform manager or the owner cleared the job)."""
     fileio.append_row(path, FIELDS, {"at": (at or _now()).isoformat(timespec="seconds"), "job": job, "kind": kind,
                                      "detail": detail[:300], "priority": priority})
     prune(path, at or _now())

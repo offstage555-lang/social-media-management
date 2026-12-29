@@ -2,15 +2,15 @@
 
 <!-- Generated from team/roster.json. -->
 
-## Aapko kya dena hai
+## What you give
 
-**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Postiz API key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
+**Once (at setup):** the Account Brief, 3-10 competitors, Content Sources, the 90-day goal, brand voice and banned words, the brand kit, a yes on the reply/DM templates and FAQ, where leads go, the Meta token and the Postiz API key (in your own terminal, `01_Main_Manager/setup/set_secret.py`), the Drive folders.
 
-**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), har recording brief se recording (brief ki apni date tak, Tuesday 12:00 ke draft review ke baad), aapke clip model ke edited reels (Drive `INPUT/02_EDITED/instagram`), Sunday plan par chat mein haan (12:30 se), roz ke posts par chat mein haan (ek-ek ya poore din ka pack), Friday best/worst reel ke retention graph ke screenshot + Account Status check.
+**Every week:** the episode video (Drive `INPUT/01_VIDEO`), a recording from each recording brief (by the brief's own date, after the Tuesday 12:00 draft review), the edited reels from your clip model (Drive `INPUT/02_EDITED/instagram`), a yes in chat on the Sunday plan (from 12:30), a yes in chat on the daily posts (one by one or the whole day's pack), on Friday the retention-graph screenshots of the best and worst reel + the Account Status check.
 
-**Roz:** chat mein CUE ko reply aur DM drafts par haan (2-5 minute; haan ke baad system wahi text bhejta hai), 20:00 ka update padhna.
+**Daily:** a yes in chat with CUE on the reply and DM drafts (2-5 minutes; after your yes the system sends exactly that text), reading the 20:00 update.
 
-**Token:** Meta token har hafte apne aap refresh hota hai; aapka kadam sirf tab jab refresh fail ho (CUE 7 din pehle bataega; Page/System User token kabhi expire nahi hota).
+**Token:** the Meta token refreshes itself every week; you act only when a refresh fails (CUE tells you 7 days ahead; a Page/System User token never expires).
 
 | ID | Agent | What | Where | When |
 | --- | --- | --- | --- | --- |
@@ -48,7 +48,7 @@
 | IG-32 | Lead Tagger | Lead definition, where leads go | Account Brief | Once |
 | IG-32 | Lead Tagger | Approve any message to a lead | Chat with CUE (smm.approve; Telegram bot later) | Each time |
 
-## Aapko kya milega
+## What you get
 
 | When (account time) | What |
 | --- | --- |
@@ -63,36 +63,36 @@
 
 | ID | Agent | What you get |
 | --- | --- | --- |
-| IG-00 | Instagram Manager | Roz 20:00 account time ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein. |
-| IG-01 | Trend Scout | Weekly plan mein picks. |
-| IG-02 | Trending News Scout | Badi khabar par ek post idea (Idea Proposals tab). Monday ko platform badlav ka note weekly plan mein. |
-| IG-03 | Hook Researcher | Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai. |
-| IG-04 | Audio Scout | Pack mein har reel ke saath audio ka note: 'podcast ki apni audio' ya Sound Collection ka naam. |
-| IG-05 | Keyword and Hashtag Researcher | Mahine mein ek baar profile ke 'name' field aur bio ke liye keyword suggestion (aap haan bologe). |
-| IG-06 | Competitor Content Researcher | Monday brief mein 'is hafte competitors ne kya kiya' aur ek gap. |
-| IG-07 | Own Content Quality Auditor | Naye account par audit summary: 5 sabse zaroori sudhaar (CUE ke through). Har 90 din dobara. |
-| IG-08 | Audience Question Researcher | Monday brief mein top sawaal, har ek ke saath ek post idea. |
-| IG-09 | Metrics Collector (Python) | Kuch alag se nahi; saare reports inhi numbers se bante hain. Sheet par 'data gaps' dikhte hain agar koi number nahi aaya. |
-| IG-10 | Own Reels Performance Analyst | Friday report mein 'reels' section: top/bottom reel aur agle hafte ka ek test. |
-| IG-11 | Retention Analyst | Friday report mein 'retention' section aur writer ke liye 1-2 naye script rules. |
-| IG-12 | Spike Analyst | Spike hone par ek chhota note (daily update mein). |
-| IG-13 | Own Posts and Carousel Analyst | Friday report mein 'posts' section. |
-| IG-14 | Own Stories Analyst | Friday report mein 'stories' section (sirf jab stories daali hon). |
-| IG-15 | Competitor Reels Analyst | Monday brief mein 2-3 'unka chala, hum aise banayenge' ideas. |
-| IG-16 | Competitor Posts Analyst | Monday brief mein ek carousel idea. |
-| IG-17 | Audience Analyst | Mahine mein ek baar: audience sahi hai ya galat, report mein. |
-| IG-18 | Growth Tracker | Friday report ka pehla hissa: on track / at risk / missed, aur sabse bada lever. |
-| IG-19 | Content Strategist | **Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
-| IG-20 | Differentiation Strategist | Plan mein har topic ke saath ek line: 'hum alag kyun'. |
-| IG-21 | Content Planner | Calendar (sheet + Drive), aur Owner To-do mein recording aur approval ki dates. |
+| IG-00 | Instagram Manager | A 5-line update every day at 20:00 account time (through CUE), the Monday research brief, the Sunday plan, the daily pack (from 16:30), the Friday report. Everything waiting for your yes is in To do of CUE's report. |
+| IG-01 | Trend Scout | Picks in the weekly plan. |
+| IG-02 | Trending News Scout | A post idea for big news (Idea Proposals tab). On Monday a note on platform changes in the weekly plan. |
+| IG-03 | Hook Researcher | Nothing extra. It shows in the hook of your recording brief. |
+| IG-04 | Audio Scout | A note on the audio with every reel in the pack: 'the podcast's own audio' or the Sound Collection name. |
+| IG-05 | Keyword and Hashtag Researcher | Once a month a keyword suggestion for the profile's name field and bio (you say yes). |
+| IG-06 | Competitor Content Researcher | In the Monday brief: what competitors did this week, and one gap. |
+| IG-07 | Own Content Quality Auditor | On a new account an audit summary: the 5 most important fixes (through CUE). Again every 90 days. |
+| IG-08 | Audience Question Researcher | The top questions in the Monday brief, each with a post idea. |
+| IG-09 | Metrics Collector (Python) | Nothing extra; every report is built from these numbers. The sheet shows 'data gaps' when a number did not come in. |
+| IG-10 | Own Reels Performance Analyst | The reels section of the Friday report: the top and bottom reel and one test for next week. |
+| IG-11 | Retention Analyst | The retention section of the Friday report, and 1-2 new script rules for the writer. |
+| IG-12 | Spike Analyst | A short note when there is a spike (in the daily update). |
+| IG-13 | Own Posts and Carousel Analyst | The posts section of the Friday report. |
+| IG-14 | Own Stories Analyst | The stories section of the Friday report (only when stories were posted). |
+| IG-15 | Competitor Reels Analyst | 2-3 'it worked for them, here is our version' ideas in the Monday brief. |
+| IG-16 | Competitor Posts Analyst | One carousel idea in the Monday brief. |
+| IG-17 | Audience Analyst | Once a month in the report: is the audience the right one. |
+| IG-18 | Growth Tracker | The first part of the Friday report: on track / at risk / missed, and the biggest lever. |
+| IG-19 | Content Strategist | **Sunday 12:30 account time** (after the plan review) the weekly plan (through CUE, 1 page): goal, topics for 3 reels + 1 carousel, the experiment, your to-dos. |
+| IG-20 | Differentiation Strategist | One line per topic in the plan: 'why we are different'. |
+| IG-21 | Content Planner | The calendar (sheet + Drive), and the recording and approval dates in the Owner To-do. |
 | IG-22 | Script Writer | Recording brief Tuesday 10:00 (one per reel that needs new footage; record only after the draft review, Tuesday 12:00). |
-| IG-23 | Post and Carousel Designer | Roz ke pack mein carousel ki slides (PNG, render job se), post ke 'Media: designs/<folder>/slide_01.png, ...' line ke saath. |
-| IG-24 | Reel Cover Designer | Pack mein har reel ke 2 cover, aap ek chuno. |
-| IG-25 | Story Designer | Planned stories ke frames; highlights ke covers ek baar. |
-| IG-26 | Caption Writer | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
-| IG-27 | SEO Optimizer | Pack mein SEO line. |
-| IG-28 | Timing Analyst | Calendar mein times; mahine mein ek baar badlav ho to report mein. |
-| IG-29 | Publisher (Python) | Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai. |
-| IG-30 | Comment Responder | Drafts 10:00 aur 18:00. |
-| IG-31 | DM Responder | Din mein 4 baar CUE ki report mein DM drafts (aapki haan ke liye). Lead/scam ki alert. |
-| IG-32 | Lead Tagger | Score 3 lead: turant alert (CUE). Baaki: daily update mein ginti. |
+| IG-23 | Post and Carousel Designer | The carousel slides in the daily pack (PNG, from the render job), with the post's line 'Media: designs/<folder>/slide_01.png, ...'. |
+| IG-24 | Reel Cover Designer | 2 covers per reel in the pack; you pick one. |
+| IG-25 | Story Designer | Frames for the planned stories; highlight covers once. |
+| IG-26 | Caption Writer | Every post's caption in the pack, exactly as it will be posted. |
+| IG-27 | SEO Optimizer | The SEO line in the pack. |
+| IG-28 | Timing Analyst | Times in the calendar; a monthly change in the report. |
+| IG-29 | Publisher (Python) | After your yes the post is scheduled in Postiz and Postiz posts it at the slot; live or failed shows in CUE's report. |
+| IG-30 | Comment Responder | Drafts at 10:00 and 18:00. |
+| IG-31 | DM Responder | DM drafts in CUE's report 4 times a day (for your yes). Lead and scam alerts. |
+| IG-32 | Lead Tagger | A score-3 lead: an alert at once (CUE). The rest: a count in the daily update. |

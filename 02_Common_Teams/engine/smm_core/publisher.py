@@ -29,7 +29,6 @@ media_spec = hook("media_spec")
 VIDEO = {".mp4", ".mov", ".m4v"}
 from smm_core import profile  # noqa: E402
 from smm_core.profile import TZ, tz_label as _tzl  # noqa: E402  (the active account's timezone, D-27)
-PLATFORM = "instagram"        # kept for old imports; the slots key is the ACTIVE platform (_platform(), D-27)
 
 
 def _platform() -> str:
@@ -74,7 +73,7 @@ def send_state(account: Path, digest: str, since: str = "") -> str:
             continue
         state = {"queue": "queued", "published": "queued", "error": "error", "sending": "stuck", "failed": "failed",
                  "cancelled": "cancelled", "rejected": "error", "failed_final": "error", "withdrawn": "error",
-                 "missed": "missed", "late": "queued", "jit": ""}.get(m, state)              # the latest row wins
+                 "missed": "missed", "late": "queued", "jit": "", "held": "cancelled"}.get(m, state)   # the latest row wins
     return state
 
 
@@ -347,6 +346,12 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
             return Result(False, f"{WAIT_JIT}: slot {slot.astimezone(TZ):%d %b %H:%M} {_tzl()}, handed to Postiz about "
                                  f"{int(horizon(account).total_seconds() // 60)} min before it (D-24)",
                           {"scheduled_at": slot.isoformat(timespec="minutes")})
+        if jit and not dry:
+            from smm_core import sleep_guard
+            held = sleep_guard.hold_reason(Path(account).parent, slot, now, min_horizon_min=MIN_HORIZON_MIN)
+            if held:                                        # D-31: never in Postiz while the PC may sleep through the slot
+                return Result(False, f"{WAIT_JIT}: slot {slot.astimezone(TZ):%d %b %H:%M} {_tzl()}; {held}",
+                              {"scheduled_at": slot.isoformat(timespec="minutes")})
     kind = "video" if names and Path(names[0]).suffix.lower() in VIDEO else "images"
     s = checker.sections(text)
     return Result(True, "ready", {"mode": "queue", "caption": fields.get("description") or s.get("Caption", ""), "sha256": digest,

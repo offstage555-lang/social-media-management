@@ -1,5 +1,8 @@
 # Claude skills, plugins and subagent collections for the OFFSTAGE social-media team
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research date: 2026-12-19. Scope: Claude Agent Skills (SKILL.md folders), Claude Code plugins and marketplaces, and subagent/skill collections. This goes deeper than `candidates.md` (API clients, MCP servers, transcription and clipping tools are covered there and are not repeated, except where a Claude skill wraps them).
 
 Method: GitHub search API through `gh` (stars, last push, detected license), README pages read through WebFetch (some are cached copies from Oct-Dec 2026), and SKILL.md / folder pages read in a dedicated browser tab (anthropics/skills, anthropics/knowledge-work-plugins marketing, data and design, anthropics/claude-plugins-official, coreyhaines31 `social` SKILL.md, Jakeschincariol `ig-reel` SKILL.md). Nothing was installed, copied, starred or forked, and the tab was closed afterwards.

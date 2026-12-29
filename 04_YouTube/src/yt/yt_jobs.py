@@ -7,11 +7,12 @@ built from examples/ and the ACTIVE account's profile: host names, brand; nothin
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime
 from pathlib import Path
 
-from smm_core import fileio, profile
-from smm_core.messages import L  # noqa: F401  (owner-facing lines: 02_Common_Teams/messages/catalogue.json, owner_language)
+from smm_core import fake_review, fileio, profile
+from smm_core.messages import L, M  # noqa: F401  (owner-facing lines: 02_Common_Teams/messages/catalogue.json, owner_language)
 from smm_core.runner import TEAM, Account, _cfg, facts, week_of  # noqa: F401  (loaded after the runner)
 
 from yt import guest, uploads
@@ -123,23 +124,40 @@ def owner_todo(acc) -> list[str]:
 
 
 def guest_questions(acc, now: datetime | None = None) -> list[str]:
-    """The guest research's "Missing info" (D-30: asked, never guessed) as questions for the owner, until the recording
-    day has passed."""
-    import re
+    """The guest research's "Missing info" (D-30: asked, never guessed) as questions for the owner, each with its own id,
+    until he answers or clears it (smm.cue done <id> [answer]) or the recording day has passed."""
     today = (now or fileio.utcnow()).astimezone(profile.TZ).date().isoformat()
-    out = []
-    for c in guest.cards(acc.ig):
-        rec = guest.card_fields(c).get("recording date", "")
-        if rec and rec < today:
-            continue
-        r = guest.research_for(acc.ig, c.stem)
-        if not r:
-            continue
-        text = r[-1].read_text(encoding="utf-8", errors="ignore")
-        m = re.search(r"^## Missing info\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
-        items = [ln[2:].strip() for ln in (m.group(1).splitlines() if m else []) if ln.startswith("- ") and ln[2:].strip().lower() not in ("none", "-")]
-        out += [f"question for you about guest {c.stem} (research {r[-1].name}): {q}" for q in items[:4]]
-    return out
+    return [M("yt_jobs.guest_question", p0=q["id"], p1=q["slug"], p2=q["question"], p3=acc.name)
+            for q in guest.open_questions(acc.ig, today)[:12]]
+
+
+def owner_questions(acc, now: datetime | None = None) -> list[dict]:
+    """The engine hook for CUE (smm_core.questions): this team's open owner questions [{id, text, about}]."""
+    today = (now or fileio.utcnow()).astimezone(profile.TZ).date().isoformat()
+    return [{"id": q["id"], "text": q["question"], "about": f"guest {q['slug']} (research {q['research']})"}
+            for q in guest.open_questions(acc.ig, today)]
+
+
+def answer_question(acc, qid: str, text: str = "", by: str = "owner-chat", now: datetime | None = None) -> str:
+    """The engine hook: record the owner's answer (or clear the question). Raises KeyError for an id this team does not
+    know. An answer reruns the guest research and then the interview script (owner files changed)."""
+    row = guest.answer(acc.ig, qid, text, by, now)
+    if row["status"] == "answered":
+        return M("yt_jobs.q_answered", p0=qid, p1=row["slug"], p2=guest.ANSWERS_FILE)
+    return M("yt_jobs.q_cleared", p0=qid, p1=row["slug"])
+
+
+def prompt_extra(job: dict, acc) -> str:
+    """Extra prompt text for a job (engine hook): the guests whose research reruns because the owner answered."""
+    if job.get("id") != "guest-research":
+        return ""
+    slugs = [s for s in guest.new_guests(acc.ig) if guest.answered_since_research(acc.ig, s)]
+    if not slugs:
+        return ""
+    files = ", ".join(f"accounts/{acc.name}/{acc.platform.data_dir}/inputs/guests/{s}/{guest.ANSWERS_FILE}" for s in slugs)
+    return (f"The owner answered earlier Missing info questions ({files}). Redo the research for {', '.join(slugs)} with these "
+            "answers as facts from the owner (tag them [Owner], never as a public source) and drop the answered questions "
+            "from ## Missing info. ")
 
 
 # ---------- dry-run fixtures ----------
@@ -214,22 +232,27 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
             _fill((EX / "YT-09-interview-script" / "good.md").read_text(encoding="utf-8"), acc, now, slug=slug), encoding="utf-8")
         (ig / "scripts" / f"YT_record_{date}_{slug}.md").write_text(
             _fill((EX / "YT-10-host-prep" / "good.md").read_text(encoding="utf-8"), acc, now, slug=slug), encoding="utf-8")
-    elif jid == "interview-review":
+    elif jid == "interview-review":                     # the dry-run reviewer can FAIL (smm_core.fake_review)
         slug = guest.reviews_todo(ig)[0]
-        verdict = os.environ.get("SMM_FAKE_INTERVIEW_VERDICT", "PASS")
-        body = _review(jid, date) if verdict == "PASS" else (f"# {jid} — {date}\nVerdict: FAIL\n- Fix: the cold open runs long (HK-08); "
-                                                             "move Q6's answer to 0:00 (YT-09).\n")
+        verdict = os.environ.get("SMM_FAKE_INTERVIEW_VERDICT", "")
+        body = (_review(jid, date) if verdict == "PASS" else
+                fake_review.draft_review(jid, date, guest.scripts_for(ig, slug)[-1:]) if not verdict else
+                (f"# {jid} — {date}\nVerdict: FAIL\n- Fix: the cold open runs long (HK-08); move Q6's answer to 0:00 (YT-09).\n"))
         (ig / "checks" / f"YT_interview_review_{date}_{slug}.md").write_text(body, encoding="utf-8")
     elif jid == "clips":
         ep = out.stem
         out.write_text(_fill((EX / "YT-22-moment-finder" / "good.md").read_text(encoding="utf-8"), acc, now, extra={"EPISODE": ep}), encoding="utf-8")
     elif jid == "weekly-plan":
         out.write_text(FAKE_PLAN.format(week=week, date=date), encoding="utf-8")
-    elif jid in ("plan-review", "draft-review"):
+    elif jid == "plan-review":
         out.write_text(_review(jid, date), encoding="utf-8")
+    elif jid == "draft-review":                          # the dry-run reviewer can FAIL (smm_core.fake_review)
+        out.write_text(fake_review.draft_review(jid, date, fake_review.outputs_of(acc, "scripts", "YT_short_*.md")), encoding="utf-8")
     elif jid == "scripts":
-        (ig / "scripts" / f"YT_short_{date}_one-setting.md").write_text(
-            _fill((EX / "YT-23-shorts-scripts" / "good.md").read_text(encoding="utf-8"), acc, now), encoding="utf-8")
+        short = _fill((EX / "YT-23-shorts-scripts" / "good.md").read_text(encoding="utf-8"), acc, now)
+        if fake_review.bad_wanted(jid) and fake_review.first_time(ig / "checks", jid):   # script_check passes it
+            short = short.replace("\n\n## On-screen text", "\n[host] Like, comment, share and subscribe for part two!\n\n## On-screen text", 1)
+        (ig / "scripts" / f"YT_short_{date}_one-setting.md").write_text(short, encoding="utf-8")
         (ig / "scripts" / f"YT_community_{date}_poll.md").write_text(
             _fill((EX / "YT-31-community-posts" / "good.md").read_text(encoding="utf-8"), acc, now), encoding="utf-8")
     elif jid == "packaging":
@@ -237,15 +260,25 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
         day.mkdir(parents=True, exist_ok=True)
         todo = unpacked_media(acc) or [f"yt_{i}.mp4" for i in range(1, max(1, min(16, int(os.environ.get("SMM_FAKE_POSTS_PER_DAY") or 2))) + 1)]
         start = len(list(day.glob("post_*.md")))
+        bad = fake_review.bad_wanted(jid) and fake_review.first_time(ig / "checks", jid)   # post_check passes it
         for i, m in enumerate(todo, start + 1):
             low = m.lower()
             short = ("short" in low) if ("short" in low or "long" in low) else None
-            (day / f"post_{i}.md").write_text(fake_pack_post(i, f"{week} {date}", m, short=short), encoding="utf-8")
-    elif jid == "pack":
+            text = fake_pack_post(i, f"{week} {date}", m, short=short)
+            if bad:                                      # the title opens with the guest's name (RR-07: only a checker WARN)
+                text = re.sub(r"^## Title\n", "## Title\nGuest Name on ", text, count=1, flags=re.M)
+            (day / f"post_{i}.md").write_text(text, encoding="utf-8")
+    elif jid == "pack":                                  # the dry-run manager review can REJECT (smm_core.fake_review)
         from smm_core import approval
-        posts = [p for p in approval.post_files(ig) if p.parent.name == date or p.parent.parent.name == week]
-        lines = [f"{p.relative_to(ig / 'pack').as_posix()}: PASS score 8 (YP-04, HK-08 ok)" for p in posts]
-        out.write_text(f"# Pack review — YT-00 — {date}\n" + "\n".join(lines) + "\n", encoding="utf-8")
+        from smm_core import checker
+        posts, newest = [p for p in approval.post_files(ig) if p.parent.name == date or p.parent.parent.name == week], {}
+        for p in posts:                                  # a rewritten upload supersedes the older file of the same video
+            m = checker.field(p.read_text(encoding="utf-8", errors="ignore"), "Media").strip() or p.name
+            if m not in newest or (p.stat().st_mtime, str(p)) > (newest[m].stat().st_mtime, str(newest[m])):
+                newest[m] = p
+        posts = sorted(newest.values())
+        out.write_text(f"# Pack review — YT-00 — {date}\n" + "\n".join(fake_review.pack_review(posts, ig / "pack", None)) + "\n",
+                       encoding="utf-8")
     elif jid == "thumbnails":
         out.write_text(_fill((EX / "YT-24-thumbnail-brief" / "good.md").read_text(encoding="utf-8"), acc, now), encoding="utf-8")
     elif jid == "comments":

@@ -39,7 +39,7 @@ description: "YT-03 Hook and Cold-open Research. Find the cold opens and Shorts 
 | Job (team/jobs.json) | Kind | When (account time) | Output | Checker |
 | --- | --- | --- | --- | --- |
 | research-weekly | ai | Mon 09:30 + first run | research/YT_research_{date}.md | research_check |
-| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r2_*.md / scripts/YT_record_{date}_*.md | script_check |
+| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r*_*.md / scripts/YT_record_{date}_*.md | script_check |
 | clips | ai | new transcript | clips/{episode}.md | script_check |
 | scripts | ai | Tue 10:30 + first run | scripts/YT_short_{date}_*.md / scripts/YT_community_{date}_*.md | script_check |
 

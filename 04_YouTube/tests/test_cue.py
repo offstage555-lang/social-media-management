@@ -20,9 +20,10 @@ def test_one_report_one_approval_list_one_tick(tmp_path, monkeypatch):
     pack_post(a, at="")
     rc = cue.tick(a.name, fake=True, now="2026-12-28T10:05:00+00:00")
     assert rc == 0
-    b = cue.budget(a.name)
+    from smm_core import fileio
+    b = cue.budget(a.name, fileio.parse_time("2026-12-28T10:05:00+00:00"))     # the tick's own clock, never the wall clock
     assert b["by_platform"]["youtube"] >= 1 and b["used"] <= b["per_tick"]
     rep = cue.report(a.name, now="2026-12-28T11:00:00+00:00")
     assert "YouTube" in rep.split("\n", 2)[1] and "### YouTube" in rep
-    ap = cue.approvals(a.name, now="2026-12-29T10:00:00+00:00") if "now" in cue.approvals.__code__.co_varnames else cue.approvals(a.name)
+    ap = cue.approvals(a.name, now="2026-12-29T10:00:00+00:00")
     assert "## YouTube" in ap and "P-" in ap

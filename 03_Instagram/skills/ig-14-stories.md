@@ -7,15 +7,15 @@ description: "IG-14 Own Stories Analyst. Find how our stories perform frame by f
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Stories ka analysis: log kahan chhodte hain, kitne reply karte hain. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Friday report mein 'stories' section (sirf jab stories daali hon). |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Friday report mein. |
+| **What it does** | Analyses stories: where people leave and how many reply. |
+| **What you give** | Nothing. |
+| **What you get** | The stories section of the Friday report (only when stories were posted). |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Friday report. |
 
 ## 1. Job and growth deliverable
 

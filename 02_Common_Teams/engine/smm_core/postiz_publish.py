@@ -62,8 +62,28 @@ from smm_core import approval, checker, fileio, journal, profile, publisher  # n
 
 LOG_FIELDS = ["time", "file", "sha256", "platform", "channel", "postiz_post_id", "scheduled_at", "mode", "note"]
 MEDIA_FIELDS = ["time", "name", "media_sha256", "postiz_id", "path"]
-DEFAULT_TYPE = {"instagram": "instagram", "youtube": "youtube", "facebook": "facebook", "linkedin": "linkedin"}
-PULL_PLATFORMS = {"instagram", "tiktok", "threads"}     # the platform downloads the media from Postiz's URL: it must be public
+PULL_PLATFORMS = {"instagram", "tiktok", "threads"}     # fallback when a platform.json has no postiz.pull_media
+
+
+def _postiz_cfg(platform: str) -> dict:
+    """The team's platform.json "postiz" block (provider, pull_media), or {} for a platform with no team folder."""
+    try:
+        pf = platforms.discover().get(platform)
+    except (OSError, ValueError):
+        return {}
+    return dict((pf.raw.get("postiz") or {}) if pf else {})
+
+
+def provider(platform: str) -> str:
+    """The Postiz provider identifier of a platform (platform.json postiz.provider; default: the platform id)."""
+    return str(_postiz_cfg(platform).get("provider") or platform)
+
+
+def pulls_media(platform: str) -> bool:
+    """True when the platform downloads the media from Postiz's URL itself (so it must be public): platform.json
+    postiz.pull_media (Instagram), else the fallback list."""
+    v = _postiz_cfg(platform).get("pull_media")
+    return bool(v) if v is not None else platform in PULL_PLATFORMS
 
 
 class Refused(Exception):
@@ -121,8 +141,8 @@ def channel(root: Path, acct: str, platform: str) -> tuple[str, str]:
     """(channel id, settings __type) for a platform from accounts/<a>/postiz.json."""
     c = (publisher.postiz_cfg(root / "accounts" / acct / platform).get("channels") or {}).get(platform)
     if isinstance(c, dict):
-        return str(c.get("id", "")), str(c.get("identifier") or DEFAULT_TYPE.get(platform, platform))
-    return (str(c) if c else ""), DEFAULT_TYPE.get(platform, platform)
+        return str(c.get("id", "")), str(c.get("identifier") or provider(platform))
+    return (str(c) if c else ""), provider(platform)
 
 
 NOW: datetime | None = None                     # --now (the runner's clock; tests)
@@ -465,7 +485,7 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
             print(f"REFUSED: slot {when.isoformat()} is in the past")
             return 2
         media = upload_media(cl, board(root, acct, platform) / "postiz_media.csv", files, p.get("media_sha256", ""))
-        if platform in PULL_PLATFORMS and not os.environ.get("SMM_POSTIZ_ALLOW_LOCAL_MEDIA"):
+        if pulls_media(platform) and not os.environ.get("SMM_POSTIZ_ALLOW_LOCAL_MEDIA"):
             bad = [m["path"] for m in media if (urllib.parse.urlparse(m["path"]).hostname or "") in ("localhost", "127.0.0.1", "::1", "")]
             if bad:
                 print(f"NEED POSTIZ_PUBLIC_URL: Postiz gave a local media URL ({bad[0][:60]}); {platform} downloads the media from it and "
@@ -599,8 +619,9 @@ def _caption_of(post: Path) -> str | None:
         return None
 
 
-def cancel(root: Path, acct: str, platform: str) -> int:
-    """PAUSE (owner): delete our posts still waiting in Postiz; the log marks them 'cancelled' (a valid yes may resend them)."""
+def cancel(root: Path, acct: str, platform: str, mode: str = "cancelled", why: str = "on PAUSE") -> int:
+    """PAUSE (owner): delete our posts still waiting in Postiz; the log marks them 'cancelled' (a valid yes may resend them).
+    mode 'held' (D-31, before the PC sleeps): the same, and the next tick hands them over again while the yes is valid."""
     log = board(root, acct, platform) / "postiz_log.csv"
     cut = now_utc()
     todo = [r for r in latest_by_sha(read_csv(log)).values() if r.get("mode") == "queue" and r.get("postiz_post_id")
@@ -614,12 +635,12 @@ def cancel(root: Path, acct: str, platform: str) -> int:
     for r in todo:
         try:
             cl.delete(r["postiz_post_id"])
-            append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "cancelled", "note": "deleted from Postiz on PAUSE"})
-            _mark_pub(root, acct, platform, r, "cancelled", "deleted on PAUSE")   # may be sent again while the yes is valid
-            print(f"cancelled {r['file']} (slot {r['scheduled_at']})")
+            append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": mode, "note": f"deleted from Postiz {why}"})
+            _mark_pub(root, acct, platform, r, mode, f"deleted {why}")   # may be sent again while the yes is valid
+            print(f"{mode} {r['file']} (slot {r['scheduled_at']})")
         except PostizError as e:
             bad += 1
-            print(f"not cancelled {r['file']}: {e}")
+            print(f"not {mode} {r['file']}: {e}")
     _update_to_cancel(root, acct, platform)
     return 1 if bad else 0
 
@@ -742,6 +763,7 @@ def main(argv: list[str] | None = None) -> int:
     r = sub.add_parser("reconcile"); r.add_argument("--platform", default=platforms.active_id())
     r.add_argument("--offline", action="append", help="FROM/TO (ISO): a time the PC was off (D-24); repeatable")
     x = sub.add_parser("cancel"); x.add_argument("--platform", default=platforms.active_id())
+    hd = sub.add_parser("hold"); hd.add_argument("--platform", default=platforms.active_id())   # D-31: before the PC sleeps
     w = sub.add_parser("withdraw"); w.add_argument("--platform", default=platforms.active_id())
     sub.add_parser("health")
     a = ap.parse_args(argv)
@@ -765,6 +787,8 @@ def main(argv: list[str] | None = None) -> int:
         return withdraw(root, a.account, a.platform)
     if a.cmd == "health":
         return health(root, a.account)
+    if a.cmd == "hold":
+        return cancel(root, a.account, a.platform, mode="held", why="before the PC slept (D-31)")
     return cancel(root, a.account, a.platform)
 
 

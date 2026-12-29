@@ -1,6 +1,6 @@
 ---
 name: mm-intake
-description: "MM-00 owns every input the owner must give: account details, goals, logins, keys, IDs, Drive folders, sheet link, approvals, raw footage. Use when an input is missing, when a task is blocked for lack of an input, when the owner asks \"mujhe kya dena hai\", and right after install."
+description: "MM-00 owns every input the owner must give: account details, goals, logins, keys, IDs, Drive folders, sheet link, approvals, raw footage. Use when an input is missing, when a task is blocked for lack of an input, when the owner asks \"what do I need to give\", and right after install."
 ---
 
 # mm-intake — ask the owner for exactly what is needed, when it is needed
@@ -14,14 +14,14 @@ by CUE, one item at a time, at the moment the work needs it.
    jobs waiting on a NEED).
 2. Pick the ONE item that unblocks the most valuable work now (order: PROFILE basics → Meta token → Postiz → Drive folders
    → Input Master sheet → the rest). Never dump the whole list unless he asks for it.
-3. Ask in the owner's language:
-   - **Kya chahiye:** the item in plain words.
-   - **Kyun:** what it unlocks and what stays stopped without it.
-   - **Kaise doge:** facts (name, goals, competitors) in chat, one question at a time, with a short example. Secrets
+3. Ask in the profile's `owner_language` (the labels in that language):
+   - **What is needed:** the item in plain words.
+   - **Why:** what it unlocks and what stays stopped without it.
+   - **How to give it:** facts (name, goals, competitors) in chat, one question at a time, with a short example. Secrets
      never in chat: the exact command for his own terminal, e.g.
-     `python3 01_Main_Manager/setup/set_secret.py --account <a> --set IG_ACCESS_TOKEN`, and "jab ho jaaye to 'done' likh dena".
-     Each login's steps are in `team/tools.json` (`login.steps`): `cd 03_Instagram && python3 -m smm.setup_tools --account <a>` walks them.
-   - **Kahan se milega:** where he finds it (the tools.json link).
+     `python3 01_Main_Manager/setup/set_secret.py --account <a> --set IG_ACCESS_TOKEN`, and "type 'done' when it is finished".
+     Each login's steps are in each team's `team/tools.json` (`login.steps`): `python3 install.py <a>` from the repo root (or `SMM_PLATFORM=<id> python3 -m smm_core.setup_tools --account <a>`) walks them.
+   - **Where to find it:** where he finds it (the tools.json link).
 4. After "done": `cd 03_Instagram && python3 -m smm.setup_tools --account <a> --check` (and `--verify` for a live call),
    confirm in one line, move to the next item only if he wants to continue now.
 5. Facts go to `accounts/<a>/PROFILE.md` only after he confirms the read-back (mm-onboard). Decisions go to `mm.py decide`.

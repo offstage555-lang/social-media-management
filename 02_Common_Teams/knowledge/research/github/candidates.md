@@ -1,5 +1,8 @@
 # GitHub candidates: skills, API clients and tools for the OFFSTAGE YouTube / Facebook / LinkedIn / Instagram teams
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research date: 2026-12-19. Sources: GitHub search (gh CLI search API plus github.com search in a browser tab) and README pages (WebFetch). Stars and last-push dates come from GitHub search on 2026-12-19. "License" is GitHub's detected license; "none" means GitHub detected no license, which in practice means all rights reserved unless the README says otherwise.
 Nothing was copied, forked, starred or added to any repository. This is a list of candidates only. The owner approves before anything is adopted.
 

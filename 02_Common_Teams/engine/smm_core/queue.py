@@ -1,4 +1,4 @@
-"""Job queue with priorities 1-6 (IG Manager §2). The runner (smm.runner tick) calls next_jobs() for the AI jobs due
+"""Job queue with priorities 1-6 (the platform manager's §2). The runner (smm.runner tick) calls next_jobs() for the AI jobs due
 this tick, with max_parallel = the per-tick cap (3 AI runs a tick; Python jobs are never counted). There is no
 board/capacity.json any more: the cap is the constant PER_TICK in smm.runner.
 

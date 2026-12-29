@@ -40,6 +40,9 @@ DEFAULTS: dict = {
     "posting_window": "10:00-23:00",
     "posts_per_day": 16,
     "approval_mode": "pack",           # pack (a day's/week's pack in one yes, D-23) | item
+    "sleep_guard": {"keep_awake": True,      # D-31: keep the PC awake through the posting window (caffeinate / systemd-inhibit /
+                    "hold_handoff": True,    # SetThreadExecutionState); hand a post to Postiz only while the PC is kept awake
+                    "pre_sleep_hold": True}, # through its slot; before sleep, take future posts back out of Postiz
     "episode_link": {"destination": "", "url": ""},       # youtube | website | spotify | other
     "guest_permission_by": "",         # who confirms a guest said yes to a tag/collab (D-10)
     "leads_to": "",

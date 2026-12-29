@@ -7,15 +7,15 @@ description: "IG-04 Audio Scout. Find trending audio that fits the niche and the
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Woh audio dhoondhta hai jo business account legally use kar sake, aur batata hai trend kitne din chalega. |
-| **Aapko kya dena hai** | Kuch nahi. Post se pehle app mein audio available hai ya nahi, ek baar dekh lena (API nahi batata). |
-| **Aapko kya milega** | Pack mein har reel ke saath audio ka note: 'podcast ki apni audio' ya Sound Collection ka naam. |
-| **Aapki approval** | Nahi chahiye. Post approval mein audio bhi dikhta hai. |
-| **Aapko kab batayega** | Sirf tab jab koi chuni hui audio hamare liye available na ho (post se pehle). |
+| **What it does** | Finds audio a business account may use legally, and says how long a trend will last. |
+| **What you give** | Nothing. Before a post, check once in the app that the audio is available (the API does not say). |
+| **What you get** | A note on the audio with every reel in the pack: 'the podcast's own audio' or the Sound Collection name. |
+| **Your approval** | Not needed. The post approval shows the audio too. |
+| **When you hear** | Only when a chosen audio is not available to us (before the post). |
 
 ## 1. Job and growth deliverable
 

@@ -7,15 +7,15 @@ description: "IG-09 Metrics Collector (Python). Pull the raw numbers for every p
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Instagram ki official API se numbers laata hai: followers, reach, views, shares, saves, watch time. Ye AI nahi, sirf Python hai. |
-| **Aapko kya dena hai** | Setup ke waqt ek baar: Meta app ka token apne terminal mein (set_secret.py). Har 60 din token refresh (system yaad dilayega). |
-| **Aapko kya milega** | Kuch alag se nahi; saare reports inhi numbers se bante hain. Sheet par 'data gaps' dikhte hain agar koi number nahi aaya. |
-| **Aapki approval** | Nahi chahiye (sirf padhta hai). |
-| **Aapko kab batayega** | Token khatam hone se 7 din pehle, aur token/permission fail hote hi (P1 for collection). |
+| **What it does** | Pulls numbers from Instagram's official API: followers, reach, views, shares, saves, watch time. Python only, no AI. |
+| **What you give** | Once at setup: the Meta app token in your own terminal (set_secret.py). A token refresh every 60 days (the system reminds you). |
+| **What you get** | Nothing extra; every report is built from these numbers. The sheet shows 'data gaps' when a number did not come in. |
+| **Your approval** | Not needed (it only reads). |
+| **When you hear** | 7 days before the token ends, and as soon as a token or permission fails (P1 for collection). |
 
 ## 1. Job and growth deliverable
 

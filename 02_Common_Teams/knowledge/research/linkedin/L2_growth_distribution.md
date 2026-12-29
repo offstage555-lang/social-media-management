@@ -1,5 +1,8 @@
 # L2: LinkedIn growth and distribution for OFFSTAGE (founder + Company Page), research for the LinkedIn team
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Prepared: 19 December 2026. Researcher: L2 agent (growth and distribution).
 Scope: how a B2B brand and its founder grow on LinkedIn in 2025-2026: founder vs Page, employee advocacy, growth from 0, pillars, cadence and timing, commenting, collaborations and guest tagging, newsletters, events and Live, video podcasts, lead flow, analytics.
 Method: 22 YouTube transcripts read in the owner's Chrome (Browser 1, own tab, now closed). 17 were read in full. 5 were read partly, meaning the first part in full plus a keyword scan of the rest; those are marked "partial". About 150 more video titles were scanned in 14 YouTube searches. 10 written sources came from WebSearch/WebFetch. Everything is paraphrased. Raw notes: `/home/claude/research/linkedin/_L2_notes.md`.

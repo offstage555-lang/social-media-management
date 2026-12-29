@@ -85,29 +85,36 @@ def new_guests(ig: Path) -> list[str]:
 
 
 REVIEW_FAIL = re.compile(r"^\s*\**verdict\**\s*:\s*\**\s*(fail|reject)", re.I | re.M)
-MAX_SCRIPT_VERSIONS = 2          # the first script and one rewrite after a FAIL review; then the YT Manager escalates
+MAX_SCRIPT_VERSIONS = 2          # per research version: the first script and one rewrite after a FAIL review; then escalation
 
 
 def script_name(ig: Path, slug: str, date: str) -> str:
-    """The file name of the next interview script: YT_interview_<date>_<slug>.md, a rewrite YT_interview_<date>-r2_<slug>.md
-    (so the one rewrite never overwrites the first version, and the count of versions stays true)."""
-    return f"YT_interview_{date}{'' if not scripts_for(ig, slug) else '-r2'}_{slug}.md"
+    """The file name of the next interview script: YT_interview_<date>_<slug>.md, then YT_interview_<date>-r<n>_<slug>.md
+    (n = 2, 3, ...: a rewrite never overwrites an older version, and the count of versions stays true)."""
+    n = len(scripts_for(ig, slug))
+    return f"YT_interview_{date}{'' if not n else f'-r{n + 1}'}_{slug}.md"
+
+
+def scripts_since_research(ig: Path, slug: str) -> list[Path]:
+    """The scripts written from the newest research (new research, e.g. after the owner's answers, starts a new round)."""
+    r = research_for(ig, slug)
+    t = r[-1].stat().st_mtime if r else 0
+    return [s for s in scripts_for(ig, slug) if s.stat().st_mtime >= t]
 
 
 def interviews_todo(ig: Path) -> list[str]:
-    """Guests whose research is done and who need an interview script: none yet, or the newest review FAILED it and
-    there has been only one script so far (one rewrite, then escalation)."""
+    """Guests whose research is done and who need an interview script: none from the newest research yet (first
+    research, or research redone after the owner's answers or files), or the newest review FAILED it and there has been
+    only one script from this research so far (one rewrite, then escalation)."""
     out = []
     for c in cards(ig):
         slug = c.stem
-        r, s, v = research_for(ig, slug), scripts_for(ig, slug), reviews_for(ig, slug)
+        r, v = research_for(ig, slug), reviews_for(ig, slug)
         if not r:
             continue
+        s = scripts_since_research(ig, slug)
         if not s:
             out.append(slug)
-            continue
-        if s[-1].stat().st_mtime < r[-1].stat().st_mtime and len(s) < MAX_SCRIPT_VERSIONS:
-            out.append(slug)                          # new research (the owner added a file): redo once
             continue
         if v and v[-1].stat().st_mtime >= s[-1].stat().st_mtime and len(s) < MAX_SCRIPT_VERSIONS and \
                 REVIEW_FAIL.search(v[-1].read_text(encoding="utf-8", errors="ignore")):
@@ -129,11 +136,90 @@ def escalations(ig: Path) -> list[str]:
     """Guests whose script failed review after the one rewrite (the YT Manager -> CUE -> owner)."""
     out = []
     for c in cards(ig):
-        s, v = scripts_for(ig, c.stem), reviews_for(ig, c.stem)
+        s, v = scripts_since_research(ig, c.stem), reviews_for(ig, c.stem)
         if len(s) >= MAX_SCRIPT_VERSIONS and v and v[-1].stat().st_mtime >= s[-1].stat().st_mtime and \
                 REVIEW_FAIL.search(v[-1].read_text(encoding="utf-8", errors="ignore")):
             out.append(c.stem)
     return out
+
+
+# ---------- the research's "Missing info" as owner questions (D-30: asked, never guessed) ----------
+
+ANSWERS_FILE = "owner_answers.md"                 # inputs/guests/<slug>/owner_answers.md: the owner's answers (an owner file)
+QUESTIONS_LOG = "questions.csv"                  # inputs/guests/questions.csv: every answered or cleared question id
+Q_FIELDS = ["time", "id", "slug", "status", "by", "question", "answer"]
+
+
+def question_id(slug: str, question: str) -> str:
+    """GQ-<8 hex>: the same question for the same guest keeps its id when the research is redone."""
+    import hashlib
+    norm = " ".join(re.sub(r"[^\w\s]", " ", question.lower()).split())
+    return "GQ-" + hashlib.sha256(f"{slug}|{norm}".encode()).hexdigest()[:8]
+
+
+def missing_info(text: str) -> list[str]:
+    m = re.search(r"^## Missing info\s*\n(.*?)(?=^## |\Z)", text, re.M | re.S)
+    return [ln[2:].strip() for ln in (m.group(1).splitlines() if m else []) if ln.startswith("- ")
+            and ln[2:].strip().lower().rstrip(".") not in ("none", "-", "")]
+
+
+def questions_done(ig: Path) -> dict[str, dict]:
+    return {r["id"]: r for r in fileio.read_rows(guests_dir(ig) / QUESTIONS_LOG)}
+
+
+def open_questions(ig: Path, today: str = "") -> list[dict]:
+    """[{id, slug, question, research}] from each guest's newest research, minus the ones he answered or cleared, until
+    the recording day has passed."""
+    done = questions_done(ig)
+    out = []
+    for c in cards(ig):
+        rec = card_fields(c).get("recording date", "")
+        if today and rec and rec < today:
+            continue
+        r = research_for(ig, c.stem)
+        if not r:
+            continue
+        for q in missing_info(r[-1].read_text(encoding="utf-8", errors="ignore")):
+            qid = question_id(c.stem, q)
+            if qid not in done:
+                out.append({"id": qid, "slug": c.stem, "question": q, "research": r[-1].name})
+    return out
+
+
+def answer(ig: Path, qid: str, text: str = "", by: str = "owner-chat", now: datetime | None = None) -> dict:
+    """The owner answers (text) or clears (no text) one question. An answer is written into the guest's owner files
+    (inputs/guests/<slug>/owner_answers.md), so the research reruns with it and then the interview script (D-30: from
+    the owner, never guessed). Raises KeyError for an unknown id, ValueError for an id already answered or a secret."""
+    qid = (qid or "").strip()
+    hit = next((q for q in open_questions(ig) if q["id"] == qid), None)
+    if not hit:
+        if qid in questions_done(ig):
+            raise ValueError(f"{qid} is already {questions_done(ig)[qid]['status']}")
+        raise KeyError(qid)
+    text = " ".join((text or "").split())[:1000]
+    from smm_core import onboard
+    if text and onboard.SECRETISH.search(text):
+        raise ValueError("this looks like a password, token or key: never in chat")
+    when = (now or fileio.utcnow()).astimezone(profile.TZ)
+    if text:
+        d = guests_dir(ig) / hit["slug"]
+        d.mkdir(parents=True, exist_ok=True)
+        f = d / ANSWERS_FILE
+        old = f.read_text(encoding="utf-8") if f.exists() else (f"# Owner answers for guest {hit['slug']} (facts from the owner: "
+                                                                 "tag them [Owner]; never shown as public sources)\n")
+        fileio.atomic_write_text(f, old.rstrip("\n") + f"\n\n## {qid} ({when:%Y-%m-%d %H:%M}, {by})\nQ: {hit['question']}\nA: {text}\n")
+    row = {"time": when.isoformat(timespec="seconds"), "id": qid, "slug": hit["slug"], "status": "answered" if text else "cleared",
+           "by": by, "question": hit["question"][:300], "answer": text}
+    p = guests_dir(ig) / QUESTIONS_LOG
+    rows = fileio.read_rows(p) + [row]
+    fileio.write_rows(p, Q_FIELDS, rows)
+    return row
+
+
+def answered_since_research(ig: Path, slug: str) -> bool:
+    f = guests_dir(ig) / slug / ANSWERS_FILE
+    r = research_for(ig, slug)
+    return f.exists() and (not r or f.stat().st_mtime > r[-1].stat().st_mtime)
 
 
 def intake(ig: Path, name: str, linkedin: str, company: str = "", role: str = "", record_date: str = "", notes: str = "",

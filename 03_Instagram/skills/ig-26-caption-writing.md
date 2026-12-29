@@ -7,15 +7,15 @@ description: "IG-26 Caption Writer. Write the caption and call to action for eve
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har post ka caption: pehli line mein search keyword + hook, ek CTA, aur end mein ek sawaal. |
-| **Aapko kya dena hai** | Ek baar: brand voice ke 3 shabd, kabhi na use hone wale shabd (Account Brief). |
-| **Aapko kya milega** | Pack mein har post ka caption, bilkul waisa jaisa post hoga. |
-| **Aapki approval** | Caption final post ke saath approve hota hai; ek shabd bhi badla to nayi haan. |
-| **Aapko kab batayega** | Roz ke pack mein (16:30 se). |
+| **What it does** | The caption of every post: the search keyword + hook in the first line, one CTA, and a question at the end. |
+| **What you give** | Once: 3 words for the brand voice, and words never to use (Account Brief). |
+| **What you get** | Every post's caption in the pack, exactly as it will be posted. |
+| **Your approval** | The caption is approved with the final post; change one word and it needs a new yes. |
+| **When you hear** | In the daily pack (from 16:30). |
 
 ## 1. Job and growth deliverable
 

@@ -7,15 +7,15 @@ description: "IG-00 Instagram Manager. Deliver the monthly Instagram target by r
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Poori Instagram team ka manager. Kaun sa agent kab chalega, kaam check karna, galti pakadna, fix karna, aur CUE ko report dena. |
-| **Aapko kya dena hai** | Kuch alag se nahi. Jo bhi chahiye woh CUE ke through ek sawaal banke aata hai (AI Questions tab). |
-| **Aapko kya milega** | Roz 20:00 account time ka 5-line update (CUE ke through), Monday research brief, Sunday plan, roz ka pack (16:30 se), Friday report. Jo bhi aapki haan ka wait kar raha hai, CUE ki report ke 'Karna hai' mein. |
-| **Aapki approval** | Ye khud approve nahi karwata, aapki approvals CUE tak pahunchata hai: Sunday plan, roz ke posts (ek-ek ya poore din ka pack), replies, leads, aur koi bhi workflow ya agent badlav. |
-| **Aapko kab batayega** | P1 (safety, legal, crisis, token, account warning): turant. Loop ya 48 ghante se pending approval: same day. Baaki: roz 20:00. |
+| **What it does** | Manager of the whole Instagram team: decides which agent runs when, checks the work, catches mistakes, fixes them and reports to CUE. |
+| **What you give** | Nothing extra. Anything the team needs reaches you through CUE as one question (AI Questions tab). |
+| **What you get** | A 5-line update every day at 20:00 account time (through CUE), the Monday research brief, the Sunday plan, the daily pack (from 16:30), the Friday report. Everything waiting for your yes is in To do of CUE's report. |
+| **Your approval** | It approves nothing itself; it brings your approvals to CUE: the Sunday plan, the daily posts (one by one or the whole day's pack), replies, leads, and any workflow or agent change. |
+| **When you hear** | P1 (safety, legal, crisis, token, account warning): at once. A loop or an approval pending for 48 h: the same day. Everything else: daily at 20:00. |
 
 ## 1. Job and growth deliverable
 
@@ -66,7 +66,7 @@ Knowledge it must read before working (the research the team learned from; see `
 | `02_Common_Teams/knowledge/platforms/INSTAGRAM.md` | Instagram digest, verified vs claimed |
 | `03_Instagram/skills/README.md` | All 33 job skills: the manager reviews each job against its own skill |
 | `accounts/<a>/instagram/knowledge/OWNER_TASTE.md` | What the owner likes and rejects |
-| `02_Common_Teams/knowledge/proposals/RESEARCH_PROPOSALS_A_F.md` | The owner-approved research changes and what is still waiting for his decision |
+| `examples/accounts/offstage/history/RESEARCH_PROPOSALS_A_F.md` | The owner-approved research changes and what is still waiting for his decision |
 | `03_Instagram/rules/PLAYBOOK.md` | Our Instagram playbook |
 | `03_Instagram/rules/PLATFORM_FACTS.md` | Verified platform facts (F-xx) |
 
@@ -101,7 +101,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 2. The runner (smm.runner tick) schedules jobs, runs the checkers and logs failures; you do only the job in your prompt and read board/runner_state.json and board/errors.csv to report.
 3. The runner gives each job to the agent that owns its skill (team/jobs.json); you read the outputs, never start other agents yourself.
 4. Check every output: Python checker first, then the skill's quality checks; score 1-10, 8+ moves on, below 8 goes back once with exact fixes.
-5. Python logs every failure (smm.registry, board/errors.csv); you read the report's Dikkat part and propose the fix, never write errors.csv.
+5. Python logs every failure (smm.registry, board/errors.csv); you read the report's Problems part and propose the fix, never write errors.csv.
 6. The runner writes the sheet's Activity Log after every job (job id and status only).
 7. Monday: compile the research brief (GD-01) and write the upskill note; Sunday: hand IG-19's plan to CUE; Friday: hand the growth report to CUE.
 8. 20:00 account time: write the 5-line daily update for CUE.

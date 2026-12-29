@@ -19,6 +19,7 @@ def _general(monkeypatch):
     monkeypatch.delenv("SMM_TZ", raising=False)
     monkeypatch.setenv("SMM_DEPLOY", "local")
     monkeypatch.setenv("SMM_HORIZON_MIN", "1000000")
+    monkeypatch.setenv("SMM_SLEEP_GUARD", "off")             # D-31: no keep-awake process from a test (tests turn it on)
     from smm_core import profile
     profile._ACTIVE.update(dir=None, zone=None, profile=None)
     yield

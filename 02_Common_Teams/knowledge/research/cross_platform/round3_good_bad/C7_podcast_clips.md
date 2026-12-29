@@ -1,5 +1,8 @@
 # C7: Interview and podcast clips, good vs bad (Round 3, agent 7)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Scope: clip choice, cut-in point, captions, framing, guest energy, and why clips hold or lose viewers. Sources read in the owner's Chrome (one tab, every video muted and paused). Date: 23 Dec 2026.
 Status: **17 videos counted, against a target of 50 and a minimum of 25.** The browser was shared with 9 other agents. It was often "too busy", disconnected once, and some transcript panels did not render. Two more videos were opened and skipped: a Hindi South-Asia class (India focus), and one with no transcript.
 Overlap: R3_D_clips_longform.md already covers the DOAC trailer interview (from the Substack version of video 8). Below I add only examples from it that D does not have.

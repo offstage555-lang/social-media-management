@@ -1,5 +1,8 @@
 # C9 (agent 9): B2B and expert content: what holds a professional audience and what bores it
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 For: OFFSTAGE (B2B iGaming interview podcast; audience in EU/UK, LatAm, North America). Researched 23 Dec 2026 in the owner's Chrome, in a tab of my own; every video muted and paused before reading. All text paraphrased. Raw notes: /home/claude/research/round3/_C9_notes.md.
 
 STATUS: partial run (17 of the 25 minimum) because of browser contention; see "Run notes" at the end.

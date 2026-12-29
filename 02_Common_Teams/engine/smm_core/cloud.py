@@ -91,10 +91,6 @@ def note_secret_update(acc_dir: Path, keys: list[str], why: str, environ: dict |
     fileio.atomic_write_json(p, d)
 
 
-def clear_secret_update(acc_dir: Path) -> None:
-    _su(acc_dir).unlink(missing_ok=True)
-
-
 def prepare_inboxes(acc_dir: Path) -> list[str]:
     """A fresh cloud session has no media cache yet: create the drive-fetch target folders that config.json points at
     (only folders inside accounts/<a>/cache/drive/), so the inbox checks of transcribe, media and approvals see a folder

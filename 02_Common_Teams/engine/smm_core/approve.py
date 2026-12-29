@@ -13,7 +13,7 @@
           refused when any post changed, was added or expired since the list (list it again). --skip leaves posts for
           their own answer; single items still get yes / no / edit one by one (D-23, volume)
 
-CUE runs it only after the owner's own words in chat ("haan", "nahi", "poora pack haan", or his edited text). Agents never run it, and
+CUE runs it only after the owner's own words in chat ("yes", "no", "yes to the whole pack", in any language, or his edited text). Agents never run it, and
 the runner reverts any change an AI job makes to the ledger. A Telegram bot later calls smm.approval.pending() and
 smm.approval.decide() the same way (docs/ARCHITECTURE.md, "Approval channels").
 Rules: a post or reply yes is valid 48 h; an item unanswered for 48 h expires; the Sunday plan yes is a 7-day pass.
@@ -46,7 +46,7 @@ def main(argv: list[str]) -> int:
         return rc
     ap = argparse.ArgumentParser(prog="smm.approve", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--account", required=True)
-    ap.add_argument("cmd", choices=["list", "show", "yes", "no", "edit", "relist"])
+    ap.add_argument("cmd", choices=["list", "show", "yes", "no", "edit", "relist", "undo"])
     ap.add_argument("id", nargs="?")
     ap.add_argument("--why", default="")
     ap.add_argument("--file")
@@ -86,6 +86,12 @@ def main(argv: list[str]) -> int:
         for row in out:
             print(f"APPROVED {row['id']} ({row['kind']}) sha256:{row['sha256'][:12]} valid until {approval.show_time(row['expires_at'])}")
         print(f"{len(out)} post(s) approved from {a.pack}; each has its own ledger row.")
+        return 0
+    if a.cmd == "undo":                              # CUE only: a combined yes (D-32) that could not be recorded for every team
+        if not a.pack:
+            ap.error("undo needs --pack <pack id>")
+        rows = approval.undo_pack(ig, a.pack, by=a.by, why=a.why or "combined yes not recorded for every team", now=now)
+        print(f"UNDONE {len(rows)} post(s) of {a.pack}: not sent; offered again")
         return 0
     if a.cmd == "list":
         items = approval.pending(ig, niche, now)

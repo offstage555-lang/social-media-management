@@ -1,5 +1,8 @@
 # IG1 — Instagram Reels and Carousel craft, late 2025 to Dec 2026
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: IG1 agent. Date: 19 December 2026. Scope: hooks, first frame, retention, length, editing, on-screen captions, audio, video quality, covers, carousels, Trial Reels, and what changed on Instagram in 2026.
 Our baseline was read first (read only): `03_Instagram/rules/PLAYBOOK.md`, `rules/PLATFORM_FACTS.md`, `skills/ig-22-script-writing.md`, `ig-03-hook-research.md`, `ig-11-retention.md`, `ig-23-post-design.md`, `ig-24-reel-cover.md`.
 Raw notes with more detail: `/home/claude/research/instagram/IG1_notes.md`.

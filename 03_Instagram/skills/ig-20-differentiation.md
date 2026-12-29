@@ -7,15 +7,15 @@ description: "IG-20 Differentiation Strategist. Make the account stand out: find
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har topic par check: competitors ne kya pehle bola, aur hamara angle alag kya hai. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Plan mein har topic ke saath ek line: 'hum alag kyun'. |
-| **Aapki approval** | Plan ke saath hi. |
-| **Aapko kab batayega** | Plan mein. |
+| **What it does** | Checks every topic: what competitors said before, and what is different about our angle. |
+| **What you give** | Nothing. |
+| **What you get** | One line per topic in the plan: 'why we are different'. |
+| **Your approval** | Together with the plan. |
+| **When you hear** | In the plan. |
 
 ## 1. Job and growth deliverable
 

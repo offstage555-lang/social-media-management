@@ -16,7 +16,7 @@ import sys
 os.environ["SMM_PLATFORM"] = os.environ.get("SMM_PLATFORM") or "youtube"
 import _common  # noqa: E402,F401
 
-PLATFORM_CMDS = ("send", "reconcile", "cancel", "withdraw")
+PLATFORM_CMDS = ("send", "reconcile", "cancel", "withdraw", "hold")
 
 
 def with_platform(argv: list[str], pid: str = "youtube") -> list[str]:

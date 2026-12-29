@@ -7,15 +7,15 @@ description: "IG-25 Story Designer. Design story sequences, interactive stickers
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Stories ke frames (poll, question, link) aur highlight covers. |
-| **Aapko kya dena hai** | Profile mode chuno: tool se ya manual (Strategy tab). |
-| **Aapko kya milega** | Planned stories ke frames; highlights ke covers ek baar. |
-| **Aapki approval** | Story bhi post jaisi: aapki haan. |
-| **Aapko kab batayega** | Pack mein ya story ke din subah. |
+| **What it does** | Story frames (poll, question, link) and highlight covers. |
+| **What you give** | Choose the profile mode: by tool or by hand (Strategy tab). |
+| **What you get** | Frames for the planned stories; highlight covers once. |
+| **Your approval** | A story is like a post: your yes. |
+| **When you hear** | In the pack, or on the morning of the story's day. |
 
 ## 1. Job and growth deliverable
 

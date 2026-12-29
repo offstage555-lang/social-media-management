@@ -7,15 +7,15 @@ description: "IG-17 Audience Analyst. Show who the audience really is and when i
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Followers kaun hain (desh, shehar, umar) aur kab active hote hain. 100 followers ke baad hi chalta hai. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Mahine mein ek baar: audience sahi hai ya galat, report mein. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Audience target se bilkul alag nikle: monthly report mein. |
+| **What it does** | Who the followers are (country, city, age) and when they are active. Runs only after 100 followers. |
+| **What you give** | Nothing. |
+| **What you get** | Once a month in the report: is the audience the right one. |
+| **Your approval** | Not needed. |
+| **When you hear** | The audience is far from the target: in the monthly report. |
 
 ## 1. Job and growth deliverable
 

@@ -7,15 +7,15 @@ description: "IG-05 Keyword and Hashtag Researcher. Build the keyword and hashta
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Woh shabd dhoondhta hai jo aapke audience Instagram/Google search mein likhte hain, aur chhote hashtag sets banata hai (0-2 per post). |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Mahine mein ek baar profile ke 'name' field aur bio ke liye keyword suggestion (aap haan bologe). |
-| **Aapki approval** | Keyword bank: nahi. Profile name/bio badalna: aapki haan. |
-| **Aapko kab batayega** | Mahine ke pehle Monday ke brief mein. |
+| **What it does** | Finds the words your audience types in Instagram and Google search, and makes small hashtag sets (0-2 per post). |
+| **What you give** | Nothing. |
+| **What you get** | Once a month a keyword suggestion for the profile's name field and bio (you say yes). |
+| **Your approval** | Keyword bank: no. Changing the profile name or bio: your yes. |
+| **When you hear** | In the brief of the first Monday of the month. |
 
 ## 1. Job and growth deliverable
 

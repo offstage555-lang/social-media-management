@@ -1,5 +1,8 @@
 # A4 - Growing a video podcast and a B2B / niche industry channel on YouTube
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research for OFFSTAGE (B2B iGaming interview podcast; audience: iGaming professionals in India, EU, LatAm).
 Date of research: 19 December 2026. Method: transcripts read in the owner's Chrome (Claude in Chrome, one own tab), plus YouTube search/channel-page scans, plus written sources for policy (YouTube Help, news, legal sites).
 Everything below is paraphrased. "Video ref (mm:ss)" points to the transcript timestamp.

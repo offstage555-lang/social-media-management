@@ -28,10 +28,6 @@ MAX_HASHTAGS = 2            # PLAYBOOK §6: 0-2 TOPIC hashtags (Instagram allows
 # at most MAX_NAME_TAGS of them, so a post has at most 2 + 2 = 4 hashtags, under Instagram's limit of 5.
 
 
-def host_names() -> list[str]:
-    return profile.host_keywords(profile.current())
-
-
 def name_tags() -> list[str]:
     return profile.host_tags(profile.current())
 

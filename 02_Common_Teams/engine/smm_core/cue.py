@@ -9,8 +9,14 @@
     python3 -m smm.cue budget    --account A              AI runs used today per platform and what is left
     python3 -m smm.cue decide    --account A yes|no|edit|show <id> [--why ..] [--file ..]   the owner's words for ONE item,
                                                           routed to the platform whose ledger has that id
-    python3 -m smm.cue decide    --account A yes --packs PK-..,PK-.. [--skip ids]   the owner's ONE yes for the combined
-                                                          approval list: every platform's pack, each recorded in its own ledger
+    python3 -m smm.cue decide    --account A yes CPK-<day>-<hash> [--skip ids]   the owner's ONE yes for the combined
+                                                          approval list (D-32): one id over every team's pack id and media
+                                                          hashes; refused (new id) when anything changed since it was shown
+    python3 -m smm.cue decide    --account A yes --packs PK-..,PK-.. [--skip ids]   the same, naming each team's pack
+    python3 -m smm.cue questions --account A              every team's open owner questions (e.g. YouTube guest research's
+                                                          Missing info, GQ-...), each with its id
+    python3 -m smm.cue done      --account A <question id> ["<answer>"]   the owner answers (or, without an answer, clears)
+                                                          one question; routed to the team that asked it
 
 Every platform's runner runs in its own process with SMM_PLATFORM set (smm_core.platforms). The account's budget is
 the profile's ai_runs_per_day (default the runner's PER_DAY, 40) and ai_runs_per_tick (default PER_TICK, 3) for ALL
@@ -122,35 +128,136 @@ def report(account: str, now: str | None = None) -> str:
     return "\n".join(lines) + "\n"
 
 
+COMBINED_LOG = "cue_packs.csv"          # accounts/<a>/board/cue_packs.csv: every combined pack shown and decided (D-32)
+COMBINED_FIELDS = ["time", "id", "event", "by", "members", "items", "why"]
+
+
+def _board(account: str) -> Path:
+    return acc_dir(account) / "board"
+
+
+def combined_id(members: list[tuple[str, str, list[str]]], day: str) -> str:
+    """CPK-<day>-<12 hex>: ONE id over every team's pack (platform, pack id, and each item's id, sha256 and media hash).
+    The team pack ids already digest the exact versions and their media bytes (D-23, VERIFY_YT B3); the item lines are
+    in too, so any changed, added or removed item, or swapped media, gives a new id."""
+    import hashlib
+    body = "\n".join(f"{p}|{pk}|{'|'.join(sorted(items))}" for p, pk, items in sorted(members))
+    return f"CPK-{day}-{hashlib.sha256(body.encode()).hexdigest()[:12]}"
+
+
+def _pack_listing(p: platforms.Platform, account: str, day: str, when: list[str]) -> tuple[str, list[str], int] | None:
+    """(pack id, item lines 'P-id:<sha12>:<media8>', post count) of one team's day pack, or None."""
+    pr = _run(p, "smm_core.approve", ["--account", account, "list", "--pack", day] + when)
+    m = re.search(r"^Pack (PK-\S+) \((\d+) post", pr.stdout or "", re.M)
+    if not m:
+        return None
+    items = []
+    for line in (pr.stdout or "").splitlines():
+        im = re.match(r"^\s+(P-[0-9a-f]+)\s.*?sha256:([0-9a-f]+)\s+media:(\S*)", line)
+        if im:
+            items.append(f"{im.group(1)}:{im.group(2)}:{im.group(3)}")
+    return m.group(1), items, int(m.group(2))
+
+
+def combined_members(account: str, now: str | None = None) -> list[tuple[str, str, list[str]]]:
+    """[(platform id, team pack id, item lines)] of every day pack in the combined approval list right now."""
+    when = ["--now", now] if now else []
+    if (profile.load(acc_dir(account)).get("approval_mode") or "pack") != "pack":
+        return []
+    out = []
+    for p in team(account):
+        r = _run(p, "smm_core.approve", ["--account", account, "list"] + when)
+        body = r.stdout or ""
+        for day in _pack_days(body):
+            got = _pack_listing(p, account, day, when)
+            if got:
+                out.append((p.id, got[0], got[1]))
+    return out
+
+
+def _pack_days(body: str) -> list[str]:
+    return sorted({d for line in body.splitlines() if re.match(r"^P-[0-9a-f]{6,}\s+post\b", line) and "EXPIRED" not in line
+                   for d in re.findall(r"\b20\d\d-\d\d-\d\d\b", line.split("sha256:")[0] + " " + line.partition("  pack:")[2])})
+
+
+def _log_combined(account: str, cid: str, event: str, members, by: str = "", why: str = "") -> None:
+    p = _board(account) / COMBINED_LOG
+    p.parent.mkdir(parents=True, exist_ok=True)
+    rows = fileio.read_rows(p)
+    if event == "shown" and any(r.get("id") == cid and r.get("event") == "shown" for r in rows):
+        return                                       # shown again unchanged: one row is enough
+    rows.append({"time": fileio.utcnow().isoformat(timespec="seconds"), "id": cid, "event": event, "by": by,
+                 "members": ";".join(f"{pid}:{pk}" for pid, pk, _ in members),
+                 "items": ";".join(f"{pid}/{x}" for pid, _, its in members for x in its), "why": why[:300]})
+    fileio.write_rows(p, COMBINED_FIELDS, rows)
+
+
+def _today(account: str, now: str | None) -> str:
+    profile.activate(acc_dir(account))
+    t = fileio.parse_time(now) if now else fileio.utcnow()
+    return t.astimezone(profile.TZ).date().isoformat()
+
+
 def approvals(account: str, now: str | None = None) -> str:
-    """ONE list across platforms; in pack mode (D-23) also each day's pack id, so the owner answers one pack per day."""
-    out, all_packs = [], []
+    """ONE list across platforms; in pack mode (D-23) also each day's pack id, and ONE combined id for all of them (D-32),
+    so the owner's one yes is one exact, auditable item."""
+    out, all_packs, members, all_lines = [], [], [], []
     when = ["--now", now] if now else []
     pack_mode = (profile.load(acc_dir(account)).get("approval_mode") or "pack") == "pack"
     for p in team(account):
         r = _run(p, "smm_core.approve", ["--account", account, "list"] + when)
         body = (r.stdout or r.stderr).strip() or M("cue.e7b9ef64")
         out += [f"## {p.name}", body]
-        days = sorted({d for line in body.splitlines() if re.match(r"^P-[0-9a-f]{6,}\s+post\b", line) and "EXPIRED" not in line
-                       for d in re.findall(r"\b20\d\d-\d\d-\d\d\b", line.split("sha256:")[0] + " " + line.partition("  pack:")[2])})
         packs = []
-        for day in days if pack_mode else []:
-            pr = _run(p, "smm_core.approve", ["--account", account, "list", "--pack", day] + when)
-            m = re.search(r"^Pack (PK-\S+) \((\d+) post", pr.stdout or "", re.M)
-            if m:
-                packs.append(f"  {m.group(1)}  {m.group(2)} post(s)  ({day})")
+        for day in _pack_days(body) if pack_mode else []:
+            got = _pack_listing(p, account, day, when)
+            if got:
+                packs.append(f"  {got[0]}  {got[2]} post(s)  ({day})")
+                members.append((p.id, got[0], got[1]))
         if packs:
             out += [M("cue.packs")] + packs
             all_packs += [x.split()[0] for x in packs]
+            all_lines += packs
         out.append("")
-    if all_packs:                                   # ONE approval for the whole list, across platforms (D-23, D-28)
-        out.append(f"ONE yes for every pack above: python3 -m smm.cue decide --account {account} yes --packs {','.join(all_packs)}")
+    if all_packs:                                   # ONE approval for the whole list, across platforms: ONE id (D-23, D-28, D-32)
+        cid = combined_id(members, _today(account, now))
+        _log_combined(account, cid, "shown", members)
+        out.append(M("cue.combined", p0=cid, p1=len(all_packs), p2=sum(int(x.split()[1]) for x in all_lines), p3=account))
+        out.append("")
+    qs = questions(account, now)
+    if qs:                                          # the owner's open questions, answered in the same chat (smm.cue done)
+        out.append(M("cue.questions_head", p0=len(qs)))
+        out += [f"  {q['id']}  [{q['platform']}] {q.get('about', '')}: {q['text']}" for q in qs[:20]]
+        out.append(M("cue.questions_how", p0=account))
         out.append("")
     for folder, why in platforms.broken().items():
         out.append(M("cue.broken_team", p0=folder, p1=why[:160]))
     if not_built(account):
         out.append(M("cue.not_built", p0=", ".join(not_built(account))))
     return "\n".join(out) + "\n" if out else "No platform enabled.\n"
+
+
+def questions(account: str, now: str | None = None) -> list[dict]:
+    """Every team's open owner questions [{id, text, about, platform}] (smm_core.questions in each team's process)."""
+    out = []
+    for p in team(account):
+        r = _run(p, "smm_core.questions", ["--account", account, "list", "--json"] + (["--now", now] if now else []), timeout=300)
+        try:
+            out += [dict(q, platform=p.id) for q in json.loads((r.stdout or "[]").strip().splitlines()[-1] or "[]")]
+        except (ValueError, IndexError):
+            continue
+    return out
+
+
+def done(account: str, qid: str, answer: str = "", by: str = "owner-chat", now: str | None = None) -> tuple[int, str]:
+    """The owner's answer (or, without one, a clear) for one question, routed to the team whose list has the id."""
+    owners = [q["platform"] for q in questions(account, now) if q["id"] == qid.strip()]
+    if len(owners) != 1:
+        return 1, (M("cue.q_unknown", p0=qid) if not owners else M("cue.q_many", p0=qid, p1=len(owners)))
+    p = platforms.get(owners[0])
+    r = _run(p, "smm_core.questions", ["--account", account, "done", qid.strip(), "--by", by] + (["--answer", answer] if answer else [])
+             + (["--now", now] if now else []))
+    return r.returncode, f"[{p.name}] " + ((r.stdout or "") + (r.stderr or "")).strip()
 
 
 def owner_of(account: str, item: str, now: str | None = None) -> list[platforms.Platform]:
@@ -176,22 +283,37 @@ def decide(account: str, cmd: str, item: str = "", packs: str = "", why: str = "
     ledger, or (never in practice: ids are sha256-based) in two."""
     when = ["--now", now] if now else []
     out, rc = [], 0
+    combined, members = "", []
+    cids = [x.strip() for x in ([item] + packs.split(",")) if x.strip().startswith("CPK-")]
+    if cids:                                              # the ONE combined id (D-32): exactly the list he was shown
+        if cmd != "yes" or len(cids) != 1 or (packs and any(not x.strip().startswith("CPK-") for x in packs.split(",") if x.strip())):
+            return 2, M("cue.cpk_yes_only")
+        members = combined_members(account, now)
+        m = re.fullmatch(r"CPK-(\d{4}-\d{2}-\d{2})-[0-9a-f]{12}", cids[0])
+        want = combined_id(members, m.group(1)) if members and m else ""
+        if not members or want != cids[0]:
+            _log_combined(account, cids[0], "refused", members, by, "changed since shown" + (f"; now {want}" if want else "; nothing waiting"))
+            return 1, M("cue.cpk_changed", p0=cids[0], p1=account) + (" " + M("cue.cpk_now", p0=want) if want else "")
+        combined = cids[0]
+        packs = ",".join(pk for _, pk, _ in members)
     ids = [x.strip() for x in packs.split(",") if x.strip()] if packs else [item]
     if not ids or not all(ids):
-        return 2, "decide needs an item id or --packs"
+        return 2, M("cue.decide_needs_id")
     routed = []
     for iid in ids:                                       # check every id first: all or nothing (VERIFY_YT B15)
         owners = owner_of(account, iid, now)
         if len(owners) != 1:
-            out.append(f"REFUSED: {iid} is " + ("in no platform's list (list it again)" if not owners else
-                                                 f"in {len(owners)} ledgers ({', '.join(p.name for p in owners)})"))
+            out.append(M("cue.id_unknown", p0=iid) if not owners else M("cue.id_many", p0=iid, p1=", ".join(p.name for p in owners)))
             rc = 1
         routed.append((iid, owners[0] if len(owners) == 1 else None))
     if rc:
         if len(ids) > 1:
-            out.append("Nothing was recorded: list the approvals again and answer the new list.")
+            out.append(M("cue.nothing_recorded"))
         return rc, "\n".join(out)
+    done_packs = []
     for iid, p in routed:
+        if rc and combined:
+            break                                         # all or nothing: never record the rest after one team refused
         args = ["--account", account, cmd] + (["--pack", iid] if iid.startswith("PK-") else [iid]) + when
         if cmd in ("yes", "no", "edit"):
             args += ["--by", by]
@@ -204,6 +326,17 @@ def decide(account: str, cmd: str, item: str = "", packs: str = "", why: str = "
         r = _run(p, "smm_core.approve", args)
         rc = rc or r.returncode
         out.append(f"[{p.name}] " + ((r.stdout or "") + (r.stderr or "")).strip())
+        if r.returncode == 0 and iid.startswith("PK-"):
+            done_packs.append((iid, p))
+    if combined and rc:                                   # one team refused (its pack changed meanwhile): take the others back
+        for iid, p in done_packs:
+            u = _run(p, "smm_core.approve", ["--account", account, "undo", "--pack", iid, "--by", "cue", "--why", f"{combined} incomplete"] + when)
+            out.append(f"[{p.name}] " + ((u.stdout or "") + (u.stderr or "")).strip())
+        out.append(M("cue.nothing_recorded"))
+    if combined:
+        _log_combined(account, combined, "yes" if not rc else "refused (undone)", members, by,
+                      ("skip " + skip if skip else "") + ("; " + why if why else ""))
+        out.append(M("cue.cpk_recorded" if not rc else "cue.cpk_not_recorded", p0=combined, p1=account, p2=COMBINED_LOG))
     return rc, "\n".join(out)
 
 
@@ -277,8 +410,8 @@ def tick(account: str, fake: bool = False, now: str | None = None) -> int:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="smm.cue", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("cmd", choices=["platforms", "report", "approvals", "calendar", "tick", "budget", "decide"])
-    ap.add_argument("what", nargs="*", help="decide: yes|no|edit|show [<id>]")
+    ap.add_argument("cmd", choices=["platforms", "report", "approvals", "calendar", "tick", "budget", "decide", "questions", "done"])
+    ap.add_argument("what", nargs="*", help="decide: yes|no|edit|show [<id>]; done: <question id> [answer]")
     ap.add_argument("--packs", default="")
     ap.add_argument("--why", default="")
     ap.add_argument("--file", default="")
@@ -313,6 +446,19 @@ def main(argv=None) -> int:
         if a.what[0] == "no" and not a.why:
             ap.error("no needs --why (his reason becomes a lesson for the team)")
         rc, out = decide(a.account, a.what[0], a.what[1] if len(a.what) > 1 else "", a.packs, a.why, a.file, a.by, a.skip, a.now)
+        print(out)
+        return rc
+    if a.cmd == "questions":
+        qs = questions(a.account)
+        for q in qs:
+            print(f"{q['id']}  [{q['platform']}] {q.get('about', '')}: {q['text']}")
+        if not qs:
+            print(M("cue.no_questions"))
+        return 0
+    if a.cmd == "done":
+        if not a.what:
+            ap.error("done <question id> [answer]")
+        rc, out = done(a.account, a.what[0], " ".join(a.what[1:]), a.by, a.now)
         print(out)
         return rc
     if a.cmd == "budget":

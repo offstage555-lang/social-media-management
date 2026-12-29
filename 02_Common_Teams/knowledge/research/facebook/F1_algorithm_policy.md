@@ -1,5 +1,8 @@
 # F1: How Facebook works for Pages, 2025-2026 (algorithm, policy, tools, API)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Prepared 19 December 2026 for the OFFSTAGE Facebook team (B2B iGaming podcast: payments, licensing, markets; audience in India, EU and LatAm).
 Method: 19 YouTube transcripts read through Claude in Chrome (2 only in part), about 203 video titles scanned across 14 searches, and 42 written sources (Meta newsroom, Meta Engineering, Transparency Center, developer docs, creators.facebook.com and trade press).
 All text is paraphrased. Confidence labels: **Official** (Meta said it), **Creator-tested** (has numbers), **Opinion**.

@@ -18,7 +18,7 @@ from smm_core import platforms  # noqa: E402
 
 TEAM = platforms.active().folder          # the active platform team (03_Instagram by default)
 TOOLS_JSON = platforms.active().path("tools")
-SETUP = "cd 03_Instagram && python3 -m smm.setup_tools --account {account}   (or from the repo root: python3 install.py {account})"
+SETUP = "python3 -m smm.setup_tools --account {account}{plat}   (or from the repo root: python3 install.py {account})"
 
 
 def load() -> dict:
@@ -50,7 +50,7 @@ def need_line(tool_id: str, account: str = "<a>") -> str:
     inst = (raw.get(host.os_name()) or raw.get("any", "")).replace("{python}", "python3").replace("{team}", ".")
     alt = f"; just this tool: {inst}" if inst and not t.get("install", {}).get("shell") else ""
     return (f"NEED {tool_id.upper().replace('-', '_')}: {t.get('name', tool_id)} is not ready ({t.get('purpose', '')[:90]}). "
-            f"Fix: {SETUP.format(account=account)}{alt}")
+            f"Fix: {SETUP.format(account=account, plat='' if platforms.active_id() == platforms.DEFAULT else ' --platform ' + platforms.active_id())}{alt}")
 
 
 def need(tool_id: str, account: str = "<a>") -> None:

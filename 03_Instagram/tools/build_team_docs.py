@@ -111,15 +111,15 @@ description: {json.dumps(desc, ensure_ascii=False)}
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | {b['does']} |
-| **Aapko kya dena hai** | {b['give']} |
-| **Aapko kya milega** | {b['get']} |
-| **Aapki approval** | {b['approval']} |
-| **Aapko kab batayega** | {b['tell']} |
+| **What it does** | {b['does']} |
+| **What you give** | {b['give']} |
+| **What you get** | {b['get']} |
+| **Your approval** | {b['approval']} |
+| **When you hear** | {b['tell']} |
 
 ## 1. Job and growth deliverable
 
@@ -296,19 +296,19 @@ def owner_io(agents: dict) -> str:
 
 <!-- Generated from team/roster.json. -->
 
-## Aapko kya dena hai
+## What you give
 
-**Ek baar (setup par):** Account Brief, 3-10 competitors, Content Sources, 90 din ka goal, brand voice aur mana shabd, brand kit, reply/DM templates aur FAQ par haan, leads kahan bhejni hain, Meta token aur Postiz API key (apne terminal mein, `01_Main_Manager/setup/set_secret.py`), Drive folders.
+**Once (at setup):** the Account Brief, 3-10 competitors, Content Sources, the 90-day goal, brand voice and banned words, the brand kit, a yes on the reply/DM templates and FAQ, where leads go, the Meta token and the Postiz API key (in your own terminal, `01_Main_Manager/setup/set_secret.py`), the Drive folders.
 
-**Har hafte:** episode video (Drive `INPUT/01_VIDEO`), har recording brief se recording (brief ki apni date tak, Tuesday 12:00 ke draft review ke baad), aapke clip model ke edited reels (Drive `INPUT/02_EDITED/instagram`), Sunday plan par chat mein haan (12:30 se), roz ke posts par chat mein haan (ek-ek ya poore din ka pack), Friday best/worst reel ke retention graph ke screenshot + Account Status check.
+**Every week:** the episode video (Drive `INPUT/01_VIDEO`), a recording from each recording brief (by the brief's own date, after the Tuesday 12:00 draft review), the edited reels from your clip model (Drive `INPUT/02_EDITED/instagram`), a yes in chat on the Sunday plan (from 12:30), a yes in chat on the daily posts (one by one or the whole day's pack), on Friday the retention-graph screenshots of the best and worst reel + the Account Status check.
 
-**Roz:** chat mein CUE ko reply aur DM drafts par haan (2-5 minute; haan ke baad system wahi text bhejta hai), 20:00 ka update padhna.
+**Daily:** a yes in chat with CUE on the reply and DM drafts (2-5 minutes; after your yes the system sends exactly that text), reading the 20:00 update.
 
-**Token:** Meta token har hafte apne aap refresh hota hai; aapka kadam sirf tab jab refresh fail ho (CUE 7 din pehle bataega; Page/System User token kabhi expire nahi hota).
+**Token:** the Meta token refreshes itself every week; you act only when a refresh fails (CUE tells you 7 days ahead; a Page/System User token never expires).
 
 {table(["ID", "Agent", "What", "Where", "When"], rows)}
 
-## Aapko kya milega
+## What you get
 
 | When (account time) | What |
 | --- | --- |
@@ -341,7 +341,7 @@ Path: **agent -> IG Manager -> CUE -> owner.** An agent never talks to the owner
 | NEED | Missing setup (token, brand kit, templates, permission) | Job parked, wakes by itself when fixed | In the next daily update, with the setup step |
 | Normal | Everything else | IG Manager | Daily 20:00 update |
 
-Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aapse kya chahiye.**
+Report format to the owner (CUE): **what happened - what it means - what we do next - what we need from you.**
 
 ## By agent
 

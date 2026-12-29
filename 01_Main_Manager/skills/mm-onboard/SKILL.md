@@ -1,6 +1,6 @@
 ---
 name: mm-onboard
-description: Onboard a new account or fill missing profile facts. Use when there is no PROFILE.md, the profile has blanks, or the owner says "set up my account", "profile bharo", "new account add karo" (for example a host/personal account linked to the show).
+description: Onboard a new account or fill missing profile facts. Use when there is no PROFILE.md, the profile has blanks, or the owner says "set up my account", "fill in the profile", "add a new account" (for example a host/personal account linked to the show).
 ---
 
 # mm-onboard — one question at a time, asked once (D-27)

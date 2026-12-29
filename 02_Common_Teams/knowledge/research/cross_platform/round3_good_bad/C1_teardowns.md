@@ -1,5 +1,8 @@
 # C1: Reel/Short teardowns, good vs bad broken down second by second (Round 3, Chrome agent 1)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Scope: teardowns, creator reviews of other people's reels, before/after rewrites and data comparisons of hits vs flops. I skimmed R3_A/R3_B and the master table first and added only new examples (no Hoyos burger, Trahan Starbucks, tailor reel, creatine or the round-1/2 IDs).
 Method: owner's Chrome (Browser 1), one tab of my own, video muted and paused before the transcript was read. Transcripts were read in the page.
 Count: **16 videos read** (13 full, 3 partial) plus 1 duplicate that I flagged. 6 more were opened but had no transcript, so they do not count. The target was 25-50; I stopped early because the shared Chrome connection kept dropping (busy, timeouts, and the extension disconnected twice).

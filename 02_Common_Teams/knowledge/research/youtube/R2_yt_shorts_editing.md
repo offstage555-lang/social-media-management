@@ -1,5 +1,8 @@
 # R2 - YouTube Shorts, podcast clips and editing (long-form + Shorts), 2026
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Agent: R2 yt-shorts-editing. Date: 19 Dec 2026. Browser: owner's Chrome (Browser 1), own tab only, every video muted and paused on load, tab closed at the end. Raw notes per video: `/home/claude/research/round2/R2_yt_shorts_editing_notes.md`.
 Counts: 28 videos read (19 full, 9 partial). About 150 titles scanned across 25 searches. 2 written data sources (AIR Media-Tech, Metricool via Tubefilter).
 Sponsorship warning: 9 of the 28 are sponsored or vendor channels (V4 Riverside, V5/V8 Epidemic Sound, V7 Transistor, V9 CC Leaf, V10 Metricool, V18 Descript, V20 Klap, V22 VEED). Treat their tool verdicts as advertising. Their craft advice is used only where unsponsored sources agree with it.

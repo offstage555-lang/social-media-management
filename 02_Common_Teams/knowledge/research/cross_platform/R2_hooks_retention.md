@@ -1,5 +1,8 @@
 # R2: Hooks, storytelling and retention across platforms (round 2)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: R2 hooks/retention agent. Date: 19 December 2026. Browser: the owner's Chrome (one own tab, muted and paused on every video, closed at the end).
 Scope: short-form hooks (first 1-3 s), long-form and podcast openings (first 30-90 s), story structures (open loops, stakes, payoff), scripting for talking-head and interview content, platform differences (IG, YT Shorts, FB, LinkedIn), reading the retention graph and re-editing, hook testing with numbers, and hooks for B2B/expert content.
 Round 1 creators we did not use again: Kallaway, Brock Johnson / Build Your Tribe, Modern Millie, heyDominik, Paddy Galloway, Film Booth. Every video ID was checked against `read_video_ids.txt` and `round2/read_ids_round2.txt`.

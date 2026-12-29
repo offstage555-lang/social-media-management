@@ -149,8 +149,7 @@ def main(argv=None):
             print("--extras: comma separated names from dev, media, youtube, all")
             return 2
     sys.path.insert(0, str(ENGINE))
-    sys.path.insert(0, str(TEAM / "src"))
-    from smm import host
+    from smm_core import host
 
     say(f"1/7 Python {sys.version.split()[0]} on {host.os_name()} (deploy target: {host.deploy_target()})")
     say("2/7 .venv and Python packages")
@@ -160,16 +159,16 @@ def main(argv=None):
                SMM_SETUP_PYTHON=os.environ.get("SMM_SETUP_PYTHON") or str(py), PYTHONIOENCODING="utf-8")
     say("3/7 agents and skills (Claude Code, .claude/ at the repo root)")
     for p in teams():
-        run([py, "-m", "smm.install"], cwd=p.folder, env=dict(env, SMM_PLATFORM=p.id), check=True)
+        run([py, "-m", "smm_core.install"], cwd=p.folder, env=dict(env, SMM_PLATFORM=p.id), check=True)
     say(f"4/7 account folder accounts/{account}")
     for p in teams():
-        r = subprocess.run([str(py), "-m", "smm.runner", "start", "--account", account], cwd=str(TEAM), env=dict(env, SMM_PLATFORM=p.id),
+        r = subprocess.run([str(py), "-m", "smm_core.runner", "start", "--account", account], cwd=str(TEAM), env=dict(env, SMM_PLATFORM=p.id),
                            capture_output=True, text=True)
         print(f"{p.name}: " + ("ok" if r.returncode == 0 else (r.stdout + r.stderr)[-300:]))
-    r = subprocess.run([str(py), "-m", "smm.onboard", "--account", account, "--status"], cwd=str(TEAM), env=env, capture_output=True, text=True)
+    r = subprocess.run([str(py), "-m", "smm_core.onboard", "--account", account, "--status"], cwd=str(TEAM), env=env, capture_output=True, text=True)
     print((r.stdout or r.stderr).strip()[-400:] + "\n" + __import__("smm_core.messages", fromlist=["M"]).M("install.onboard"))
     if host.is_cloud():                       # D-22: secrets come from the task's environment, so the tool checks see them
-        from smm import cloud
+        from smm_core import cloud
         keys = cloud.materialize_env(SimpleNamespace(name=account, dir=ROOT / "accounts" / account))
         print(f"cloud: {len(keys)} secret(s) from the task environment written to accounts/{account}/.env (names only: "
               f"{', '.join(keys) or 'none'})")
@@ -177,11 +176,11 @@ def main(argv=None):
     tools_rc = 0
     for p in enabled_teams(account):
         penv = dict(env, SMM_PLATFORM=p.id)
-        run([py, "-m", "smm.setup_tools", "--list"], cwd=TEAM, env=penv)
-        tools_rc = run([py, "-m", "smm.setup_tools", "--account", account] + (["--yes"] if yes else []), cwd=TEAM, env=penv) or tools_rc
+        run([py, "-m", "smm_core.setup_tools", "--list"], cwd=TEAM, env=penv)
+        tools_rc = run([py, "-m", "smm_core.setup_tools", "--account", account] + (["--yes"] if yes else []), cwd=TEAM, env=penv) or tools_rc
     say("6/7 hourly run (smm.host: launchd / systemd or cron / Task Scheduler / Claude Code scheduled task)")
     if timer:
-        run([py, "-m", "smm.host", "--install", account], cwd=TEAM, env=env)
+        run([py, "-m", "smm_core.host", "--install", account], cwd=TEAM, env=env)
     else:
         print("--no-timer: skipped")
     say("7/7 next step")

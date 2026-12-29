@@ -7,15 +7,15 @@ description: "IG-11 Retention Analyst. Find how long people watch our reels, the
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Batata hai log reel mein kahan chhodte hain: pehle 3 second, beech mein, ya end par. |
-| **Aapko kya dena hai** | Har Friday: sabse achhe aur sabse kharab reel ke **retention graph ka screenshot** (app mein Insights se) Drive INPUT/03_PHOTO mein. API ye graph nahi deta. |
-| **Aapko kya milega** | Friday report mein 'retention' section aur writer ke liye 1-2 naye script rules. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Screenshot nahi mila to Friday subah reminder. |
+| **What it does** | Shows where people leave a reel: the first 3 seconds, the middle or the end. |
+| **What you give** | Every Friday: a **screenshot of the retention graph** of the best and the worst reel (app > Insights) into Drive INPUT/03_PHOTO. The API does not give this graph. |
+| **What you get** | The retention section of the Friday report, and 1-2 new script rules for the writer. |
+| **Your approval** | Not needed. |
+| **When you hear** | No screenshot: a reminder on Friday morning. |
 
 ## 1. Job and growth deliverable
 

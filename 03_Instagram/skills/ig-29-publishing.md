@@ -7,15 +7,15 @@ description: "IG-29 Publisher (Python). Schedule only approved posts, in the rig
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Aapke approve kiye post ki video Drive (INPUT/02_EDITED) se uthata hai, Postiz mein upload karke slot par schedule karta hai; Postiz us time par khud post karta hai. Log rakhta hai. Ye Python hai, AI nahi (D-20). |
-| **Aapko kya dena hai** | Setup par ek baar: Postiz mein Instagram connect, Postiz API key apne terminal mein (setup_tools), aur posting times (postiz.json slots ya Postiz time table, account time). Har post par: sirf aapki haan. |
-| **Aapko kya milega** | Approve karne ke baad post Postiz mein schedule hota hai aur Postiz slot par post karta hai; live hua ya fail, CUE ki report mein dikhta hai. |
-| **Aapki approval** | **Har post par sirf aapki haan** (exact version). Uske baad schedule aur post system khud karega, aapko publish nahi dabana (D-14). |
-| **Aapko kab batayega** | Publish fail ho: same hour. Approval 48 ghante purani: expire. |
+| **What it does** | Takes the video of your approved post from Drive (INPUT/02_EDITED), uploads it to Postiz and schedules it at its slot; Postiz posts it at that time. Keeps a log. Python, no AI (D-20). |
+| **What you give** | Once at setup: connect Instagram in Postiz, the Postiz API key in your own terminal (setup_tools), and the posting times (postiz.json slots or Postiz's time table, account time). For every post: only your yes. |
+| **What you get** | After your yes the post is scheduled in Postiz and Postiz posts it at the slot; live or failed shows in CUE's report. |
+| **Your approval** | **Only your yes for every post** (the exact version). After that the system schedules and posts it; you never press publish (D-14). |
+| **When you hear** | A publish fails: the same hour. An approval older than 48 h: it expires. |
 
 ## 1. Job and growth deliverable
 
@@ -95,7 +95,7 @@ Missing required input: the job is parked as NEED (never guessed) and the IG Man
 3. Check caption, hashtags, alt text, tags and location match the approved file exactly.
 4. Check board/PAUSE does not exist and the live publish limit has room.
 5. Every scheduled post goes through Postiz via tools/postiz_publish.py (D-20): upload the approved media file from the edited inbox and schedule the approved version at its slot; Postiz posts it. The owner does not press publish (D-14).
-6. Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Dikkat, never resent automatically) and start IG-09's snapshots.
+6. Next ticks: reconcile with Postiz (published link or platform error into board/published.csv; an error goes to Problems, never resent automatically) and start IG-09's snapshots.
 
 ## 7. Output
 

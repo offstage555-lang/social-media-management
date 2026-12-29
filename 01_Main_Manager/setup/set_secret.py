@@ -20,8 +20,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]   # repo root
-sys.path.insert(0, str(ROOT / "03_Instagram" / "src"))
-from smm import fileio, host, journal  # noqa: E402
+sys.path.insert(0, str(ROOT / "02_Common_Teams" / "engine"))
+from smm_core import fileio, host, journal  # noqa: E402
 
 SECRET = re.compile(r"TOKEN|SECRET|KEY|PASSWORD|URL|WEBHOOK", re.I)   # private web-app URLs are typed hidden too
 KEY_RE = re.compile(r"^[A-Z][A-Z0-9_]{0,63}$")

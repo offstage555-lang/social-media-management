@@ -1,5 +1,8 @@
 # R2: YouTube packaging case studies, analytics, and B2B / fintech / crypto / iGaming industry channels (round 2)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 For: OFFSTAGE (B2B iGaming interview podcast). Researched 19 Dec 2026 in the owner's Chrome, in one tab of its own, with every video muted and paused.
 Method: transcripts read with the method in COMMON.md, plus 9 channel pages scanned (subscribers, recent uploads, the "Popular" sort) and 2 official written pages.
 Everything here is paraphrased. Raw notes are in /home/claude/research/round2/notes_packaging_b2b.md.

@@ -1,5 +1,8 @@
 # L1: How LinkedIn works in 2025-2026 (algorithm, policy, API)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research agent L1 for OFFSTAGE, a B2B iGaming industry podcast. Compiled 19 Dec 2026.
 Method: 22 YouTube videos read from transcripts in Chrome (most of them in full), about 150 video titles scanned across 12 searches, and 25+ written sources (LinkedIn newsroom, Help Center, Legal, Microsoft Learn API docs, arXiv, data studies). Everything is paraphrased. The raw notes for each source are in the appendix at the end.
 

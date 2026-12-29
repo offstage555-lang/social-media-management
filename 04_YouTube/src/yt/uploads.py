@@ -34,20 +34,47 @@ def api_log(ig: Path) -> Path:
     return board(ig) / "yt_api_log.csv"
 
 
-def sent_by_api(ig: Path) -> dict[str, dict]:
-    out = {}
-    for r in fileio.read_rows(api_log(ig)):
-        out[r.get("sha256", "")] = r
-    return out
-
-
 def sender(prof: dict) -> str:
     return str(profile.get(prof, "platforms.youtube.sender") or "postiz").lower()
 
 
-def playlists(prof: dict) -> dict:
+PLAYLIST_CACHE = "yt_playlists.json"     # board/: the channel's playlists as read through the Data API (name -> id)
+PLAYLIST_ID = re.compile(r"^PL[\w-]{10,}$")
+
+
+def playlists(prof: dict, ig: Path | None = None) -> dict:
+    """Playlist name -> id: the channel's own playlists read through the API (board/yt_playlists.json, `sync_playlists`)
+    with the owner's onboarding answers on top (profile platforms.youtube.playlists; his answer wins)."""
     p = profile.get(prof, "platforms.youtube.playlists") or {}
-    return p if isinstance(p, dict) else {}
+    own = p if isinstance(p, dict) else {}
+    read = (fileio.load_json(board(ig) / PLAYLIST_CACHE, {}) or {}).get("playlists", {}) if ig else {}
+    return {**(read if isinstance(read, dict) else {}), **own}
+
+
+def playlist_id(name: str, prof: dict, ig: Path | None = None) -> str:
+    """The id for an upload pack's Playlist line: the exact name, then the same name in any case, then a PL... id."""
+    name = (name or "").strip()
+    lists = playlists(prof, ig)
+    if name in lists:
+        return lists[name]
+    low = {k.strip().lower(): v for k, v in lists.items()}
+    return low.get(name.lower()) or (name if PLAYLIST_ID.match(name) else "")
+
+
+def sync_playlists(ig: Path, env: dict, now: datetime | None = None, client=None) -> dict:
+    """Read the channel's playlists (playlists.list, 1 unit) into board/yt_playlists.json, mapped by name (D-28: the owner
+    may answer 'auto' at onboarding). Two playlists with one name: neither is used (the owner names the id)."""
+    now = now or fileio.utcnow()
+    cl = client or api.Client(env, ig, now)
+    items = cl.playlists()
+    names: dict = {}
+    for i in items:
+        names.setdefault(i["title"].strip(), []).append(i["id"])
+    mapped = {k: v[0] for k, v in names.items() if k and len(v) == 1}
+    dup = sorted(k for k, v in names.items() if len(v) > 1)
+    fileio.atomic_write_json(board(ig) / PLAYLIST_CACHE, {"read_at": now.isoformat(timespec="minutes"), "playlists": mapped,
+                                                         "same_name": dup})
+    return mapped
 
 
 def _owner_step(ig: Path, video: str, title: str, steps: list[str], now: datetime) -> None:
@@ -332,7 +359,8 @@ def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox:
         return ["no extras due"]
     cl = client or api.Client(env, ig, now)
     inbox = inbox or Path(approval._cfg(ig).get("edited_inbox", "") or ".")
-    lists = playlists(profile.current())
+    prof = profile.current()
+    synced = False
     notes = []
     for v, step in todo:
         vid = v["video_id"]
@@ -348,9 +376,13 @@ def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox:
                     continue
                 cl.insert_caption(vid, cap, _lang() or "en", name="")
             else:
-                pid = lists.get(v["playlist"]) or (v["playlist"] if re.match(r"^PL[\w-]{10,}$", v["playlist"]) else "")
+                pid = playlist_id(v["playlist"], prof, ig)
+                if not pid and not synced:                  # not known yet: read the channel's playlists once (1 unit)
+                    synced = True
+                    sync_playlists(ig, env, now, cl)
+                    pid = playlist_id(v["playlist"], prof, ig)
                 if not pid:
-                    _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "playlist id unknown (profile platforms.youtube.playlists)")
+                    _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "playlist id unknown (not on the channel and not in profile platforms.youtube.playlists)")
                     _owner_step(ig, vid + "-pl", v["title"], [f"add the video to the playlist '{v['playlist']}' in Studio"], now)
                     continue
                 cl.add_to_playlist(pid, vid)
@@ -382,4 +414,3 @@ def extras_due(ig: Path) -> bool:
                                             if r.get("sha256") not in {x["sha256"] for x in fileio.read_rows(videos_file(ig))})
     except OSError:
         return False
-

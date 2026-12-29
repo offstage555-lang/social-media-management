@@ -1,5 +1,8 @@
 # R3 agent D: Topic 7 (interview and podcast clips) and Topic 8 (long-form YouTube openings and retention)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Date: 23 Dec 2026. Agent# 7 = topic 7, agent# 8 = topic 8.
 
 **How this was done (read first).** The cloud browser tools were switched off for this agent ("browser_tabs is switched off"), and YouTube is blocked from the workspace network (proxy 403). So no tabs were opened and no YouTube page was played. Fallback per COMMON.md: WebSearch + WebFetch on public written sources, podcast transcripts and third-party transcript pages of YouTube videos (GoTranscript public pages, The Transcript Desk edited transcripts, youtubesummary). The target of 50 videos per topic was **not reached**: 13 video/podcast transcripts were read (6 for topic 7, 7 for topic 8; 2 of them partial), plus 41 written sources (19 for topic 7, 22 for topic 8). One video (WyiGFFTnIS4) turned out to be in all_read_ids.txt after it was fetched, so it is not counted and only backs up other findings. All findings below are paraphrased. Confidence labels: Official / Data study / Creator-tested with numbers / Opinion. Vendor = the source sells a clipping or editing tool, so weigh it lower.

@@ -1,5 +1,8 @@
 # A3: YouTube packaging, hooks, retention, editing and SEO (research for OFFSTAGE)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: agent A3. Date: 19 Dec 2026. Method: read YouTube transcripts in the owner's Chrome (one tab of my own, closed at the end), plus official YouTube Help pages fetched as stored copies (Dec 2026). Raw notes with timestamps are in `A3_notes_raw.md` in this folder.
 
 Scope: titles, thumbnails, title-thumbnail pairing, hooks, retention, editing, descriptions, chapters, tags, hashtags, @mentions, end screens, playlists, Shorts, auto-dubbing. Context: OFFSTAGE is a B2B iGaming interview podcast (payments, licensing, markets, operators). Its audience is professional, global and mostly not famous-guest-driven.

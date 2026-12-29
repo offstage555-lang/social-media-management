@@ -79,5 +79,5 @@ Agent-level stuck cases (D01-D36) stay in DEADLOCKS_AND_ESCALATION.md. This file
 10. **The event log grew without limit** and was re-read fully on every event. It is now rotated.
 
 ## Commands
-- `python3 -m smm.runner report --account <a>` lists the open alerts (Dikkat); `board/errors.csv` keeps them.
+- `python3 -m smm.runner report --account <a>` lists the open alerts (Problems); `board/errors.csv` keeps them.
 - `python3 -m smm.runner clear --account <a> --job <job> --by owner` resumes a frozen job.

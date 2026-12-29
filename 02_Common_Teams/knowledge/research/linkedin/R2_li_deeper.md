@@ -1,5 +1,8 @@
 # R2: LinkedIn in 2026, deeper (LinkedIn team, round 2)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: round 2 LinkedIn agent, 19 Dec 2026. Method: transcripts read in the owner's Chrome (own tab, videos muted and paused). Raw notes for each video: `R2_li_deeper_notes.md` (same folder).
 Counts: 28 videos read (21 full, 7 partial), about 230 titles scanned in 17 searches. A 29th video (JAta-iCI5gk, Harry Long, Company Page) was opened by mistake. It was already in round 1, so I did not count it or use it.
 

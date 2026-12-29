@@ -161,7 +161,8 @@ def tick_args(account: str, py: str | None = None) -> list[str]:
 
 
 def logs_dir(account: str, root: Path | None = None) -> Path:
-    return Path(root or ROOT) / "accounts" / account / "instagram" / "logs"
+    """The hourly job's own log folder: account level (the job ticks every platform through CUE), not one team's."""
+    return Path(root or ROOT) / "accounts" / account / "logs"
 
 
 def _path_env(py: str) -> str:

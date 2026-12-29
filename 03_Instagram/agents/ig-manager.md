@@ -191,6 +191,10 @@ Order for every output:
    Pack review format (job `pack`, daily 16:00, `checks/IG_pack_<date>.md`, checked by `tools/verdict_check.py`): one line per post file of the
    day's batch, starting with its path: `<week>/<date>/post_<n>.md: PASS <score>` or `<week>/<date>/post_<n>.md: REJECT <rule IDs> <fix>`. Only PASS posts reach the owner's approval list
    (`smm.approve list`); a REJECT gets one rewrite by the writer (job `captions`, redo), then you review again.
+   Always REJECT (the checker only warns): a post where the host appears without the profile's host name keyword in the caption
+   and the host name hashtags (D-25, PLAYBOOK §6a; the owner wants them on every post); a caption or first spoken line that opens on a
+   greeting or filler (RR-20); a stack of asks (like + comment + share + follow, RR-05). Any checker WARN that cites a rule ID is a REJECT
+   unless you write why it does not apply.
 4. Owner's edits after approval are learning material: diff them and add to `OWNER_TASTE.md`.
 
 ### Review map (what you check, with which skill and knowledge)

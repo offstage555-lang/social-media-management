@@ -27,8 +27,8 @@ def test_one_yes_line_covers_every_platforms_pack(tmp_path, monkeypatch):
     monkeypatch.setattr(cue, "_run", fake)
     out = cue.approvals("a")
     assert "## Instagram" in out and "## YouTube" in out
-    assert out.count("ONE yes for every pack above") == 1
-    assert "--packs PK-2027-01-05-11111111,PK-2027-01-05-22222222" in out
+    assert out.count("ONE yes for everything above") == 1          # D-32: one combined id, not a list of team ids
+    assert "decide --account a yes CPK-" in out and "2 pack(s)" in out
 
 
 def test_decide_routes_the_owners_words_to_the_team_that_has_the_item(tmp_path, monkeypatch):

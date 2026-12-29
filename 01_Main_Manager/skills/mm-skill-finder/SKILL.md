@@ -1,6 +1,6 @@
 ---
 name: mm-skill-finder
-description: CUE finds, proposes and (only after the owner's yes and the auditor's PASS) adds a third-party Claude skill for a team's job (D-26). Use when a platform manager reports a "Skill gap", when building a new platform team (YouTube, Facebook, LinkedIn, X, others), or when the owner asks "koi skill/plugin hai iske liye?".
+description: CUE finds, proposes and (only after the owner's yes and the auditor's PASS) adds a third-party Claude skill for a team's job (D-26). Use when a platform manager reports a "Skill gap", when building a new platform team (YouTube, Facebook, LinkedIn, X, others), or when the owner asks "is there a skill or plugin for this?" (in any language).
 ---
 
 # mm-skill-finder: find skills safely (D-26)

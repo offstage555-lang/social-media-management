@@ -4,7 +4,7 @@ Lane: payments
 Hook: Licensed, and the bank still closed your account? 3 reasons.
 Hook source: HK-01 (HOOK_BANK villain first / pain, archetype MISTAKE)
 Main keyword: payment gateway
-Name keywords: from the profile's hosts (example account OFFSTAGE: Harsh Raj Pandey, Harsh Pandey, Harsh), for IG-26/IG-27 (PLAYBOOK §6a)
+Name keywords: from the profile's hosts (accounts/<a>/config.json hosts; an example in examples/accounts/), for IG-26/IG-27 (PLAYBOOK §6a)
 Audio: podcast audio (own)
 Format: reel
 Length target: 35 s
@@ -18,12 +18,12 @@ Brief: plans/briefs/2026-12-17_ep05-bank-blocks.md | Example file: guest and num
 Last line: "Fix those three, and the gateway says yes."
 Emotion: relief (there is a fix, and it is a short list)
 End type: loop
-Loop: the last line ("the gateway says yes") runs straight back into the hook ("the bank still closed your account").
+Loop: the last line ("the gateway says yes") runs straight back into the hook ("the bank closed your account").
 
 ## Hook options
 | # | Archetype | Spoken (first 3 s) | On-screen text |
 |---|---|---|---|
-| A | MISTAKE | "You have the licence, and the bank still closed your account." | Licensed, account closed? |
+| A | MISTAKE | "Licensed, yet the bank closed your account." | Licensed, account closed? |
 | B | NUMBER | "Three things every payment gateway checks before it says no." | 3 checks every gateway runs |
 | C | QUESTION | "What if your payment gateway shut you off tomorrow?" | Gateway gone tomorrow? |
 Chosen: A. The guest's own words (12:04), a pain every operator knows, and it opens a loop ("why?") that the clip pays at 0:21.
@@ -31,7 +31,7 @@ Chosen: A. The guest's own words (12:04), a pain every operator knows, and it op
 ## Timed script
 | Time | Beat | Spoken line | On-screen text | Visual / b-roll | Editor note |
 |---|---|---|---|---|---|
-| 0:00-0:03 | HOOK | "You have the licence, and the bank still closed your account." | Licensed, account closed? payment gateway | Guest close-up on frame 0, punch-in on "closed" | Start mid-sentence at 12:04, no intro, no logo |
+| 0:00-0:03 | HOOK | "Licensed, yet the bank closed your account." | Licensed, account closed? payment gateway | Guest close-up on frame 0, punch-in on "closed" | Start mid-sentence at 12:04, no intro, no logo |
 | 0:03-0:09 | CONTEXT | "It happens to operators every week, and the reason is always the same." | Every week, same reason | Lower third: Guest Name, Head of Payments; host nods (12:11) | Cut the 12:08-12:10 pause |
 | 0:09-0:14 | VALUE | "One: what your website says and what actually runs do not match." | 1. Website vs reality | Text pop per point | New point = new meaning |
 | 0:14-0:21 | VALUE | "Two: your chargeback ratio, which nobody tracks." | 2. Chargeback ratio | Zoom 110% | Re-hook: open the third point before closing this one |

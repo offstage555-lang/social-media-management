@@ -354,7 +354,7 @@
    ],
    "output": [
     "scripts/YT_interview_{date}_*.md",
-    "scripts/YT_interview_{date}-r2_*.md",
+    "scripts/YT_interview_{date}-r*_*.md",
     "scripts/YT_record_{date}_*.md"
    ],
    "check": "script_check"

@@ -1,5 +1,8 @@
 # V: Verification of round 1 claims (round 2)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Verifier agent, 19 Dec 2026. Method: every round 1 claim that was marked unverified, creator/vendor/news-only, "check", open question, or disputed between agents was searched for an official source (help center, newsroom, developer docs, law text). Search snippets were not counted as sources; each verdict is based on a page opened with WebFetch. Everything is paraphrased.
 
 Verdicts: CONFIRMED (official source says so) / PARTLY (official says something close; difference stated) / NOT FOUND (no official source; keep as creator/vendor report) / WRONG (official source contradicts).

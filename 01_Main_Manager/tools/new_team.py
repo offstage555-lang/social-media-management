@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""new_team.py — start a new platform team folder in the master repo, laid out like 03_Instagram (the reference team).
+"""new_team.py — start a new platform team folder in the master repo, laid out like 04_YouTube (the newest reference team).
 
 Run from the repo root (any OS):
 
@@ -7,15 +7,15 @@ Run from the repo root (any OS):
   python3 01_Main_Manager/tools/new_team.py --folder 02_Common_Teams/Video_Editing --platform "Video editing" --prefix VE --agents 3 --common
 
 Only with the owner's yes (root CLAUDE.md). It never overwrites an existing file. The team starts as "planned": CUE and
-the installer skip it until its platform.json says "built": true (D-27). Layout written (all empty stubs):
-  README.md, CLAUDE.md, rules/CONSTITUTION.md, rules/PLATFORM_FACTS.md, team/jobs.json, team/roster.json,
-  team/tools.json, agents/, skills/, docs/DECISIONS.md, workflows/, templates/, tests/, accounts/_template/,
-  platform.json (from 02_Common_Teams/platform_template/, built: false; D-27)
+the installer skip it until its platform.json says "built": true (D-27). Layout written: README.md, then every file of
+02_Common_Teams/platform_template/ with the names filled in (CLAUDE.md, CHANGELOG.md, pyproject.toml, platform.json
+built: false, team/ with src/roster_src.py, rules/, agents/<id>-manager.md, src/<prefix>/<prefix>_jobs.py (the jobs
+hook), tools/_common.py + postiz_publish.py, tests/, accounts/_template/, docs/, workflows/, templates/; a --common team
+gets no platform.json, src/ or Postiz tool).
 Every team reads the shared core rules in 02_Common_Teams/core_rules/ and schedules through Postiz (D-20).
 Standard library only.
 """
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
@@ -56,38 +56,30 @@ def main(argv=None):
     write(t / "README.md", f"""# {a.folder} — {a.platform} ({kind})
 
 Status: **planned** (not installable yet). Planned agents: {a.agents} ({lead} to {last}), led by {lead}.
-Built like `03_Instagram` (the reference team): agents/, skills/, rules/, team/jobs.json (the one schedule),
+Built like `04_YouTube` (the newest reference team): agents/, skills/, rules/, team/jobs.json (the one schedule),
 team/tools.json (the one tool list), docs/DECISIONS.md, tests/. Scheduling goes through Postiz (D-20); media come from
 the owner's model through Drive `INPUT/02_EDITED/<platform>` (D-21); the system runs on any deploy target (D-22).
+The layout is the YouTube team's (`04_YouTube/`), copied from `02_Common_Teams/platform_template/`.
 When it is built: update INSTALL_GUIDE.md sections 3, 4 and the Deploy targets in the same change.
 """)
-    write(t / "CLAUDE.md", f"""# {a.platform} team ({a.prefix}) — planned
+    pid = re.sub(r"[^a-z0-9_]", "_", a.platform.lower()).strip("_") or "platform"
+    pkg = a.prefix.lower()
+    tpl = ROOT / "02_Common_Teams" / "platform_template"
+    common_skip = ("platform.json", "src/", "tools/postiz_publish.py", "tests/test_platform.py", "accounts/")
 
-Not active yet. Do not start work here without the owner's yes (root CLAUDE.md). When built, this file tells CUE how
-to work with the {a.platform} team, like `03_Instagram/CLAUDE.md`. All teams follow the shared core rules in
-`02_Common_Teams/core_rules/`.
-""")
-    write(t / "rules" / "CONSTITUTION.md", f"""# {a.platform} team constitution (draft)
+    def fill(s: str) -> str:
+        s = s.replace("PLATFORM_ID", pid).replace("PLATFORM_NAME", a.platform).replace("PKG", pkg).replace("px-", f"{pkg}-")
+        return re.sub(r"\bPX(?=\b|[-_])", a.prefix, s)
 
-- T1. The shared core rules in `02_Common_Teams/core_rules/` apply to every {a.prefix} agent; owner clauses win except safety.
-- T2. Platform behaviour only from `rules/PLATFORM_FACTS.md` (dated, sourced); refreshed weekly.
-- T3. Nothing is posted, sent or spent without the owner's yes for that exact version; the system sends it (D-14, D-18, D-20).
-""")
-    write(t / "rules" / "PLATFORM_FACTS.md", f"# {a.platform} platform facts\n\nEach fact: statement, source link, date checked. Empty until research.\n")
-    write(t / "team" / "jobs.json", json.dumps({"note": "the one schedule of this team (see 03_Instagram/team/jobs.json)",
-                                                "timezone": "account", "jobs": []}, indent=1) + "\n")
-    write(t / "team" / "roster.json", json.dumps({"version": "0.0.0", "agents": {}, "deliverables": []}, indent=1) + "\n")
-    write(t / "team" / "tools.json", json.dumps({"version": 1, "note": "the one tool list of this team", "tools": [], "jobs": []}, indent=1) + "\n")
-    write(t / "docs" / "DECISIONS.md", f"# {a.platform} team decisions\n\nThe owner's decisions for this team (D-nn), as in 03_Instagram/docs/DECISIONS.md.\n")
-    write(t / "accounts" / "_template" / ".env.example", "# names only; values go through 01_Main_Manager/setup/set_secret.py\n")
+    for f in sorted(tpl.rglob("*")):                   # D-27: the template has the YouTube team's layout
+        rel = f.relative_to(tpl).as_posix()
+        caches = ("__pycache__", ".ruff_cache", ".pytest_cache")
+        if not f.is_file() or any(c in rel.split("/") for c in caches) or rel == "README.md" or (a.common and rel.startswith(common_skip)):
+            continue
+        write(t / fill(rel), fill(f.read_text(encoding="utf-8")))
     for d in ("agents", "skills", "templates", "workflows", "tests"):
-        write(t / d / ".gitkeep", "")
-    if not a.common:                                    # D-27: the platform interface the engine discovers
-        pid = re.sub(r"[^a-z0-9_]", "_", a.platform.lower()).strip("_") or "platform"
-        tpl = (ROOT / "02_Common_Teams" / "platform_template" / "platform.json").read_text(encoding="utf-8")
-        write(t / "platform.json", tpl.replace("PLATFORM_ID", pid).replace("PLATFORM_NAME", a.platform).replace('"PX"', f'"{a.prefix}"'))
-        mgr = (ROOT / "02_Common_Teams" / "platform_template" / "agents" / "PLATFORM_ID-manager.md").read_text(encoding="utf-8")
-        write(t / "agents" / f"{pid}-manager.md", mgr.replace("PLATFORM_ID", pid).replace("PLATFORM_NAME", a.platform))
+        if not (t / d).exists():
+            write(t / d / ".gitkeep", "")
     return 0
 
 

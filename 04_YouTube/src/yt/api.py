@@ -187,6 +187,20 @@ class Client:
                                                                      "maxResults": max_results})
         return r.get("items", [])
 
+    def playlists(self, max_pages: int = 4) -> list[dict]:
+        """The channel's own playlists (playlists.list mine=true, 1 unit a page of 50): [{"id", "title"}]."""
+        out, token = [], ""
+        for _ in range(max_pages):
+            q = {"part": "snippet", "mine": "true", "maxResults": 50}
+            if token:
+                q["pageToken"] = token
+            r = self.call("playlists.list", "GET", "/playlists", q)
+            out += [{"id": i.get("id", ""), "title": (i.get("snippet") or {}).get("title", "")} for i in r.get("items", []) if i.get("id")]
+            token = r.get("nextPageToken", "")
+            if not token:
+                break
+        return out
+
     def videos(self, ids: list[str]) -> list[dict]:
         if not ids:
             return []

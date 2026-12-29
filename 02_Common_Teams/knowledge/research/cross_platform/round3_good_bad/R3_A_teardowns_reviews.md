@@ -1,5 +1,8 @@
 # R3 Agent A: reel/short teardowns (topic 1) and "why your reel failed" reviews (topic 2)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: agent A (topics 1 and 2). Date: 23 December 2026. Browser: the shared cloud browser (one window; `browser_tabs` was switched off, so I could not open 2 tabs). The player was muted on the first video and stayed muted. On every video the YouTube player showed "Video unavailable" in the cloud browser, so nothing played. Only the transcript panel worked. Shell fetches of YouTube were blocked by the permission system.
 
 **Target missed:** I read 10 videos (target 100) plus 3 written sources. In this browser, one video costs about 25-40k characters of page snapshot (navigate, expand the description, open the transcript), so 100 transcripts would not fit in one agent's working budget. The rest of the target needs more agents or a cheaper transcript route. Visual-only teardowns (before/after edits) could not be judged, because the player did not run.

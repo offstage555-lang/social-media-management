@@ -1,5 +1,8 @@
 # IG2: Instagram growth, timing, distribution and SEO (research, 19 Dec 2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: IG2 agent. Scope: algorithm changes, follower growth, posting time and cadence, captions, SEO, hashtags, mentions and tags, Collabs, DM automation, Stories, carousels, cross-posting, analytics.
 Method: YouTube transcripts read in the owner's Chrome (one private tab, closed at the end), plus written sources through web search and fetch. Everything is paraphrased. Nothing in `03_Instagram/` was changed.
 Counts: **22 videos read** (all or most of the transcript), **1 video scanned by keyword** (V23), about **190 YouTube results scanned** by title, channel and date across 26 searches, and **18 written sources** checked.

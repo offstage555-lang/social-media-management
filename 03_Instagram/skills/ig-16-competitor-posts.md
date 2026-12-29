@@ -7,15 +7,15 @@ description: "IG-16 Competitor Posts Analyst. Find which competitor feed posts a
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Competitors ke carousel/image posts jo 2 guna chale. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Monday brief mein ek carousel idea. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Monday brief mein. |
+| **What it does** | Competitors' carousel and image posts that did twice their normal. |
+| **What you give** | Nothing. |
+| **What you get** | One carousel idea in the Monday brief. |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Monday brief. |
 
 ## 1. Job and growth deliverable
 

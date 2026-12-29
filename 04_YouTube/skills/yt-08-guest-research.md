@@ -75,7 +75,7 @@ Missing required input: the job is parked as NEED (never guessed) and the YT Man
 
 ## 6. Steps
 
-1. Reads the guest card inputs/guests/<slug>.md and the owner's files in inputs/guests/<slug>/ (PDF, notes).
+1. Reads the guest card inputs/guests/<slug>.md and the owner's files in inputs/guests/<slug>/ (PDF, notes, and owner_answers.md: his answers to earlier Missing info questions, facts from the owner tagged [Owner]; drop the answered questions from Missing info).
 2. Uses the LinkedIn URL ONLY as an identifier: to search the public web for the same name and company. Never opens, fetches or scrapes LinkedIn or any logged-in site (YC-04).
 3. Web search: the guest's company page, conference talks, podcast appearances, articles, press releases, regulator or company registers; one [S<n>] per source.
 4. Identity check: do the sources describe the same person as the card (name, company, role)? Writes match / unsure.

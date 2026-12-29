@@ -7,15 +7,15 @@ description: "IG-21 Content Planner. Turn the strategy and research into a weekl
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Approved plan ko calendar mein badalta hai: har post ki date, time, aur har step ki deadline (script, recording, edit, design, approval). |
-| **Aapko kya dena hai** | Kuch nahi alag se. Recording ki dates aapke Owner To-do mein aati hain. |
-| **Aapko kya milega** | Calendar (sheet + Drive), aur Owner To-do mein recording aur approval ki dates. |
-| **Aapki approval** | Calendar plan ke saath hi approve hota hai (Sunday). |
-| **Aapko kab batayega** | Koi step late ho aur slot hilana pade: same day. |
+| **What it does** | Turns the approved plan into a calendar: each post's date and time, and the deadline of each step (script, recording, edit, design, approval). |
+| **What you give** | Nothing extra. The recording dates come in your Owner To-do. |
+| **What you get** | The calendar (sheet + Drive), and the recording and approval dates in the Owner To-do. |
+| **Your approval** | The calendar is approved together with the plan (Sunday). |
+| **When you hear** | A step is late and a slot must move: the same day. |
 
 ## 1. Job and growth deliverable
 

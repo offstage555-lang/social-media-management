@@ -1,5 +1,8 @@
 # R3 C: The middle (topic 5) and endings and loops (topic 6)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Agent C, round 3, 23 Dec 2026. Audience lens: OFFSTAGE, a B2B iGaming podcast (EU/UK, LatAm, North America). The sources are general creator education. I have marked how each finding transfers to interview clips and long-form podcast episodes.
 
 **Method note (read first).** The cloud browser was used for every YouTube search. The owner can see those pages. Video playback in the cloud browser showed "Video unavailable". The transcript panel did work: video V5-01 was read there to 10:00. But each video cost about 100k characters of page snapshot, which was not sustainable for 90+ videos. All other transcripts were read with WebFetch through youtubetotranscript.com. A small model paraphrased them, so there are no exact timestamps. The positions given below are start, middle or end, or the timestamps the speaker stated. Per COMMON.md this counts as the "YouTube blocks the cloud browser" fallback. There were no sign-ins, no likes and no comments. Video IDs are logged in read_ids_round3.txt. The noted file is _R3_C_notes.md.

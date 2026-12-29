@@ -1,5 +1,8 @@
 # C10 (agent #10): Before/after re-edits, A/B results, YouTube Test & Compare, Instagram Trial Reels
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Read in owner's Chrome (Harsh's MacBook Air), own tab, videos muted/paused before every read. 23 Dec 2026.
 Honest count: 17 videos read (target 50, minimum 25 NOT reached). The shared Chrome was overloaded by 10 parallel agents: many calls failed with "couldn't determine which page", two full disconnects of the extension and repeated timeouts. 1 more opened but not counted (EFlLclglNBU, 30-s promo with no content). 1 had no loadable transcript (jKRiib3Xzoo, YouTube Creators official A/B video; skipped).
 Raw notes: /home/claude/research/round3/_C10_notes.md

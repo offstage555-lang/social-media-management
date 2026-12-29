@@ -42,7 +42,7 @@ This repository is public: never put tokens, account data, private messages or m
 ### Proposals
 | File | What it is |
 |---|---|
-| `proposals/RESEARCH_PROPOSALS_A_F.md` | The owner's approval list for research-based changes and their status |
+| `examples/accounts/offstage/history/RESEARCH_PROPOSALS_A_F.md` (moved: the example account's own history) | The first account's approval list for research-based changes (Hinglish, as he wrote it); the approved changes live in the rules and skills |
 
 ### Which job reads what (quick map)
 | Job | Start with | Then |

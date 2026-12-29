@@ -61,6 +61,14 @@ class FakeGoogle:
         if u.path.endswith("/channels"):
             return Resp(json.dumps({"items": [{"id": "UCme", "snippet": {"title": "Testcast"}, "statistics": {"subscriberCount": "120", "viewCount": "5000"},
                                                "contentDetails": {"relatedPlaylists": {"uploads": "UUme"}}}]}).encode())
+        if u.path.endswith("/playlists") and method == "GET":          # playlists.list mine=true (paged by 2)
+            lists = getattr(self, "playlists", [])
+            start = int(q.get("pageToken") or 0)
+            page = lists[start:start + 2]
+            body = {"items": [{"id": i, "snippet": {"title": n}} for n, i in page]}
+            if start + 2 < len(lists):
+                body["nextPageToken"] = str(start + 2)
+            return Resp(json.dumps(body).encode())
         if u.path.endswith("/playlistItems"):
             return Resp(json.dumps({"items": [{"contentDetails": {"videoId": "vidA"}}, {"contentDetails": {"videoId": "vidB"}}]}).encode())
         if u.path.endswith("/videos"):

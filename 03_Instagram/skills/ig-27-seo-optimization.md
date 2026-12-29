@@ -7,15 +7,15 @@ description: "IG-27 SEO Optimizer. Make each post findable in Instagram search a
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har post mein keyword, 0-2 hashtags, alt text (post ka seedha description), location aur tags. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Pack mein SEO line. |
-| **Aapki approval** | Post ke saath. |
-| **Aapko kab batayega** | Pack mein. |
+| **What it does** | Keyword, 0-2 hashtags, alt text (a plain description of the post), location and tags for every post. |
+| **What you give** | Nothing. |
+| **What you get** | The SEO line in the pack. |
+| **Your approval** | Together with the post. |
+| **When you hear** | In the pack. |
 
 ## 1. Job and growth deliverable
 

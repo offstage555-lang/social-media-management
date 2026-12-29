@@ -214,11 +214,11 @@
    ],
    "login": {
     "steps": [
-     "console.cloud.google.com: naya project banao (naam: <brand>-youtube).",
-     "APIs & Services > Library: 'YouTube Data API v3' aur 'YouTube Analytics API' Enable karo.",
-     "OAuth consent screen: External, app name, aapka email; Test users mein apna Google account add karo.",
-     "Credentials > Create OAuth client ID > Desktop app (hamare collector aur fallback ke liye). Client ID aur Secret hidden prompt mein: python3 01_Main_Manager/setup/set_secret.py --account <a> YT_CLIENT_ID (aur YT_CLIENT_SECRET).",
-     "Upload aur publishAt ke liye: YouTube API Services compliance audit form bharo (hafton lag sakte hain; tab tak API uploads private lock ho sakte hain): jaldi shuru karo."
+     "console.cloud.google.com: create a new project (name: <brand>-youtube).",
+     "APIs & Services > Library: enable 'YouTube Data API v3' and 'YouTube Analytics API'.",
+     "OAuth consent screen: External, app name, your email; add your own Google account under Test users.",
+     "Credentials > Create OAuth client ID > Desktop app (for our collector and the fallback sender). Client ID and Secret in the hidden prompt: python3 01_Main_Manager/setup/set_secret.py --account <a> YT_CLIENT_ID (and YT_CLIENT_SECRET).",
+     "For uploads and publishAt: fill in the YouTube API Services compliance audit form (it can take weeks; until then API uploads may be locked private): start early."
     ],
     "link": "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
     "secrets": [
@@ -257,9 +257,9 @@
    ],
    "login": {
     "steps": [
-     "Apne terminal mein chalao: python3 04_YouTube/tools/yt_oauth.py --account <a>",
-     "Browser mein Google khulega: channel wale account se sign in karo (password sirf Google ke page par, kabhi chat mein nahi).",
-     "Permissions allow karo; terminal 'Saved' bolega.",
+     "Run in your own terminal: python3 04_YouTube/tools/yt_oauth.py --account <a>",
+     "Google opens in your browser: sign in with the channel's account (the password only on Google's page, never in chat).",
+     "Allow the permissions; the terminal says 'Saved'.",
      "Check: python3 04_YouTube/tools/yt_oauth.py --account <a> --check"
     ],
     "link": "https://myaccount.google.com/permissions",
@@ -300,7 +300,7 @@
     "steps": [
      "Same Google Cloud project: Credentials > OAuth client ID > Web application.",
      "Authorized redirect URI: <Postiz public URL>/integrations/social/youtube",
-     "Client ID aur Secret setup ke hidden prompt mein (Postiz stack.env: YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET); Postiz restart."
+     "Client ID and Secret in setup's hidden prompt (Postiz stack.env: YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET); restart Postiz."
     ],
     "link": "https://docs.postiz.com/providers/youtube",
     "secrets": [],
@@ -340,8 +340,8 @@
    ],
    "login": {
     "steps": [
-     "Postiz kholo > Add channel > YouTube > channel wale Google account se sign in.",
-     "Phir: python3 04_YouTube/tools/postiz_publish.py --account <a> channels (id dikhega)",
+     "Open Postiz > Add channel > YouTube > sign in with the channel's Google account.",
+     "Then: python3 04_YouTube/tools/postiz_publish.py --account <a> channels (shows the id)",
      "Save: python3 04_YouTube/tools/postiz_publish.py --account <a> channels --save youtube=<id>"
     ],
     "link": "https://docs.postiz.com/providers/youtube",
@@ -376,9 +376,9 @@
    ],
    "login": {
     "steps": [
-     "youtube.com/verify kholo, channel wale account se, phone number se verify karo (ek baar).",
-     "Studio > Settings > Channel > Feature eligibility: 'Intermediate features' on hona chahiye.",
-     "Ho gaya? Setup poochega 'Channel phone-verified?': y likho (youtube/config.json mein channel_verified: true; sirf aap confirm karte ho)."
+     "Open youtube.com/verify with the channel's account and verify with a phone number (once).",
+     "Studio > Settings > Channel > Feature eligibility: 'Intermediate features' must be on.",
+     "Done? Setup asks 'Channel phone-verified?': type y (youtube/config.json gets channel_verified: true; only you confirm it)."
     ],
     "link": "https://www.youtube.com/verify",
     "secrets": []
@@ -452,8 +452,8 @@
    ],
    "login": {
     "steps": [
-     "accounts/<a>/youtube/config.json mein: video_inbox = INPUT/01_VIDEO, edited_inbox = INPUT/02_EDITED/youtube, guest_inbox = INPUT/04_GUESTS (local synced paths).",
-     "Guest ki profile PDF ya notes (jo aapne khud save kiye) INPUT/04_GUESTS/<guest-slug>/ mein rakho."
+     "In accounts/<a>/youtube/config.json: video_inbox = INPUT/01_VIDEO, edited_inbox = INPUT/02_EDITED/youtube, guest_inbox = INPUT/04_GUESTS (local synced paths).",
+     "Put the guest's profile PDF or notes (that you saved yourself) into INPUT/04_GUESTS/<guest-slug>/."
     ],
     "link": "https://drive.google.com",
     "secrets": [],

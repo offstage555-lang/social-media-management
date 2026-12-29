@@ -7,15 +7,15 @@ description: "IG-03 Hook Researcher. Build and keep a bank of proven opening hoo
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Pehle 3 second ke saabit (proven) hooks ki bank banata hai aur hamare hooks ko score deta hai. |
-| **Aapko kya dena hai** | Kuch nahi. Aapko koi hook pasand aaye to chat mein CUE ko bhej do. |
-| **Aapko kya milega** | Kuch alag se nahi. Iska asar aapke recording brief ke hook mein dikhta hai. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Kabhi alag se nahi, sirf Monday brief mein ek line. |
+| **What it does** | Builds a bank of proven first-3-second hooks and scores our hooks. |
+| **What you give** | Nothing. If you like a hook, send it to CUE in chat. |
+| **What you get** | Nothing extra. It shows in the hook of your recording brief. |
+| **Your approval** | Not needed. |
+| **When you hear** | Never on its own; one line in the Monday brief. |
 
 ## 1. Job and growth deliverable
 

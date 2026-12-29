@@ -194,10 +194,10 @@ def test_guest_missing_info_reaches_the_owner_as_questions(tmp_path, monkeypatch
     a = make_account(tmp_path)
     guest.intake(a.ig, "Jane Doe", "https://www.linkedin.com/in/jane-doe-123", record_date="2027-01-02")
     (a.ig / "research" / "YT_guest_2026-12-29_jane-doe.md").write_text(example("YT-08-guest-research/good.md"))
-    qs = [t for t in yt_jobs.owner_todo(a) if t.startswith("question for you about guest jane-doe")]
-    assert qs and "two sources differ" in qs[0]
+    qs = [t for t in yt_jobs.owner_todo(a) if t.startswith("guest jane-doe:")]
+    assert qs and "two sources differ" in qs[0] and "GQ-" in qs[0] and "smm.cue done" in qs[0]
     monkeypatch.setenv("SMM_NOW", "2027-01-05T10:00:00+00:00")       # recorded: no more questions
-    assert not [t for t in yt_jobs.owner_todo(a) if t.startswith("question for you")]
+    assert not [t for t in yt_jobs.owner_todo(a) if t.startswith("guest ")]
 
 
 def test_a_short_that_opens_with_a_greeting_or_filler_is_blocked(tmp_path):

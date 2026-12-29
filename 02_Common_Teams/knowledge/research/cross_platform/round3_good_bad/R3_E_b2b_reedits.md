@@ -1,5 +1,8 @@
 # R3 Agent E: Topic 9 (B2B and expert content) and Topic 10 (before/after re-edits and A/B results)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 For: OFFSTAGE (B2B iGaming interview podcast; audience EU/UK, LatAm, North America). Researched 23 Dec 2026.
 Everything here is paraphrased. Raw notes: /home/claude/research/round3/_E_notes.md.
 

@@ -1,5 +1,8 @@
 # R3 agent C5: the MIDDLE of a video (pacing, cuts, b-roll, captions, sound, pattern interrupts; why viewers leave mid-video)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Read in the owner's Chrome (own tab, videos muted before reading). Transcripts read with javascript_tool. Timestamps marked "~" are estimated from the position in the transcript (the DOM transcript was read as text without times), so treat them as approximate.
 
 Honest count: see "Counts" at the bottom. The shared Chrome was overloaded by parallel agents (frequent "too busy" errors, two full disconnects, many empty transcript panels), so the count is well below the 50 target.

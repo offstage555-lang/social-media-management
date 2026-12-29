@@ -7,15 +7,15 @@ description: "IG-12 Spike Analyst. Catch sudden rises or falls in reach, views, 
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Koi post achanak 2 guna upar ya aadhe se neeche jaaye to asli wajah dhoondhta hai. |
-| **Aapko kya dena hai** | Kuch nahi. Agar aapne us post ko kahin share kiya tha (WhatsApp group, LinkedIn), CUE ko bata dena. |
-| **Aapko kya milega** | Spike hone par ek chhota note (daily update mein). |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Saari posts ek saath gir jaayein (shayad account par restriction): same day (P2). |
+| **What it does** | Finds the real reason when a post suddenly doubles or falls below half. |
+| **What you give** | Nothing. If you shared that post somewhere (a WhatsApp group, LinkedIn), tell CUE. |
+| **What you get** | A short note when there is a spike (in the daily update). |
+| **Your approval** | Not needed. |
+| **When you hear** | All posts drop at once (maybe a restriction on the account): the same day (P2). |
 
 ## 1. Job and growth deliverable
 

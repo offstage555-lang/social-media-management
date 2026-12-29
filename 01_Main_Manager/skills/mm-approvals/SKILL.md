@@ -1,6 +1,6 @@
 ---
 name: mm-approvals
-description: "One approval pack across platforms. Use when items wait for the owner's yes, or he says \"approve\", \"haan\", \"pack dikhao\"."
+description: "One approval pack across platforms. Use when items wait for the owner's yes, or he says \"approve\", \"yes\", \"show the pack\" (in any language)."
 ---
 
 # mm-approvals — one list, the owner's own words only
@@ -13,4 +13,12 @@ description: "One approval pack across platforms. Use when items wait for the ow
    yes --pack <pack id>` / `yes <id>` / `no <id> --why "<his words>"` / `edit <id> --file <file>`. Never a yes he
    did not give, never one yes for two platforms unless he said so for both lists.
 
-4. Packs stay per platform on purpose (each platform has its own ledger and sha256s; D-27): show every platform's pack id together and record one `yes --pack` per platform the owner said yes to.
+4. **One combined id (D-32).** In pack mode the list ends with ONE `CPK-<day>-<hash>`: one id over every team's pack id and
+   every item's sha256 and media hash. When he says yes to the whole list, run
+   `python3 -m smm.cue decide --account <a> yes CPK-<day>-<hash>` (add `--skip <id>,<id>` for posts he left out). It is
+   refused and nothing is recorded when anything changed, was added, expired or had its media swapped since you showed
+   it: show the new list (it has a new id) and ask again. Each post is still recorded in its own team's ledger with its
+   own hash; every combined id is logged in `accounts/<a>/board/cue_packs.csv`.
+5. **His questions** are at the end of the same list (e.g. YouTube guest research's Missing info, `GQ-...`). Ask each in
+   plain words; his answer: `python3 -m smm.cue done --account <a> <id> "<his own words>"`; a question he says is not
+   needed: `python3 -m smm.cue done --account <a> <id>` (cleared). Never answer one for him.

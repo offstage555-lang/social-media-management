@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — 29 Dec 2026 (fix-all pass: D-31..D-33; /tmp/FIX_ALL.md)
+
+- Sleep guard (D-31): keep-awake through the posting window and every queued slot (caffeinate / systemd-inhibit /
+  SetThreadExecutionState), hand-off held where the PC cannot be kept awake, `postiz_publish.py hold` and
+  `smm_core.sleep_guard pre-sleep` before sleep, OS hook files for deploy; profile `sleep_guard`, onboarding question.
+- CUE: ONE combined approval id `CPK-<day>-<hash>` over every team's pack and media (D-32, `board/cue_packs.csv`);
+  `smm.cue questions` / `smm.cue done <id> [answer]` for the teams' questions (D-33).
+- The dry-run reviewer can fail (`smm_core.fake_review`, `SMM_FAKE_BAD`): a bad script or caption is rejected and redone.
+- Onboarding from a sheet export (`--sheet-file`, `input_master.py import`); a later change in the sheet is an update.
+- English everywhere in prompts and owner boxes (IG roster, tools.json login steps, CUE skills, core rules); owner lines
+  through the messages catalogue; the good reel's hook is 7 words; fixture posts carry the host's name tags.
+- Architecture: a review job lists only its own third-party skills; an agent left by a killed tick is stopped; a rewrite
+  identical to a refused version is reported; dead code removed; the hourly job's log is account level
+  (`accounts/<a>/logs/`); Main Manager scripts import smm_core directly; Postiz provider and media pull from platform.json;
+  the platform template has the YouTube team's layout and `new_team.py` copies it; `02_Common_Teams/DEPLOY_TODO.md`.
+
 ## Unreleased — 29 Dec 2026 (YouTube team built, D-28..D-30; combined CUE -> IG + YT E2E)
 
 - Engine (shared with YouTube): platform prefix in approval file names; the platform's `post_check` hook in the checker;

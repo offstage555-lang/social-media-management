@@ -79,7 +79,7 @@ Each line: **signal** → agent does → Manager does → owner hears → exit.
 
 ### A. Data and platform limits
 - **D01 Not enough followers for the data** (e.g. under 100 followers: follower count, online followers and audience demographics are not returned by Meta).
-  Signal: metric missing or error for account insights while followers < 100. → Agent: stop after the first empty result; switch to what IS available (per-post reach, views, likes, saves, shares, watch time; competitor public data via Business Discovery). → Manager: set the goal "reach 100 followers" as the current stage target (GROWTH_STAGES.md), ask strategy and research agents for a plan to get there, park all demographics tasks with `resume_when: followers >= 100`. → Owner hears: "Instagram audience details tab kholta hi tab hai jab 100 followers hon. Abhi 87 hain. Isliye pehla goal 100 tak pahunchna hai; uske liye ye 3 kaam karenge. Shuru karein?" → Exit: followers ≥ 100, then the parked tasks resume once.
+  Signal: metric missing or error for account insights while followers < 100. → Agent: stop after the first empty result; switch to what IS available (per-post reach, views, likes, saves, shares, watch time; competitor public data via Business Discovery). → Manager: set the goal "reach 100 followers" as the current stage target (GROWTH_STAGES.md), ask strategy and research agents for a plan to get there, park all demographics tasks with `resume_when: followers >= 100`. → Owner hears: "Instagram shows audience details only from 100 followers. We have 87. So the first goal is 100; we do these 3 things for it. Shall we start?" → Exit: followers ≥ 100, then the parked tasks resume once.
 - **D02 Permission not granted** (Meta error #10 / #200, App Review needed, e.g. hashtag search, publishing). → Agent: one call, then stop; list what the permission would unlock. → Manager: check if the feature is worth asking for; if yes, ask the owner with the exact steps; if no, re-plan without it. → Exit: permission added, or feature dropped from the plan.
 - **D03 Token expired or invalid** (#190). → Agent: stop all API work. → Manager: tell owner which steps renew it; everything API-based is parked. → Exit: owner runs set_secret with a new token; Manager runs one test call.
 - **D04 Rate limit** (#4, #17, #32, #613). → Agent: stop; note the reset time. → Manager: park until the reset time plus 10 minutes; reduce calls (cache, fewer fields). → Exit: time passes. Never loop-retry.
@@ -93,7 +93,7 @@ Each line: **signal** → agent does → Manager does → owner hears → exit.
 - **D10 Missing input** (fact, file, transcript, sponsor detail). → Agent: list exactly what is missing and what you can do without it. → Manager: check the Input Master first; if not there, ask the owner one question with why; park. → Exit: answer arrives and is saved to the sheet.
 - **D11 Owner not answering** (question open more than 48 h). → Manager: send one reminder with the cost of waiting; continue with the safest default ONLY for reversible, non-public work and say so; never for LOCKED items. After 7 days, close the question as "not needed" and drop the blocked work from the plan. → Exit: answer, or work dropped.
 - **D12 Owner asks for something that breaks a rule or will hurt the account** (50 posts a day, buying followers, copying a competitor, posting without disclosure). → Manager: say no clearly, explain the harm in plain words, give the better alternative (ig-expert-playbook "Pushback"). If the owner insists and it is not illegal or a safety rule: do it, log it as an owner override in Strategy Log, measure it, and report the result after 7 days. → Exit: decision logged.
-- **D13 Two owner rules contradict** (old clause says X, new instruction says Y). → Manager: before writing anything, tell the owner: "Pehle aapne C-07 mein X kaha tha, ab Y keh rahe ho. Dono saath nahi chal sakte. Kaunsa rakhein?" Then write the new clause with `--replaces` or keep the old. → Exit: owner chooses. Until then, follow the older clause.
+- **D13 Two owner rules contradict** (old clause says X, new instruction says Y). → Manager: before writing anything, tell the owner: "Earlier, in C-07, you said X; now you say Y. Both cannot hold. Which one do we keep?" Then write the new clause with `--replaces` or keep the old. → Exit: owner chooses. Until then, follow the older clause.
 - **D14 File unusable** (too big for chat, wrong format, corrupt). → Agent: say which file and why. → Manager: ask the owner to drop it in the INPUT folder or give another format. → Exit: new file.
 - **D15 Drive or sheet not reachable** (output_root not set, sync down). → Agent: keep writing local copies (outbox does this). → Manager: tell owner once; backfill when it is back. → Exit: sync works.
 
@@ -119,7 +119,7 @@ Each line: **signal** → agent does → Manager does → owner hears → exit.
 ### E. Strategy
 - **D31 Experiment inconclusive** (too few posts, numbers too close). → Manager: do not declare a winner; extend the test or accept "no difference" and move on. Never repeat the same test more than twice.
 - **D32 Numbers drop after a rule change.** → Manager: compare with the previous 2 weeks; if worse beyond normal ups and downs, roll back to the previous Playbook version and tell the owner.
-- **D33 Owner unavailable for days** (travel, "10 din post nahi karenge"). → Manager: do not stop posting by default; propose making and pre-scheduling the posts before they leave (posting still needs their approval of each post in advance). → Exit: queue approved, or owner confirms a pause.
+- **D33 Owner unavailable for days** (travel, "no posts for 10 days"). → Manager: do not stop posting by default; propose making and pre-scheduling the posts before they leave (posting still needs their approval of each post in advance). → Exit: queue approved, or owner confirms a pause.
 - **D34 Nothing new to post** (no new episode or footage). → Manager: use the fallback pipeline: clips from older episodes not yet used, carousels from research, stills with text, a question post. Never post nothing for more than the planned gap without telling the owner.
 - **D35 Niche rule conflict** (e.g. iGaming: content that looks like promoting gambling). → Agent: stop that draft. → Manager: rewrite to education/industry angle, add 18+ where needed. → Exit: compliant version.
 - **D36 Platform change makes the Playbook wrong.** → Weekly refresh finds it; Manager rewrites the affected rules with date and source; tells owner in the weekly summary.
@@ -136,14 +136,14 @@ Each line: **signal** → agent does → Manager does → owner hears → exit.
 | Parked task | wakes only on its resume condition |
 
 ## 5. Telling the owner (always plain words)
-The owner may know nothing about Instagram. Every message about a block has four parts, in Hinglish, no jargon:
-1. **Kya hua:** what happened, in one line.
-2. **Iska matlab:** what it means for the account.
-3. **Ab hum kya karenge:** what the team will do instead (the next best path).
-4. **Aapse kya chahiye:** the one thing needed, or "kuch nahi".
+The owner may know nothing about Instagram. Every message about a block has four parts, in the profile's `owner_language`, no jargon:
+1. **What happened:** in one line.
+2. **What it means:** for the account.
+3. **What we do next:** what the team will do instead (the next best path).
+4. **What we need from you:** the one thing needed, or "nothing".
 
 Example (D01):
-> **Kya hua:** Hum audience report bana rahe the, lekin Instagram ye data tab hi deta hai jab account par 100 followers hon. Abhi 87 hain.
-> **Iska matlab:** Abhi ye pata nahi chal sakta ki hamare followers kis desh ya umar ke hain. Isse rukne ki zaroorat nahi hai.
-> **Ab hum kya karenge:** Pehla goal 100 followers. Uske liye: profile theek karna, 3 best reels pin karna, aur hafte mein 4 reels jo pehle 3 second mein hook karein. Har post ke views aur shares se seekhenge. 100 hote hi audience report apne aap ban jayegi.
-> **Aapse kya chahiye:** Bas haan ya na: kya hum is plan se shuru karein?
+> **What happened:** We were making the audience report, but Instagram gives this data only from 100 followers. We have 87.
+> **What it means:** We cannot see yet which countries or ages our followers are. Nothing needs to stop for it.
+> **What we do next:** The first goal is 100 followers: fix the profile, pin the 3 best reels, and 4 reels a week that hook in the first 3 seconds. We learn from each post's views and shares. At 100 the audience report makes itself.
+> **What we need from you:** Just yes or no: do we start with this plan?

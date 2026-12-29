@@ -7,15 +7,15 @@ description: "IG-19 Content Strategist. Set the monthly content pillars, format 
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har hafte ka plan banata hai: is hafte kya banayenge, kyun, kaun karega, aur ek experiment. Mahine mein content pillars aur format mix. |
-| **Aapko kya dena hai** | Plan par **haan/na** (Sunday). Kuch bada badalna ho (naya series, naya topic) to chat mein CUE ko. |
-| **Aapko kya milega** | **Sunday 12:30 account time** (after the plan review) weekly plan (CUE ke through, 1 page): goal, 3 reels + 1 carousel ke topics, experiment, aapke to-dos. |
-| **Aapki approval** | **Haan chahiye** (Sunday). Aapki haan = 7 din ka pass; us plan ke andar ka kaam bina dobara pooche chalega (posts phir bhi alag approve hongi). |
-| **Aapko kab batayega** | Sunday 12:30; Monday 12:00 tak haan na aaye to reminder; tab tak pichhle hafte ke format par research chalti rahegi. |
+| **What it does** | Makes the plan for each week: what we make this week, why, who does it, and one experiment. Monthly content pillars and format mix. |
+| **What you give** | A **yes or no** on the plan (Sunday). Anything big to change (a new series, a new topic): tell CUE in chat. |
+| **What you get** | **Sunday 12:30 account time** (after the plan review) the weekly plan (through CUE, 1 page): goal, topics for 3 reels + 1 carousel, the experiment, your to-dos. |
+| **Your approval** | **Your yes is needed** (Sunday). Your yes = a 7-day pass; the work inside that plan runs without asking again (posts are still approved one by one or as a pack). |
+| **When you hear** | Sunday 12:30; a reminder if there is no yes by Monday 12:00; until then research goes on in last week's format. |
 
 ## 1. Job and growth deliverable
 

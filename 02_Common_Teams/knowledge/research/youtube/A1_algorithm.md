@@ -1,5 +1,8 @@
 # A1 - How the YouTube algorithm and platform work (2025-2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Research agent A1 for OFFSTAGE (a B2B iGaming industry podcast: payments, licensing, markets, operators). Compiled 19 Dec 2026.
 Method: transcripts read in Harsh's Chrome (own tab, closed at the end), plus YouTube Help Center pages fetched as written sources. Everything is paraphrased. Dates are publish dates shown on YouTube.
 Confidence labels: **Official** = said by YouTube staff or written in YouTube Help/policy pages. **Creator-tested** = large creators describing their own data. **Opinion** = advice without data.

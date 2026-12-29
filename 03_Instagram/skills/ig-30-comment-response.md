@@ -5,15 +5,15 @@ description: IG-30 Comment Responder. Sorts every new comment, drafts short repl
 
 # IG-30 Comment Responder
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har naye comment ko padhta hai: sawaal, tareef, shikayat, lead, spam ya sensitive. Sawaal aur tareef ke liye chhota reply draft banata hai. Lead aur sensitive comments alag nikaal deta hai. |
-| **Aapko kya dena hai** | Ek baar: **reply templates** aur **FAQ ke jawab** (system pehle se draft karke dega, aap haan/na/badlaav bologe). Lead kahan bhejni hai (Account Brief). Spam ke rules (kaunse comment hide karne hain). |
-| **Aapko kya milega** | Din mein 2 baar (10:00 aur 18:00 account time) CUE ki report mein **reply drafts**: comment, draft reply, ek ID. Lead ya shikayat ho to CUE turant batayega. |
-| **Aapki approval** | **Har reply par aapki haan** (C1), chat mein CUE ko ("R-xxxxxx haan"). Haan ke baad system wahi text Meta API se bhejta hai, ek hi baar (D-18). Badalna ho to apna text bolo, wahi jayega. |
-| **Aapko kab batayega** | Lead (score 3) ya shikayat/legal/crisis comment: same ghante. Draft 24 ghante se zyada pending: reminder. Normal drafts: din mein 2 baar. |
+| **What it does** | Reads every new comment: question, praise, complaint, lead, spam or sensitive. Drafts a short reply for questions and praise. Puts leads and sensitive comments aside. |
+| **What you give** | Once: **reply templates** and **FAQ answers** (the system drafts them first; you say yes, no or change). Where leads go (Account Brief). Spam rules (which comments to hide). |
+| **What you get** | **Reply drafts** in CUE's report twice a day (10:00 and 18:00 account time): the comment, the draft reply, an ID. A lead or a complaint: CUE tells you at once. |
+| **Your approval** | **Your yes for every reply** (C1), in chat with CUE ("R-xxxxxx yes"). After your yes the system sends exactly that text through the Meta API, once (D-18). To change it, say your own text; that is what goes. |
+| **When you hear** | A lead (score 3) or a complaint/legal/crisis comment: the same hour. A draft pending over 24 h: a reminder. Normal drafts: twice a day. |
 
 ## 1. Job and growth deliverable
 
@@ -126,7 +126,7 @@ IG Manager review: tone matches the voice; criticism never argued; every sensiti
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| Drafts ready | Owner (CUE's report, Karna hai), IG Manager (Activity Log) | 10:00 and 18:00 account time |
+| Drafts ready | Owner (CUE's report, To do), IG Manager (Activity Log) | 10:00 and 18:00 account time |
 | Lead score 3 | IG-32 → CUE → owner | Same hour |
 | Sensitive or crisis comment | IG Manager → CUE → owner; P1 pauses posting if it is a crisis (D-06) | Same hour |
 | FAQ gap | IG Manager → CUE asks the owner for the answer once (AI Questions tab) | Daily summary |
@@ -134,7 +134,7 @@ IG Manager review: tone matches the voice; criticism never argued; every sensiti
 
 ## 11. Errors and recovery
 
-- No templates yet: no drafts; one NEED to CUE ("templates chahiye"), not an error loop.
+- No templates yet: no drafts; one NEED to CUE ("reply templates needed"), not an error loop.
 - API cannot read comments (permission or token): job parked as NEED; CUE tells the owner which setup step fixes it.
 - Check fails: one redraft; second fail logs to `board/errors.csv` and the comment goes to the IG Manager.
 

@@ -1,6 +1,6 @@
 """Skill finder and third-party Claude skills (D-26): pinned, licensed, reviewed, and only with the owner's yes.
 
-Run from 03_Instagram/ (a fresh clone works too). Standard library only; git and Node.js do the fetching.
+Run from a team folder (03_Instagram/, 04_YouTube/, ...) or the repo root (a fresh clone works too). Standard library only; git and Node.js do the fetching.
 
     python3 -m smm.skillfinder sync [--only <group>,...]       install the pinned skills of the lock (setup_tools runs it)
     python3 -m smm.skillfinder npm <tool id>                    install one pinned npm CLI (skills-cli, hyperframes-cli, ...)
@@ -20,7 +20,7 @@ New skills (D-26): `search` runs the skills CLI (vercel-labs/skills, `skills fin
 accounts/<a>/board/skill_candidates.md (+ .json): name, source repo, licence, pinned commit, what it does. Installing one
 needs, in this order: the owner's yes recorded by CUE (`approve`, his own words, valid 48 h, free licence only), `add`
 (fetches that exact commit; the skill is installed with `disable-model-invocation: true`, so no agent can use it yet), the
-auditor's review file accounts/<a>/instagram/audits/skill_<name>.md with `Hash: <sha256>` and `Verdict: PASS`, then
+auditor's review file accounts/<a>/<platform>/audits/skill_<name>.md with `Hash: <sha256>` and `Verdict: PASS`, then
 `release`. approve / add / release refuse to run inside an agent run (SMM_AGENT_RUN=1); agents never install skills.
 """
 from __future__ import annotations
@@ -751,7 +751,7 @@ def approve(account: str, name: str, words: str) -> dict:
     _not_agent("approve")
     _check_name(name)
     if len(words.strip()) < 2:
-        raise ValueError("--words: the owner's own words (e.g. \"haan, humanizer add kar do\")")
+        raise ValueError("--words: the owner's own words (e.g. \"yes, add humanizer\")")
     c = _candidate(account, name)
     if c.get("licence") not in FREE:
         raise PermissionError(f"{name}: licence {c.get('licence')} is not free/open (D-05, D-26): cannot be approved")
@@ -797,13 +797,13 @@ def add(account: str, name: str, out=print) -> str:
                                "licence": a["licence"], "url": repo_url(a["source"]), "used_by": "see board/skills_log.csv"}, ltext, pending=True)
     _log(account, {"action": "added (waiting for auditor)", "name": name, "source": a["source"], "commit": a["commit"], "licence": a["licence"], "hash": h})
     out(f"{name} installed at {a['commit'][:12]} (sha256 {h[:16]}), gated: disable-model-invocation until the auditor's PASS.\n"
-        f"Auditor: read every file in .claude/skills/{name}/ and write accounts/{account}/instagram/audits/skill_{name}.md with "
+        f"Auditor: read every file in .claude/skills/{name}/ and write accounts/{account}/{platforms.active().data_dir}/audits/skill_{name}.md with "
         f"'Hash: {h}' and 'Verdict: PASS' (or FAIL and why). Then: python3 -m smm.skillfinder release {name} --account {account}")
     return h
 
 
 def audit_file(account: str, name: str) -> Path:
-    return acc_dir(account) / "instagram" / "audits" / f"skill_{name}.md"
+    return acc_dir(account) / platforms.active().data_dir / "audits" / f"skill_{name}.md"   # the active team's auditor
 
 
 def release(account: str, name: str, out=print) -> None:

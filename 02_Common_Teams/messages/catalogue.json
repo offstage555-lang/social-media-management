@@ -574,5 +574,137 @@
  "yt_jobs.token": {
   "en": "YouTube login expired or the refresh failed: run python3 04_YouTube/tools/yt_oauth.py --account <a> in your terminal",
   "hinglish": "YouTube login khatam / refresh fail: apne terminal mein python3 04_YouTube/tools/yt_oauth.py --account <a> chalao"
+ },
+ "runner.kind_py_error": {
+  "en": "Python step failed",
+  "hinglish": "Python step fail"
+ },
+ "runner.kind_token_expired": {
+  "en": "platform token expired or the refresh failed",
+  "hinglish": "platform token khatam / refresh fail"
+ },
+ "runner.kind_account_warning": {
+  "en": "platform account warning",
+  "hinglish": "platform account warning"
+ },
+ "runner.failed_n_times": {
+  "en": "failed {p0} times",
+  "hinglish": "{p0} baar fail"
+ },
+ "runner.next_tick": {
+  "en": "the next tick",
+  "hinglish": "agla tick"
+ },
+ "runner.record_tips": {
+  "en": "While recording, keep in mind:",
+  "hinglish": "Record karte waqt dhyan rakhna:"
+ },
+ "ig_jobs.token": {
+  "en": "Meta token expired or the refresh failed",
+  "hinglish": "Meta token khatam / refresh fail"
+ },
+ "mm.nothing_missing": {
+  "en": "Nothing missing: every setup step is done.",
+  "hinglish": "Kuch baaki nahi: sab setup ho chuka hai."
+ },
+ "yt_jobs.guest_question": {
+  "en": "guest {p1}: {p2} (id {p0}; answer: python3 -m smm.cue done --account {p3} {p0} \"<answer>\"; or clear it: python3 -m smm.cue done --account {p3} {p0})",
+  "hinglish": "guest {p1}: {p2} (id {p0}; jawab: python3 -m smm.cue done --account {p3} {p0} \"<jawab>\"; ya hata do: python3 -m smm.cue done --account {p3} {p0})"
+ },
+ "cue.combined": {
+  "en": "ONE yes for everything above ({p1} pack(s), {p2} post(s)): python3 -m smm.cue decide --account {p3} yes {p0}   (one id for every team's pack and media; anything changed = a new id)",
+  "hinglish": "Upar ka sab ek haan mein ({p1} pack, {p2} post): python3 -m smm.cue decide --account {p3} yes {p0}   (har team ke pack aur media ka ek id; kuch badla = naya id)"
+ },
+ "cue.questions_head": {
+  "en": "Questions for you ({p0}): answer in your own words, or clear one that is not needed:",
+  "hinglish": "Aapke liye sawaal ({p0}): apne shabdon mein jawab do, ya jo zaroori nahi use hata do:"
+ },
+ "cue.questions_how": {
+  "en": "answer: python3 -m smm.cue done --account {p0} <id> \"<answer>\"   clear: python3 -m smm.cue done --account {p0} <id>",
+  "hinglish": "jawab: python3 -m smm.cue done --account {p0} <id> \"<jawab>\"   hatana: python3 -m smm.cue done --account {p0} <id>"
+ },
+ "cue.no_questions": {
+  "en": "No open questions.",
+  "hinglish": "Koi sawaal baaki nahi."
+ },
+ "runner.sleep_guard_off": {
+  "en": "- Sleep guard (D-31): the PC cannot be kept awake here ({p0}); posts go to Postiz only in the last {p1} minutes before their slot. Install the tool or keep the PC awake while plugged in.",
+  "hinglish": "- Sleep guard (D-31): yahan PC jaga nahi reh sakta ({p0}); post slot se sirf {p1} minute pehle Postiz mein jaate hain. Tool install karo ya plug-in par PC jaga rakho."
+ },
+ "runner.repeated_no": {
+  "en": "- {p0} is the same text as {p1}, which you said no to ({p2}): it is not offered again; the writer must change what you asked.",
+  "hinglish": "- {p0} bilkul {p1} jaisa hai, jis par aapne na kaha tha ({p2}): dobara nahi dikhaya jayega; writer ko aapki baat badalni hogi."
+ },
+ "cue.q_unknown": {
+  "en": "REFUSED: {p0} is not an open question (list them again: smm.cue questions)",
+  "hinglish": "REFUSED: {p0} koi khula sawaal nahi hai (dobara list karo: smm.cue questions)"
+ },
+ "cue.q_many": {
+  "en": "REFUSED: {p0} is asked by {p1} teams",
+  "hinglish": "REFUSED: {p0} {p1} teams ne poocha hai"
+ },
+ "cue.cpk_yes_only": {
+  "en": "a combined id (CPK-...) takes only: decide yes CPK-<day>-<hash> [--skip ids] (a no or edit: one item id)",
+  "hinglish": "combined id (CPK-...) sirf: decide yes CPK-<day>-<hash> [--skip ids] (na ya edit: ek item id)"
+ },
+ "cue.cpk_changed": {
+  "en": "REFUSED: {p0} is not the list waiting now (something changed, was added, expired or its media changed since it was shown). Show the new list: python3 -m smm.cue approvals --account {p1}",
+  "hinglish": "REFUSED: {p0} ab wali list nahi hai (dikhane ke baad kuch badla, juda, expire hua ya media badla). Nayi list dikhao: python3 -m smm.cue approvals --account {p1}"
+ },
+ "cue.cpk_now": {
+  "en": "(its id now: {p0})",
+  "hinglish": "(ab iska id: {p0})"
+ },
+ "cue.decide_needs_id": {
+  "en": "decide needs an item id or --packs",
+  "hinglish": "decide ko item id ya --packs chahiye"
+ },
+ "cue.id_unknown": {
+  "en": "REFUSED: {p0} is in no platform's list (list it again)",
+  "hinglish": "REFUSED: {p0} kisi platform ki list mein nahi hai (dobara list karo)"
+ },
+ "cue.id_many": {
+  "en": "REFUSED: {p0} is in more than one ledger ({p1})",
+  "hinglish": "REFUSED: {p0} ek se zyada ledger mein hai ({p1})"
+ },
+ "cue.nothing_recorded": {
+  "en": "Nothing was recorded: list the approvals again and answer the new list.",
+  "hinglish": "Kuch record nahi hua: approvals dobara list karo aur nayi list ka jawab do."
+ },
+ "cue.cpk_recorded": {
+  "en": "{p0}: recorded (accounts/{p1}/board/{p2})",
+  "hinglish": "{p0}: record ho gaya (accounts/{p1}/board/{p2})"
+ },
+ "cue.cpk_not_recorded": {
+  "en": "{p0}: NOT recorded; every team's part was taken back (accounts/{p1}/board/{p2})",
+  "hinglish": "{p0}: record NAHI hua; har team ka hissa wapas liya gaya (accounts/{p1}/board/{p2})"
+ },
+ "questions.agent": {
+  "en": "REFUSED: only the owner answers his questions (an agent run never does)",
+  "hinglish": "REFUSED: sawaal ka jawab sirf owner deta hai (agent kabhi nahi)"
+ },
+ "questions.none": {
+  "en": "REFUSED: {p0}: this platform team has no owner questions",
+  "hinglish": "REFUSED: {p0}: is team ke paas owner ke sawaal nahi hain"
+ },
+ "questions.unknown": {
+  "en": "REFUSED: {p0} is not an open question of this team (list them again)",
+  "hinglish": "REFUSED: {p0} is team ka khula sawaal nahi hai (dobara list karo)"
+ },
+ "questions.refused": {
+  "en": "REFUSED: {p0}: {p1}",
+  "hinglish": "REFUSED: {p0}: {p1}"
+ },
+ "yt_jobs.q_answered": {
+  "en": "ANSWERED {p0} (guest {p1}): saved to inputs/guests/{p1}/{p2}; the guest research and the interview script are redone with it",
+  "hinglish": "JAWAB MILA {p0} (guest {p1}): inputs/guests/{p1}/{p2} mein save; guest research aur interview script isse dobara banenge"
+ },
+ "yt_jobs.q_cleared": {
+  "en": "CLEARED {p0} (guest {p1}): no longer asked",
+  "hinglish": "HATAYA {p0} (guest {p1}): ab nahi poocha jayega"
+ },
+ "sleep_guard.held": {
+  "en": "the PC is not kept awake through this slot (D-31): handed to Postiz just in time (the last tick before it)",
+  "hinglish": "is slot tak PC jaga nahi rakha ja raha (D-31): post just in time Postiz mein jayega (slot se pehle wale aakhri tick par)"
  }
 }

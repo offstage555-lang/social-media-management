@@ -1,5 +1,8 @@
 # R2: Instagram for B2B, podcasts and the Indian market (research, 19 Dec 2026)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Agent: round 2, Instagram B2B / podcast / India. Read-only research; nothing in `social-media-management` was changed.
 Method: owner's Chrome only (own tab, every video muted and paused first), YouTube transcripts read in the page. Two facts checked with WebSearch (Search Console, AI label). Raw notes: `round2/_r2_b2b_notes.md`.
 Counts: **28 videos read** (22 full, 6 partial), plus 1 keyword scan that is not counted. About 350 titles scanned across 49 searches. No video from `read_video_ids.txt` was re-read; all IDs are logged in `round2/read_ids_round2.txt`.

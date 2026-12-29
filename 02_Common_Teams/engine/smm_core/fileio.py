@@ -276,7 +276,7 @@ def resolve_inbox(ig: Path, value: str) -> str:
 
 
 def load_config(ig: Path) -> dict:
-    """accounts/<a>/instagram/config.json with the inbox paths resolved for this checkout (M4)."""
+    """accounts/<a>/<platform>/config.json with the inbox paths resolved for this checkout (M4)."""
     d = load_json(Path(ig) / "config.json", {})
     if not isinstance(d, dict):
         return {}

@@ -7,15 +7,15 @@ description: "IG-13 Own Posts and Carousel Analyst. Find which of our feed posts
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Carousel aur image posts ko saves, shares aur swipe par judge karta hai. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Friday report mein 'posts' section. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Friday report mein. |
+| **What it does** | Judges carousel and image posts on saves, shares and swipes. |
+| **What you give** | Nothing. |
+| **What you get** | The posts section of the Friday report. |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Friday report. |
 
 ## 1. Job and growth deliverable
 

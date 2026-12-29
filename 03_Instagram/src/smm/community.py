@@ -269,10 +269,6 @@ def _write_rows(p: Path, fields: list[str], rows: list[dict]) -> None:
 
 # ---------- Graph API (smm.graph: Bearer header, JSON bodies, retries, rate limits) ----------
 
-def _base(env: dict) -> str:
-    return graph.base(env)
-
-
 def _call(env: dict, method: str, path: str, params: dict | None = None, body: dict | None = None) -> dict:
     return graph.call(env, method, path, params, body)
 

@@ -7,15 +7,15 @@ description: "IG-32 Lead Tagger. Find the people in comments and DMs who could b
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Comments aur DMs mein se leads pehchanta hai, 1-3 score deta hai, Meta Business Suite mein label lagata hai aur aapki batayi jagah bhejta hai. |
-| **Aapko kya dena hai** | Ek baar: lead kise maana jaaye (Account Brief), aur leads kahan bhejni hain (Business Suite ke alawa: email, sheet, CRM). |
-| **Aapko kya milega** | Score 3 lead: turant alert (CUE). Baaki: daily update mein ginti. |
-| **Aapki approval** | Lead ko koi bhi message bhejne par aapki haan. |
-| **Aapko kab batayega** | Score 3: 1 ghante ke andar. |
+| **What it does** | Spots leads in comments and DMs, scores them 1-3, labels them in Meta Business Suite and sends them where you said. |
+| **What you give** | Once: what counts as a lead (Account Brief), and where leads go (besides Business Suite: email, sheet, CRM). |
+| **What you get** | A score-3 lead: an alert at once (CUE). The rest: a count in the daily update. |
+| **Your approval** | Your yes before any message to a lead. |
+| **When you hear** | Score 3: within 1 hour. |
 
 ## 1. Job and growth deliverable
 

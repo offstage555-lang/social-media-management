@@ -7,15 +7,15 @@ description: "IG-31 DM Responder. Draft replies to direct messages so real enqui
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | DMs ke reply draft banata hai (24 ghante ke andar wale pehle), scam DM pehchanta hai, lead alag karta hai. |
-| **Aapko kya dena hai** | Ek baar: DM templates par haan (system draft karke dega). Meta app mein messaging permission (setup). |
-| **Aapko kya milega** | Din mein 4 baar CUE ki report mein DM drafts (aapki haan ke liye). Lead/scam ki alert. |
-| **Aapki approval** | **Har DM reply par aapki haan** (chat mein CUE ko). Haan ke baad system wahi text Meta API se bhejta hai, 24 ghante ki khidki ke andar. Khidki band hone wali ho to reminder. |
-| **Aapko kab batayega** | Lead ya scam: same hour. Khidki band hone se 4 ghante pehle: reminder. |
+| **What it does** | Drafts DM replies (those inside the 24 h window first), spots scam DMs and separates leads. |
+| **What you give** | Once: a yes on the DM templates (the system drafts them). The messaging permission in the Meta app (setup). |
+| **What you get** | DM drafts in CUE's report 4 times a day (for your yes). Lead and scam alerts. |
+| **Your approval** | **Your yes for every DM reply** (in chat with CUE). After your yes the system sends exactly that text through the Meta API, inside the 24 h window. A reminder when the window is about to close. |
+| **When you hear** | Lead or scam: the same hour. 4 hours before the window closes: a reminder. |
 
 ## 1. Job and growth deliverable
 

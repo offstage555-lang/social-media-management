@@ -2,17 +2,19 @@
 """CUE's own commands (01_Main_Manager skills mm-*). Read-only views over the team's real files, plus one writer
 (decide). Standard library only; works on macOS, Linux, Windows and in the Claude Code cloud. 0 tokens.
 
-  python3 01_Main_Manager/scripts/mm.py brief      --account A          the session picture (CUE report + approvals)
+  python3 01_Main_Manager/scripts/mm.py brief      --account A          the session picture (CUE report + approvals, every platform)
   python3 01_Main_Manager/scripts/mm.py needs      --account A          everything still missing (owner steps, tools, logins)
   python3 01_Main_Manager/scripts/mm.py intake     --account A          the ONE next thing to ask the owner, and what it unblocks
-  python3 01_Main_Manager/scripts/mm.py priorities --account A          missed or stuck work (the report's Dikkat part)
+  python3 01_Main_Manager/scripts/mm.py priorities --account A          missed or stuck work (the CUE report's Problems part)
   python3 01_Main_Manager/scripts/mm.py evidence "<words>" --account A  the team's own files that mention the words, newest first
   python3 01_Main_Manager/scripts/mm.py numbers    --account A          followers, posting rate, reach and sends per 1,000 reach
   python3 01_Main_Manager/scripts/mm.py usage      --account A          AI runs in the last 7 days (logs/runs.csv) and the cap
   python3 01_Main_Manager/scripts/mm.py decide     --account A --decision "..." --why "..." [--source "..."]
-        writes one line to accounts/A/instagram/board/decisions.md (the owner's decision, in his words)
+        writes one line to accounts/A/<platform>/board/decisions.md (the owner's decision, in his words)
 
-Everything is read from accounts/A/ (git-ignored) and 03_Instagram/team/*.json; nothing is sent anywhere.
+brief and priorities cover every enabled platform (smm_core.cue). The other commands read one platform team's files:
+the default platform, or --platform <id> (youtube, ...). Everything is read from accounts/A/ (git-ignored) and the team's
+team/*.json; nothing is sent anywhere. Owner-facing lines follow the profile's owner_language (messages catalogue).
 """
 import argparse
 import re
@@ -22,9 +24,15 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-TEAM = REPO / "03_Instagram"
-sys.path.insert(0, str(TEAM / "src"))
-from smm import fileio, runner  # noqa: E402
+sys.path.insert(0, str(REPO / "02_Common_Teams" / "engine"))
+if "--platform" in sys.argv[1:-1]:                     # the platform team is chosen at import time (smm_core.platforms)
+    import os
+    os.environ["SMM_PLATFORM"] = sys.argv[sys.argv.index("--platform") + 1].lower()
+from smm_core import cue, fileio, platforms, runner  # noqa: E402
+from smm_core.messages import M  # noqa: E402
+
+TEAM = platforms.active().folder
+sys.path.insert(0, str(TEAM / platforms.active().raw.get("python_path", "src")))
 
 ORDER = ["PROFILE", "Meta token", "Postiz", "Video", "Edited", "Input Master", "tools"]
 
@@ -34,8 +42,8 @@ def acc_of(name):
 
 
 def cmd_brief(a):
-    acc = acc_of(a.account)
-    print(runner.report(acc, runner.now_ist(None)))
+    print(cue.report(a.account))
+    print(cue.approvals(a.account))
     return 0
 
 
@@ -56,7 +64,7 @@ def cmd_needs(a):
     acc = acc_of(a.account)
     items = needs_list(acc)
     if not items:
-        print("Kuch baaki nahi: sab setup ho chuka hai.")
+        print(M("mm.nothing_missing"))
     for kind, text in items:
         print(f"- [{kind}] {text}")
     return 0
@@ -87,10 +95,8 @@ def cmd_intake(a):
 
 
 def cmd_priorities(a):
-    acc = acc_of(a.account)
-    rep = runner.report(acc, runner.now_ist(None))
-    part = rep.split("## Dikkat", 1)[1].split("\n## ", 1)[0] if "## Dikkat" in rep else ""
-    print("\n".join(ln for ln in part.splitlines() if ln.strip()) or "- Koi dikkat nahi.")
+    part = cue.split_sections(cue.report(a.account)).get(M("report.issues"), [])     # the owner's language (B: was Hinglish-only)
+    print("\n".join(ln for ln in part if ln.strip()) or M("report.no_issues"))
     return 0
 
 
@@ -175,7 +181,7 @@ def cmd_usage(a):
           + ", ".join(f"{d}: {n}" for d, n in sorted(by_day.items())))
     fails = sum(1 for r in ai if r.get("ok") != "1")
     if fails:
-        print(f"Of these {fails} failed (each failure costs a run; see the report's Dikkat).")
+        print(f"Of these {fails} failed (each failure costs a run; see the report's Problems part).")
     print("Python jobs are free (0 tokens) and not counted. Cost = the owner's Claude plan usage (D-05).")
     return 0
 
@@ -203,6 +209,7 @@ def main(argv=None):
     ap.add_argument("--why")
     ap.add_argument("--source")
     ap.add_argument("--max", type=int, default=6)
+    ap.add_argument("--platform", default=platforms.active_id(), help="the platform team for needs/intake/evidence/numbers/usage/decide")
     a = ap.parse_args(argv)
     try:
         fileio.check_account(a.account)

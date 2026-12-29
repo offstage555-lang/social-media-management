@@ -5,15 +5,15 @@ description: IG-22 Script Writer. Turns a podcast moment or a planned topic into
 
 # IG-22 Script Writer
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Har reel aur carousel ki script likhta hai: pehle 3 second ka hook (3 options), har second kya bolna aur screen par kya likhna, aur aapke clip model ke liye cut points (D-21). Aapke liye **recording brief** bhi banata hai. |
-| **Aapko kya dena hai** | Episode ka video Drive ke upload folder mein (transcript system khud banayega). Agar naya video record karna hai: recording brief padhkar usi hook ke saath record karke Drive mein daalna. |
-| **Aapko kya milega** | **Recording brief** (har video ka): aapke liye (host/owner) bilkul kaunse shabd pehle 3 second mein bolne hain (3 hook options), camera mein pehle frame mein kya dikhe, b-roll list, kya karna hai aur kya nahi. Guest ke liye sirf sawaal aur kaunsa clip moment chahiye, guest ke liye likhi hui lines kabhi nahi. Owner To-do tab mein ek line + Drive link. Script khud final post ke saath dikhegi. |
-| **Aapki approval** | Script ki alag approval nahi. Aap **final post** approve karte ho (Thursday), usme script ka asar hota hai. Recording brief ek to-do hai, approval nahi. |
-| **Aapko kab batayega** | Recording brief Tuesday 10:00 account time tak (plan par aapki haan ke baad). Episode mein 3 se kam achhe moments mile to usi din batayega (CHALLENGE), bharti ki script nahi likhega. |
+| **What it does** | Writes the script of every reel and carousel: the first-3-second hook (3 options), what to say and what to show on screen each second, and the cut points for your clip model (D-21). It also writes your **recording brief**. |
+| **What you give** | The episode video in Drive's upload folder (the system makes the transcript). When a new video must be recorded: read the recording brief, record with that hook and put it in Drive. |
+| **What you get** | A **recording brief** for every video: for you (host/owner) exactly which words to say in the first 3 seconds (3 hook options), what the first frame shows, a b-roll list, what to do and what not to do. For a guest only questions and the clip moment wanted, never lines written for the guest. One line + a Drive link in the Owner To-do tab. The script itself shows with the final post. |
+| **Your approval** | No separate approval of the script. You approve the **final post** (Thursday), which carries the script. The recording brief is a to-do, not an approval. |
+| **When you hear** | The recording brief by Tuesday 10:00 account time (after your yes on the plan). Fewer than 3 good moments in the episode: the same day (CHALLENGE); it never writes a filler script. |
 
 ## 1. Job and growth deliverable
 
@@ -226,7 +226,7 @@ Draft review: the auditor runs DIAGNOSIS Part A and a PREDICTED Part C verdict (
 
 | Situation | Who is told | When |
 | --- | --- | --- |
-| Scripts and briefs ready | IG Manager; brief appears in CUE's report (Karna hai) | Tuesday 10:00 account time |
+| Scripts and briefs ready | IG Manager; brief appears in CUE's report (To do) | Tuesday 10:00 account time |
 | Fewer than 3 good moments in an episode | IG Manager → CUE → owner (CHALLENGE with the best options) | Same day |
 | Brief not recorded by Wednesday 20:00 | IG Manager → CUE reminder to the owner; the slot moves | Wednesday 20:00 |
 | A claim cannot be sourced | Line removed; IG Manager told | In the run |

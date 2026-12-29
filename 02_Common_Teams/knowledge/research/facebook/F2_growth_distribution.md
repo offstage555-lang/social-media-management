@@ -1,5 +1,8 @@
 # F2 - Facebook growth and distribution research (for OFFSTAGE)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: agent F2. Date: 19 December 2026. Scope: growing a Facebook Page and community in 2025-2026 for a B2B iGaming podcast (India, EU, LatAm).
 Method: 20 YouTube transcripts read in the owner's Chrome (14 in full or mostly, 6 in key sections), about 150 video titles scanned across 11 searches, and 12 written sources (Meta newsroom, data studies, trade press) via WebSearch/WebFetch. Raw notes: `/home/claude/research/facebook/_F2_notes.md`.
 Everything below is paraphrased. "Creator-reported" means a creator said it on camera. I did not verify it with Meta.

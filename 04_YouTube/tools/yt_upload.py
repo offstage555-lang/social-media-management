@@ -4,6 +4,8 @@
     python3 04_YouTube/tools/yt_upload.py --account A send-due [--dry-run]   approved uploads via videos.insert (publishAt)
     python3 04_YouTube/tools/yt_upload.py --account A extras                 captions.insert, playlistItems.insert
     python3 04_YouTube/tools/yt_upload.py --account A quota                  units used today (Pacific day)
+    python3 04_YouTube/tools/yt_upload.py --account A playlists              read the channel's playlists (playlists.list) and map
+                                                                             them by name (board/yt_playlists.json)
 
 send-due runs only when the profile's platforms.youtube.sender is "api" (the runner's NEED API_SENDER); extras run for
 every upload (Postiz or API) once its video id is known. Refused inside an agent run. Exit 0 ok; 3 NEED; 1 error.
@@ -20,7 +22,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--account", required=True)
     ap.add_argument("--now")
-    ap.add_argument("cmd", choices=["send-due", "extras", "quota"])
+    ap.add_argument("cmd", choices=["send-due", "extras", "quota", "playlists"])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
     if os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN"):
@@ -43,6 +45,16 @@ def main(argv=None) -> int:
         return 3
     niche = str(prof.get("niche_pack") or "default")
     niche = None if niche in ("", "default", "none") else niche
+    if a.cmd == "playlists":
+        try:
+            got = uploads.sync_playlists(ig, env, now)
+        except (api.ApiError, api.QuotaRefused) as e:
+            print(f"NEED QUOTA: {e}" if isinstance(e, api.QuotaRefused) else f"playlists not read: {e}")
+            return 3 if isinstance(e, api.QuotaRefused) else 1
+        for name, pid in sorted(got.items()):
+            print(f"{name}\t{pid}")
+        print(f"{len(got)} playlist(s) mapped by name; the owner's own answers (profile) win")
+        return 0
     if a.cmd == "send-due":
         if uploads.sender(prof) != "api" and not a.dry_run:
             print("skipped: the profile's platforms.youtube.sender is not 'api' (Postiz sends, D-20)")

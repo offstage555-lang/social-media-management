@@ -6,6 +6,7 @@ The Main Manager's link to the INPUT MASTER SHEET.  Every owner input goes throu
 lands in one organised place: the sheet plus the INPUT folder in Drive.
 
   pull                      read the whole sheet once, save a local cache, print a short summary
+  import   --file F         the same cache from a sheet export (CSV of the Account Brief tab, or JSON), no web app
   add      --title --why [--url | --file PATH | --text] [--type --category --use-for]
   strategy --topic --decision [--details --reason --by]     (old value goes to Strategy Log)
   brief    --field --answer [--section --by]
@@ -37,8 +38,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "02_Common_Teams" / "engine"))
-sys.path.insert(0, str(REPO / "03_Instagram" / "src"))
-from smm import fileio  # noqa: E402
+from smm_core import fileio  # noqa: E402
 
 MAX_MB = 35
 
@@ -140,6 +140,7 @@ def main():
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     sub.add_parser("pull"); sub.add_parser("sync"); sub.add_parser("launch")
+    im = sub.add_parser("import"); im.add_argument("--file", required=True)
     it = sub.add_parser("init"); it.add_argument("--nonce", default=os.environ.get("SMM_SHEET_NONCE", ""))
     sc = sub.add_parser("script")
     for f in ("sheet", "input-folder", "video", "edited", "photo", "link"):
@@ -225,6 +226,16 @@ def main():
             sys.exit(f"init failed: {res.get('error')}")
         write_env_key(cl.envp, "INPUT_SHEET_TOKEN", tok)
         print("Token created and saved to the account .env (not shown).")
+        return
+
+    if a_.cmd == "import":                               # an export instead of the web app (offline, or before deploy)
+        from smm_core import onboard
+        try:
+            n = onboard.import_sheet_export(root / "accounts" / acct, Path(a_.file))
+        except (OSError, ValueError) as e:
+            sys.exit(f"import failed: {e}")
+        summary(fileio.load_json(cl.cache, {}))
+        print(f"  {n} Account Brief row(s); cache: {cl.cache}")
         return
 
     if a_.cmd == "pull":

@@ -1,5 +1,8 @@
 # R3 agent B: Reading retention graphs (topic 3) and the first 3 seconds (topic 4)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Researcher: round 3 agent B (agent# 3 = graphs, agent# 4 = hooks). Date: 23 December 2026.
 Raw notes with more detail: `round3/_R3_B_notes.md`. 27 examples appended to `round3/MASTER_examples.tsv`.
 

@@ -151,7 +151,7 @@ Also `name_warnings()`: return `platforms._import(p, p.hooks["post_check"]).warn
 ## 5. runner.py (SHOULD)
 - `allowed_tools()` deny list, for every agent (YC-04, no scraping of logged-in sites): add
   `"WebFetch(domain:linkedin.com)", "WebFetch(domain:www.linkedin.com)"` (the producer agent has WebFetch for public pages).
-- `report()` "Karna hai": `todo += getattr(jobs_hook, "owner_todo", lambda a: [])(acc)` — YouTube's Studio-only owner
+- `report()` "To do": `todo += getattr(jobs_hook, "owner_todo", lambda a: [])(acc)` — YouTube's Studio-only owner
   steps (end screens, cards, Test & Compare, paid promotion, pin, audit lock) and guest scripts that failed review twice.
 - `profile_missing()`: union the `PROFILE_FROM_CONFIG` of every discovered platform (PROFILE.md is shared; today the
   YouTube runner would ask for the Instagram (R) lines if the Instagram team made PROFILE.md first; yt_jobs maps both meanwhile).
@@ -198,7 +198,7 @@ Schema/DEFAULTS `platforms.youtube`: `sender` ("postiz"), `long_slot`, `default_
   unaudited projects may get uploads locked private); Drive `INPUT/02_EDITED/youtube` and `INPUT/04_GUESTS`.
 - 01_Main_Manager/CLAUDE.md: in "The team", the YT Manager line is now real (04_YouTube/agents/yt-manager.md); add the
   guest command (`04_YouTube/tools/guest_intake.py ...`, owner says "guest confirmed: <name>, <LinkedIn URL>") and
-  "Owner steps only Studio can do" under Karna hai; add `--platform youtube` to the smm.approve lines. Root CLAUDE.md:
+  "Owner steps only Studio can do" under To do; add `--platform youtube` to the smm.approve lines. Root CLAUDE.md:
   "04_YouTube/ is built (YouTube part: 04_YouTube/CLAUDE.md)".
 - 02_Common_Teams/knowledge/platforms/YOUTUBE.md: "(not built yet)" -> built; section 12 already has the right quota.
 - skills.lock.json: no new third-party skill needed. Optional later (owner's yes, D-26): none proposed.

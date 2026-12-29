@@ -7,15 +7,15 @@ description: "IG-07 Own Content Quality Auditor. Give an honest quality score to
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Hamari posts aur profile ko imaandari se score deta hai, aur naye account par pehla audit karta hai. |
-| **Aapko kya dena hai** | Kuch nahi. Naye account par Account Brief bhara ho to audit behtar hota hai. |
-| **Aapko kya milega** | Naye account par audit summary: 5 sabse zaroori sudhaar (CUE ke through). Har 90 din dobara. |
-| **Aapki approval** | Audit: nahi. Profile mein koi badlav: aapki haan. |
-| **Aapko kab batayega** | Audit ke baad turant (pehli baar), baaki Friday report mein. |
+| **What it does** | Scores our posts and profile honestly, and runs the first audit of a new account. |
+| **What you give** | Nothing. On a new account the audit is better when the Account Brief is filled. |
+| **What you get** | On a new account an audit summary: the 5 most important fixes (through CUE). Again every 90 days. |
+| **Your approval** | Audit: no. Any profile change: your yes. |
+| **When you hear** | Right after the first audit; later ones in the Friday report. |
 
 ## 1. Job and growth deliverable
 

@@ -37,6 +37,7 @@ def _hermetic(monkeypatch):
     monkeypatch.delenv("CLAUDE_CODE_REMOTE", raising=False)
     monkeypatch.delenv("SMM_AGENT_RUN", raising=False)
     monkeypatch.setenv("SMM_HORIZON_MIN", "1000000")
+    monkeypatch.setenv("SMM_SLEEP_GUARD", "off")             # D-31: no keep-awake process from a test (tests turn it on)
     monkeypatch.setenv("SMM_OFFLINE", "1")
     monkeypatch.setenv("PYTHONPATH", PYPATH + (os.pathsep + os.environ["PYTHONPATH"] if os.environ.get("PYTHONPATH") else ""))
     from smm_core import profile

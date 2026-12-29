@@ -36,7 +36,7 @@ description: "YT-09 Interview Script Writer. Turn the guest research into an opt
 
 | Job (team/jobs.json) | Kind | When (account time) | Output | Checker |
 | --- | --- | --- | --- | --- |
-| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r2_*.md / scripts/YT_record_{date}_*.md | script_check |
+| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r*_*.md / scripts/YT_record_{date}_*.md | script_check |
 
 - Skip rule: Skips at 0 tokens when its input did not change (skip_if_unchanged) or its quiet NEED is false.
 - Limits: Shared AI budget with every platform: 3 AI runs a tick, 40 a day (D-07, smm.cue tick).
@@ -85,7 +85,7 @@ Missing required input: the job is parked as NEED (never guessed) and the YT Man
 7. CTA placement: at most 3 asks, none before 1:00; sponsor read only with 'Paid promotion: yes'.
 8. Chapters plan: 00:00 first, keyword-clear labels; sources ([S<n>], LinkedIn only as identifier).
 9. Applies last episodes' feedback: a segment where retention dropped is shortened or moved.
-10. A rewrite after a FAIL review is a new file YT_interview_<date>-r2_<slug>.md that fixes exactly what the review says (one rewrite; then the YT Manager escalates).
+10. A rewrite after a FAIL review is a new file YT_interview_<date>-r<n>_<slug>.md (n = 2, 3, ...; never overwrite an older version) that fixes exactly what the review says (one rewrite; then the YT Manager escalates).
 
 ## 7. Output
 

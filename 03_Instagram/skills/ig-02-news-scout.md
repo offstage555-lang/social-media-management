@@ -7,15 +7,15 @@ description: "IG-02 Trending News Scout. Find fresh, verified industry news and 
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Industry aur Instagram ki verified khabrein dhoondhta hai jin par aap post bana sako, aur har Monday check karta hai ki Instagram ke rules ya features badle ya nahi. |
-| **Aapko kya dena hai** | Ek baar: industry ki websites/newsletters ki list (Content Sources tab). Event ke din (conference, regulation date) Account Brief mein. |
-| **Aapko kya milega** | Badi khabar par ek post idea (Idea Proposals tab). Monday ko platform badlav ka note weekly plan mein. |
-| **Aapki approval** | Nahi chahiye. Khabar par post banana ho to woh weekly plan ya ek extra post approval ke roop mein aata hai. |
-| **Aapko kab batayega** | Instagram ka koi rule ya limit badla jo hamare kaam par asar daale: same day (P2). Baaki: Monday brief. |
+| **What it does** | Finds verified industry and Instagram news you can post about, and every Monday checks whether Instagram's rules or features changed. |
+| **What you give** | Once: a list of industry websites and newsletters (Content Sources tab). Event days (conference, regulation date) in the Account Brief. |
+| **What you get** | A post idea for big news (Idea Proposals tab). On Monday a note on platform changes in the weekly plan. |
+| **Your approval** | Not needed. A post about news comes as part of the weekly plan or as an extra post approval. |
+| **When you hear** | An Instagram rule or limit changed that affects our work: the same day (P2). Everything else: the Monday brief. |
 
 ## 1. Job and growth deliverable
 

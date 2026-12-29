@@ -1,5 +1,8 @@
 # L3: LinkedIn content craft and SEO (research for the OFFSTAGE LinkedIn writer and checker)
 
+> **D-27:** researched for the example account (OFFSTAGE: a B2B iGaming interview podcast, examples/accounts/offstage). Lines that apply a finding to OFFSTAGE are that account's example; for any other account read them as "the account in the profile" (accounts/<a>/config.json).
+
+
 Prepared 19 December 2026. Scope: hooks, structure, length, formatting, formats (text, image, document carousel, video, poll), video specs and editing, quote cards, human-sounding writing, LinkedIn SEO, hashtags, @mentions, links, CTAs, comment replies.
 Working notes with more detail on every source: `/home/claude/research/linkedin/L3_notes_raw.md`.
 

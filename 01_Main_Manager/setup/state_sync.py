@@ -18,7 +18,7 @@ Two writers at once (H1: a CUE chat session recording the owner's yes and the ho
 gets a .gitattributes with `*.csv merge=union` (ledgers and logs are append-only) and `*.json merge=smm-json` (a key-wise
 3-way merge done by this file: `state_sync.py merge-json %O %A %B`; runner_state.json, queues, caches). A push that meets
 someone else's push pulls with these drivers and retries up to 3 times; if it still fails it exits 1 and writes
-instagram/board/sync_conflict.json, which the CUE report shows under Dikkat (nothing is thrown away silently).
+instagram/board/sync_conflict.json, which the CUE report shows under Problems (nothing is thrown away silently).
 Standard library only; works on macOS, Linux, Windows and in the Claude Code cloud.
 """
 import argparse
@@ -31,8 +31,8 @@ from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(os.environ.get("SMM_ROOT") or os.environ.get("HIVE_ROOT") or Path(__file__).resolve().parents[2])   # repo root
-sys.path.insert(0, str(ROOT / "03_Instagram" / "src"))
-from smm import fileio  # noqa: E402
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "02_Common_Teams" / "engine"))   # the code, wherever SMM_ROOT is
+from smm_core import fileio  # noqa: E402
 
 IGNORE = """# written by state_sync.py: never commit secrets, followers' data or bulky caches (C-63, C8)
 .env

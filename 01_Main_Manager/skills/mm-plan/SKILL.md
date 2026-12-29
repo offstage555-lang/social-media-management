@@ -1,6 +1,6 @@
 ---
 name: mm-plan
-description: Turn an owner goal or campaign into a team plan. Use for "EP05 se reels banao", "next month ka plan", "followers kaise badhayein", launches, series and targets.
+description: Turn an owner goal or campaign into a team plan. Use for "make reels from EP05", "next month's plan", "how do we grow followers", launches, series and targets.
 ---
 
 # mm-plan — goal to plan

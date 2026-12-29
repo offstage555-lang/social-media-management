@@ -446,9 +446,10 @@ def test_sheet_notes_carry_no_file_contents(acc, monkeypatch):
 
 
 def test_token_warning_in_report(acc):
-    from datetime import datetime, timezone
-    (acc.board / "token.json").write_text(json.dumps({"expires_at": (datetime.now(timezone.utc) + timedelta(days=5)).isoformat()}))
-    assert "Meta token" in runner.report(acc, runner.now_ist("2026-12-21T09:40:00+05:30")).split("## Karna hai")[1]
+    from datetime import timezone
+    now = runner.now_ist("2026-12-21T09:40:00+05:30")             # the report's own clock, never the wall clock
+    (acc.board / "token.json").write_text(json.dumps({"expires_at": (now + timedelta(days=5)).astimezone(timezone.utc).isoformat()}))
+    assert "Meta token" in runner.report(acc, now).split("## Karna hai")[1]
 
 
 def test_stuck_chain_is_reported(acc):

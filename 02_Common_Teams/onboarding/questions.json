@@ -21,7 +21,8 @@
   "timezone": "IANA timezone",
   "window": "HH:MM-HH:MM",
   "hosts": "Name | keywords | hashtags per line",
-  "platforms": "comma separated platform ids"
+  "platforms": "comma separated platform ids",
+  "map": "Name=id pairs, comma separated; 'auto' = read them later; 'none' = empty"
  },
  "questions": [
   {
@@ -249,6 +250,21 @@
     "pack",
     "item"
    ]
+  },
+  {
+   "id": "sleep_guard",
+   "platform": "all",
+   "question": "Keep this computer awake during the posting window, so a scheduled post never fires late after sleep (D-31)? yes or no",
+   "hint_hinglish": "Posting window ke time computer ko jaga rakhein, taaki sleep ke baad post late na jaye (D-31)? yes ya no",
+   "type": "bool",
+   "default": "yes",
+   "store": "config:sleep_guard.keep_awake",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Account profile",
+    "field": "Keep the computer awake while posting"
+   },
+   "required": false
   },
   {
    "id": "episode_link_destination",
@@ -481,6 +497,22 @@
     "tab": "Account Brief",
     "section": "0. Platform: youtube",
     "field": "Channel id"
+   },
+   "required": false
+  },
+  {
+   "id": "yt_playlists",
+   "platform": "youtube",
+   "question": "Your playlists by name and id, e.g. 'Interviews=PL..., Shorts=PL...' (Studio > Content > Playlists; the id is in the playlist's link after list=). Or 'auto': the team reads them from your channel after the YouTube sign-in and matches them by name.",
+   "hint_hinglish": "Playlists naam aur id ke saath, jaise 'Interviews=PL..., Shorts=PL...'. Ya 'auto': YouTube sign-in ke baad team khud channel se padh legi.",
+   "type": "map",
+   "id_pattern": "^PL[A-Za-z0-9_-]{10,}$",
+   "default": "auto",
+   "store": "config:platforms.youtube.playlists",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: youtube",
+    "field": "Playlists"
    },
    "required": false
   },

@@ -13,7 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from smm_core.messages import L, M  # noqa: F401  (owner-facing lines: 02_Common_Teams/messages/catalogue.json)
-from smm_core import fileio
+from smm_core import fake_review, fileio
 from smm_core.platforms import hook
 from smm_core.runner import TEAM, Account, _cfg, _tzl, facts, week_of  # noqa: F401  (loaded after the runner)
 
@@ -22,7 +22,7 @@ community = hook("community")
 PLATFORM_LABEL = "Instagram"
 SECRET_KEYS = ["IG_ACCESS_TOKEN", "FACEBOOK_APP_SECRET"]
 ENV_PREFIXES = ["IG_", "INSTAGRAM_", "FACEBOOK_"]
-TOKEN_MESSAGE = "Meta token khatam / refresh fail"
+TOKEN_MESSAGE = L("ig_jobs.token")
 # PROFILE.md (R) labels that onboarding answers in config.json (never asked twice, D-27)
 PROFILE_FROM_CONFIG = {"90-day goal (one number, e.g. 1,000 followers or 30 leads)": "goal_90d", "Instagram handle": "platforms.instagram.handle", "Account type, Business or Creator": "platforms.instagram.account_type",
                        "What the company does, in one line": "niche", "Who they are (role, industry, country)": "audience_regions"}
@@ -48,6 +48,20 @@ def fake_pack_post(n: int, week: str = "") -> str:
     text = text.replace("# Reel: why operators lose players in week one", f"# Reel: why operators lose players in week one ({week} #{n})", 1)
     head, sep, rest = text.partition("## Caption\n")          # each fixture post its own caption (real captions differ)
     return head + sep + f"Post {n} of {week.strip()}. " + rest if sep else text
+
+
+def _with_host_names(text: str) -> str:
+    """The fixture post carries the ACTIVE profile's host name keyword and hashtags, as the caption writer must
+    (PLAYBOOK §6a, D-25): the dry-run manager review rejects a post without them (smm_core.fake_review)."""
+    from smm_core import checker, profile
+    prof = profile.current()
+    full = profile.host_full_names(prof)
+    if not full or not checker.host_appears(text):
+        return text
+    text = text.replace("Our guest explains the one fix his team uses.", f"Our guest tells {full[0]} the one fix his team uses.", 1)
+    tags = " ".join(checker.name_tags())
+    import re
+    return re.sub(r"^(## Hashtags\n)(.*)$", lambda m: f"{m.group(1)}{m.group(2)} {tags}".rstrip(), text, count=1, flags=re.M) if tags else text
 
 
 FAKE_PLAN = """# Weekly Plan — IG-19 — {week}
@@ -78,21 +92,34 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
     jid, date, week = job["id"], now.date().isoformat(), week_of(now)
     if jid == "scripts":
         shutil.copy(ex / "IG-22-script-writer" / "good_reel.md", out)
+        if fake_review.bad_wanted(jid) and fake_review.first_time(acc.ig / "checks", jid):     # passes script_check, the review rejects it
+            good = '"Licensed, yet the bank closed your account."'
+            out.write_text(out.read_text(encoding="utf-8").replace(f"| HOOK | {good}", '| HOOK | "So, hi everyone, quick one about bank accounts."'),
+                           encoding="utf-8")
         import script_check
         script_check.write_brief_for(out, out.parent / f"IG_record_{date}_{script_check.slug_of(out)}.md", date)
-    elif jid in ("draft-review", "plan-review"):
+    elif jid == "draft-review":                                 # the dry-run reviewer can FAIL (smm_core.fake_review)
+        import script_check
+        scripts = [f for f in fake_review.outputs_of(acc, "scripts", "IG_*.md") if not f.name.startswith("IG_record_")]
+        out.write_text(fake_review.draft_review(jid, date, scripts, lambda f, t: script_check.check(t, acc.name, str(acc.root))[1]),
+                       encoding="utf-8")
+    elif jid == "plan-review":
         out.write_text(f"# {jid} — {date}\nVerdict: PASS\nPREDICTED GOOD: hook names the topic by 0:02 (HK-06); payoff at 55% (RR-68).\n", encoding="utf-8")
     elif jid == "weekly-plan":
         out.write_text(FAKE_PLAN.format(week=week, date=date), encoding="utf-8")
     elif jid == "captions":
         day = acc.ig / "pack" / week / date                      # the day's batch (D-23)
         day.mkdir(parents=True, exist_ok=True)
+        bad = fake_review.bad_wanted(jid) and fake_review.first_time(acc.ig / "checks", jid)   # passes pack_check, the review rejects it
         for n in range(1, max(1, min(17, int(os.environ.get("SMM_FAKE_POSTS_PER_DAY") or 2))) + 1):   # volume tests: up to 17 a day
-            (day / f"post_{n}.md").write_text(fake_pack_post(n, f"{week} {date}"), encoding="utf-8")
-    elif jid == "pack":
+            text = _with_host_names(fake_pack_post(n, f"{week} {date}"))
+            if bad:
+                text = text.replace("## Caption\n", "## Caption\n" + fake_review.BAD_OPENER, 1)
+            (day / f"post_{n}.md").write_text(text, encoding="utf-8")
+    elif jid == "pack":                                         # the dry-run manager review can REJECT (smm_core.fake_review)
         import verdict_check
-        posts = verdict_check.pack_posts(acc.ig)
-        lines = [f"{p.relative_to(acc.ig / 'pack').as_posix()}: PASS score 8 (HK-06, RR-68 ok)" for p in posts]
+        from smm_core.runner import niche_of
+        lines = fake_review.pack_review(verdict_check.pack_posts(acc.ig), acc.ig / "pack", niche_of(acc))
         out.write_text(f"# Pack review — IG-00 — {date}\n" + "\n".join(lines) + "\n", encoding="utf-8")
     elif jid in ("comments", "dms", "crisis-check"):
         src = "comments_new.csv" if jid != "dms" else "dms_new.csv"

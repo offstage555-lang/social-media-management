@@ -7,15 +7,15 @@ description: "IG-23 Post and Carousel Designer. Design feed posts and carousels 
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Carousel aur image posts ke design banata hai (brand kit se, HTML se PNG). Designer abhi nahi hai to design brief banta hai. |
-| **Aapko kya dena hai** | Ek baar: **Brand Kit** tab mein logo, fonts, 2-4 rang (Drive links). Designer na ho tab tak: brief se Canva mein bana kar Drive mein daalna (ya kisi designer se). |
-| **Aapko kya milega** | Roz ke pack mein carousel ki slides (PNG, render job se), post ke 'Media: designs/<folder>/slide_01.png, ...' line ke saath. |
-| **Aapki approval** | Design final post ke saath approve hota hai. |
-| **Aapko kab batayega** | Brand kit na ho to setup mein ek baar. |
+| **What it does** | Designs carousel and image posts (from the brand kit, HTML to PNG). Without a designer it writes a design brief. |
+| **What you give** | Once: logo, fonts and 2-4 colours in the **Brand Kit** tab (Drive links). Until there is a designer: make it in Canva from the brief and put it in Drive (or ask a designer). |
+| **What you get** | The carousel slides in the daily pack (PNG, from the render job), with the post's line 'Media: designs/<folder>/slide_01.png, ...'. |
+| **Your approval** | The design is approved with the final post. |
+| **When you hear** | No brand kit: once, at setup. |
 
 ## 1. Job and growth deliverable
 

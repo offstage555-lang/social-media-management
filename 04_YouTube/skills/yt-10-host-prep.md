@@ -36,7 +36,7 @@ description: "YT-10 Host Prep and Recording Tips. Give the host a one-page prep 
 
 | Job (team/jobs.json) | Kind | When (account time) | Output | Checker |
 | --- | --- | --- | --- | --- |
-| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r2_*.md / scripts/YT_record_{date}_*.md | script_check |
+| interview-script | ai | every 1 h | scripts/YT_interview_{date}_*.md / scripts/YT_interview_{date}-r*_*.md / scripts/YT_record_{date}_*.md | script_check |
 
 - Skip rule: Skips at 0 tokens when its input did not change (skip_if_unchanged) or its quiet NEED is false.
 - Limits: Shared AI budget with every platform: 3 AI runs a tick, 40 a day (D-07, smm.cue tick).

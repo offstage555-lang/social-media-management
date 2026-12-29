@@ -12,7 +12,7 @@ Path: **agent -> IG Manager -> CUE -> owner.** An agent never talks to the owner
 | NEED | Missing setup (token, brand kit, templates, permission) | Job parked, wakes by itself when fixed | In the next daily update, with the setup step |
 | Normal | Everything else | IG Manager | Daily 20:00 update |
 
-Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aapse kya chahiye.**
+Report format to the owner (CUE): **what happened - what it means - what we do next - what we need from you.**
 
 ## By agent
 
@@ -60,7 +60,7 @@ Report format to the owner (CUE): **kya hua - iska matlab - ab kya karenge - aap
 | IG-26 | Caption Writer | Claim without a source | Removed, IG Manager told | In the run |
 | IG-29 | Publisher (Python) | Publish failed | IG Manager -> CUE | Same hour |
 | IG-29 | Publisher (Python) | Approval older than 48 h | Expired, re-asked | 48 h |
-| IG-30 | Comment Responder | Drafts ready | Owner (CUE report, Karna hai) | 10:00 and 18:00 |
+| IG-30 | Comment Responder | Drafts ready | Owner (CUE report, To do) | 10:00 and 18:00 |
 | IG-30 | Comment Responder | Lead score 3 | IG-32 -> CUE -> owner | Same hour |
 | IG-30 | Comment Responder | Sensitive or crisis comment | IG Manager -> CUE -> owner; P1 pause if crisis | Same hour |
 | IG-30 | Comment Responder | Drafts waiting 24 h | CUE reminder | Daily 20:00 |

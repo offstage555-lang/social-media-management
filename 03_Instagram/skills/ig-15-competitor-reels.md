@@ -7,15 +7,15 @@ description: "IG-15 Competitor Reels Analyst. Find which competitor reels beat t
 
 <!-- Generated from team/roster.json by tools/build_team_docs.py. Edit the roster, not this file. -->
 
-## Owner box (aapke liye, 1 minute)
+## Owner box (for you, 1 minute)
 
 | | |
 | --- | --- |
-| **Ye kya karta hai** | Competitors ke woh reels jo unke apne normal se 2 guna chale, aur kyun chale. |
-| **Aapko kya dena hai** | Kuch nahi. |
-| **Aapko kya milega** | Monday brief mein 2-3 'unka chala, hum aise banayenge' ideas. |
-| **Aapki approval** | Nahi chahiye. |
-| **Aapko kab batayega** | Monday brief mein. |
+| **What it does** | Competitors' reels that did twice their own normal, and why. |
+| **What you give** | Nothing. |
+| **What you get** | 2-3 'it worked for them, here is our version' ideas in the Monday brief. |
+| **Your approval** | Not needed. |
+| **When you hear** | In the Monday brief. |
 
 ## 1. Job and growth deliverable
 

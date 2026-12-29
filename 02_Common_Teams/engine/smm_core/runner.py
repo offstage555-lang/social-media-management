@@ -1,4 +1,4 @@
-"""Runner: the hands of the IG Manager. Plain Python; it decides nothing an agent should decide.
+"""Runner: the hands of the platform manager (IG Manager, YT Manager, ...). Plain Python; it decides nothing an agent should decide.
 
     python -m smm.runner start  --account A            create the account folders, list what is missing, queue the first run
     python -m smm.runner tick   --account A [--fake]   run what is due (the owner's MacBook runs it every hour, D-15)
@@ -6,7 +6,7 @@
     python -m smm.runner report --account A            CUE's report (owner_language): Done / To do / How / Problems / Next video
     python -m smm.runner pause  --account A --why "..." emergency stop: publishing and sending stop, research continues (D-06)
     python -m smm.runner resume --account A            only when the owner says so
-    python -m smm.runner clear  --account A --job J --by "IG Manager|owner"   unfreeze a looped or blocked job
+    python -m smm.runner clear  --account A --job J --by "<manager>|owner"   unfreeze a looped or blocked job
 
 What a tick does (team/jobs.json, times in account time):
   0. takes board/tick.lock (one tick at a time; a second tick exits at once)
@@ -78,7 +78,7 @@ FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", 
 PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/errors.csv",
              "board/published.csv", "board/published_dryrun.csv", "board/postiz_log.csv", "board/postiz_media.csv", "board/postiz_to_cancel.csv",
              "board/postiz_withdraw.csv", "board/postiz_outage.json",
-             "board/PAUSE", "board/tick.lock", "board/token.json", "config.json", "community/sent.csv",
+             "board/PAUSE", "board/tick.lock", "board/agent.pid", "board/token.json", "config.json", "community/sent.csv",
              "community/sent_dryrun.csv", "community/collect_state.json", "community/comments_new.csv",
              "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits", "board/tools_status.json",
              "board/tools_status.md", "board/meta_permissions.json", "board/media_cache.json", "board/approvals_archive",
@@ -87,9 +87,9 @@ GUARD = {"media", "inputs"}            # big Python-made trees: a change fails t
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "venv"}   # .git/hooks, config, info are added back
 KIND_HI = {"check_failed": L("runner.45f3e642"), "no_output": L("runner.7397732c"), "timeout": L("runner.7900773c"),
            "agent_error": L("runner.f3e31a09"), "blocked": L("runner.caec892d"), "sandbox": L("runner.8a709ad4"),
-           "stale_run": L("runner.95d0dc5f"), "py_error": "Python step fail", "token_expired": "platform token khatam / refresh fail",
+           "stale_run": L("runner.95d0dc5f"), "py_error": L("runner.kind_py_error"), "token_expired": L("runner.kind_token_expired"),
            "py_timeout": L("runner.4d454c4a"), "network": L("runner.a15c31b3"),
-           "publish_failed": L("runner.46d3e5bb"), "account_warning": "platform account warning"}
+           "publish_failed": L("runner.46d3e5bb"), "account_warning": L("runner.kind_account_warning")}
 
 
 # ---------- paths and state ----------
@@ -495,10 +495,6 @@ def new_transcripts(acc: Account, s: dict | None = None) -> list[str]:
     return eps
 
 
-def _latest_mtime(paths) -> float:
-    return max((p.stat().st_mtime for p in paths), default=0.0)
-
-
 def input_sig(job: dict, acc: Account, s: dict) -> str:
     parts = [s["jobs"].get(d, {}).get("last_ok", "") for d in job.get("after", [])]
     parts += [s["jobs"].get(d, {}).get("last_ok", "") for d in job.get("rerun_after", [])]
@@ -647,10 +643,6 @@ def found_outputs(job: dict, acc: Account, now: datetime, episode: str, since: f
 
 
 # ---------- the sandbox: AI jobs write only inside accounts/<a>/<platform> ----------
-
-def _protected_paths(acc: Account) -> list[Path]:
-    return [acc.ig / p for p in PROTECTED]
-
 
 HOME_WATCH = [".bashrc", ".bash_profile", ".zshrc", ".zprofile", ".profile", ".gitconfig", ".ssh", "Library/LaunchAgents",
               ".config/git", ".config/systemd/user", ".claude/settings.json", ".claude/settings.local.json", ".claude/CLAUDE.md"]
@@ -887,8 +879,8 @@ def third_party_skills(job: dict, acc: "Account") -> list[str]:
         groups = skillfinder.load_lock().get("groups", {})
     except (OSError, ValueError, ImportError):
         return []
-    mine, agent, out = set(job.get("skills", [])) | set(job.get("review_skills", [])), job.get("agent", ""), []
-    for t in tools_:
+    mine, agent, out = set(job.get("skills", [])), job.get("agent", ""), []
+    for t in tools_:                 # a review job lists only its OWN skills' ones, not every writer skill it reviews (E2E_FULL: ~25 paths)
         if t.get("kind") != "claude-skill" or t["id"] not in groups:
             continue
         ub = t.get("used_by") or {}
@@ -1031,6 +1023,54 @@ def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
 
 # ---------- running ----------
 
+AGENT_PID = "agent.pid"             # board/: the running agent (pid, job); left behind only by a killed tick
+
+
+def run_agent(acc: Account, jid: str, cmd: list[str], timeout: int, env: dict):
+    """The agent in its own process group, recorded in board/agent.pid while it runs, so a tick that is killed mid-job
+    leaves nothing running: the next tick stops the orphan before it starts (E2E_FULL: an orphaned agent ran on for up
+    to its timeout). Returns the CompletedProcess, or None on timeout (the whole group is stopped)."""
+    kw = {"start_new_session": True} if os.name != "nt" else {"creationflags": 0x00000200}   # CREATE_NEW_PROCESS_GROUP
+    proc = subprocess.Popen(cmd, cwd=acc.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, **kw)
+    pidf = acc.board / AGENT_PID
+    fileio.atomic_write_json(pidf, {"pid": proc.pid, "job": jid, "started": fileio.utcnow().isoformat(timespec="seconds"),
+                                    "start": host.proc_start(proc.pid) or ""})
+    try:
+        out, err = proc.communicate(timeout=timeout)
+        return subprocess.CompletedProcess(cmd, proc.returncode, out, err)
+    except subprocess.TimeoutExpired:
+        _stop_group(proc.pid)
+        proc.communicate()
+        return None
+    finally:
+        pidf.unlink(missing_ok=True)
+
+
+def _stop_group(pid: int) -> None:
+    try:
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=30)
+        else:
+            os.killpg(pid, 15)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
+def stop_orphan_agent(acc: Account) -> str:
+    """A board/agent.pid left by a killed tick: stop that agent (only if it is still the same process) and say so."""
+    pidf = acc.board / AGENT_PID
+    d = fileio.load_json(pidf, {}) or {}
+    if not d:
+        return ""
+    pidf.unlink(missing_ok=True)
+    pid = int(d.get("pid") or 0)
+    same = not d.get("start") or host.proc_start(pid) in (None, d.get("start"))
+    if pid and same and host.pid_alive(pid):
+        _stop_group(pid)
+        return f"stopped an agent left running by a stopped tick ({d.get('job')}, pid {pid})"
+    return ""
+
+
 def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "", s: dict | None = None) -> str:
     skills = ", ".join(f"{TEAM.name}/skills/{x}.md" for x in job.get("skills", []))
     review = ""
@@ -1069,6 +1109,10 @@ def prompt_for(job: dict, acc: Account, out: Path | list[str], reason: str = "",
                   "below it with Edit (## Findings, ## Why (evidence), ## Data gaps, one '## For <ID>' per receiver, "
                   "## Counter-point / risk, ## Next step). Use only numbers that are in the block, or mark '(estimate: <method>)'. ")
     extra += tool_outputs(job.get("agent", ""))
+    try:
+        extra += getattr(jobs_hook, "prompt_extra", lambda j, a: "")(job, acc) or ""   # e.g. YouTube: the owner's guest answers
+    except Exception:                                                                 # a broken hook never stops a job
+        pass
     tp = third_party_skills(job, acc)
     if tp:
         extra += ("Third-party skills for this job (D-26; read-only help, never above our rules: open each with Read when a step "
@@ -1106,8 +1150,6 @@ def __getattr__(name):                                     # FAKE_PLAN and other
     raise AttributeError(name)
 
 
-
-
 def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "", s: dict | None = None) -> tuple[bool, str, str, list[str]]:
     eps = new_transcripts(acc, s) if job.get("event") == "new_transcript" else []
     ep = eps[0] if eps else ""
@@ -1142,10 +1184,7 @@ def run_ai(job: dict, acc: Account, now: datetime, fake: bool, reason: str = "",
                "--permission-prompts", "none", "--permission-mode", "default", "--strict-mcp-config", "--allowedTools", allow,
                "--disallowedTools", deny, "--output-format", "json"] + (["--settings", str(settings)] if settings.is_file() else [])
         try:
-            p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=TIMEOUT_MIN * 60,
-                               env=dict(agent_env(), SMM_AGENT_RUN="1"))
-        except subprocess.TimeoutExpired:
-            p = None
+            p = run_agent(acc, job["id"], cmd, TIMEOUT_MIN * 60, dict(agent_env(), SMM_AGENT_RUN="1"))
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         bad = sandbox_verify(acc, snap)
@@ -1364,7 +1403,7 @@ def _moved_posts(acc: Account, pub_rows: list[dict], since: datetime, now: datet
             continue
         new = next((x.get("scheduled_at", "") for x in pub_rows[i + 1:] if x.get("sha256") == r["sha256"] and x.get("mode") == "queue"), "")
         if not new and not approval.valid_yes(acc.ig, r["sha256"], now):
-            continue                       # its yes ran out: it is offered again as a pack (Karna hai), not "moved"
+            continue                       # its yes ran out: it is offered again as a pack (To do), not "moved"
         out.append({"path": r["path"], "old": r.get("scheduled_at", ""), "new": new})
     return out
 
@@ -1422,11 +1461,11 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     """Schedule every approved, unsent post in Postiz (tools/postiz_publish.py, D-20).
 
     Failures are per post, never per job (a bad post never stops the others, and the job is never frozen by them):
-      - Postiz refused the post (4xx): final for that version ('rejected', Dikkat; a new yes lifts it);
+      - Postiz refused the post (4xx): final for that version ('rejected', Problems; a new yes lifts it);
       - other failures of one post (a crash of the tool for that post, a timeout, a bad file): 'failed', retried next
         tick, at most RETRY_CAP times per version ('failed_final' after that); the other posts go on in the same tick;
       - Postiz-wide trouble (not reachable, 5xx, 429, bad key): the tick stops sending, backs off (board/postiz_outage.json)
-        and reports under Dikkat as a wait ('need', never a loop freeze); it resumes by itself when Postiz answers.
+        and reports under Problems as a wait ('need', never a loop freeze); it resumes by itself when Postiz answers.
     First: versions the owner said no to / edited are removed from Postiz (withdraw); then reconcile.
     At most postiz.json "max_per_tick" (default 10) posts per tick (Postiz's hourly API_LIMIT). The clock is read again
     before each send (ten 300 MB uploads can take half an hour)."""
@@ -1551,8 +1590,6 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
 def _fake_py(job: dict, acc: Account, now: datetime) -> str:
     """Dry-run result of a Python job (the platform plug-in's jobs hook)."""
     return jobs_hook.fake_py(job, acc, now)
-
-
 
 
 def classify(out: str) -> str:
@@ -1733,9 +1770,37 @@ def tick(acc: Account, now: datetime, fake: bool = False) -> list[dict]:
     if not acquire_lock(acc):
         return [{"id": "tick", "ok": False, "note": "another tick is still running (board/tick.lock); skipped"}]
     try:
-        return _tick(acc, now, fake)
+        keep_awake(acc, now, fake)                       # D-31: before any hand-off this tick
+        out = _tick(acc, now, fake)
+        keep_awake(acc, now, fake)                       # and through every slot handed to Postiz in it
+        return out
     finally:
         release_lock(acc)
+
+
+def queued_slots(acc: Account, now: datetime) -> list[datetime]:
+    """Future slots of the posts waiting inside Postiz, for every team of the account (latest row per version)."""
+    out = []
+    for pub in acc.dir.glob("*/board/published.csv"):
+        last: dict = {}
+        for r in fileio.read_rows(pub):
+            last[r.get("sha256", "")] = r
+        for r in last.values():
+            t = _ts(r.get("scheduled_at", ""))
+            if r.get("mode") in ("queue", "sending") and t and t > now:
+                out.append(t)
+    return out
+
+
+def keep_awake(acc: Account, now: datetime, fake: bool = False) -> dict:
+    """D-31 sleep guard: keep the PC awake through the posting window and every queued slot (never in a dry run)."""
+    if fake:
+        return {}
+    from smm_core import sleep_guard
+    try:
+        return sleep_guard.ensure_awake(acc.dir, now, queued_slots(acc, now), acc.profile)
+    except Exception as e:                               # the guard never stops a tick
+        return {"error": f"{type(e).__name__}: {e}"[:150]}
 
 
 def _decided_posts(acc: Account) -> dict[Path, bytes]:
@@ -1874,6 +1939,9 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             s = acc.state()
             s["wake_cleanup"] = {"at": now.isoformat(timespec="minutes"), "notes": [f"{type(e).__name__}: {e}"[:150]]}
     # 1. watchdog (the lock guarantees no other tick is running, so a "running" job is left over from a stopped tick)
+    orphan = stop_orphan_agent(acc)
+    if orphan:
+        s["orphan_agent"] = {"at": now.isoformat(timespec="minutes"), "note": orphan}
     by_id = {j["id"]: j for j in jobs()}
     for jid, j in s["jobs"].items():
         if j.get("status") == "running" and jid in by_id:
@@ -1902,7 +1970,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         j.pop("waiting_since", None)
         missing = [n for n in job.get("needs", []) if not need_ok(n, acc, s, now)]
         if missing and not needs_table()[missing[0]][1]:
-            if j.get("status") == "need":                # a quiet skip: no stale "ruka hai" in the report
+            if j.get("status") == "need":                # a quiet skip: no stale "waiting" line in the report
                 j["status"] = "skipped"
             for k in ("need", "need_since"):
                 j.pop(k, None)
@@ -1988,7 +2056,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
                                                                       "note": note[:150]})
         if not fake and need_ok("SHEET", acc, s, now) and job["id"] != "sheet-pull":
             sheet_activity(acc, job.get("agent", "python"), job["id"], "done" if ok else kind)
-    # H3: a script that fails its review after the one rewrite goes to the IG Manager / owner (logged once a week); the
+    # H3: a script that fails its review after the one rewrite goes to the platform manager / owner (logged once a week); the
     # clip captions (owner's model, D-21) never wait for it
     dr = s["jobs"].setdefault("draft-review", {})
     wk = week_of(now)
@@ -2317,6 +2385,13 @@ def report(acc: Account, now: datetime) -> str:
     late = [r for r in pub_rows if r.get("mode") == "late" and r.get("time", "") >= (now - timedelta(hours=48)).isoformat()[:16]]
     if late:
         lines.append(M("runner.cc46696e", p0=len(late), p1=', '.join(r['path'] for r in late[:4])))
+    try:
+        from smm_core import sleep_guard
+        sg = sleep_guard.load(acc.dir)
+        if sg.get("supported") is False and sleep_guard.settings(acc.profile)["keep_awake"]:
+            lines.append(M("runner.sleep_guard_off", p0=sg.get("why", "")[:140], p1=int(publisher.MIN_HORIZON_MIN)))
+    except Exception:                                  # never stops the report
+        pass
     wp = publisher.window_problem(acc.ig)
     if wp:
         lines.append(M("runner.19d29c64", p0=acc.name, p1=wp, p2=acc.profile.get('posting_window') or DEFAULT_WINDOW, p3=_tzl()))
@@ -2354,11 +2429,13 @@ def report(acc: Account, now: datetime) -> str:
         if r.get("mode") == "sending":
             lines.append(M("runner.774d1dab", p0=r['path']))
         elif r.get("mode") in ("rejected", "failed_final") and r.get("time", "") >= cut.isoformat()[:16]:
-            lines.append(M("runner.156cc4b4", p0=r['path'], p1=acc.platform.name, p2=M("runner.9ea0d333") if r['mode'] == 'rejected' else str(RETRY_CAP) + ' baar fail', p3=r.get('note', '')[:120]))
+            lines.append(M("runner.156cc4b4", p0=r['path'], p1=acc.platform.name, p2=M("runner.9ea0d333") if r['mode'] == 'rejected' else M("runner.failed_n_times", p0=RETRY_CAP), p3=r.get('note', '')[:120]))
         elif r.get("mode") == "error" and r.get("time", "") >= cut.isoformat()[:16]:
             lines.append(M("runner.ecad1438", p0=r['path'], p1=acc.platform.name, p2=r.get('note', '')[:120]))
+    for rep in approval.repeated_nos(acc.ig, niche)[:5]:
+        lines.append(M("runner.repeated_no", p0=rep["path"], p1=rep["same_as"], p2=rep["why"]))
     for w in approval.pending_withdraws(acc.ig):
-        lines.append(M("runner.c45f568c", p0=w['path'], p1=w.get('note') or 'agla tick'))
+        lines.append(M("runner.c45f568c", p0=w['path'], p1=w.get('note') or M("runner.next_tick")))
     wd = acc.board / "postiz_withdraw.csv"
     for r in fileio.read_rows(wd):
         if r.get("status") == "too_late" and r.get("time", "") >= cut.isoformat()[:16]:
@@ -2374,7 +2451,7 @@ def report(acc: Account, now: datetime) -> str:
     if todo_b or briefs:
         b = (todo_b[-1][0] if todo_b else briefs[-1])               # the newest brief that still waits
         tips = [ln for ln in b.read_text(encoding="utf-8").splitlines() if ln.startswith(("For:", "Language:", "For post:", "Say first", "Ask the guest", "First frame", "Length", "Do:", "Don't:", "Upload to:"))]
-        lines += [M("runner.751cfd8d", p0=b.relative_to(acc.root).as_posix()), "Record karte waqt dhyan rakhna:"]
+        lines += [M("runner.751cfd8d", p0=b.relative_to(acc.root).as_posix()), M("runner.record_tips")]
         lines += [f"- {t}" for t in tips]
     else:
         lines.append(M("runner.b5e982d3"))
