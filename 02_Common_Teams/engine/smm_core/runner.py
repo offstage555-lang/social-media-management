@@ -82,7 +82,14 @@ PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_s
              "community/sent_dryrun.csv", "community/collect_state.json", "community/comments_new.csv",
              "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits", "board/tools_status.json",
              "board/tools_status.md", "board/meta_permissions.json", "board/media_cache.json", "board/approvals_archive",
-             "board/auto_pause.json", "board/secret_update_needed.json", "media", "inputs"]
+             "board/auto_pause.json", "board/secret_update_needed.json", "media", "inputs",
+             "board/send_attempts.csv", "board/send_attempts_copy.csv"]   # V3 R5/R6: the attempt ledger and its copy
+def protected(acc: "Account") -> list[str]:
+    """PROTECTED plus the platform's own Python-only files (platform.json "protected", e.g. its API sender's log):
+    an agent run that writes one fails and is reverted (VERIFY_FB M4)."""
+    return PROTECTED + [x for x in (acc.platform.raw.get("protected") or []) if isinstance(x, str) and ".." not in x and x not in PROTECTED]
+
+
 GUARD = {"media", "inputs"}            # big Python-made trees: a change fails the run but is not reverted (never read into RAM)
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "venv"}   # .git/hooks, config, info are added back
 KIND_HI = {"check_failed": L("runner.45f3e642"), "no_output": L("runner.7397732c"), "timeout": L("runner.7900773c"),
@@ -741,7 +748,7 @@ def _scan(acc: Account, backup: Path | None = None) -> tuple[dict[Path, tuple], 
         add_tree(o, "detect")
     for o in owner:
         add_tree(o, "detect")
-    for pr in PROTECTED:
+    for pr in protected(acc):
         add_tree(acc.ig / pr, "guard" if pr in GUARD else "revert")
     hm = host.home()
     for h in HOME_WATCH:
@@ -1009,12 +1016,14 @@ def allowed_tools(acc: Account, agent: str = "") -> tuple[str, str]:
             "Bash(curl:*)", "Bash(wget:*)",
             # D-20: agents never get Postiz (API, MCP or CLI) or Docker; only tools/postiz_publish.py schedules, after the owner's yes
             "Bash(postiz:*)", "Bash(npx postiz:*)", "Bash(docker:*)", f"Bash(python3 {TEAM.name}/tools/postiz_publish.py:*)", "mcp__postiz"]
-    deny += list(NO_SCRAPE)                            # YC-04 / D-30: no fetching of logged-in sites (a LinkedIn URL is an identifier only)
-    deny += [f"{tool}({a}/{p})" for p in PROTECTED for tool in ("Write", "Edit")]
+    deny += list(NO_SCRAPE) + platforms.no_fetch()     # + each built team's own logged-in sites (platform.json, VERIFY_FB M5); YC-04 / D-30: no fetching of logged-in sites (a LinkedIn URL is an identifier only)
+    deny += [f"{tool}({a}/{p})" for p in protected(acc) for tool in ("Write", "Edit")]
+    deny += [f"{tool}({a}/{p}/**)" for p in protected(acc) if "." not in p.rsplit("/", 1)[-1] and p != "board/PAUSE"
+             for tool in ("Write", "Edit")]                   # V3 M3: the files inside a protected folder too
     if agent != "auditor":                               # D-26 (L6): only the auditor writes a third-party skill's review
         deny += [f"{tool}({a}/audits/skill_*)" for tool in ("Write", "Edit")]
     # M7: followers' data (comments, DMs, leads) only for the community agent; other accounts' folders for nobody
-    if agent not in COMMUNITY_AGENTS:
+    if agent not in COMMUNITY_AGENTS | set(acc.platform.raw.get("community_agents") or []):   # platform.json (e.g. fb-community)
         deny += [f"Read(accounts/*/{acc.platform.data_dir}/community/**)", f"Read(accounts/*/{acc.platform.data_dir}/leads/**)", f"Read(accounts/*/{acc.platform.data_dir}/leads*.csv)"]
     deny += [f"Read(accounts/{o.name}/**)" for o in _other_accounts(acc)]
     deny += [f"Bash(python3 {TEAM.name}/tools/postiz_publish.py:*)".replace("python3", c) for c in py_cmds() if c != "python3"]
@@ -1373,8 +1382,9 @@ def reconcile(acc: Account, now: datetime) -> list[str]:
         d = states.get(r["sha256"])
         if d is None and r.get("mode") == "queue":
             continue                                            # still waiting in Postiz
-        state = (d or {}).get("state", "not_sent")          # not_sent: the sender never started this create: safe to send
-        mode = {"queued": "queue", "published": "published", "error": "error", "missing": "withdrawn", "missed": "missed"}.get(state, "failed")
+        state = (d or {}).get("state", "never_started")     # no line: the sender never started this create: safe to send
+        mode = {"queued": "queue", "published": "published", "error": "error", "missing": "withdrawn", "missed": "missed",
+                "not_sent": "lost"}.get(state, "failed")         # not_sent: a stopped create not found: held (V3 R5)
         if mode == r.get("mode") and mode == "queue":
             continue
         _append(acc.board / "published.csv", PUB_FIELDS, {"time": stamp, "path": r["path"], "sha256": r["sha256"], "mode": mode,
@@ -1439,7 +1449,7 @@ def _failures_since_yes(acc: Account, sha: str, yes_at: str) -> int:
     n = 0
     for r in fileio.read_rows(acc.board / "published.csv"):
         if r.get("sha256") == sha and r.get("mode") == "failed" and (cut is None or (publisher._t(r.get("time", "")) or cut) >= cut):
-            n += 1
+            n = 0 if str(r.get("note", "")).startswith("owner (") else n + 1     # his resend is its own counter (R5)
     return n
 
 
@@ -1561,6 +1571,10 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
                                       "note": res.get("note", "")[:150]})
             sent += res.get("status") == "queued"
             warned += [f"{row['id']}: {w}" for w in r.payload.get("warnings", [])][:3]
+            continue
+        if res.get("status") == "lost":                           # V3 R5: no clear answer and not found: the owner decides
+            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "lost", "note": res.get("note", "")[:150]})
+            problems.append(f"{row['id']}: held for the owner (PQ-send question): {res.get('note', '')[:100]}")
             continue
         code = re.search(r"HTTP (\d{3})", out)
         code = int(code.group(1)) if code else int(res.get("http") or 0)
@@ -1958,6 +1972,12 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         if job.get("deploy") and target not in job["deploy"]:
             continue                                   # e.g. drive-fetch runs only in the Claude Code cloud
         due, why = is_due(job, acc, s, now)
+        if not due and job["id"] in ("daily-update", "pack") and (why == "input unchanged" or why.startswith("waiting")):
+            j["settled_at"] = now.isoformat()            # V3 R7-1: nothing to do today (input unchanged, waiting for its
+            j["settled_why"] = why                       # dependency): CUE no longer reserves a run for it
+        if not due and j.get("due_since") and not why.startswith("waiting"):    # V3 B-L3: its window passed unrun:
+            j["missed"] = {"at": now.isoformat(timespec="minutes"), "due_since": j.pop("due_since"),  # no stale due_since;
+                           "why": j.pop("wait_why", "hour_cap")}                                       # the report shows it
         if not due:
             if why.startswith("waiting"):
                 j.setdefault("waiting_since", now.isoformat())
@@ -1970,6 +1990,8 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         j.pop("waiting_since", None)
         missing = [n for n in job.get("needs", []) if not need_ok(n, acc, s, now)]
         if missing and not needs_table()[missing[0]][1]:
+            if job["id"] in ("daily-update", "pack"):
+                j["settled_at"], j["settled_why"] = now.isoformat(), f"nothing to do ({missing[0]})"   # V3 R7-1
             if j.get("status") == "need":                # a quiet skip: no stale "waiting" line in the report
                 j["status"] = "skipped"
             for k in ("need", "need_since"):
@@ -1990,18 +2012,41 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         j.pop("need_since", None)
         reasons[job["id"]] = why
         c = {"id": job["id"], "agent": job.get("agent", "python-" + job["id"]), "priority": job["priority"], "status": "queued",
-             "rank": 0 if why.startswith(("first run", "retry", "redo", "daily retry")) else 1}
+             "rank": 0 if why.startswith(("first run", "retry", "redo", "daily retry")) else 1,
+             "timed": bool(job.get("time") or job.get("times")) and bool(re.match(r"(missed slot|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d)", why)),
+             "backlog": bool(j.get("due_since")),
+             "protected": job["id"] in ("daily-update", "pack")}          # V3 R6: its lane, its retry included
         (py if job["kind"] == "py" else ai).append(c)
     # 4. pick: every Python job (0 tokens, never counted), then AI jobs by priority, one per agent, at most PER_TICK
     picked = sorted(py, key=lambda c: (c["priority"], c["id"]))
     left = max(0, min(PER_TICK, PER_DAY - s["runs_today"][today], shared_budget_left()))
+    try:                                                 # V3 R7-B: CUE's fixed run(s) for a due daily-update/pack: never
+        fixed = max(0, int(os.environ.get("SMM_AI_PROTECTED_FIRST", "0") or 0))   # spent on any other job
+    except ValueError:
+        fixed = 0
+    if fixed:
+        left = max(0, left - max(0, fixed - len([c for c in ai if c.get("protected")])))
     ai_pick = Q.next_jobs(ai, left) if left else [c for c in ai if c["priority"] == 1]
+    room = untimed_room()                                # V3 R4-B: runs kept for every team's timed jobs later today
+    if room is not None:
+        keep, n_untimed = [], 0
+        for c in ai_pick:
+            if c["priority"] == 1 or c.get("timed") or c.get("protected") or n_untimed < room:
+                keep.append(c)
+                n_untimed += 0 if (c["priority"] == 1 or c.get("timed") or c.get("protected")) else 1
+        ai_pick = keep
     for c in ai_pick:
         if c.get("over_cap") or not left:
             registry.log(acc.board / "errors.csv", c["id"], "over_cap", "P1 safety job ran past the AI cap", 1, at=now)
     for c in ai:
         if c not in ai_pick:
             s["jobs"][c["id"]].setdefault("due_since", now.isoformat())
+            s["jobs"][c["id"]]["wait_why"] = (                       # V3 R4-L2/R5-L1: the real reason (CUE passes it)
+                "day_cap" if PER_DAY - s["runs_today"][today] <= 0 or os.environ.get("SMM_AI_WHY") == "day_cap" else
+                "held_for_timed" if (room is not None and not c.get("timed") and len([x for x in ai_pick if not x.get("timed")]) >= room)
+                or os.environ.get("SMM_AI_WHY") == "reserved" else
+                "hour_cap")
+    s["ai_waiting"] = len([c for c in ai if c not in ai_pick])        # CUE's fairness (V3 R5-M1): pending AI work
     # 5. run
     for c in picked + ai_pick:
         job = by_id[c["id"]]
@@ -2010,14 +2055,20 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         prev_run = j.get("last_run")
         heartbeat_lock(acc)
         j.update(status="running", started=now.isoformat(), last_run=now.isoformat(), reason=reason)
+        if job["kind"] == "ai":                              # V3 B-M1/B-L2: an AI run counts when it STARTS (saved before
+            s["runs_today"][today] += 1                      # launch), so a killed or crashed run is never free
+            s["last_ai_run"] = now.isoformat()
+            if not c.get("timed"):
+                s["last_untimed_run"] = now.isoformat()      # CUE's fairness: untimed pending work moves on
         acc.save(s)
         acc.cache.clear()
         ok, kind, note, outs = _run_one(job, acc, s, now, fake, reason)
         acc.cache.clear()
-        if job["kind"] == "ai" and kind != "need":          # no login / usage limit: no model work done, budget kept
-            s["runs_today"][today] += 1
+        if job["kind"] == "ai" and kind == "need":          # no login / usage limit: no model work done, budget given back
+            s["runs_today"][today] = max(0, s["runs_today"][today] - 1)
         j.update(status="ok" if ok else ("need" if kind == "need" else "failed"), note=note[:300])
         j.pop("due_since", None)
+        j.pop("wait_why", None)
         if kind == "need":
             j["need"] = note[:300]
             if prev_run:                               # a NEED never uses up the slot
@@ -2025,6 +2076,8 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             else:
                 j.pop("last_run", None)
         if ok:
+            if j.get("last_ok"):
+                j["prev_ok"] = j["last_ok"]                  # CUE's "late from <date>" for a daily-update/pack (V3 R8)
             j["last_ok"] = now.isoformat()
             j["outputs"] = outs
             j["input_sig"] = input_sig(job, acc, s)
@@ -2032,8 +2085,8 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
                 j.pop(k, None)
             if reason.startswith("daily retry"):
                 j.pop("frozen", None)
-                if job["id"] in s["first_run_blocked"]:
-                    s["first_run_blocked"].remove(job["id"])
+            if job["id"] in s["first_run_blocked"]:                # V3 R4-L3: any ok run clears it
+                s["first_run_blocked"].remove(job["id"])
             if reason.startswith(("redo", "input changed", "new clips", "retry", "after ")) or job.get("cascade"):
                 j["cascade_at"] = now.isoformat()
             if reason.startswith("redo"):
@@ -2329,7 +2382,9 @@ def report(acc: Account, now: datetime) -> str:
     if held:
         lines.append(M("runner.869c6954", p0=held))
     pend_shas = {i["sha256"] for i in pend}
-    sent_shas = {k for k, x in _pub_latest(acc).items() if x.get("mode") in ("queue", "published", "error", "late")}   # latest row (D-24: 'missed')
+    from smm_core import modes
+    sent_shas = {k for k, x in _pub_latest(acc).items() if modes.taken(x) or x.get("mode") in ("error", "owner_dropped")}   # latest
+    # row (D-24: 'missed'); taken = the shared list (R7-4)
     seen_exp = set()
     for r in reversed(approval.rows(acc.ig)):
         if r["kind"] != "post" or r["sha256"] in seen_exp:
@@ -2419,6 +2474,11 @@ def report(acc: Account, now: datetime) -> str:
             lines.append(M("runner.0c6e80f4", p0=k, p1=h, p2=v.get('waiting', '')))
         if v.get("due_since") and now - datetime.fromisoformat(v["due_since"]) > timedelta(hours=24):
             lines.append(M("runner.963f2ee8", p0=k))
+        ms = v.get("missed") or {}
+        if ms.get("at") and now - (fileio.parse_time(ms["at"]) or now) <= timedelta(hours=24):
+            lines.append(M("runner.missed_budget", p0=k, p1=ms.get("due_since", "")[:16],
+                           p2=M("runner.missed_" + (ms.get("why") if ms.get("why") in ("day_cap", "held_for_timed", "hour_cap") else "hour_cap"),
+                                p0=PER_TICK)))
     for k in st["first_run_blocked"]:
         bj = by_id.get(k, {})
         if bj.get("days") or bj.get("time") or bj.get("times") or bj.get("every_hours"):
@@ -2457,6 +2517,16 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(M("runner.b5e982d3"))
     lines += ["", "**" + M("report.next_script") + "**"]
     return "\n".join(lines) + "\n"
+
+
+def untimed_room() -> int | None:
+    """CUE's hour_plan (V3 R4-B): SMM_AI_UNTIMED_ROOM = how many AI jobs that are not a timed job in its slot window may
+    run now (the day left minus every team's reserve for its later timed jobs). None = no limit (run outside CUE)."""
+    try:
+        v = os.environ.get("SMM_AI_UNTIMED_ROOM", "")
+        return max(0, int(v)) if v.strip() else None
+    except ValueError:
+        return None
 
 
 def shared_budget_left() -> int:

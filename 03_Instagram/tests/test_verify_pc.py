@@ -165,7 +165,7 @@ def test_bug1_missed_posts_with_an_expired_yes_come_back_as_one_pack(acc, pz, mo
     approval.decide_pack(acc.ig, pid2, by="owner", now=later)
     monkeypatch.delenv("SMM_HORIZON_MIN", raising=False)
     runner.publish_due(acc, fake=False, now=t("2026-12-23T21:15:00+05:30"))
-    assert [ist(p["publishDate"]).strftime("%d %H:%M") for p in pz.posts.values()] == ["23 22:08"]   # just in time, in the window
+    assert [ist(p["publishDate"]).strftime("%d %H:%M") for p in pz.posts.values()] == ["23 22:00"]   # just in time, in the window
 
 
 # ---------- bugs 3, 4, 6 and the window note ----------

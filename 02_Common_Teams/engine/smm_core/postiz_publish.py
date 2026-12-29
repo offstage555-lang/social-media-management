@@ -58,7 +58,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))       # 02_Common_T
 from smm_core import platforms  # noqa: E402
 
 TEAM = platforms.active().folder
-from smm_core import approval, checker, fileio, journal, profile, publisher  # noqa: E402  (the one ledger, the one set of guards)
+from smm_core import approval, checker, fileio, journal, lost_answer, profile, publisher  # noqa: E402  (the one ledger, the one set of guards)
 
 LOG_FIELDS = ["time", "file", "sha256", "platform", "channel", "postiz_post_id", "scheduled_at", "mode", "note"]
 MEDIA_FIELDS = ["time", "name", "media_sha256", "postiz_id", "path"]
@@ -123,6 +123,12 @@ def append_csv(p: Path, fields: list[str], row: dict) -> None:
         i = len(parts) - 1 - parts[::-1].index("accounts")
         if i + 1 < len(parts):
             journal.note(Path(*parts[: i + 2]), p)
+
+
+def _taken_back(root: Path, acct: str, platform: str, sha: str, why: str) -> None:
+    """The system itself took a post back from Postiz (D-24 missed slot, pause/cancel): its earlier create is undone, so
+    the attempt ledger opens again for one new create while the yes is valid (V3 R5)."""
+    lost_answer.record(board(root, acct, platform).parent, lost_answer.post_key(sha), "postiz", "taken_back", why)
 
 
 def latest_by_sha(rows: list[dict]) -> dict[str, dict]:
@@ -418,7 +424,7 @@ def send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry:
 def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry: bool, now: datetime | None = None) -> int:
     if os.environ.get("POSTIZ_IG_EXTRA_SETTINGS") is None and env(root, acct).get("POSTIZ_IG_EXTRA_SETTINGS") == "1":
         os.environ["POSTIZ_IG_EXTRA_SETTINGS"] = "1"
-    ig = root / "accounts" / acct / platform
+    ig = board(root, acct, platform).parent              # the platform's data folder (data_dir, R6-5)
     post = root / rel
     if not post.is_file():
         print(f"REFUSED: no file {rel}")
@@ -431,6 +437,10 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
     sha = approval.file_hash(post)
     log = board(root, acct, platform) / "postiz_log.csv"
     last = latest_by_sha(read_csv(log)).get(sha)
+    if last and last.get("mode") == "lost":
+        print(json.dumps({"status": "lost", "note": "an earlier create got no answer and could not be confirmed: held for the owner "
+                                                   "(PQ-send question: posted, resend or drop); never sent again by itself"}))
+        return 1
     if last and last.get("mode") in ("queue", "published", "error"):
         print(json.dumps({"status": "already", "post_id": last.get("postiz_post_id", ""), "scheduled_at": last.get("scheduled_at", ""),
                           "note": "this exact version is already in Postiz (board/postiz_log.csv): never sent twice"}))
@@ -461,13 +471,17 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
         if last and last.get("mode") == "sending":       # an earlier send stopped mid-call: look before sending again
             found = find_in_postiz(cl, cid, p["caption"], last.get("scheduled_at", ""))
             if found:
+                lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "sent", "found " + str(found.get("id", "")))
                 append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "postiz_post_id": found.get("id", ""), "mode": "queue",
                                              "note": "found in Postiz after a stopped send"})
                 print(json.dumps({"status": "queued", "post_id": found.get("id", ""), "scheduled_at": last.get("scheduled_at", ""),
                                   "note": "found in Postiz after a stopped send"}))
                 return 0
-            append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "mode": "failed",
-                                         "note": "earlier create got no answer and Postiz has no post at our slot: sending again"})
+            append_csv(log, LOG_FIELDS, {**last, "time": stamp(), "mode": "lost",
+                                         "note": "earlier create got no answer and Postiz shows nothing at our slot: held for the owner (V3 R5)"})
+            lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "lost", "not found after a stopped send")
+            print(json.dumps({"status": "lost", "note": "no clear answer and not found in Postiz: held for the owner; never sent again by itself"}))
+            return 1
         others = {r.get("postiz_post_id") for r in read_csv(log) if r.get("sha256") != sha and r.get("postiz_post_id")}
         found = find_by_caption(cl, cid, p["caption"], _known_media(board(root, acct, platform) / "postiz_media.csv", files), others)   # H2: before EVERY create, never only after a 'sending' row
         if found:
@@ -477,9 +491,19 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
             row = {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": found.get("id", ""),
                    "scheduled_at": at.astimezone(publisher.TZ).isoformat(timespec="minutes"), "mode": mode,
                    "note": "already in Postiz (same channel and caption): recorded, not sent again"}
+            lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "sent", "found " + str(found.get("id", "")))
             append_csv(log, LOG_FIELDS, row)
             print(json.dumps({"status": "already", "post_id": row["postiz_post_id"], "scheduled_at": row["scheduled_at"], "note": row["note"]}))
             return 0
+        led = lost_answer.ledger_state(ig, lost_answer.post_key(sha))    # V3 R5-M1: the attempt ledger, if the logs were lost
+        if led in ("sent", "dropped"):
+            print(json.dumps({"status": "already", "post_id": "", "scheduled_at": "", "note": f"the attempt ledger says {led}: never sent again"}))
+            return 0
+        if led == "unknown":
+            append_csv(log, LOG_FIELDS, {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": "",
+                                         "scheduled_at": "", "mode": "lost", "note": "the attempt ledger has a create with no result: held for the owner"})
+            print(json.dumps({"status": "lost", "note": "a create with no known result (logs missing or cut): held for the owner"}))
+            return 1
         when = fileio.parse_time(p["scheduled_at"]) if p["scheduled_at"] else cl.find_slot(cid)
         if when < now_utc() + timedelta(minutes=5):
             print(f"REFUSED: slot {when.isoformat()} is in the past")
@@ -495,11 +519,15 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
         row = {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": "",
                "scheduled_at": when.astimezone(publisher.TZ).isoformat(timespec="minutes"), "mode": "sending", "note": ""}
         append_csv(log, LOG_FIELDS, row)
+        lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "start", platform)
         try:
             res = cl.create(body)
         except PostizError as e:
             if e.code and e.code < 500:                  # Postiz said no: nothing was created
+                lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "refused", str(e)[:100])
                 append_csv(log, LOG_FIELDS, {**row, "time": stamp(), "mode": "failed", "note": str(e)[:150]})
+            else:
+                lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "lost", str(e)[:100])
             raise                                        # 5xx / no answer: stays 'sending', looked up before the next try
     except Refused as e:
         print(f"REFUSED: {e}")
@@ -508,6 +536,7 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
         print(f"Postiz failed: {e}")
         return 1
     pid = res[0]["postId"]
+    lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "sent", pid)
     append_csv(log, LOG_FIELDS, {**row, "time": stamp(), "postiz_post_id": pid, "mode": "queue"})
     pf = platforms.discover().get(platform)
     if pf and pf.hooks.get("postiz_settings"):
@@ -575,8 +604,8 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
             p = next((x for x in posts if our_post(x, r.get("channel", ""), r.get("scheduled_at", ""), _caption_of(root / r["file"]))), None)
         if p is None:
             state = "not_sent" if r.get("mode") == "sending" else "missing"
-            if state == "not_sent":
-                append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "failed", "note": "no answer and nothing at our slot in Postiz"})
+            if state == "not_sent":                      # V3 R5: a clean, empty lookup is no proof: held for the owner
+                append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "lost", "note": "no answer and nothing at our slot in Postiz: held for the owner"})
             else:                                       # deleted by hand in Postiz: recorded once, never asked again
                 append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": "withdrawn", "note": "not in Postiz any more (deleted there?)"})
             print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": state, "post_id": r.get("postiz_post_id", "")}))
@@ -591,6 +620,7 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
             except PostizError as e:
                 print(f"Postiz failed: {e}")
                 return 1
+            _taken_back(root, acct, platform, r["sha256"], "missed (PC off): deleted in Postiz")
             append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "postiz_post_id": p.get("id", ""), "mode": "missed",
                                          "note": "slot passed while the PC was off: deleted in Postiz, rescheduled"})
             print(json.dumps({"sha256": r["sha256"], "file": r["file"], "state": "missed", "post_id": p.get("id", ""),
@@ -635,6 +665,7 @@ def cancel(root: Path, acct: str, platform: str, mode: str = "cancelled", why: s
     for r in todo:
         try:
             cl.delete(r["postiz_post_id"])
+            _taken_back(root, acct, platform, r["sha256"], f"{mode}: deleted from Postiz")
             append_csv(log, LOG_FIELDS, {**r, "time": stamp(), "mode": mode, "note": f"deleted from Postiz {why}"})
             _mark_pub(root, acct, platform, r, mode, f"deleted {why}")   # may be sent again while the yes is valid
             print(f"{mode} {r['file']} (slot {r['scheduled_at']})")
@@ -674,7 +705,7 @@ def _mark_pub(root: Path, acct: str, platform: str, r: dict, mode: str, note: st
 def withdraw(root: Path, acct: str, platform: str) -> int:
     """Delete from Postiz the versions the owner said no to or replaced (board/postiz_withdraw.csv, written by smm.approve).
     One post per version, never two live: the new version of an edited post waits until this is done."""
-    ig = root / "accounts" / acct / platform
+    ig = board(root, acct, platform).parent
     todo = approval.pending_withdraws(ig)
     if not todo:
         print(json.dumps({"withdrawn": 0}))

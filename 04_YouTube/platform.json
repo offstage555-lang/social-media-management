@@ -39,9 +39,20 @@
  "coordination": {
   "report": "one combined CUE report (smm.cue report) with Instagram and every other enabled team",
   "approvals": "one CUE approval list; pack ids per platform and day (D-23); the owner's one yes is recorded per item, per platform ledger",
-  "shared_inputs": ["INPUT/01_VIDEO (the raw episode)", "INPUT/02_EDITED/youtube (long cut, Shorts, thumbnails, captions)"],
+  "shared_inputs": [
+   "INPUT/01_VIDEO (the raw episode)",
+   "INPUT/02_EDITED/youtube (long cut, Shorts, thumbnails, captions)"
+  ],
   "cross_team": {
    "instagram": "IG reels may link to the YouTube episode (profile episode_link); YT Shorts and IG reels are cut by the owner's own model from the same episode (D-21): the YT Manager and IG Manager share one clip list per episode (accounts/<a>/youtube/clips/<episode>.md is the YouTube copy)"
   }
- }
+ },
+ "protected": [
+  "board/yt_api_log.csv",
+  "board/yt_videos.csv",
+  "board/yt_extras.csv",
+  "board/yt_quota.json",
+  "board/owner_steps.md"
+ ],
+ "slot_offset_min": 30
 }

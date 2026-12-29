@@ -531,6 +531,88 @@
    "required": true
   },
   {
+   "id": "fb_page_id",
+   "platform": "facebook",
+   "question": "Facebook Page id (numbers only: Page > About > Page transparency, or Meta Business Suite > Settings)?",
+   "hint_hinglish": "Facebook Page id (sirf numbers: Page > About > Page transparency)?",
+   "type": "text",
+   "id_pattern": "^\\d{5,25}$",
+   "store": "config:platforms.facebook.page_id",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook page id"
+   },
+   "required": false
+  },
+  {
+   "id": "fb_sender",
+   "platform": "facebook",
+   "question": "Who posts to Facebook: 'postiz' (default, D-20) or 'api' (the Graph API fallback; your yes needed, FD-07)?",
+   "hint_hinglish": "Facebook par post kaun kare: 'postiz' (default) ya 'api'?",
+   "type": "choice",
+   "choices": [
+    "postiz",
+    "api"
+   ],
+   "default": "postiz",
+   "store": "config:platforms.facebook.sender",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook sender"
+   },
+   "required": false
+  },
+  {
+   "id": "fb_regions",
+   "platform": "facebook",
+   "question": "Facebook audience regions for the slot test, comma separated (e.g. 'EU/UK, LatAm, North America'); 'same' = the account's audience regions.",
+   "hint_hinglish": "Facebook audience regions, comma se (jaise 'EU/UK, LatAm, North America'); 'same' = account ke regions.",
+   "type": "list",
+   "default": "same",
+   "store": "config:platforms.facebook.regions",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook regions"
+   },
+   "required": false
+  },
+  {
+   "id": "fb_ramp",
+   "platform": "facebook",
+   "question": "Ramp the Facebook volume (3 a day for 2 weeks, 6 a day for 2 weeks, then up to your posts per day while views per post hold; FD-01)? 'on' or 'off'.",
+   "hint_hinglish": "Facebook volume dheere badhayein (2 hafte 3/din, 2 hafte 6/din, phir views tikein to posts_per_day tak)? 'on' ya 'off'.",
+   "type": "choice",
+   "choices": [
+    "on",
+    "off"
+   ],
+   "default": "on",
+   "store": "config:platforms.facebook.ramp",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook ramp"
+   },
+   "required": false
+  },
+  {
+   "id": "fb_competitors",
+   "platform": "facebook",
+   "question": "Competitor or peer Facebook Pages (names or Page ids), comma separated (5-10 for FB-05).",
+   "hint_hinglish": "Competitor / peer Facebook Pages (naam ya Page id), comma se (5-10).",
+   "type": "list",
+   "store": "config:competitors.facebook",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: facebook",
+    "field": "Facebook competitors"
+   },
+   "required": false
+  },
+  {
    "id": "li_lead_profile",
    "platform": "linkedin",
    "question": "Which LinkedIn profile leads: 'host' (the host's personal profile) or 'page' (the company page)?",

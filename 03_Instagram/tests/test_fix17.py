@@ -333,18 +333,18 @@ def test_d24_posts_missed_while_the_pc_was_off_move_to_the_next_free_slots_once(
     for n in (1, 2):
         T._post(acc, n=n)
         approve(acc, n, "2026-12-21T09:00:00+05:30")
-    runner.publish_due(acc, fake=False, now=t("2026-12-21T10:00:00+05:30"))     # slots 10:52 and 11:44
+    runner.publish_due(acc, fake=False, now=t("2026-12-21T10:00:00+05:30"))     # slots 11:00 and 11:07 (V3 B-M3 lanes)
     assert pz.creates() == 2
     old = sorted(p["publishDate"] for p in pz.posts.values())
     _gap(acc, "2026-12-21T10:05+05:30", "2026-12-21T21:05+05:30")             # PC off from 10:05 to 21:05
     ok, kind, note = runner.publish_due(acc, fake=False, now=t("2026-12-21T21:05:00+05:30"))
     assert pz.creates() == 4 and len(pz.posts) == 2, note                      # old ones deleted, never two
     new = sorted(datetime_ist(p["publishDate"]) for p in pz.posts.values())
-    assert new[0] >= "2026-12-21T22:08" and all("10:00" <= x[11:16] <= "23:00" for x in new) and len(set(new)) == 2, (old, new)
+    assert new[0] >= "2026-12-21T22:00" and all("10:00" <= x[11:16] <= "23:00" for x in new) and len(set(new)) == 2, (old, new)
     runner.publish_due(acc, fake=False, now=t("2026-12-21T22:05:00+05:30"))
     assert pz.creates() == 4                                                    # moved once, not again
     rep = runner.report(acc, t("2026-12-21T22:10:00+05:30"))
-    assert "PC band hone se 2 post" in rep and "12-21 10:52 -> 12-21 22:08" in rep and "PC band/so raha tha" in rep
+    assert "PC band hone se 2 post" in rep and "12-21 11:00 -> 12-21 22:00" in rep and "PC band/so raha tha" in rep
 
 
 def datetime_ist(z):

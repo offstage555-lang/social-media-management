@@ -19,6 +19,14 @@ description: "One approval pack across platforms. Use when items wait for the ow
    refused and nothing is recorded when anything changed, was added, expired or had its media swapped since you showed
    it: show the new list (it has a new id) and ask again. Each post is still recorded in its own team's ledger with its
    own hash; every combined id is logged in `accounts/<a>/board/cue_packs.csv`.
-5. **His questions** are at the end of the same list (e.g. YouTube guest research's Missing info, `GQ-...`). Ask each in
-   plain words; his answer: `python3 -m smm.cue done --account <a> <id> "<his own words>"`; a question he says is not
-   needed: `python3 -m smm.cue done --account <a> <id>` (cleared). Never answer one for him.
+5. **His questions** are at the end of the same list. Two kinds:
+   - A fact question (e.g. YouTube guest research's Missing info, `GQ-...`): his answer
+     `python3 -m smm.cue done --account <a> <id> "<his own words>"`; one he says is not needed:
+     `python3 -m smm.cue done --account <a> <id>` (cleared; fact questions only).
+   - A decision question, listed with `[answer exactly: ...]`: `FQ-...` Collab (yes | no), `FQ-autoshare` (yes | no),
+     `FQ-send-...` held Facebook post and `YQ-send-...` held YouTube upload (posted | resend | drop), `YQ-retry-...` a
+     YouTube upload that gave up (retry | drop), `PQ-send-...` any team's post whose Postiz create got no clear answer
+     (posted | resend | drop). Tell him those exact words and run
+     `python3 -m smm.cue done --account <a> <id> <word>` with the word he chose. Any other text records nothing and the
+     question stays open (it cannot be cleared): ask him for the word, never turn his sentence into one.
+   Never answer one for him.

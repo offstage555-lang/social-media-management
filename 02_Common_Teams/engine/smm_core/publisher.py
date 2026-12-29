@@ -22,7 +22,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from smm_core import approval, checker, fileio, platforms
+from smm_core import approval, checker, fileio, modes, platforms
 from smm_core.platforms import hook
 media_spec = hook("media_spec")
 
@@ -73,14 +73,16 @@ def send_state(account: Path, digest: str, since: str = "") -> str:
             continue
         state = {"queue": "queued", "published": "queued", "error": "error", "sending": "stuck", "failed": "failed",
                  "cancelled": "cancelled", "rejected": "error", "failed_final": "error", "withdrawn": "error",
-                 "missed": "missed", "late": "queued", "jit": "", "held": "cancelled"}.get(m, state)   # the latest row wins
+                 "missed": "missed", "late": "queued", "jit": "", "held": "cancelled",
+                 "lost": "stuck", "owner_posted": "queued", "owner_dropped": "dropped", "owner_resend": "failed"}.get(m, state)   # the latest row
+                 # wins; lost: held for the owner (V3 R5); owner_*: his exact word (R6-3)
     return state
 
 
 def already_sent(account: Path, digest: str, since: str = "") -> bool:
     """True when this version is in Postiz (queued, published or errored there), was refused for good (rejected, retry
     cap, withdrawn; a newer yes than that row lifts it), or a send started and never finished."""
-    return send_state(account, digest, since) in ("queued", "stuck", "error")
+    return send_state(account, digest, since) in ("queued", "stuck", "error", "dropped")
 
 
 def postiz_cfg(account: Path) -> dict:
@@ -103,7 +105,7 @@ def taken_slots(account: Path, except_sha: str = "", dry: bool = False) -> set[s
     for r in rows:
         latest[r.get("sha256", "")] = r
     return {_slot_key(r.get("scheduled_at", "")) for sha, r in latest.items()
-            if sha != except_sha and r.get("scheduled_at") and r.get("mode") in ("queue", "published", "sending", "dry-run")}
+            if sha != except_sha and r.get("scheduled_at") and modes.taken(r, dry=True)}      # one shared list (R7-2)
 
 
 def parse_at(value: str) -> datetime | None:
@@ -224,11 +226,96 @@ def slot_table(account: Path, platform: str | None = None) -> list[str]:
             step = (len(own) - 1) / (MAX_PER_DAY - 1)             # keep 16, spread over the owner's list
             own = sorted({own[int(round(i * step))] for i in range(MAX_PER_DAY)})
         return own
-    return even_slots(start, end, per_day(account, platform))
+    return lane_slots(start, end, per_day(account, platform), slot_offset(platform))
+
+
+LANE_SECOND = 7      # a second post in the same hour sits 7 min into the platform's lane (still inside its quarter)
+
+
+def snap_to_lane(t: datetime, platform: str | None = None) -> datetime:
+    """An explicit time ('Publish at', YouTube's long_slot) that falls on ANOTHER team's lane minute (:00/:07 IG,
+    :15/:22 FB, :30/:37 YT, :45/:52 LinkedIn) moves forward 1-4 minutes (by lane), so it never shares a minute with
+    a computed slot of another team (V3 R4-L4). Any other time is kept exactly as the owner approved it."""
+    off = slot_offset(platform)
+    lanes = {(o + d) % 60 for o in (0, 15, 30, 45) for d in (0, LANE_SECOND)}
+    own = {off % 60, (off + LANE_SECOND) % 60}
+    lt = t.astimezone(TZ).replace(second=0, microsecond=0)
+    if lt.minute in lanes and lt.minute not in own:
+        return lt + timedelta(minutes=1 + off // 15)
+    return lt
+
+
+def lane_slots(start: int, end: int, n: int, off: int) -> list[str]:
+    """n slots inside [start, end] (minutes of the day), all on the platform's own minute lane: whole hours plus its
+    offset (IG :00, FB :15, YT :30, LinkedIn :45 reserved), and :07 more into the lane when it needs more posts than
+    hours, so two teams never post in the same minute (V3 B-M3). Spread evenly over the day (first and last kept)."""
+    if n <= 0:
+        return []
+    base = [h * 60 + off for h in range(24) if start <= h * 60 + off <= end]
+    if len(base) < n:
+        base = sorted(base + [m + LANE_SECOND for m in base if m + LANE_SECOND <= end])
+    if not base:                                       # a window under an hour: each lane its own minute in it (R4-L4)
+        m = start + (off * max(0, end - start)) // 60
+        return [f"{m // 60:02d}:{m % 60:02d}"]
+    return sorted(thin([f"{m // 60:02d}:{m % 60:02d}" for m in base], n))
+
+
+def slot_offset(platform: str | None = None) -> int:
+    """The platform's minute lane past each whole hour (platform.json "slot_offset_min": IG 0, FB 15, YT 30, LI 45)."""
+    pf = platforms.discover().get(platform or _platform())
+    try:
+        return max(0, min(59, int((pf.raw if pf else {}).get("slot_offset_min") or 0)))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _pc_fn(platform: str | None, name: str):
+    pf = platforms.discover().get(platform or _platform())
+    if not pf or not pf.hooks.get("post_check"):
+        return None
+    return getattr(platforms._import(pf, pf.hooks["post_check"]), name, None)
+
+
+def day_cap(account: Path, day, platform: str | None = None, group: str | None = None) -> int | None:
+    """Posts of this group allowed on this day by the platform's own ramp (post_check hook day_cap(account, day, group),
+    e.g. Facebook FD-01: feed posts by the ramp, stories on their own counter). None = no ramp (per_day applies)."""
+    fn = _pc_fn(platform, "day_cap")
+    if fn is None:
+        return None
+    try:
+        n = fn(Path(account), day, group)
+    except TypeError:
+        n = fn(Path(account), day)
+    except Exception:
+        return None
+    return int(n) if n is not None else None
+
+
+def day_used(account: Path, day, platform: str | None = None, group: str | None = None, post: Path | None = None,
+             except_sha: str = "", dry: bool = False) -> int | None:
+    """Posts of this group already given that day (sent, queued, or approved with their own 'Publish at' ahead of this
+    one): the platform's hook day_used, None when it has none (the caller counts the taken slots)."""
+    fn = _pc_fn(platform, "day_used")
+    if fn is None or group is None:
+        return None
+    try:
+        return int(fn(Path(account), day, group, post=post, except_sha=except_sha, dry=dry))
+    except Exception:
+        return None
+
+
+def thin(times: list[str], n: int) -> list[str]:
+    """n of the day's slot times, spread over the whole list (first and last kept)."""
+    if n >= len(times):
+        return list(times)
+    if n <= 1:
+        return times[:1] if n == 1 else []
+    step = (len(times) - 1) / (n - 1)
+    return sorted({times[int(round(i * step))] for i in range(n)})
 
 
 def next_slot(account: Path, now: datetime, platform: str | None = None, taken: set[str] | None = None, except_sha: str = "",
-              dry: bool = False) -> datetime | None:
+              dry: bool = False, group: str | None = None, extra: set[str] | None = None) -> datetime | None:
     """The next free slot from postiz.json "slots" (account time "HH:MM" list), at least MIN_LEAD ahead. None = no slots set."""
     platform = platform or _platform()
     times = slot_table(account, platform)
@@ -238,7 +325,17 @@ def next_slot(account: Path, now: datetime, platform: str | None = None, taken: 
     start = now.astimezone(TZ)
     for d in range(LOOKAHEAD_DAYS):
         day = (start + timedelta(days=d)).date()
-        for t in times:
+        day_times = times
+        cap = day_cap(account, day, platform, group)
+        if cap is not None:                          # the platform's ramp: at most cap posts that day, spread over the window
+            used = day_used(account, day, platform, group, except_sha=except_sha, dry=dry)
+            used = sum(1 for k in taken if k.startswith(day.isoformat())) if used is None else \
+                used + sum(1 for k in (extra or ()) if k.startswith(day.isoformat()))
+            if used >= cap:
+                continue
+            if group != "story":
+                day_times = thin(times, cap)
+        for t in day_times:
             try:
                 slot = datetime.strptime(f"{day.isoformat()} {t}", "%Y-%m-%d %H:%M").replace(tzinfo=TZ)
             except ValueError:
@@ -279,7 +376,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
     if yes.get("media_sha256", "") != media_now:
         return Result(False, "media changed after the owner's yes: needs a new yes")
     inbox = Path(approval._cfg(account).get("edited_inbox", "") or ".")
-    names = [n.strip() for n in checker.field(text, "Media").split(",") if n.strip()]
+    names = [n.strip() for n in checker.field(text, "Media").split(",") if n.strip() and n.strip().lower() not in ("none", "-", "<file>")]
     cover = [n.strip() for n in checker.field(text, "Cover").split(",") if n.strip() and n.strip().lower() not in ("none", "-")]
     paths: dict[str, Path] = {}
     for n in names + cover:
@@ -291,6 +388,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
     p = platforms.active()
     pc = platforms._import(p, p.hooks["post_check"]) if p.hooks.get("post_check") else None
     fields = pc.sender_fields(text) if pc is not None and hasattr(pc, "sender_fields") else {}
+    group = pc.slot_group(text) if pc is not None and hasattr(pc, "slot_group") else None     # e.g. Facebook feed | story
     extra: list[str] = []
     if p.hooks.get("postiz_settings"):
         for n in platforms._import(p, p.hooks["postiz_settings"]).extra_media(text):   # YouTube: the thumbnail
@@ -327,14 +425,27 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         m = slot.astimezone(TZ).hour * 60 + slot.astimezone(TZ).minute
         if not ws <= m <= we:
             return Result(False, f"slot {at} is outside the posting window (D-24): give it a time inside the window, then a new yes")
+        snapped = snap_to_lane(slot)                     # V3 R4-L4: off another team's lane minute (1-4 min later)
+        sm = snapped.astimezone(TZ).hour * 60 + snapped.astimezone(TZ).minute
+        slot = snapped if ws <= sm <= we else slot.astimezone(TZ).replace(second=0, microsecond=0) - timedelta(minutes=1 + slot_offset() // 15)
+        day = slot.astimezone(TZ).date()
+        cap = day_cap(account, day, None, group)          # VERIFY_FB M3: 'Publish at' goes through the platform's ramp too
+        if cap is not None:
+            used = day_used(account, day, None, group, post=post, except_sha=digest, dry=dry)
+            if used is not None:
+                used += sum(1 for k in (extra_taken or ()) if k.startswith(day.isoformat()))
+                if used >= cap:
+                    return Result(False, f"ramp: {day.isoformat()} already has {used} of {cap} {group or ''} post(s) a day (FD-01): "
+                                         "it waits; a later day needs a new 'Publish at' and a new yes")
         slot_from = "post"
     else:
         taken = taken_slots(account, digest, dry) | set(extra_taken or ())     # extra: slots given to other posts this tick
         pref = pc.preferred_slot(text, now, MIN_LEAD) if pc is not None and hasattr(pc, "preferred_slot") else None
+        pref = snap_to_lane(pref) if pref is not None else None
         if pref is not None and _slot_key(pref.isoformat()) not in taken:
             slot, slot_from = pref, "profile slot"           # e.g. YouTube long_slot 'Tue 18:30' for the long episode (B5)
         else:
-            slot, slot_from = next_slot(account, now, taken=taken, except_sha=digest, dry=dry), ""
+            slot, slot_from = next_slot(account, now, taken=taken, except_sha=digest, dry=dry, group=group, extra=set(extra_taken or ())), ""
         own = (postiz_cfg(account).get("slots") or {}).get(_platform())
         slot_from = slot_from or (("postiz.json slots" if own else "posting window") if slot else "postiz find-slot")
     if slot is not None:

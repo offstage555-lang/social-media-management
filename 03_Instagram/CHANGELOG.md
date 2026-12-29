@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — 29 Dec 2026 (Facebook team, D-34; /tmp/FB_BUILD.md)
+
+- `05_Facebook/` built (owner's yes, recommended defaults FD-01..FD-07): 7 agents, 32 skills FB-00..FB-31, 34 jobs at
+  :15/:45, rules FC/FP/FF, Facebook checks, Postiz Facebook settings, Graph API fallback, Insights collector, comments and
+  Messenger (24 h window), Collab invites only with the guest's recorded permission, the posts-a-day ramp; CUE's combined
+  list, report, calendar and budget cover Instagram + YouTube + Facebook with ONE `CPK-` id.
+- Engine (generic, platform.json-driven): text posts without media; `publisher.day_cap` (a platform's ramp) and
+  `slot_offset_min`; `*_api_log.csv` in the one-video-one-upload guard; `community_agents`; setup probes
+  `postiz-channel-<id>`, `drive-folders-<id>`, `owner-said-<key>`, `fb-page-token`, `fb-app-review`; profile, schema,
+  onboarding (fb_page_id, fb_sender, fb_regions, fb_ramp, fb_competitors), sheet rows, messages, cloud secrets.
+- CUE tick: a fair share of the tick's AI runs per team and the first team rotates every hour (E2E: with three teams the
+  last one got no AI run all day).
+- Knowledge: Page post scheduling is 10 min to 75 days (FACEBOOK.md; the older 30 days is superseded).
+
 ## Unreleased — 29 Dec 2026 (fix-all pass: D-31..D-33; /tmp/FIX_ALL.md)
 
 - Sleep guard (D-31): keep-awake through the posting window and every queued slot (caffeinate / systemd-inhibit /

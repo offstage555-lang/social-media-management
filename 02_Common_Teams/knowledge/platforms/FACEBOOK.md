@@ -1,6 +1,6 @@
 # FACEBOOK: what is different here (digest for a future Facebook team)
 
-Read this first if you build or run the Facebook team (`05_Facebook/`, not built yet; no work there without the owner's yes). It sums up our research in plain words; the detail sits in the source files.
+Read this first if you build or run the Facebook team (`05_Facebook/`, built with the owner's yes on 29 Dec 2026, D-34; its rules: `05_Facebook/rules/`). It sums up our research in plain words; the detail sits in the source files.
 
 Account context (D-27): read the account's profile (`accounts/<a>/config.json`: niche, niche pack, audience regions, language, timezone) and apply only what fits it. The notes below were researched for the example account OFFSTAGE (examples/accounts/offstage: B2B iGaming interview podcast; audience in EU/UK, LatAm and North America. Not India: the sources discuss India payouts, Hindi dubbing and India-time slots; skip those for the example account.)
 
@@ -87,7 +87,7 @@ Source keys (under `../research/`): F1 = `facebook/F1_algorithm_policy.md` · F2
 
 ## 12. API and automation limits
 - Reels publishing: `/{page-id}/video_reels` (start, upload, finish), 3-90 s, 30 API Reels per rolling 24 h per Page, Pages only, public only, copyright check on upload; a Reel posted as a Page story max 60 s. Full episodes over 90 s can't go through the Reels API: upload in Meta Business Suite or test the regular video endpoint. [Verified, V #11]
-- Page posts: `POST /{page-id}/feed`; schedule 10 min to 30 days ahead; an app can only edit posts it created. Permissions include `pages_manage_posts`, `pages_read_engagement`, `publish_video`. Rate limit: 4,800 x engaged users per 24 h. [Official] (F1 §4)
+- Page posts: `POST /{page-id}/feed`; schedule 10 min to **30 days** ahead for /feed: Meta's page/feed reference says 75 days but the Pages API posts guide says 30, so we use the strict 30 (FF-01; read 30 Dec 2026); Page videos (/videos) allow up to 6 months; an app can only edit posts it created. Permissions include `pages_manage_posts`, `pages_read_engagement`, `publish_video`. Rate limit: 4,800 x engaged users per 24 h. [Official] (F1 §4)
 - Buffer's API can publish to Facebook Pages (5,000-character limit). [Verified, V #27]
 - We do not use Buffer: every scheduled post on every platform goes through our self-hosted Postiz (owner decision D-20, 25 Dec 2026; `03_Instagram/tools/postiz_publish.py`, `INSTALL_GUIDE.md`). The Buffer line above is kept as research.
 - Use only the official Graph API or Meta Business Suite (its free inbox automations replace third-party bots). No anti-detect browsers, bought accounts, mass Group posting or automated link replies; keep admin logins few and consistent, with 2FA. [Official + Creator] (F1 §5 item 8; FBR N7)
@@ -105,3 +105,4 @@ Source keys (under `../research/`): F1 = `facebook/F1_algorithm_policy.md` · F2
 
 ## Change log
 - 24 Dec 2026: created from F1, F2, F3, FBR, V.
+- 30 Dec 2026: Page post scheduling for /feed is 10 min to 30 days (strict reading: the /feed reference says 75, the Pages API guide 30; /videos 6 months); the Facebook team is built (D-34): its dated facts are `05_Facebook/rules/PLATFORM_FACTS.md` (FF-01..FF-16).

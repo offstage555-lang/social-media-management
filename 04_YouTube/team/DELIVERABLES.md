@@ -10,5 +10,5 @@
 | GD-Y06 | Channel and community | Channel SEO, playlists, end screens, comment reply drafts | Monthly / twice a day | YT-28 | YT-20, YT-30, YT-32 | Yes for channel changes; post replies in Studio | CUE |
 | GD-Y07 | Weekly YouTube report | Retention, CTR, Shorts, episodes at 7/28/90 days, growth, feedback into scripts | Friday 12:30 | YT-18 | YT-12, YT-13, YT-14, YT-15, YT-17, YT-33 | Read | CUE report |
 | GD-Y09 | Reviews | Plan, draft and interview reviews with rule IDs | With each item | YT-07 | - | None | Internal |
-| GD-Y10 | Daily update | 5 lines: uploads, numbers, queue, owner steps, alerts | Daily 20:30 | YT-00 | - | Read | CUE |
+| GD-Y10 | Daily update | 5 lines: uploads, numbers, queue, owner steps, alerts | Daily 20:30 (arrives about 21:05) | YT-00 | - | Read | CUE |
 | GD-Y11 | Data | Numbers for every report, gaps with reasons | Twice a day | YT-11 | - | The one-time YouTube login | CUE (Problems if missing) |

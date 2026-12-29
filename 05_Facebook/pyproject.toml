@@ -1,0 +1,24 @@
+[project]
+name = "smm-facebook"
+version = "0.1.0"
+description = "Facebook team (platform plug-in of the common engine smm_core, D-27, D-34): agents, skills, rules, Facebook post checks, the Postiz Facebook sender, the Graph API fallback, Insights collector, comments and Messenger replies; the owner approves every post and reply."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 150
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

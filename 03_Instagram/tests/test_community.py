@@ -186,3 +186,15 @@ def test_buffer_style_retry_after_a_failed_send(acc, monkeypatch):
     monkeypatch.setattr(community, "_call", real)
     assert community.send(acc.root, acc.name)["sent"] == 1
     assert community.send(acc.root, acc.name)["sent"] == 0
+
+
+def test_one_approved_reply_per_comment(acc):
+    """VERIFY_FB M2 parity: two approved public replies to the same comment (a redraft in a new file) send only one."""
+    drafts(acc, [("c1", "comment_reply", "c1", iso(2), "Good question, which market are you in?")])
+    f2 = acc.ig / "community" / "IG_comment-drafts_x_1100.md"
+    f2.write_text(f"## item c1\nkind: comment_reply\ntarget: c1\nreceived: {iso(2)}\nlabel: question\ntemplate: T-01\ndraft: Which market are you in?\n")
+    _approve_all(acc)
+    r = community.send(acc.root, acc.name)
+    assert r["sent"] == 1, r
+    assert [p for p, _, _ in Fake.posts].count("/v1/c1/replies") == 1
+    assert community.send(acc.root, acc.name)["sent"] == 0

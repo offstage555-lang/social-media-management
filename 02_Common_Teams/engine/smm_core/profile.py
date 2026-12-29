@@ -51,7 +51,8 @@ DEFAULTS: dict = {
         "instagram": {"enabled": True, "handle": "", "account_type": ""},
         "youtube": {"enabled": False, "channel_name": "", "handle": "", "channel_id": "", "sender": "postiz",   # D-29: api only with his yes
                     "long_slot": "", "default_privacy": "public", "playlists": {}, "category_id": 22},
-        "facebook": {"enabled": False, "page_name": ""},
+        "facebook": {"enabled": False, "page_name": "", "page_id": "", "sender": "postiz",    # FD-07: api only with his yes
+                     "regions": [], "ramp": "on", "ramp_start": "", "links_per_month": 2, "messenger": "on"},   # FD-01, FD-04, FD-05
         "linkedin": {"enabled": False, "lead_profile": "", "company_page": ""},
         "x": {"enabled": False, "handle": ""},
         "others": {"enabled": False, "list": []},

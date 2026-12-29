@@ -442,7 +442,10 @@ def test_local_media_url_is_a_need_not_a_failed_post_at_the_slot(acc, pz):
     assert r.returncode == 3 and "NEED POSTIZ_PUBLIC_URL" in r.stdout and pz.creates() == 0
 
 
-def test_lost_answer_with_nothing_at_our_slot_is_sent_again_once(acc, pz):
+def test_lost_answer_with_nothing_at_our_slot_is_held_for_the_owner(acc, pz):
+    """V3 R5-L1: a lost Postiz answer with nothing at our slot is no proof (the one lost-answer rule): held for the
+    owner (PQ-send-<sha8>: posted | resend | drop, exact words); his resend sends exactly once more."""
+    from smm_core import questions
     T._post(acc, n=1)
     approve(acc)
     pz.fail_next = [502]                                                # no answer and Postiz made nothing
@@ -450,7 +453,14 @@ def test_lost_answer_with_nothing_at_our_slot_is_sent_again_once(acc, pz):
     assert not pz.posts
     runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T12:00:00+05:30"))
     runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T13:00:00+05:30"))
-    assert len(pz.posts) == 1 and pz.creates() == 2                     # looked up by our key, then sent once more
+    assert not pz.posts and pz.creates() == 1                           # never re-created by itself
+    qs = [q for q in questions.open_questions(acc.name) if q["id"].startswith("PQ-send-")]
+    assert len(qs) == 1 and qs[0]["choices"] == ["posted", "resend", "drop"]
+    assert questions.done(acc.name, qs[0]["id"], "please resend it")[0] == 1          # free text decides nothing
+    assert questions.done(acc.name, qs[0]["id"], "resend")[0] == 0
+    runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T14:00:00+05:30"))
+    runner.publish_due(acc, fake=False, now=runner.now_ist("2026-12-21T15:00:00+05:30"))
+    assert len(pz.posts) == 1 and pz.creates() == 2                     # exactly one more
 
 
 def real_ticks(a, monkeypatch, hours, day="2026-12-21"):
@@ -511,3 +521,17 @@ def test_stack_override_escapes_dollar_and_backups_keep_14(tmp_path, monkeypatch
     (tmp_path / "pz" / "postiz-docker-compose" / "junk").write_text("x")
     ok, note = PS.ensure_clone()
     assert not ok and "broken clone" in note
+
+
+def test_deleted_logs_after_a_lost_answer_never_mean_not_sent(acc, pz):
+    """V3 R5-M1: after a lost Postiz answer the logs are deleted (a restore, a hand edit): the attempt ledger still has
+    the start, so the post is held for the owner, never created again by itself."""
+    T._post(acc, n=1)
+    approve(acc)
+    pz.fail_next = [502]
+    runner.publish_due(acc, fake=False, now=runner.now_ist(NOW))
+    for f in ("postiz_log.csv", "published.csv"):
+        (acc.board / f).unlink(missing_ok=True)
+    for h in (12, 13, 14):
+        runner.publish_due(acc, fake=False, now=runner.now_ist(f"2026-12-21T{h}:00:00+05:30"))
+    assert not pz.posts and pz.creates() == 1

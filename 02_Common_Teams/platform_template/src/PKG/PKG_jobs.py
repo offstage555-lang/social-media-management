@@ -28,7 +28,9 @@ def owner_todo(acc) -> list[str]:
 
 
 def owner_questions(acc, now: datetime | None = None) -> list[dict]:
-    """Open questions for the owner [{"id", "text", "about"}] (CUE: smm.cue questions); ids stay the same when re-asked."""
+    """Open questions for the owner [{"id", "text", "about", "choices"?}] (CUE: smm.cue questions); ids stay the same when
+    re-asked. A DECISION (a permission, a yes, posted/resend/drop) must give "choices": the engine then accepts only one
+    of those exact words (V3: never parse free text for a decision). A question asking for facts has no choices."""
     return []
 
 

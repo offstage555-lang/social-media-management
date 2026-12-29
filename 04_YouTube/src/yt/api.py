@@ -233,6 +233,8 @@ class Client:
                 loc = r.headers.get("Location", "")
         except urllib.error.HTTPError as e:
             raise ApiError(f"HTTP {e.code} upload start refused", e.code, "upload_start") from None
+        except (urllib.error.URLError, TimeoutError, OSError) as e:        # no session URL: nothing was made
+            raise ApiError(f"network at upload start: {type(e).__name__}", 0, "upload_start") from None
         if not loc:
             raise ApiError("no resumable upload URL in Google's answer", 0, "upload_start")
         res: dict = {}
@@ -254,6 +256,8 @@ class Client:
                             break
                         continue
                     raise ApiError(f"HTTP {e.code} during upload", e.code, "upload") from None
+                except (urllib.error.URLError, TimeoutError, OSError) as e:   # the answer may be lost: Google may have the video
+                    raise ApiError(f"network during upload: {type(e).__name__}: {str(e)[:100]}", 0, "network") from None
         got = res.get("status", {}) or {}
         want_priv = status.get("privacyStatus", "private")
         locked = (want_priv != "private" and got.get("privacyStatus") == "private") or \
@@ -277,6 +281,16 @@ class Client:
         req = urllib.request.Request(f"{UPLOAD}/captions?uploadType=multipart&part=snippet", data=body, method="POST",
                                      headers={"Authorization": f"Bearer {self.token()}", "Content-Type": f"multipart/related; boundary={boundary}"})
         return self._send(req)
+
+    def in_playlist(self, playlist_id: str, video_id: str) -> bool:
+        """Is the video already in the playlist (a lost answer of an earlier insert)? 1 unit."""
+        r = self.call("playlistItems.list", "GET", "/playlistItems", {"part": "id", "playlistId": playlist_id, "videoId": video_id, "maxResults": 5})
+        return bool(r.get("items"))
+
+    def has_caption(self, video_id: str) -> bool:
+        """Does the video already have a caption track we uploaded (a lost answer of an earlier insert)? 50 units."""
+        r = self.call("captions.list", "GET", "/captions", {"part": "snippet", "videoId": video_id})
+        return any((i.get("snippet") or {}).get("trackKind", "standard") != "asr" for i in r.get("items", []))
 
     def add_to_playlist(self, playlist_id: str, video_id: str) -> dict:
         return self.call("playlistItems.insert", "POST", "/playlistItems", {"part": "snippet"},

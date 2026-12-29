@@ -1,0 +1,983 @@
+{
+ "version": 1,
+ "note": "Single source of truth for every tool the Facebook team uses (format: 03_Instagram/team/tools.json). `python3 -m smm.setup_tools --account <a> --platform facebook` installs and checks them; tools/build_team_docs.py writes each skill's and agent's tool block from here. Placeholders: {python}, {team} = 05_Facebook, {root}, {account}. Logins are done only by the owner in his own terminal or browser (FC-03); agents never install or log in. Third-party skills are the pinned ones of 02_Common_Teams/third_party/skills.lock.json (D-26); no new ones.",
+ "not_used": [
+  "any Facebook scraper",
+  "Groups automation (no API since v19)",
+  "CrowdTangle exports",
+  "anti-detect browsers",
+  "Buffer or other schedulers (Postiz only, D-20)",
+  "marketingskills social (advises Buffer and scrapers)",
+  "Meta One / Meta Verified purchases"
+ ],
+ "tools": [
+  {
+   "id": "python",
+   "name": "Python 3.10+",
+   "kind": "system",
+   "purpose": "Runs the engine, the checkers, the collectors and the senders.",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "PSF",
+   "install": {},
+   "check": [
+    "{python} --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Shared with every team (installed once by install.py)."
+  },
+  {
+   "id": "smm-core",
+   "name": "Common engine (smm_core)",
+   "kind": "python",
+   "purpose": "Runner, approvals, the Postiz sender, profiles, niche packs (02_Common_Teams/engine).",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management",
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "any": "{python} -m pip install -e {root}/02_Common_Teams/engine"
+   },
+   "check": [
+    "{python} -c \"import smm_core\""
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "Also found without install (src/fb/__init__.py adds the engine to the path)."
+  },
+  {
+   "id": "claude-code",
+   "name": "Claude Code CLI",
+   "kind": "system",
+   "purpose": "Runs every AI agent headless (claude -p --agent fb-...).",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-researcher",
+     "fb-clip-finder",
+     "fb-writer",
+     "fb-community",
+     "fb-analyst",
+     "fb-auditor"
+    ]
+   },
+   "free": false,
+   "licence": "Anthropic",
+   "install": {
+    "any": "npm install -g @anthropic-ai/claude-code"
+   },
+   "check": [
+    "claude --version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Shared with every team."
+  },
+  {
+   "name": "Facebook agents and skills in Claude Code",
+   "kind": "claude-skill",
+   "purpose": "Copies the 7 Facebook agents and 32 skills into .claude/ so `claude --agent fb-manager` finds them.",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "repo",
+   "install": {
+    "any": "{python} -m smm_core.install {team}"
+   },
+   "check": [
+    "{python} -m smm_core.install {team} --check"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [
+    "smm-core"
+   ],
+   "auto_install": true,
+   "notes": "Run again after every git pull. Agent names start with fb- so they never collide with the other teams'.",
+   "id": "fb-agents"
+  },
+  {
+   "id": "ffmpeg",
+   "name": "FFmpeg and ffprobe",
+   "kind": "system",
+   "purpose": "Video facts for the publish spec (Reel 3-90 s and 9:16, story 60 s), cover and card frames from our own video.",
+   "used_by": {
+    "skills": [
+     "fb-19-cover-brief",
+     "fb-21-media-format-check",
+     "fb-22-publishing",
+     "fb-18-image-cards"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-manager",
+     "fb-auditor"
+    ]
+   },
+   "free": true,
+   "licence": "LGPL/GPL",
+   "install": {
+    "macos": "brew install ffmpeg",
+    "linux": "sudo apt-get install -y ffmpeg",
+    "windows": "winget install Gyan.FFmpeg"
+   },
+   "check": [
+    "ffprobe -version"
+   ],
+   "login": null,
+   "priority": "must",
+   "requires": [],
+   "auto_install": true,
+   "notes": "Shared with Instagram and YouTube."
+  },
+  {
+   "id": "faster-whisper",
+   "name": "faster-whisper",
+   "kind": "python",
+   "purpose": "Episode transcripts when the Instagram or YouTube team has not transcribed the episode already.",
+   "used_by": {
+    "skills": [
+     "fb-13-clip-picker",
+     "fb-16-long-video-posts"
+    ],
+    "agents": [
+     "fb-clip-finder",
+     "fb-writer"
+    ]
+   },
+   "free": true,
+   "licence": "MIT",
+   "install": {
+    "any": "{python} -m pip install faster-whisper"
+   },
+   "check": [
+    "{python} -c \"import faster_whisper\""
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "python"
+   ],
+   "auto_install": true,
+   "notes": "tools/transcribe.py copies the other teams' transcript of the same video first (never twice)."
+  },
+  {
+   "name": "Meta developer app (the same as Instagram, D-01) + Business Verification",
+   "kind": "login",
+   "purpose": "One Meta app serves Instagram and the Facebook Page: Facebook Login for Business, the Page permissions, Advanced Access through App Review and Business Verification (weeks: start on day one).",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management",
+     "fb-22-publishing",
+     "fb-24-comment-response",
+     "fb-25-messenger-response",
+     "fb-27-metrics-collector"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free (official developer app)",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe postiz-facebook-app"
+   ],
+   "login": {
+    "steps": [
+     "developers.facebook.com > My Apps: open the app you made for Instagram (or create one: Business type).",
+     "Add the product 'Facebook Login for Business'; redirect URI <Postiz public URL>/integrations/social/facebook.",
+     "Permissions for App Review (Advanced Access): pages_show_list, pages_manage_posts, pages_read_engagement, pages_manage_engagement, pages_read_user_content, read_insights, business_management; for Messenger replies also pages_messaging and pages_manage_metadata.",
+     "Business Verification (Meta Business Suite > Settings > Security Center) and App Review: submit on day one, they take weeks. Switch the app to Live (in Development mode posts are seen only by app roles).",
+     "App ID and Secret go into Postiz's stack.env (setup's hidden prompt: FACEBOOK_APP_ID, FACEBOOK_APP_SECRET); the same keys Instagram uses."
+    ],
+    "link": "https://developers.facebook.com/apps",
+    "secrets": [],
+    "stack_keys": [
+     "FACEBOOK_APP_ID",
+     "FACEBOOK_APP_SECRET"
+    ]
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "notes": "Postiz's Facebook provider uses the same FACEBOOK_APP_ID/SECRET as its Instagram (Facebook Business) provider.",
+   "id": "meta-app-facebook"
+  },
+  {
+   "name": "Facebook Page connected in Postiz",
+   "kind": "login",
+   "platforms": [
+    "facebook"
+   ],
+   "purpose": "The Page channel our sender schedules to (accounts/<a>/postiz.json channels.facebook). Page only: Postiz has no Groups.",
+   "used_by": {
+    "skills": [
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe postiz-channel-facebook"
+   ],
+   "login": {
+    "steps": [
+     "Open Postiz > Add channel > Facebook > sign in with the Page admin's Facebook account and pick the Page.",
+     "Then: python3 05_Facebook/tools/postiz_publish.py --account <a> channels (shows the id)",
+     "Save: python3 05_Facebook/tools/postiz_publish.py --account <a> channels --save facebook=<id>"
+    ],
+    "link": "https://docs.postiz.com/providers/facebook",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [
+    "meta-app-facebook"
+   ],
+   "auto_install": false,
+   "notes": "Channel ids are not secrets.",
+   "id": "postiz-channel-facebook"
+  },
+  {
+   "name": "Facebook Page token for our data tools",
+   "kind": "login",
+   "purpose": "FB_PAGE_ID and a long-lived Page access token (from a long-lived user token: it does not expire) for Insights, comments, Messenger, Collab invites and the Graph API fallback.",
+   "used_by": {
+    "skills": [
+     "fb-24-comment-response",
+     "fb-25-messenger-response",
+     "fb-26-lead-tagging",
+     "fb-27-metrics-collector",
+     "fb-12-collab-partners",
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-analyst",
+     "fb-community"
+    ]
+   },
+   "free": true,
+   "licence": "free (official)",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe fb-page-token"
+   ],
+   "login": {
+    "steps": [
+     "Graph API Explorer (developers.facebook.com/tools/explorer): your app, 'Get User Access Token' with the permissions of meta-app-facebook, then exchange it for a long-lived token (Access Token Tool).",
+     "GET me/accounts with that token: copy your Page's id and its access_token.",
+     "Hidden prompts in your own terminal: python3 01_Main_Manager/setup/set_secret.py --account <a> --set FB_PAGE_ID, then --set FB_PAGE_ACCESS_TOKEN (never in chat).",
+     "Check: python3 05_Facebook/tools/fb_token.py --account <a> --check"
+    ],
+    "link": "https://developers.facebook.com/tools/explorer",
+    "secrets": [
+     "FB_PAGE_ID",
+     "FB_PAGE_ACCESS_TOKEN"
+    ]
+   },
+   "priority": "must",
+   "requires": [
+    "meta-app-facebook"
+   ],
+   "auto_install": false,
+   "notes": "Agents never get it (the runner drops FB_* and *TOKEN* from their environment).",
+   "id": "fb-page-token"
+  },
+  {
+   "name": "Meta App Review for the Page permissions",
+   "kind": "login",
+   "purpose": "Advanced Access to the Page permissions (and pages_messaging for Messenger replies); checked from the token's scopes (debug_token).",
+   "used_by": {
+    "skills": [
+     "fb-24-comment-response",
+     "fb-25-messenger-response",
+     "fb-27-metrics-collector"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-community"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe fb-app-review"
+   ],
+   "login": {
+    "steps": [
+     "App Review > Permissions and Features: request Advanced Access for each permission in meta-app-facebook, with a screencast of the approve-then-send flow.",
+     "Until approved: add the Page admin as an app role (only app roles see API posts while the app is in Development).",
+     "Check: python3 05_Facebook/tools/fb_token.py --account <a> --check lists missing scopes."
+    ],
+    "link": "https://developers.facebook.com/docs/app-review",
+    "secrets": []
+   },
+   "priority": "should",
+   "requires": [
+    "fb-page-token"
+   ],
+   "auto_install": false,
+   "notes": "Research, planning and drafts run before it; only numbers, replies and the fallback sender wait.",
+   "id": "fb-app-review"
+  },
+  {
+   "name": "Drive INPUT folders for Facebook",
+   "kind": "login",
+   "purpose": "INPUT/01_VIDEO (the raw episode, shared) and INPUT/02_EDITED/facebook (the owner's model's Facebook cuts, the full episode, covers and cards; D-21).",
+   "used_by": {
+    "skills": [
+     "fb-13-clip-picker",
+     "fb-19-cover-brief",
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-clip-finder",
+     "fb-writer",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe drive-folders-facebook"
+   ],
+   "login": {
+    "steps": [
+     "In accounts/<a>/facebook/config.json: video_inbox = INPUT/01_VIDEO, edited_inbox = INPUT/02_EDITED/facebook (local synced paths; setup finds them).",
+     "Your model drops the Facebook cuts (and the full episode) into INPUT/02_EDITED/facebook; name a full episode with 'full' in the file name."
+    ],
+    "link": "https://drive.google.com",
+    "secrets": []
+   },
+   "priority": "must",
+   "requires": [],
+   "auto_install": false,
+   "id": "drive-folders-facebook"
+  },
+  {
+   "name": "Instagram 'Share to Facebook' turned off",
+   "kind": "login",
+   "purpose": "Facebook gets only its own native posts with Facebook captions (FD-02): the Instagram auto-share stays off.",
+   "used_by": {
+    "skills": [
+     "fb-09-crosspost-plan",
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "free",
+   "install": {},
+   "check": [
+    "{python} -m smm_core.setup_tools --probe owner-said-ig-autoshare-off"
+   ],
+   "login": {
+    "steps": [
+     "Instagram app > Settings > Accounts Center > Sharing across profiles: turn off automatic sharing of posts and reels to Facebook.",
+     "Setup asks; or tell CUE 'auto-share is off' (question FQ-autoshare)."
+    ],
+    "ask": "Instagram 'Share to Facebook' turned off?",
+    "link": "https://accountscenter.instagram.com/",
+    "secrets": []
+   },
+   "priority": "should",
+   "requires": [],
+   "auto_install": false,
+   "id": "owner-said-ig-autoshare-off"
+  },
+  {
+   "id": "skill-humanizer",
+   "name": "Humanizer skill (humanizer)",
+   "kind": "claude-skill",
+   "purpose": "Takes the AI feel out of text before the owner sees it: captions, scripts, reply drafts; LinkedIn and X posts later.",
+   "used_by": {
+    "skills": [
+     "fb-14-reel-captions",
+     "fb-15-text-posts",
+     "fb-16-long-video-posts",
+     "fb-24-comment-response",
+     "fb-25-messenger-response"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-community",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/blader/humanizer @772ddef)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-humanizer"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-humanizer"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "English prose; Hinglish captions keep the owner's voice (PLAYBOOK) and the host's name tags (D-25). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-marketing",
+   "name": "Marketing skills (ai-seo, seo-audit, copy-editing, content-strategy, copywriting, marketing-psychology)",
+   "kind": "claude-skill",
+   "purpose": "SEO for titles, descriptions and AI answers, copywriting (hooks, captions, cover text), honest persuasion checks, copy editing and content strategy.",
+   "used_by": {
+    "skills": [
+     "fb-04-keyword-search",
+     "fb-08-content-strategy",
+     "fb-10-content-planning",
+     "fb-14-reel-captions",
+     "fb-15-text-posts",
+     "fb-16-long-video-posts",
+     "fb-17-seo-alt-text"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-researcher",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/coreyhaines31/marketingskills @52e78c7)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-marketing"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-marketing"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Free tools only (D-05) even where a skill names a paid one; never a scheduling tool other than Postiz, never a scraper. `social` is not installed (it advises Buffer/Typefully and scrapers); `video`, `competitor-profiling`, `customer-research` are not installed (editing tools, scrapers). marketing-psychology is used to check that a hook is honest, never for fake scarcity or bait. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-ecc-content",
+   "name": "Content skills from Everything Claude Code (content-engine, brand-voice, market-research, article-writing)",
+   "kind": "claude-skill",
+   "purpose": "Turn one episode into platform-native posts without generic AI phrasing, keep the hosts' own voice (profile built from their real posts), source-backed competitor and niche research, and long-form articles.",
+   "used_by": {
+    "skills": [
+     "fb-01-trend-scout",
+     "fb-05-competitor-research",
+     "fb-08-content-strategy",
+     "fb-14-reel-captions",
+     "fb-15-text-posts",
+     "fb-16-long-video-posts"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-researcher",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/affaan-m/everything-claude-code @1ac9ecb, only these 4 folders)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-ecc-content"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-ecc-content"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Text only. The voice profile (brand-voice) is account data: keep it in accounts/<a>/ (git-ignored), never in the repo; use the account's own samples, not the skill's \"Affaan / ECC\" defaults. Never call x-api or crosspost, never pull posts live. The repo's x-api, crosspost and social-publisher skills are not installed: publishing stays Postiz only, after the owner's yes. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-anthropic",
+   "name": "Anthropic skills (skill-creator, frontend-design, canvas-design, theme-factory, pdf, pptx, docx, xlsx)",
+   "kind": "claude-skill",
+   "purpose": "Official skills: build new team skills, design direction for our HTML brand templates and covers, PDF reports, sponsor decks, Word briefs and Excel analytics workbooks.",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management",
+     "fb-18-image-cards",
+     "fb-19-cover-brief"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0 (github.com/anthropics/skills @719bc4d, per-skill LICENSE.txt)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-anthropic"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-anthropic"
+   ],
+   "login": null,
+   "priority": "should",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Agent-written HTML is still never rendered: designs go through brief.json and our renderer. docx/xlsx/pdf/pptx helper scripts (LibreOffice, local only) run in CUE's session, not in agent runs. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-diagram-design",
+   "name": "diagram-design skill",
+   "kind": "claude-skill",
+   "purpose": "Clean diagrams, timelines and charts for Facebook image cards and albums (FB-18).",
+   "used_by": {
+    "skills": [
+     "fb-18-image-cards"
+    ],
+    "agents": [
+     "fb-writer"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/cathrynlavery/diagram-design @987b526)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-diagram-design"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-diagram-design"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Never its report_issue.py or MCP server. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-hyperframes",
+   "name": "HyperFrames skills (hyperframes, hyperframes-cli, hyperframes-registry)",
+   "kind": "claude-skill",
+   "purpose": "How to plan and render covers, title cards and explainer graphics with HyperFrames (pinned at the CLI's tag).",
+   "used_by": {
+    "skills": [
+     "fb-18-image-cards",
+     "fb-19-cover-brief"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "Apache-2.0 (github.com/heygen-com/hyperframes, tag v0.10.80)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-hyperframes"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-hyperframes"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "The writer reads them to plan a brief; only CUE renders (hyperframes-cli). Usage note / feedback answer: always no (telemetry off); `hyperframes add` (unpinned registry fetch) only with the owner's yes. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-motion",
+   "name": "Motion skills (lower-thirds, motion-art-direction, animation-principles)",
+   "kind": "claude-skill",
+   "purpose": "Guest name straps (lower thirds) as transparent overlays and motion direction for graphics.",
+   "used_by": {
+    "skills": [],
+    "agents": []
+   },
+   "free": true,
+   "licence": "MIT (github.com/iart-ai/motion-skills @eaa7341)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-motion"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-motion"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Graphics only, laid over by the owner's own editor (D-21). Remotion-based skills of the same repo are not added (licence). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skills-ootto-text",
+   "name": "Content text skills (cover-thumbnail-brief, linkedin-thought-leadership, x-thread-strategy)",
+   "kind": "claude-skill",
+   "purpose": "Cover text briefs now; LinkedIn posts and X threads for those teams.",
+   "used_by": {
+    "skills": [
+     "fb-19-cover-brief"
+    ],
+    "agents": [
+     "fb-writer"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/Ootto-AI/claude-content-skills @b0331c0)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skills-ootto-text"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skills-ootto-text"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Text skills only; the repo's scraping, downloading, autopilot and DM skills are not installed. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-prompt-master",
+   "name": "Prompt Master skill (prompt-master)",
+   "kind": "claude-skill",
+   "purpose": "Writes a precise, ready-to-paste prompt for a named AI tool: cover and image-card generators for Facebook reels, videos and cards (FB-19), and prompts for new team agents.",
+   "used_by": {
+    "skills": [
+     "fb-19-cover-brief"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-manager"
+    ]
+   },
+   "free": true,
+   "licence": "MIT (github.com/nidhinjs/prompt-master @b9f82f6)",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-prompt-master"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-prompt-master"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [
+    "git"
+   ],
+   "auto_install": true,
+   "notes": "Text only. A cover prompt never asks a tool to change or invent a face (the profile's cover rules win). No keys in prompts. Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  },
+  {
+   "id": "skill-ffmpeg-format",
+   "name": "cm-ffmpeg-format skill (ours)",
+   "kind": "claude-skill",
+   "purpose": "Our own rules for ffmpeg-skill: reformat a finished clip for another platform, never cut (D-21).",
+   "used_by": {
+    "skills": [
+     "fb-21-media-format-check"
+    ],
+    "agents": [
+     "fb-writer",
+     "fb-auditor"
+    ]
+   },
+   "free": true,
+   "licence": "this repo",
+   "install": {
+    "any": "{python} -m smm.skillfinder sync --only skill-ffmpeg-format"
+   },
+   "check": [
+    "{python} -m smm.setup_tools --probe skill-ffmpeg-format"
+   ],
+   "login": null,
+   "priority": "nice",
+   "requires": [],
+   "auto_install": true,
+   "notes": "Lives in 02_Common_Teams/skills/cm-ffmpeg-format (tracked). Pinned in 02_Common_Teams/third_party/skills.lock.json (commit + sha256, licence checked at install); copied to .claude/skills/ (git-ignored) by setup; read-only for agents (D-26)."
+  }
+ ],
+ "jobs": [
+  {
+   "id": "fb-collect",
+   "name": "Facebook numbers collector",
+   "file": "tools/fb_collect.py",
+   "job": "collect-facts",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "data/FB_page.csv, data/FB_posts.csv (D1/D7/D28), data/FB_page_status.json, hive/facts.json",
+   "used_by": {
+    "skills": [
+     "fb-27-metrics-collector",
+     "fb-28-reels-performance",
+     "fb-29-growth-weekly",
+     "fb-30-page-health",
+     "fb-11-timing"
+    ],
+    "agents": [
+     "fb-analyst",
+     "fb-manager",
+     "fb-researcher"
+    ]
+   }
+  },
+  {
+   "id": "numbers",
+   "name": "Analytics numbers blocks",
+   "file": "tools/analytics.py",
+   "job": "runner (before analyst jobs)",
+   "needs": [
+    "smm-core"
+   ],
+   "writes": "the hash-locked numbers block at the top of each analyst report (C-67)",
+   "used_by": {
+    "skills": [
+     "fb-28-reels-performance",
+     "fb-29-growth-weekly",
+     "fb-30-page-health"
+    ],
+    "agents": [
+     "fb-analyst",
+     "fb-manager"
+    ]
+   }
+  },
+  {
+   "id": "postiz-sender",
+   "name": "Postiz Facebook sender",
+   "file": "tools/postiz_publish.py",
+   "job": "publish-due",
+   "needs": [
+    "postiz-channel-facebook"
+   ],
+   "writes": "board/published.csv, board/postiz_log.csv (Python only; the approved version only)",
+   "used_by": {
+    "skills": [
+     "fb-22-publishing",
+     "fb-23-post-check"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-auditor"
+    ]
+   }
+  },
+  {
+   "id": "api-sender",
+   "name": "Graph API fallback sender",
+   "file": "tools/fb_publish_api.py",
+   "job": "api-publish",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "board/fb_api_log.csv, board/published.csv (object ids; only when the profile's sender is api)",
+   "used_by": {
+    "skills": [
+     "fb-22-publishing",
+     "fb-23-post-check"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-auditor"
+    ]
+   }
+  },
+  {
+   "id": "collab-sender",
+   "name": "Collab invites (guest permission only)",
+   "file": "tools/fb_collab.py",
+   "job": "collab-invite",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "board/fb_collab_log.csv; board/fb_collab_permissions.csv (the owner's words only)",
+   "used_by": {
+    "skills": [
+     "fb-12-collab-partners",
+     "fb-22-publishing"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-writer"
+    ]
+   }
+  },
+  {
+   "id": "community-collect",
+   "name": "Comment and Messenger collector",
+   "file": "tools/community_collect.py",
+   "job": "community-collect",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "community/comments_new.csv, dms_new.csv, items_seen.csv",
+   "used_by": {
+    "skills": [
+     "fb-24-comment-response",
+     "fb-25-messenger-response",
+     "fb-26-lead-tagging",
+     "fb-06-audience-questions"
+    ],
+    "agents": [
+     "fb-community"
+    ]
+   }
+  },
+  {
+   "id": "community-send",
+   "name": "Approved reply sender",
+   "file": "tools/community_send.py",
+   "job": "community-send",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "community/sent.csv (ids and status only, never text)",
+   "used_by": {
+    "skills": [
+     "fb-24-comment-response",
+     "fb-25-messenger-response"
+    ],
+    "agents": [
+     "fb-community",
+     "fb-manager"
+    ]
+   }
+  },
+  {
+   "id": "transcribe",
+   "name": "Episode transcripts and shared clip lists",
+   "file": "tools/transcribe.py",
+   "job": "transcribe",
+   "needs": [
+    "faster-whisper"
+   ],
+   "writes": "episodes/<video>/transcript.txt, episodes/<video>/shared_clips_<team>.md",
+   "used_by": {
+    "skills": [
+     "fb-13-clip-picker",
+     "fb-16-long-video-posts",
+     "fb-09-crosspost-plan"
+    ],
+    "agents": [
+     "fb-clip-finder",
+     "fb-writer"
+    ]
+   }
+  },
+  {
+   "id": "cover-frames",
+   "name": "Cover and card frames",
+   "file": "tools/cover_frames.py",
+   "job": "cover-frames",
+   "needs": [
+    "ffmpeg"
+   ],
+   "writes": "media/<video>/frames/*.jpg and media/<video>/INDEX.md (real frames only)",
+   "used_by": {
+    "skills": [
+     "fb-18-image-cards",
+     "fb-19-cover-brief"
+    ],
+    "agents": [
+     "fb-writer"
+    ]
+   }
+  },
+  {
+   "id": "token-check",
+   "name": "Page token check",
+   "file": "tools/fb_token.py",
+   "job": "token-check",
+   "needs": [
+    "fb-page-token"
+   ],
+   "writes": "board/fb_token.json (valid, scopes, missing scopes; never the token)",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management",
+     "fb-30-page-health"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-analyst"
+    ]
+   }
+  },
+  {
+   "id": "checkers",
+   "name": "Read-only checkers (Bash allow-list)",
+   "file": "tools/*_check.py",
+   "job": "runner quality gate",
+   "needs": [],
+   "writes": "PASS/FAIL on stdout only",
+   "used_by": {
+    "skills": [
+     "fb-00-team-management",
+     "fb-07-page-audit",
+     "fb-13-clip-picker",
+     "fb-14-reel-captions",
+     "fb-15-text-posts",
+     "fb-16-long-video-posts",
+     "fb-17-seo-alt-text",
+     "fb-18-image-cards",
+     "fb-20-stories",
+     "fb-21-media-format-check",
+     "fb-24-comment-response",
+     "fb-25-messenger-response"
+    ],
+    "agents": [
+     "fb-manager",
+     "fb-researcher",
+     "fb-clip-finder",
+     "fb-writer",
+     "fb-community",
+     "fb-analyst",
+     "fb-auditor"
+    ]
+   }
+  }
+ ]
+}

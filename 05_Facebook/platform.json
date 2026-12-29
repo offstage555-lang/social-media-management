@@ -1,0 +1,87 @@
+{
+ "id": "facebook",
+ "name": "Facebook",
+ "prefix": "FB",
+ "built": true,
+ "data_dir": "facebook",
+ "python_path": "src",
+ "manager_agent": "fb-manager",
+ "community_agents": [
+  "fb-community"
+ ],
+ "slot_offset_min": 15,
+ "team": {
+  "jobs": "team/jobs.json",
+  "roster": "team/roster.json",
+  "tools": "team/tools.json"
+ },
+ "agents": "agents",
+ "skills": "skills",
+ "tools_dir": "tools",
+ "rules": "rules",
+ "postiz": {
+  "provider": "facebook",
+  "pull_media": false
+ },
+ "hooks": {
+  "jobs": "fb.fb_jobs",
+  "media_spec": "fb.media_spec",
+  "api": "fb.api",
+  "community": "fb.community",
+  "post_check": "fb.post_check",
+  "postiz_settings": "fb.postiz_settings"
+ },
+ "profile_keys": [
+  "platforms.facebook.page_name",
+  "platforms.facebook.page_id",
+  "platforms.facebook.sender",
+  "platforms.facebook.regions",
+  "platforms.facebook.ramp",
+  "platforms.facebook.ramp_start",
+  "platforms.facebook.links_per_month",
+  "platforms.facebook.messenger"
+ ],
+ "coordination": {
+  "report": "one combined CUE report (smm.cue report) with Instagram, YouTube and every other enabled team",
+  "approvals": "one CUE approval list with ONE combined CPK id over every team's day pack (D-32); the owner's one yes is recorded per item in this team's ledger",
+  "shared_inputs": [
+   "INPUT/01_VIDEO (the raw episode, shared)",
+   "INPUT/02_EDITED/facebook (the owner's model's Facebook cuts and covers; D-21)",
+   "the Instagram and YouTube clip lists and transcripts of the same episode (read by tools/transcribe.py)"
+  ],
+  "cross_team": {
+   "instagram": "native Facebook upload of our own clips with a Facebook caption (FD-02); the Instagram 'Share to Facebook' auto-share stays off; never the identical file twice on the Page",
+   "youtube": "one full episode per episode as a native Facebook video plus 60-90 s cuts; the episode link (profile episode_link) only on the 2 big posts a month"
+  },
+  "slots": "jobs at :15/:45 (Instagram :00, YouTube :30) so the shared AI budget (D-07) is not taken at once; posting slots 15 min after the window's even slots (slot_offset_min)"
+ },
+ "protected": [
+  "board/fb_api_log.csv",
+  "board/fb_api_dryrun.csv",
+  "board/fb_collab_log.csv",
+  "board/fb_collab_dryrun.csv",
+  "board/fb_token.json",
+  "board/fb_collab_permissions.csv",
+  "board/fb_collab_sent.csv"
+ ],
+ "no_fetch_domains": [
+  "facebook.com",
+  "www.facebook.com",
+  "*.facebook.com",
+  "m.facebook.com",
+  "fb.com",
+  "fb.watch",
+  "fb.me",
+  "messenger.com",
+  "www.messenger.com",
+  "*.fb.com",
+  "*.fb.watch",
+  "*.messenger.com",
+  "r.jina.ai",
+  "web.archive.org",
+  "archive.org",
+  "*.translate.goog",
+  "archive.ph",
+  "archive.today"
+ ]
+}

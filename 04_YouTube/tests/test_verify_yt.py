@@ -219,8 +219,8 @@ def test_b2_network_failure_retries_with_backoff_then_tells_the_owner(tmp_path, 
     monkeypatch.setattr(api, "_urlopen", g)
     c = api.Client(a.env(), a.ig, NOW)
 
-    def down(*a_, **k):
-        raise api.ApiError("network down", reason="network")
+    def down(*a_, **k):                # V3 H-YT: a failure at the upload START (no session, nothing made) is retried;
+        raise api.ApiError("network down", reason="upload_start")    # a lost answer later in the upload is looked up
     monkeypatch.setattr(c, "insert_video", down)
     uploads.send_due(a.ig, a.env(), None, NOW, client=c)
     assert uploads.upload_state(a.ig, approval.approved(a.ig, "post", NOW)[0]["sha256"], NOW + timedelta(minutes=30))[0] == "wait"

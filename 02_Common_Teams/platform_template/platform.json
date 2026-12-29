@@ -20,5 +20,7 @@
   "pull_media": false
  },
  "hooks": {},
- "profile_keys": []
+ "profile_keys": [],
+ "slot_offset_min": 45,
+ "_slot_offset_note": "minute lane past each hour: IG 0, FB 15, YT 30, LinkedIn 45 (reserved); a new team picks a free lane (V3 B-M3)"
 }

@@ -28,5 +28,18 @@
  "profile_keys": [
   "platforms.instagram.handle",
   "platforms.instagram.account_type"
- ]
+ ],
+ "no_fetch_domains": [
+  "instagram.com",
+  "www.instagram.com",
+  "*.instagram.com",
+  "instagr.am",
+  "threads.net",
+  "www.threads.net",
+  "*.threads.net",
+  "*.cdninstagram.com",
+  "picuki.com",
+  "imginn.com"
+ ],
+ "slot_offset_min": 0
 }

@@ -80,7 +80,7 @@ def test_graph_sends_the_token_in_the_header_with_appsecret_proof_and_flags_rate
         srv.close()
 
 
-def test_graph_retries_5xx_and_posts_json_bodies(local):
+def test_graph_retries_5xx_reads_only_and_posts_json_bodies(local):
     n = {"c": 0}
 
     def h(p, hdr, body):
@@ -88,8 +88,16 @@ def test_graph_retries_5xx_and_posts_json_bodies(local):
         return (502, {"error": {"message": "bad gateway"}}, {}) if n["c"] < 3 else (200, {"id": "r1", "got": json.loads(body or b"{}")}, {})
     srv = Srv(h)
     try:
-        r = graph.call({"IG_ACCESS_TOKEN": "t", "IG_GRAPH_HOST": f"127.0.0.1:{srv.port}"}, "POST", "c1/replies", body={"message": "hi"})
+        env = {"IG_ACCESS_TOKEN": "t", "IG_GRAPH_HOST": f"127.0.0.1:{srv.port}"}
+        r = graph.call(env, "POST", "c1/replies", body={"message": "hi"})
+        assert "error" in r and n["c"] == 1          # VERIFY_FB H1: a POST is never retried blindly (one yes = one reply)
+        r = graph.call(env, "POST", "c1/replies", body={"message": "hi"})
+        assert "error" in r and n["c"] == 2
+        r = graph.call(env, "POST", "c1/replies", body={"message": "hi"})
         assert r["id"] == "r1" and r["got"] == {"message": "hi"} and n["c"] == 3
+        n["c"] = 0
+        r = graph.call(env, "GET", "me")              # a read is still retried on 5xx
+        assert r["id"] == "r1" and n["c"] == 3
     finally:
         srv.close()
 

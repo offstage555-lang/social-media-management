@@ -486,10 +486,11 @@ def test_start_writes_a_16_slot_ist_table_and_dry_run_slots_are_distinct(acc):
     assert not (acc.dir / "postiz.json").exists()
     table = publisher.slot_table(acc.ig)
     assert len(table) == 16 and table[0] == "10:00" and table[-1] == "23:00"
+    assert all(t[3:] in ("00", "07") for t in table)          # V3 B-M3: Instagram's minute lane (:00, a second post :07)
     fileio.append_row(acc.board / "published_dryrun.csv", runner.PUB_FIELDS,
-                      {"time": "x", "path": "a", "sha256": "a" * 64, "mode": "dry-run", "scheduled_at": "2026-12-21T10:52+05:30"})
+                      {"time": "x", "path": "a", "sha256": "a" * 64, "mode": "dry-run", "scheduled_at": f"2026-12-21T{table[1]}+05:30"})
     s = publisher.next_slot(acc.ig, T0, dry=True)
-    assert s.isoformat()[:16] == "2026-12-21T11:44"
+    assert s.isoformat()[:16] == f"2026-12-21T{table[2]}"
 
 
 def test_an_abandoned_rejected_version_leaves_dikkat_after_7_days(acc):

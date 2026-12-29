@@ -19,7 +19,9 @@ part. All paths in the YouTube agents and skills are relative to `04_YouTube/`.
   host prep sheet (record by) and the review. The research's "Missing info" reaches him as questions with ids (`GQ-...`,
   in To do and in `smm.cue approvals`); his answer: `python3 -m smm.cue done --account <a> <GQ-id> "<his words>"` (or
   without an answer to clear it). An answer goes into the guest's owner files and the research and interview script
-  are redone with it (D-33).
+  are redone with it (D-33). Decisions are one exact word (`smm.cue done --account <a> <id> <word>`; anything else
+  records nothing and the question stays open): a held API upload after a lost answer, `YQ-send-...` posted | resend |
+  drop; an API upload that gave up after its tries, `YQ-retry-...` retry | drop.
 - **Logins** (only the owner): Google Cloud project + YouTube OAuth (`python3 04_YouTube/tools/yt_oauth.py --account <a>`
   in his own terminal), the Postiz YouTube channel (`tools/postiz_publish.py --account <a> channels --save youtube=<id>`),
   channel phone verification (1-hour videos), and the YouTube API compliance audit form (start early: weeks).

@@ -16,7 +16,7 @@ import re
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from smm_core import approval, checker, fileio, profile, publisher
+from smm_core import approval, checker, fileio, lost_answer, profile, publisher
 
 from yt import api, post_check
 
@@ -118,12 +118,22 @@ def upload_state(ig: Path, sha: str, now: datetime) -> tuple[str, str]:
     t = fileio.parse_time(last.get("time", "")) or now
     if m in ("queue", "audit_locked"):
         return "done", ""
+    if m == "owner_resend":
+        return "due", "the owner said resend: one more upload of this version"
     if m == "quota_wait":
         return ("due", "quota day changed") if api.quota_day(now) != api.quota_day(t) else ("wait", "quota: " + last.get("note", "")[:100])
-    if m == "sending":
-        return ("stale", "a run stopped during the upload") if now - t >= timedelta(minutes=STALE_SENDING_MIN) else ("wait", "upload in progress")
+    if m == "sending" and now - t < timedelta(minutes=STALE_SENDING_MIN):
+        return "wait", "upload in progress"
+    if m in ("sending", "unsure", "checking"):           # a crash or a lost answer: only looked up (V3 H-YT, lost_answer)
+        due, _, _ = lost_answer.state(rows_, now, "mode")
+        return ("stale", "no clear answer: looking it up on the channel") if due else ("wait", "no clear answer: next lookup later")
+    if m == "held":
+        return "held", "no clear answer and no clear lookup: the owner decides (posted, resend or drop)"
+    if m == "dropped":
+        return "done", "dropped by the owner"
     if m == "failed":
-        n = sum(1 for r in rows_ if r.get("mode") == "failed")
+        since = max((i for i, r in enumerate(rows_) if r.get("mode") == "owner_retry"), default=-1)   # his retry resets
+        n = sum(1 for r in rows_[since + 1:] if r.get("mode") == "failed")
         if n >= MAX_TRIES:
             return "gave_up", f"{n} failed tries: {last.get('note', '')[:100]}"
         if now >= t + timedelta(hours=BACKOFF_H[min(n, len(BACKOFF_H)) - 1]):
@@ -132,10 +142,24 @@ def upload_state(ig: Path, sha: str, now: datetime) -> tuple[str, str]:
     return "due", ""
 
 
+def _key(sha: str) -> str:
+    return lost_answer.post_key(sha)          # the same key as Postiz: switching the sender never resets it (R6-M1)
+
+
 def due_posts(ig: Path, now: datetime) -> list[tuple[dict, Path]]:
     out = []
     for row in approval.approved(ig, "post", now):
         post = Path(ig) / row["path"]
+        rows_ = [r for r in fileio.read_rows(api_log(ig)) if r.get("sha256") == row["sha256"]]
+        led = lost_answer.ledger_state(ig, _key(row["sha256"]))   # V3 R5-M1: the second record, if the log was lost
+        if led in ("sent", "dropped"):
+            continue
+        if led == "unknown" and (not rows_ or rows_[-1].get("mode") not in (*lost_answer.OPEN, "held")):
+            _log_mode(ig, row["path"], row["sha256"], "held", now,
+                      "owner decides: the attempt ledger has an upload with no result in yt_api_log.csv")
+            continue
+        if rows_ and rows_[-1].get("mode") not in lost_answer.OPEN and lost_answer.auto_blocked(rows_, "mode"):
+            continue                                   # V3 R4 hard cap: after a lost answer, never uploaded by itself
         if publisher.already_sent(ig, row["sha256"], row.get("at", "")):
             continue                                   # Postiz has (or had) this version: never a second upload by the API
         if not post.exists() or approval.file_hash(post) != row["sha256"]:
@@ -159,9 +183,14 @@ def upload_problems(ig: Path, now: datetime | None = None) -> list[str]:
             continue
         st, why = upload_state(ig, sha, now)
         first = next((fileio.parse_time(x.get("time", "")) for x in fileio.read_rows(api_log(ig)) if x.get("sha256") == sha), None)
+        if st == "held":
+            out.append(f"YouTube upload of {r.get('path', '')}: Google gave no clear answer and the channel could not confirm it: "
+                       f"check Studio, then answer YQ-send-{sha[:8]} with exactly posted, resend or drop")
+            continue
         if st == "gave_up" or (st == "wait" and first and now - first > timedelta(hours=24)):
             out.append(f"YouTube upload of {r.get('path', '')} still not done ({why or r.get('note', '')[:100]}): check Studio and "
-                       "the YouTube API quota; say 'retry' to try again or upload it in Studio yourself")
+                       + (f"the YouTube API quota, then answer YQ-retry-{sha[:8]} with exactly retry or drop" if st == "gave_up"
+                          else "the YouTube API quota (it is retried by itself)"))
     return out
 
 
@@ -176,6 +205,99 @@ def _find_on_channel(cl, title: str) -> str:
     return ""
 
 
+LOST_DECISIONS = ("posted", "resend", "drop")
+
+
+def _log_mode(ig: Path, rel: str, sha: str, mode: str, now: datetime, note: str = "", vid: str = "") -> None:
+    fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": sha, "video_id": vid,
+                                                "mode": mode, "note": note[:150]})
+
+
+def _resolve_lost(ig: Path, cl, row: dict, post: Path, now: datetime) -> str:
+    """An upload that crashed or lost its answer (V3 H-YT; the smm_core.lost_answer rule): look it up on the channel by
+    its exact title. Found = recorded. A lookup that fails or finds nothing = 'checking' (backoff), then 'held' for the
+    owner (posted, resend or drop). Never uploaded again by itself (V3 R4)."""
+    rows_ = [r for r in fileio.read_rows(api_log(ig)) if r.get("sha256") == row["sha256"]]
+    _, done, first = lost_answer.state(rows_, now, "mode")
+    f0 = post_check.youtube_fields(post.read_text(encoding="utf-8"))
+    rel0 = approval._rel(ig, post)
+    try:
+        vid0, err = _find_on_channel(cl, f0["title"]), ""
+    except (api.ApiError, api.QuotaRefused) as e:
+        vid0, err = "", str(e)
+    if vid0:
+        lost_answer.record(ig, _key(row["sha256"]), "yt-api", "sent", f"found {vid0}", now)
+        _log_mode(ig, rel0, row["sha256"], "queue", now, "found on the channel after a lost answer", vid0)
+        fileio.append_row(board(ig) / "published.csv", PUB_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
+                                                                    "mode": "queue", "scheduled_at": "", "postiz_post_id": f"yt:{vid0}",
+                                                                    "note": "YouTube Data API upload (found after a lost answer)"})
+        _record_video(ig, vid0, rel0, row["sha256"], f0, now)
+        return f"{row['id']}: the upload is on the channel ({vid0}): recorded, not sent again"
+    why = err or "not found on the channel (no proof: a new video can take time to appear; never uploaded again by itself, V3 R4)"
+    st = lost_answer.after_unclear(done)
+    _log_mode(ig, rel0, row["sha256"], st, now, f"unknown, checking: {why}" if st == "checking" else f"owner decides: {why}")
+    if st == "held":
+        return f"{row['id']}: HELD for the owner: no clear answer and no clear lookup ({why[:80]}); never uploaded again by itself"
+    return f"{row['id']}: unknown, checking ({why[:80]}); lookup {done + 1} of {lost_answer.CAP}, never uploaded again meanwhile"
+
+
+def held(ig: Path) -> list[dict]:
+    """API uploads held for the owner after a lost answer: [{"qid", "path", "sha256"}]."""
+    last: dict = {}
+    for r in fileio.read_rows(api_log(ig)):
+        last[r.get("sha256", "")] = r
+    return [{"qid": f"YQ-send-{sha[:8]}", "path": r.get("path", ""), "sha256": sha} for sha, r in last.items()
+            if r.get("mode") == "held" and not lost_answer.decided(ig, _key(sha))]
+
+
+RETRY_DECISIONS = ("retry", "drop")
+
+
+def gave_up(ig: Path, now: datetime | None = None) -> list[dict]:
+    """Approved API uploads that gave up after MAX_TRIES: [{"qid": "YQ-retry-<sha8>", "path", "sha256"}]."""
+    now = now or fileio.utcnow()
+    last: dict = {}
+    for r in fileio.read_rows(api_log(ig)):
+        last[r.get("sha256", "")] = r
+    ok = {a["sha256"] for a in approval.approved(ig, "post", now)}
+    return [{"qid": f"YQ-retry-{sha[:8]}", "path": r.get("path", ""), "sha256": sha} for sha, r in last.items()
+            if sha in ok and upload_state(ig, sha, now)[0] == "gave_up"]
+
+
+def owner_retry(ig: Path, sha: str, word: str, by: str, now: datetime | None = None) -> str:
+    """His exact word for a gave-up upload: retry (the tries start again) or drop (never uploaded by the API)."""
+    now = now or fileio.utcnow()
+    w = (word or "").strip().lower()
+    if w not in RETRY_DECISIONS:
+        raise ValueError(f"answer exactly one of: {' | '.join(RETRY_DECISIONS)}")
+    h = next((x for x in gave_up(ig, now) if x["sha256"] == sha), None)
+    if not h:
+        raise KeyError(sha)
+    _log_mode(ig, h["path"], sha, "owner_retry" if w == "retry" else "dropped", now, f"owner ({by}): {w}")
+    return w
+
+
+def owner_decides(ig: Path, sha: str, word: str, by: str, now: datetime | None = None) -> str:
+    """The owner's exact word for a held upload: posted (on the channel: recorded), resend (one more upload) or drop.
+    Any other text raises ValueError: no decision, it stays held (V3: never free text)."""
+    now = now or fileio.utcnow()
+    w = (word or "").strip().lower()
+    if w not in LOST_DECISIONS:
+        raise ValueError(f"answer exactly one of: {' | '.join(LOST_DECISIONS)}")
+    h = next((x for x in held(ig) if x["sha256"] == sha), None)
+    if not h:
+        raise KeyError(sha)
+    lost_answer.record(ig, _key(sha), "owner", {"resend": "owner_resend", "posted": "owner_posted"}.get(w, "owner_drop"), by, now)
+    if w == "posted":
+        _log_mode(ig, h["path"], sha, "queue", now, f"owner ({by}): it is on the channel")
+        fileio.append_row(board(ig) / "published.csv", PUB_FIELDS, {"time": fileio.ist_stamp(now), "path": h["path"], "sha256": sha,
+                                                                    "mode": "queue", "scheduled_at": "", "postiz_post_id": "yt:",
+                                                                    "note": "owner confirmed after a lost answer"})
+        return "posted"
+    _log_mode(ig, h["path"], sha, "owner_resend" if w == "resend" else "dropped", now, f"owner ({by}): {w}")
+    return "resend" if w == "resend" else "dropped"
+
+
 def send_due(ig: Path, env: dict, niche: str | None, now: datetime | None = None, dry: bool = False, client=None) -> list[str]:
     """Upload every approved, unsent upload through videos.insert. Returns one note per upload."""
     now = now or fileio.utcnow()
@@ -187,31 +309,16 @@ def send_due(ig: Path, env: dict, niche: str | None, now: datetime | None = None
         waits = []
         for row in approval.approved(ig, "post", now):
             st, why = upload_state(ig, row["sha256"], now)
-            if st in ("wait", "gave_up") and not publisher.already_sent(ig, row["sha256"], row.get("at", "")):
+            if st in ("wait", "gave_up", "held") and not publisher.already_sent(ig, row["sha256"], row.get("at", "")):
                 waits.append(f"{row['id']}: {'waiting' if st == 'wait' else 'GAVE UP (owner told)'}: {why}")
         return waits or ["nothing approved to upload"]
     cl = client or (None if dry else api.Client(env, ig, now))
     for row, post in todo:
-        if not dry and upload_state(ig, row["sha256"], now)[0] == "stale":       # crashed mid-upload: is it on the channel?
-            f0 = post_check.youtube_fields(post.read_text(encoding="utf-8"))
-            rel0 = approval._rel(ig, post)
-            try:
-                vid0 = _find_on_channel(cl, f0["title"])
-            except (api.ApiError, api.QuotaRefused) as e:
-                fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
-                                                            "mode": "failed", "note": f"after a crash, channel lookup failed: {e}"[:150]})
-                notes.append(f"{row['id']}: after a crash the channel could not be checked; retried later ({e})")
+        if not dry and upload_state(ig, row["sha256"], now)[0] == "stale":       # a crash or a lost answer: look first
+            note = _resolve_lost(ig, cl, row, post, now)
+            if note:
+                notes.append(note)
                 continue
-            if vid0:
-                fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
-                                                            "video_id": vid0, "mode": "queue", "note": "found on the channel after a crash"})
-                fileio.append_row(board(ig) / "published.csv", PUB_FIELDS, {"time": fileio.ist_stamp(now), "path": rel0, "sha256": row["sha256"],
-                                                                            "mode": "queue", "scheduled_at": "", "postiz_post_id": f"yt:{vid0}",
-                                                                            "note": "YouTube Data API upload (found after a crash)"})
-                _record_video(ig, vid0, rel0, row["sha256"], f0, now)
-                notes.append(f"{row['id']}: the upload interrupted by a crash is on the channel ({vid0}): recorded, not sent again")
-                continue
-            notes.append(f"{row['id']}: the upload interrupted by a crash is not on the channel: uploading again")
         r = publisher.prepare(ig, post, niche, now, check_sent=True, strict_media=not dry, dry=dry, jit=False)
         if not r.ok:
             notes.append(f"{row['id']}: {r.reason}")
@@ -235,21 +342,26 @@ def send_due(ig: Path, env: dict, niche: str | None, now: datetime | None = None
                          f"{', publishAt ' + status['publishAt'] if status.get('publishAt') else ''})")
             continue
         fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "sending"})
+        lost_answer.record(ig, _key(row["sha256"]), "yt-api", "start", rel, now)
         try:
             res = cl.insert_video(video, snippet, status)
         except api.QuotaRefused as e:          # not a try: retried once the Pacific quota day changes (VERIFY_YT B2)
             fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "quota_wait",
                                                         "note": str(e)[:150]})
+            lost_answer.record(ig, _key(row["sha256"]), "yt-api", "refused", "quota (local ledger)", now)
             notes.append(f"NEED QUOTA: {e}")
             break
         except api.ApiError as e:
-            fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "mode": "failed",
-                                                        "note": str(e)[:150]})
-            notes.append(f"{row['id']}: {e}")
+            lost = e.reason != "upload_start" and (e.reason == "network" or int(e.code or 0) >= 500 or int(e.code or 0) == 0)
+            lost_answer.record(ig, _key(row["sha256"]), "yt-api", "lost" if lost else "refused", str(e)[:100], now)
+            fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"],
+                                                        "mode": "unsure" if lost else "failed", "note": str(e)[:150]})
+            notes.append(f"{row['id']}: {e}" + (" (no clear answer: looked up on the channel before any new try)" if lost else ""))
             if e.reason in ("token_expired", "network", "quotaExceeded", "uploadLimitExceeded"):
                 break
             continue
         vid = res.get("id", "")
+        lost_answer.record(ig, _key(row["sha256"]), "yt-api", "sent", vid, now)
         mode = "audit_locked" if res.get("audit_locked") else "queue"
         fileio.append_row(api_log(ig), LOG_FIELDS, {"time": fileio.ist_stamp(now), "path": rel, "sha256": row["sha256"], "video_id": vid,
                                                     "privacy": (res.get("status") or {}).get("privacyStatus", ""),
@@ -336,7 +448,7 @@ def match_postiz_uploads(ig: Path, now: datetime | None = None) -> int:
 
 
 def extras_todo(ig: Path) -> list[tuple[dict, str]]:
-    done = {(r["video_id"], r["step"]) for r in fileio.read_rows(board(ig) / "yt_extras.csv") if r.get("status") in ("done", "skipped")}
+    done = {(r["video_id"], r["step"]) for r in fileio.read_rows(board(ig) / "yt_extras.csv") if r.get("status") in ("done", "skipped", "held")}
     tries: dict = {}
     for r in fileio.read_rows(board(ig) / "yt_extras.csv"):
         if r.get("status") == "failed":
@@ -362,9 +474,44 @@ def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox:
     prof = profile.current()
     synced = False
     notes = []
+    unsure = _unsure_extras(ig)
     for v, step in todo:
         vid = v["video_id"]
         try:
+            if (vid, step) in unsure:               # an earlier insert got no clear answer: look before inserting again
+                due, done_n, _ = lost_answer.state(_extra_rows(ig, vid, step), now)
+                if not due:
+                    continue
+                pid0 = playlist_id(v["playlist"], prof, ig) if step == "playlist" else ""
+                try:
+                    there = (step == "captions" and cl.has_caption(vid)) or (step == "playlist" and bool(pid0) and cl.in_playlist(pid0, vid))
+                    clear = step == "captions" or bool(pid0)
+                except api.QuotaRefused:
+                    raise
+                except api.ApiError as e:
+                    there, clear, err = False, False, str(e)
+                else:
+                    err = "" if clear else "playlist id unknown"
+                if there:
+                    lost_answer.record(ig, f"yt-extra:{vid}:{step}", "yt-api", "sent", "found", now)
+                    _extra(ig, vid, v["path"], v["sha256"], step, "done", now, "found after a lost answer: not inserted again")
+                    notes.append(f"{vid}: {step} already there (an earlier answer was lost)")
+                    continue
+                if clear:                           # V3 R5-M2: a clean, empty lookup is no proof either
+                    clear, err = False, "not found (no proof: never inserted again by itself)"
+                if not clear:
+                    st = lost_answer.after_unclear(done_n)
+                    _extra(ig, vid, v["path"], v["sha256"], step, st, now, f"lookup unclear after a lost answer: {err}")
+                    if st == "held":
+                        _owner_step(ig, vid + "-" + step, v["title"], [f"check the video's {step} in Studio: an insert got no clear answer and could not be confirmed; add it by hand only if it is missing"], now)
+                    notes.append(f"{vid}: {step} unknown ({err[:60]}): {'held for the owner' if st == 'held' else 'checked again later'}; never inserted blindly")
+                    continue
+            xk = f"yt-extra:{vid}:{step}"
+            if not lost_answer.may_send(ig, xk):            # V3 R5: an insert with no known result: never again by itself
+                if lost_answer.ledger_state(ig, xk) == "unknown":
+                    _extra(ig, vid, v["path"], v["sha256"], step, "held", now, "owner decides: the attempt ledger has an insert with no result")
+                    _owner_step(ig, vid + "-" + step, v["title"], [f"check the video's {step} in Studio: an insert got no clear answer; add it by hand only if it is missing"], now)
+                continue
             if step == "captions":
                 cap = Path(inbox) / v["captions"]
                 if not checker.safe_name(v["captions"]) or not cap.is_file() or cap.is_symlink():
@@ -374,6 +521,7 @@ def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox:
                 if not _caption_approved(ig, v, cap):
                     _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "caption file not part of the owner's yes")
                     continue
+                lost_answer.record(ig, xk, "yt-api", "start", step, now)
                 cl.insert_caption(vid, cap, _lang() or "en", name="")
             else:
                 pid = playlist_id(v["playlist"], prof, ig)
@@ -385,18 +533,37 @@ def extras(ig: Path, env: dict, now: datetime | None = None, client=None, inbox:
                     _extra(ig, vid, v["path"], v["sha256"], step, "skipped", now, "playlist id unknown (not on the channel and not in profile platforms.youtube.playlists)")
                     _owner_step(ig, vid + "-pl", v["title"], [f"add the video to the playlist '{v['playlist']}' in Studio"], now)
                     continue
+                lost_answer.record(ig, xk, "yt-api", "start", step, now)
                 cl.add_to_playlist(pid, vid)
+            lost_answer.record(ig, xk, "yt-api", "sent", "", now)
             _extra(ig, vid, v["path"], v["sha256"], step, "done", now)
             notes.append(f"{vid}: {step} done")
         except api.QuotaRefused as e:
             notes.append(f"NEED QUOTA: {e}")
             break
         except api.ApiError as e:
-            _extra(ig, vid, v["path"], v["sha256"], step, "failed", now, str(e))
+            lost = e.reason == "network" or int(e.code or 0) >= 500       # may have been done: unsure, looked up first
+            if lost_answer.ledger_state(ig, f"yt-extra:{vid}:{step}") == "unknown":
+                lost_answer.record(ig, f"yt-extra:{vid}:{step}", "yt-api", "lost" if lost else "refused", str(e)[:100], now)
+            _extra(ig, vid, v["path"], v["sha256"], step, "unsure" if lost else "failed", now, str(e))
             notes.append(f"{vid}: {step} failed: {e}")
             if e.reason in ("token_expired", "network"):
                 break
     return notes
+
+
+def _unsure_extras(ig: Path) -> set:
+    """(video id, step) whose last insert may have been done although the answer was lost (status unsure: network or
+    HTTP 5xx; checking: a lookup since then failed). Older logs: a 'failed' row whose note says network or 5xx."""
+    last: dict = {}
+    for r in fileio.read_rows(board(ig) / "yt_extras.csv"):
+        last[(r.get("video_id", ""), r.get("step", ""))] = r
+    return {k for k, r in last.items() if r.get("status") in ("unsure", "checking")
+            or (r.get("status") == "failed" and re.search(r"network|HTTP 5\d\d", r.get("note", "") or ""))}
+
+
+def _extra_rows(ig: Path, vid: str, step: str) -> list[dict]:
+    return [r for r in fileio.read_rows(board(ig) / "yt_extras.csv") if r.get("video_id") == vid and r.get("step") == step]
 
 
 def _caption_approved(ig: Path, v: dict, cap: Path) -> bool:

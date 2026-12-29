@@ -27,7 +27,8 @@ from smm_core import fileio
 SECRET_ENV = ["IG_USER_ID", "IG_ACCESS_TOKEN", "IG_GRAPH_HOST", "IG_API_VERSION", "FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET",
               "POSTIZ_API_URL", "POSTIZ_API_KEY", "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN", "OUTPUT_WEBHOOK_URL",
               "OUTPUT_WEBHOOK_TOKEN", "YOUTUBE_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "SMM_RCLONE_REMOTE",
-              "YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN"]          # YouTube team (D-28): owner OAuth for collector/API sender
+              "YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN",          # YouTube team (D-28): owner OAuth for collector/API sender
+              "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN", "FB_GRAPH_HOST", "FB_API_VERSION"]    # Facebook team (D-34): the Page token
 
 
 def _su(acc_dir, pid: str | None = None) -> Path:

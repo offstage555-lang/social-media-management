@@ -322,6 +322,8 @@ PROBES = {
     "drive-folders-youtube": _guest_folders,
     "postiz-youtube-app": _stack_has("YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET"),
     "postiz-facebook-app": _stack_has("FACEBOOK_APP_ID", "FACEBOOK_APP_SECRET"),
+    "fb-page-token": lambda c: _has(c, "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN"),
+    "fb-app-review": _tool_ok("tools/fb_token.py", "--check", "--scopes"),   # V3 C-12: done only when no scope is missing
     "postiz-linkedin-app": _stack_has("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"),
     "input-sheet": lambda c: _has(c, "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN"),
     "youtube-api": lambda c: _has(c, "YOUTUBE_API_KEY"),
@@ -329,10 +331,23 @@ PROBES = {
 }
 
 
+def _platform_folders(ctx: Ctx) -> bool:
+    """A team's video and edited inboxes (INPUT/01_VIDEO, INPUT/02_EDITED/<platform>) exist."""
+    c = ctx.cfg()
+    return all(c.get(k) and Path(c[k]).is_dir() for k in ("video_inbox", "edited_inbox"))
+
+
 def probe_fn(pid: str):
-    """A fixed probe, or one for a pinned third-party CLI / skill group of 02_Common_Teams/third_party/skills.lock.json (D-26)."""
+    """A fixed probe, a generic one (postiz-channel-<platform>, drive-folders-<platform>, owner-said-<config key>), or one
+    for a pinned third-party CLI / skill group of 02_Common_Teams/third_party/skills.lock.json (D-26)."""
     if pid in PROBES:
         return PROBES[pid]
+    if pid.startswith("postiz-channel-"):
+        return lambda c: _postiz_channel(c, pid[len("postiz-channel-"):])
+    if pid.startswith("drive-folders-"):
+        return _platform_folders
+    if pid.startswith("owner-said-"):
+        return _owner_said(pid[len("owner-said-"):].replace("-", "_"))
     from smm_core import skillfinder
     try:
         lk = skillfinder.load_lock()
@@ -536,13 +551,17 @@ def login_one(ctx: Ctx, t: dict) -> None:
     if t["id"] == "youtube-verified":
         if ctx.ask("  Channel phone-verified (youtube.com/verify)? [y/N] ").strip().lower() in ("y", "yes", "haan", "ha"):
             ctx.save_cfg({"channel_verified": True})
-    if t["id"] in ("drive-folders", "drive-folders-youtube"):
+    if t["id"].startswith("owner-said-") and (t.get("login") or {}).get("ask"):
+        if ctx.ask(f"  {t['login']['ask']} [y/N] ").strip().lower() in ("y", "yes", "haan", "ha"):
+            ctx.save_cfg({t["id"][len("owner-said-"):].replace("-", "_"): True})
+    if t["id"] in ("drive-folders", "drive-folders-youtube") or t["id"].startswith("drive-folders-"):
         found = find_drive_inputs(ctx)
         if found:
             ctx.out("  Mile: " + "; ".join(f"{k} = {v}" for k, v in found.items()))
             if ctx.ask(M("setup_tools.1768d1a9")).strip().lower() in ("", "y", "yes", "haan", "ha"):
                 ctx.save_cfg(found)
-        for k in ("video_inbox", "edited_inbox", "photo_inbox") if t["id"] == "drive-folders" else ("video_inbox", "edited_inbox", "guest_inbox"):
+        keys = {"drive-folders": ("video_inbox", "edited_inbox", "photo_inbox"), "drive-folders-youtube": ("video_inbox", "edited_inbox", "guest_inbox")}
+        for k in keys.get(t["id"], ("video_inbox", "edited_inbox")):
             if not ctx.cfg().get(k):
                 v = ctx.ask(M("setup_tools.28dee6db", p0=k)).strip()
                 if v and Path(os.path.expanduser(v)).is_dir():
@@ -567,7 +586,7 @@ def login_one(ctx: Ctx, t: dict) -> None:
                 stack_cmd(ctx, "set-provider", k)
         if all(_stack_env().get(k) for k in keys):
             stack_cmd(ctx, "up")
-    if t["id"] in ("postiz-channel-instagram", "postiz-channel-youtube") and ctx.env().get("POSTIZ_API_KEY"):
+    if t["id"].startswith("postiz-channel-") and ctx.env().get("POSTIZ_API_KEY"):
         ok, note = VERIFY["postiz"](ctx)
         ctx.out("  " + note)
         v = ctx.ask(M("setup_tools.1edf0041")).strip()

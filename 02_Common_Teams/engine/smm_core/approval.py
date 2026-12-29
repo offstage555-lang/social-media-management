@@ -503,18 +503,19 @@ def sent_media(ig: Path, except_sha: str = "") -> dict[str, str]:
     """{'name:sha256' of the main media: post path} of every version that is (or may be) in Postiz or live
     (board/published.csv, latest row per version: queue, published or sending), from the media hashes of its yes.
     One video goes out once (E2E 29 Dec 2026: a rewrite next to an approved version must never be a second upload)."""
-    live = ("queue", "published", "sending", "audit_locked")
+    from smm_core import modes                     # one shared answer for every sender and check (V3 R7-2)
     out = {}
     yes_media = {r["sha256"]: r.get("media_sha256", "") for r in rows(ig) if r.get("decision") == "yes" and r.get("kind") == "post"}
     # every sender's own log: the runner's published.csv, the direct postiz_publish.py send (postiz_log.csv, VERIFY_YT B1)
     # and the YouTube API sender (yt_api_log.csv); latest row per version in each
-    for name in ("published.csv", "postiz_log.csv", "yt_api_log.csv"):
+    names = ["published.csv", "postiz_log.csv"] + sorted(f.name for f in (Path(ig) / "board").glob("*_api_log.csv"))   # yt_, fb_ (D-29, FD-07)
+    for name in names:
         last: dict[str, dict] = {}
         for r in fileio.read_rows(Path(ig) / "board" / name):
             last[r.get("sha256", "")] = r
         for sha, r in last.items():
             path = r.get("path") or r.get("file") or ""
-            if sha == except_sha or r.get("mode") not in live or not path:
+            if sha == except_sha or not modes.taken(r) or not path:
                 continue
             if "/pack/" in path:
                 path = "pack/" + path.split("/pack/", 1)[1]

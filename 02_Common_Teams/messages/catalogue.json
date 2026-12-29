@@ -706,5 +706,121 @@
  "sleep_guard.held": {
   "en": "the PC is not kept awake through this slot (D-31): handed to Postiz just in time (the last tick before it)",
   "hinglish": "is slot tak PC jaga nahi rakha ja raha (D-31): post just in time Postiz mein jayega (slot se pehle wale aakhri tick par)"
+ },
+ "fb_jobs.token": {
+  "en": "Facebook Page token expired or refused: make a new Page token (INSTALL_GUIDE, Facebook) and run python3 01_Main_Manager/setup/set_secret.py --account <a> --set FB_PAGE_ACCESS_TOKEN in your terminal",
+  "hinglish": "Facebook Page token khatam / refuse: naya Page token banao (INSTALL_GUIDE, Facebook) aur apne terminal mein python3 01_Main_Manager/setup/set_secret.py --account <a> --set FB_PAGE_ACCESS_TOKEN chalao"
+ },
+ "fb_jobs.token_need": {
+  "en": "No Facebook Page token: FB_PAGE_ID and FB_PAGE_ACCESS_TOKEN in your terminal with python3 01_Main_Manager/setup/set_secret.py --account <a> (the same Meta app as Instagram; App Review list in INSTALL_GUIDE, Facebook)",
+  "hinglish": "Facebook Page token nahi hai: apne terminal mein python3 01_Main_Manager/setup/set_secret.py --account <a> se FB_PAGE_ID aur FB_PAGE_ACCESS_TOKEN daalo (wahi Meta app jo Instagram ka hai; App Review list INSTALL_GUIDE Facebook mein)"
+ },
+ "fb_jobs.data": {
+  "en": "No Facebook numbers yet: first the Page token, then collect-facts",
+  "hinglish": "Facebook numbers abhi nahi aaye: pehle Page token, phir collect-facts"
+ },
+ "fb_jobs.autoshare": {
+  "en": "Instagram: turn off 'Share to Facebook' (Instagram > Settings > Accounts Center > Sharing across profiles), so Facebook gets only its own native posts (FD-02); then tell CUE: python3 -m smm.cue done --account {p1} {p0} yes",
+  "hinglish": "Instagram mein 'Share to Facebook' band karo (Settings > Accounts Center > Sharing across profiles), taaki Facebook par sirf apne native posts jaayein (FD-02); phir CUE ko batao: python3 -m smm.cue done --account {p1} {p0} yes"
+ },
+ "fb_jobs.autoshare_text": {
+  "en": "Is Instagram's 'Share to Facebook' auto-share turned off? Answer exactly yes (it is off) or no.",
+  "hinglish": "Instagram ka 'Share to Facebook' auto-share band hai? Sirf yes (band hai) ya no likho."
+ },
+ "fb_jobs.autoshare_done": {
+  "en": "{p0}: noted, Instagram auto-share is off",
+  "hinglish": "{p0}: note kiya, Instagram auto-share band hai"
+ },
+ "fb_jobs.autoshare_not": {
+  "en": "{p0}: noted, auto-share is still on: the question stays until it is off",
+  "hinglish": "{p0}: note kiya, auto-share abhi on hai: sawaal tab tak rahega"
+ },
+ "fb_jobs.collab_q": {
+  "en": "Collab invite to {p1}'s Page {p2}: did {p1} agree? Answer exactly: python3 -m smm.cue done --account {p3} {p0} yes  (or: no). Anything else is no decision.",
+  "hinglish": "{p1} ke Page {p2} ko Collab invite: kya {p1} ne haan kaha? Sirf yeh likho: python3 -m smm.cue done --account {p3} {p0} yes  (ya: no). Kuch aur likha to faisla nahi mana jayega."
+ },
+ "fb_jobs.collab_text": {
+  "en": "Did {p0} agree to a Facebook Collab invite to their Page {p1}? Answer exactly yes or no (FC-10).",
+  "hinglish": "Kya {p0} ne apne Page {p1} par Facebook Collab invite ke liye haan kaha? Sirf yes ya no likho (FC-10)."
+ },
+ "fb_jobs.collab_granted": {
+  "en": "{p0}: recorded: {p1} agreed; the Collab invite to Page {p2} goes out after the post is live",
+  "hinglish": "{p0}: record kiya: {p1} ne haan kaha; post live hone ke baad Page {p2} ko Collab invite jayega"
+ },
+ "fb_jobs.collab_declined": {
+  "en": "{p0}: recorded: no Collab invite to {p1}'s Page {p2}",
+  "hinglish": "{p0}: record kiya: {p1} ke Page {p2} ko Collab invite nahi jayega"
+ },
+ "fb_jobs.collab_stuck": {
+  "en": "Facebook Collab: {p0}",
+  "hinglish": "Facebook Collab: {p0}"
+ },
+ "fb_jobs.api_stuck": {
+  "en": "Facebook (Graph API sender): {p0}",
+  "hinglish": "Facebook (Graph API sender): {p0}"
+ },
+ "fb_jobs.scopes": {
+  "en": "Facebook Page token is missing permissions: {p0} (Meta App Review, INSTALL_GUIDE Facebook)",
+  "hinglish": "Facebook Page token mein permissions kam hain: {p0} (Meta App Review, INSTALL_GUIDE Facebook)"
+ },
+ "fb_jobs.send_held_text": {
+  "en": "Facebook gave no clear answer when we sent {p0} ({p1}) and we could not confirm it. Look at the Page, then answer exactly one word: posted (it is there), resend (send it once more) or drop.",
+  "hinglish": "{p0} ({p1}) bhejte waqt Facebook ne saaf jawab nahi diya aur hum confirm nahi kar paaye. Page dekho, phir sirf ek shabd likho: posted (post hai), resend (ek baar aur bhejo) ya drop."
+ },
+ "fb_jobs.send_decided": {
+  "en": "{p0}: recorded: {p1} ({p2})",
+  "hinglish": "{p0}: record kiya: {p1} ({p2})"
+ },
+ "questions.choose": {
+  "en": "{p0}: no decision recorded. Answer with exactly one word: {p1} (python3 -m smm.cue done --account <a> {p0} <word>). The question stays open.",
+  "hinglish": "{p0}: koi faisla record nahi hua. Sirf ek shabd likho: {p1} (python3 -m smm.cue done --account <a> {p0} <shabd>). Sawaal khula rahega."
+ },
+ "yt_jobs.send_held_text": {
+  "en": "Google gave no clear answer when we uploaded {p0} and we could not find it on the channel. Check YouTube Studio, then answer exactly one word: posted (it is there), resend (upload it once more) or drop.",
+  "hinglish": "{p0} upload karte waqt Google ne saaf jawab nahi diya aur channel par nahi mila. YouTube Studio dekho, phir sirf ek shabd likho: posted (video hai), resend (ek baar aur upload) ya drop."
+ },
+ "yt_jobs.send_decided": {
+  "en": "{p0}: recorded: {p1} ({p2})",
+  "hinglish": "{p0}: record kiya: {p1} ({p2})"
+ },
+ "runner.missed_budget": {
+  "en": "{p0}: skipped this time: due since {p1}, but {p2} before its window passed (it runs at its next slot)",
+  "hinglish": "{p0}: is baar chhoot gaya: {p1} se due tha, par window khatam hone se pehle {p2} (agle slot par chalega)"
+ },
+ "yt_jobs.retry_text": {
+  "en": "The YouTube upload of {p0} failed {p1} times ({p2}). Check Studio and the YouTube API quota, then answer exactly one word: retry (try the upload again) or drop (you upload it in Studio yourself, or not at all).",
+  "hinglish": "{p0} ka YouTube upload {p1} baar fail hua ({p2}). Studio aur YouTube API quota dekho, phir sirf ek shabd likho: retry (upload phir try karo) ya drop (Studio mein khud upload karoge, ya nahi)."
+ },
+ "runner.missed_day_cap": {
+  "en": "the day's AI runs ran out",
+  "hinglish": "din ke AI runs khatam ho gaye"
+ },
+ "runner.missed_held_for_timed": {
+  "en": "the runs left were kept for timed jobs later today (this or another team)",
+  "hinglish": "bache runs aaj ke baad wale timed jobs (is ya doosri team) ke liye rakhe gaye the"
+ },
+ "runner.missed_hour_cap": {
+  "en": "each hour's {p0} AI runs went to jobs due first",
+  "hinglish": "har ghante ke {p0} AI runs pehle due jobs ko mile"
+ },
+ "questions.postiz_held": {
+  "en": "Postiz gave no clear answer when we handed it {p0}, and it does not show the post. Look in Postiz and on the platform, then answer exactly one word: posted (it is there), resend (send it once more) or drop.",
+  "hinglish": "{p0} Postiz ko dete waqt saaf jawab nahi mila, aur Postiz mein post nahi dikh raha. Postiz aur platform dekho, phir sirf ek shabd likho: posted (post hai), resend (ek baar aur bhejo) ya drop."
+ },
+ "questions.postiz_decided": {
+  "en": "{p0}: recorded: {p1} ({p2})",
+  "hinglish": "{p0}: record kiya: {p1} ({p2})"
+ },
+ "cue.prot_no_budget": {
+  "en": "{p0} {p1} ({p2}) could not finish today: its run failed or none was left, and the day's AI runs are used up. It runs at the first tick of {p3} (about 00:05) and is shown as late from today.",
+  "hinglish": "{p0} {p1} ({p2}) aaj poora nahi hua: run fail hua ya bacha nahi, aur din ke AI runs khatam. {p3} ke pehle tick (lagbhag 00:05) par chalega aur aaj se late dikhega."
+ },
+ "cue.prot_waiting": {
+  "en": "{p0} {p1} ({p2}) has not finished yet today (it failed or is waiting for a free run); it gets the next free run today.",
+  "hinglish": "{p0} {p1} ({p2}) aaj abhi poora nahi hua (fail hua ya free run ka intezaar); aaj ka agla free run isi ko milega."
+ },
+ "cue.prot_late": {
+  "en": "{p0} {p1}: late from {p2} (it ran today at {p3}, after yesterday's run failed or had no run left).",
+  "hinglish": "{p0} {p1}: {p2} se late (aaj {p3} par chala, kal ka run fail hua ya bacha nahi tha)."
  }
 }

@@ -65,7 +65,7 @@ def test_a_hanging_team_does_not_stop_the_other(tmp_path, monkeypatch, capsys):
         return R("OK   x\n")
     monkeypatch.setattr(cue, "_run", fake)
     assert cue.tick("a") == 1
-    assert ran == ["instagram", "youtube"] and "[Instagram] tick FAILED: TimeoutExpired" in capsys.readouterr().out
+    assert sorted(ran) == ["instagram", "youtube"] and "[Instagram] tick FAILED: TimeoutExpired" in capsys.readouterr().out   # order rotates hourly
 
 
 def test_cloud_knows_the_youtube_secrets_and_each_teams_update_note(tmp_path, monkeypatch):

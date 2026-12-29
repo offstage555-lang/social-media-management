@@ -3,7 +3,8 @@
 - The token goes in the Authorization header, never in the URL (proxy and server logs); appsecret_proof is added when
   FACEBOOK_APP_SECRET is set (apps with "Require App Secret" on).
 - POST bodies are JSON (a reply's text is never in a query string).
-- Retries: network errors, timeouts and HTTP 5xx are retried twice with jittered backoff.
+- Retries: a GET is retried twice (network errors, timeouts, HTTP 5xx) with jittered backoff. A POST is never retried
+  blindly (VERIFY_FB H1, the same bug on Instagram): the answer may be lost after Meta did it; callers look it up first.
 - Rate limits: Graph error codes 4, 17, 32, 613 and HTTP 429 come back with "rate_limited": True (callers stop the run
   and keep their state); the X-App-Usage / X-Business-Use-Case-Usage headers are read after every call and
   `usage_high()` says when any counter passed 90 % (callers slow down before Meta blocks them).
@@ -81,8 +82,10 @@ def _sleep(attempt: int) -> None:
 
 
 def call(env: dict, method: str, path: str, params: dict | None = None, body: dict | None = None,
-         retries: int = 2, timeout: int = 30, token_in_query: bool = False) -> dict:
+         retries: int | None = None, timeout: int = 30, token_in_query: bool = False) -> dict:
     """One Graph call. Returns the JSON answer, or {"error": "...", "code": n, "http": n, "rate_limited": bool}."""
+    if retries is None:
+        retries = 2 if method == "GET" else 0
     tok = env.get("IG_ACCESS_TOKEN", "")
     if offline():
         return {"error": "offline: SMM_OFFLINE=1 (dry run, no network)", "offline": True}
@@ -114,7 +117,8 @@ def call(env: dict, method: str, path: str, params: dict | None = None, body: di
                 attempt += 1
                 _sleep(attempt)
                 continue
-            out = {"error": f"HTTP {e.code} code {code} {msg}".strip(), "http": e.code, "code": code, "rate_limited": rate}
+            out = {"error": f"HTTP {e.code} code {code} {msg}".strip(), "http": e.code, "code": code, "rate_limited": rate,
+                   "transient": bool(err.get("is_transient")) or code in (1, 2) or err.get("error_subcode") == 99}   # V3 M2
         except (urllib.error.URLError, TimeoutError, OSError, ValueError) as e:
             if attempt < retries:
                 attempt += 1

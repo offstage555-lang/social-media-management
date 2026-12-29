@@ -172,6 +172,52 @@
        "type": "integer"
       }
      }
+    },
+    "facebook": {
+     "type": "object",
+     "properties": {
+      "enabled": {
+       "type": "boolean"
+      },
+      "page_name": {
+       "type": "string"
+      },
+      "page_id": {
+       "type": "string",
+       "pattern": "^(\\d{5,25})?$"
+      },
+      "sender": {
+       "enum": [
+        "postiz",
+        "api"
+       ]
+      },
+      "regions": {
+       "type": "array",
+       "items": {
+        "type": "string"
+       }
+      },
+      "ramp": {
+       "enum": [
+        "on",
+        "off"
+       ]
+      },
+      "ramp_start": {
+       "type": "string"
+      },
+      "links_per_month": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "messenger": {
+       "enum": [
+        "on",
+        "off"
+       ]
+      }
+     }
     }
    }
   },
@@ -233,7 +279,14 @@
    },
    "facebook": {
     "enabled": false,
-    "page_name": ""
+    "page_name": "",
+    "page_id": "",
+    "sender": "postiz",
+    "regions": [],
+    "ramp": "on",
+    "ramp_start": "",
+    "links_per_month": 2,
+    "messenger": "on"
    },
    "linkedin": {
     "enabled": false,

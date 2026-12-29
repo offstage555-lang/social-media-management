@@ -134,13 +134,32 @@ def guest_questions(acc, now: datetime | None = None) -> list[str]:
 def owner_questions(acc, now: datetime | None = None) -> list[dict]:
     """The engine hook for CUE (smm_core.questions): this team's open owner questions [{id, text, about}]."""
     today = (now or fileio.utcnow()).astimezone(profile.TZ).date().isoformat()
-    return [{"id": q["id"], "text": q["question"], "about": f"guest {q['slug']} (research {q['research']})"}
-            for q in guest.open_questions(acc.ig, today)]
+    out = [{"id": q["id"], "text": q["question"], "about": f"guest {q['slug']} (research {q['research']})"}
+           for q in guest.open_questions(acc.ig, today)]
+    out += [{"id": h["qid"], "text": M("yt_jobs.send_held_text", p0=h["path"]), "about": f"YouTube upload ({h['path']})",
+             "choices": list(uploads.LOST_DECISIONS)} for h in uploads.held(acc.ig)]      # V3 H-YT: exact words only
+    out += [{"id": h["qid"], "text": M("yt_jobs.retry_text", p0=h["path"], p1=uploads.MAX_TRIES, p2="API upload refused"),
+             "about": f"YouTube upload ({h['path']})", "choices": list(uploads.RETRY_DECISIONS)} for h in uploads.gave_up(acc.ig, now)]
+    return out
 
 
 def answer_question(acc, qid: str, text: str = "", by: str = "owner-chat", now: datetime | None = None) -> str:
     """The engine hook: record the owner's answer (or clear the question). Raises KeyError for an id this team does not
     know. An answer reruns the guest research and then the interview script (owner files changed)."""
+    if os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN"):
+        raise PermissionError("an agent run cannot answer the owner's questions")      # V3 R4-L2
+    if qid.strip().startswith("YQ-retry-"):
+        h = next((x for x in uploads.gave_up(acc.ig, now) if x["qid"] == qid.strip()), None)
+        if h is None:
+            raise KeyError(qid)
+        what = uploads.owner_retry(acc.ig, h["sha256"], text, by, now)
+        return M("yt_jobs.send_decided", p0=qid, p1=what, p2=h["path"])
+    if qid.strip().startswith("YQ-send-"):
+        h = next((x for x in uploads.held(acc.ig) if x["qid"] == qid.strip()), None)
+        if h is None:
+            raise KeyError(qid)
+        what = uploads.owner_decides(acc.ig, h["sha256"], text, by, now)       # ValueError unless exactly one word
+        return M("yt_jobs.send_decided", p0=qid, p1=what, p2=h["path"])
     row = guest.answer(acc.ig, qid, text, by, now)
     if row["status"] == "answered":
         return M("yt_jobs.q_answered", p0=qid, p1=row["slug"], p2=guest.ANSWERS_FILE)

@@ -590,7 +590,8 @@ NO_SCRAPE = ("WebFetch(domain:linkedin.com)", "WebFetch(domain:www.linkedin.com)
 
 def session_deny() -> list[str]:
     out = list(load_lock().get("claude_session", {}).get("deny", []))
-    return out + [x for x in NO_SCRAPE if x not in out]
+    from smm_core import platforms
+    return out + [x for x in [*NO_SCRAPE, *platforms.no_fetch()] if x not in out]
 
 
 def settings_path() -> Path:

@@ -45,6 +45,12 @@ check that proves it worked.
       until then API uploads may be locked private).
 - [ ] Playlists: after the YouTube sign-in, `python3 04_YouTube/tools/yt_upload.py --account <a> playlists` reads the channel's
       playlists by name (or he gave ids at onboarding, question `yt_playlists`).
+- [ ] Facebook (D-34): the same Meta app as Instagram with Facebook Login for Business (redirect `/integrations/social/facebook`),
+      the App Review list of INSTALL_GUIDE (Facebook) and Business Verification (weeks: start on day one), the app Live; the Page
+      connected in Postiz and saved (`05_Facebook/tools/postiz_publish.py --account <a> channels --save facebook=<id>`); the Page
+      token (`set_secret.py --set FB_PAGE_ID`, `--set FB_PAGE_ACCESS_TOKEN`). Check: `python3 05_Facebook/tools/fb_token.py --account <a> --check`
+      shows no missing scopes.
+- [ ] Facebook: Drive `INPUT/02_EDITED/facebook`; Instagram's "Share to Facebook" off (FD-02, setup asks or `FQ-autoshare`).
 - [ ] Optional: the public YouTube API key, news RSS feeds.
 
 ## 4. Input Master sheet
@@ -67,6 +73,8 @@ check that proves it worked.
   (`smm.cue done <id>`), recording the episodes and his model's cuts into `INPUT/02_EDITED/<platform>`.
 - The guest's tag / Collab permission (D-10): the person in the profile's `guest_permission_by` confirms the guest said yes
   before a post tags the guest or a Collab invite goes out; the team never assumes it.
+- Facebook-only steps: Page settings (category, about, action button, pinned post), posting in his Groups by hand (no API),
+  the guest's Page accepting a Collab, his answers to the Collab permission questions (`FQ-...`), any boost (not planned).
 - Studio-only YouTube steps (thumbnail via "Get suggestions" with the faces rechecked, end screen, cards, Test & Compare, paid
   promotion, pinned comment, Collab invite, making an audit-locked upload public); Friday retention screenshots (Instagram).
 - Pause / resume, `postiz_publish.py cancel` during a pause, `runner clear` of a frozen job, applying upskill proposals.

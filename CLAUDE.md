@@ -10,6 +10,8 @@ any user. Account facts live only in `accounts/<a>/config.json` + `PROFILE.md` (
   relative to that folder.
 - YouTube work: `04_YouTube/` is built (owner approved, D-28; its `CLAUDE.md` is the YouTube part). All YouTube paths are
   relative to that folder.
-- Other platform folders (`05_Facebook/` to `08_Others/`) are not built yet. Do not start work there without the
+- Facebook work: `05_Facebook/` is built (owner approved, D-34; its `CLAUDE.md` is the Facebook part). All Facebook paths are
+  relative to that folder.
+- Other platform folders (`06_LinkedIn/` to `08_Others/`) are not built yet. Do not start work there without the
   owner's yes. A new team starts from `02_Common_Teams/platform_template/`.
 - Never write tokens, account data or media into this repository; it is public.

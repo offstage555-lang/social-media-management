@@ -122,8 +122,17 @@ def awake_until(acc_dir: Path, now: datetime | None = None) -> datetime | None:
     until = fileio.parse_time(s.get("until", ""))
     if not s.get("pid") or not until or until <= now:
         return None
-    if s.get("pid", 0) > 0 and not os.environ.get("SMM_SLEEP_GUARD_FAKE") and not _alive(int(s["pid"]), s.get("start", "")):
-        return None                       # it died (polkit refused it, killed, crashed): not kept awake (fails closed)
+    if os.environ.get("SMM_SLEEP_GUARD_FAKE"):
+        return until
+    raw = s.get("pid")
+    pid = raw if isinstance(raw, int) and not isinstance(raw, bool) else 0      # a bool, text or float is no pid
+    if pid <= 1 or pid > 4194304:
+        return None                       # no real keep-awake pid (V3 B-L1, R4-L1: never init, a bool or text)
+    try:
+        if not _alive(pid, s.get("start", "")):
+            return None                   # it died: not kept awake (fails closed)
+    except (OverflowError, ValueError, OSError):
+        return None
     return until
 
 
@@ -178,8 +187,9 @@ def ensure_awake(acc_dir: Path, now: datetime, queued: list[datetime] | None = N
                       + (f" (exit {code})" if code is not None else "") + ": posts go to Postiz just in time only")
             fileio.atomic_write_json(state_path(acc_dir), st)
             return st
-    if old.get("pid") and old.get("pid") != pid and not fake:
-        _stop(int(old["pid"]), old)                                   # one keep-awake process, never a pile of them
+    op = old.get("pid")
+    if isinstance(op, int) and not isinstance(op, bool) and 1 < op <= 4194304 and op != pid and not fake:
+        _stop(op, old)                                                # one keep-awake process, never a pile of them (R5-7)
     st.update(supported=True, pid=pid, until=need.isoformat(timespec="minutes"), argv=argv[:3], start=host.proc_start(pid) or "")
     fileio.atomic_write_json(state_path(acc_dir), st)
     return st

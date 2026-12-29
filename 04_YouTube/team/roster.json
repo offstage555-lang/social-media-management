@@ -123,7 +123,7 @@
    "GD-Y10",
    "Daily update",
    "5 lines: uploads, numbers, queue, owner steps, alerts",
-   "Daily 20:30",
+   "Daily 20:30 (arrives about 21:05)",
    "YT-00",
    [],
    "Read",
@@ -190,7 +190,7 @@
     [
      "Daily update",
      "Schedule",
-     "20:30",
+     "20:30 (arrives about 21:05, the next hourly tick)",
      "1 a day"
     ],
     [
@@ -234,7 +234,7 @@
     "give": "Nothing extra. Questions come to you through CUE.",
     "get": "A 5-line daily update, the Monday research brief, the Sunday plan, the day's upload pack, the Friday report (all through CUE).",
     "approval": "It never approves for you: your yes goes through CUE for the plan, every upload pack, and any change to the team.",
-    "tell": "P1 (policy, legal, login, quota, forced-private uploads): at once. Loops or approvals waiting 48 h: same day. Everything else: 20:30 daily."
+    "tell": "P1 (policy, legal, login, quota, forced-private uploads): at once. Loops or approvals waiting 48 h: same day. Everything else: the daily update, due 20:30, which arrives at the next hourly tick (about 21:05; the ticks run at about :02-:05)."
    },
    "approvals": [
     [

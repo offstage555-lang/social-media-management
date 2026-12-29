@@ -111,6 +111,17 @@ def built(repo: Path | None = None) -> list[Platform]:
     return [p for p in discover(repo).values() if p.built]
 
 
+def no_fetch(repo: Path | None = None) -> list[str]:
+    """WebFetch denies for every built team's logged-in sites (platform.json "no_fetch_domains"): no agent of any team
+    fetches them (D-30; VERIFY_FB M5). Data from those sites comes only from the Python API tools."""
+    out: list[str] = []
+    for p in built(repo):
+        for d in p.raw.get("no_fetch_domains") or []:
+            if isinstance(d, str) and d and f"WebFetch(domain:{d})" not in out:
+                out.append(f"WebFetch(domain:{d})")
+    return out
+
+
 def get(pid: str | None = None) -> Platform:
     pid = (pid or active_id()).lower()
     found = discover()

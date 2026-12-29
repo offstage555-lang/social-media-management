@@ -1,0 +1,786 @@
+{
+ "note": "Machine schedule for smm.runner (SMM_PLATFORM=facebook) and the single source of times: team/SCHEDULE.md and the skills' section 3 are generated from it (tools/build_team_docs.py). Times are in the account's timezone (profile timezone, D-27), at :15/:45 (Instagram :00, YouTube :30) so the shared AI budget (D-07: 3 a tick, 40 a day for ALL platforms, smm.cue tick) is not taken by every team at once. Fields as in 03_Instagram/team/jobs.json. Senders (all Python, sending: true, stopped by PAUSE): publish-due (Postiz, D-20, the default) or api-publish (Graph API fallback, only when the profile's platforms.facebook.sender is 'api'; never both), community-send (approved replies only, inside Meta's windows), collab-invite (only with the guest's recorded permission, FC-10). Quiet NEEDS (no new comments, no Collab due) skip at 0 tokens. Timed jobs run at the first hourly tick after their time (the tick fires at about :02-:05), so a 20:45 job runs at about 21:05 (V3 R6-L2).",
+ "timezone": "account",
+ "jobs": [
+  {
+   "id": "collect-facts",
+   "kind": "py",
+   "priority": 5,
+   "times": [
+    "06:45",
+    "18:45"
+   ],
+   "skills": [
+    "fb-27-metrics-collector"
+   ],
+   "cmd": [
+    "tools/fb_collect.py",
+    "--due"
+   ],
+   "needs": [
+    "FB_TOKEN"
+   ]
+  },
+  {
+   "id": "publish-due",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "fb-22-publishing"
+   ],
+   "cmd": [
+    "publish"
+   ],
+   "needs": [
+    "POSTIZ",
+    "POSTIZ_SENDER"
+   ]
+  },
+  {
+   "id": "api-publish",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "timeout_min": 120,
+   "skills": [
+    "fb-22-publishing"
+   ],
+   "cmd": [
+    "tools/fb_publish_api.py",
+    "send-due"
+   ],
+   "needs": [
+    "API_SENDER",
+    "FB_TOKEN"
+   ]
+  },
+  {
+   "id": "collab-invite",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "fb-12-collab-partners",
+    "fb-22-publishing"
+   ],
+   "cmd": [
+    "tools/fb_collab.py",
+    "send-due"
+   ],
+   "needs": [
+    "FB_TOKEN",
+    "COLLAB_DUE"
+   ]
+  },
+  {
+   "id": "community-collect",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "skills": [
+    "fb-24-comment-response",
+    "fb-25-messenger-response"
+   ],
+   "cmd": [
+    "tools/community_collect.py"
+   ],
+   "needs": [
+    "FB_TOKEN"
+   ]
+  },
+  {
+   "id": "community-send",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "fb-24-comment-response",
+    "fb-25-messenger-response"
+   ],
+   "cmd": [
+    "tools/community_send.py"
+   ],
+   "needs": [
+    "FB_TOKEN",
+    "APPROVED_REPLIES"
+   ]
+  },
+  {
+   "id": "transcribe",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "timeout_min": 55,
+   "skills": [
+    "fb-13-clip-picker"
+   ],
+   "cmd": [
+    "tools/transcribe.py",
+    "--max",
+    "1"
+   ],
+   "needs": [
+    "VIDEO_INBOX"
+   ]
+  },
+  {
+   "id": "cover-frames",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 3,
+   "skills": [
+    "fb-19-cover-brief",
+    "fb-18-image-cards"
+   ],
+   "cmd": [
+    "tools/cover_frames.py"
+   ],
+   "needs": [
+    "EDITED_INBOX"
+   ]
+  },
+  {
+   "id": "token-check",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 168,
+   "cmd": [
+    "tools/fb_token.py",
+    "--check"
+   ],
+   "needs": [
+    "FB_TOKEN"
+   ]
+  },
+  {
+   "id": "first-audit",
+   "kind": "ai",
+   "agent": "fb-auditor",
+   "skills": [
+    "fb-07-page-audit"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "check": "compliance_check",
+   "output": "audits/FB_audit_{date}.md"
+  },
+  {
+   "id": "workflow-build",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-00-team-management"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "after": [
+    "first-audit"
+   ],
+   "rerun_after": [
+    "audit-90"
+   ],
+   "also_outputs": [
+    "MILESTONES.md",
+    "ROADMAP.md"
+   ],
+   "review_skills": [
+    "fb-07-page-audit",
+    "fb-08-content-strategy",
+    "fb-29-growth-weekly"
+   ],
+   "output": "WORKFLOW.md"
+  },
+  {
+   "id": "audit-90",
+   "kind": "ai",
+   "agent": "fb-auditor",
+   "skills": [
+    "fb-07-page-audit"
+   ],
+   "priority": 5,
+   "every_days": 90,
+   "anchor": "first-audit",
+   "check": "compliance_check",
+   "output": "audits/FB_audit90_{date}.md"
+  },
+  {
+   "id": "research-weekly",
+   "kind": "ai",
+   "agent": "fb-researcher",
+   "skills": [
+    "fb-01-trend-scout",
+    "fb-03-hook-research",
+    "fb-05-competitor-research",
+    "fb-06-audience-questions",
+    "fb-11-timing"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "09:15",
+   "event": "first_run",
+   "check": "research_check",
+   "output": "research/FB_research_{date}.md"
+  },
+  {
+   "id": "keyword-monthly",
+   "kind": "ai",
+   "agent": "fb-researcher",
+   "skills": [
+    "fb-04-keyword-search"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "10:45",
+   "monthly": "first_monday",
+   "check": "research_check",
+   "output": "research/FB_keywords_{date}.md"
+  },
+  {
+   "id": "platform-check",
+   "kind": "ai",
+   "agent": "fb-researcher",
+   "skills": [
+    "fb-02-news-scout"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "11:15",
+   "output": "board/platform_watch.md"
+  },
+  {
+   "id": "page-health",
+   "kind": "ai",
+   "agent": "fb-analyst",
+   "skills": [
+    "fb-30-page-health"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "12:15",
+   "needs": [
+    "FB_DATA"
+   ],
+   "numbers": {
+    "id": "FB-30",
+    "title": "Page health",
+    "blocks": [
+     "health",
+     "page"
+    ],
+    "receivers": [
+     "FB-07"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "analysis/FB_page_health_{date}.md"
+  },
+  {
+   "id": "research-brief",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-00-team-management"
+   ],
+   "priority": 3,
+   "days": [
+    "Mon"
+   ],
+   "time": "14:15",
+   "after": [
+    "research-weekly"
+   ],
+   "review_skills": [
+    "fb-01-trend-scout",
+    "fb-02-news-scout",
+    "fb-03-hook-research",
+    "fb-04-keyword-search",
+    "fb-05-competitor-research",
+    "fb-06-audience-questions",
+    "fb-11-timing"
+   ],
+   "skip_if_unchanged": true,
+   "output": "research/FB_brief_{date}.md"
+  },
+  {
+   "id": "upskill",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-00-team-management",
+    "fb-31-upskill-feedback"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "15:15",
+   "review_skills": [
+    "fb-00-team-management",
+    "fb-01-trend-scout",
+    "fb-02-news-scout",
+    "fb-03-hook-research",
+    "fb-04-keyword-search",
+    "fb-05-competitor-research",
+    "fb-06-audience-questions",
+    "fb-07-page-audit",
+    "fb-08-content-strategy",
+    "fb-09-crosspost-plan",
+    "fb-10-content-planning",
+    "fb-11-timing",
+    "fb-12-collab-partners",
+    "fb-13-clip-picker",
+    "fb-14-reel-captions",
+    "fb-15-text-posts",
+    "fb-16-long-video-posts",
+    "fb-17-seo-alt-text",
+    "fb-18-image-cards",
+    "fb-19-cover-brief",
+    "fb-20-stories",
+    "fb-21-media-format-check",
+    "fb-22-publishing",
+    "fb-23-post-check",
+    "fb-24-comment-response",
+    "fb-25-messenger-response",
+    "fb-26-lead-tagging",
+    "fb-27-metrics-collector",
+    "fb-28-reels-performance",
+    "fb-29-growth-weekly",
+    "fb-30-page-health",
+    "fb-31-upskill-feedback"
+   ],
+   "output": "board/upskill/{date}.md"
+  },
+  {
+   "id": "clips",
+   "kind": "ai",
+   "agent": "fb-clip-finder",
+   "skills": [
+    "fb-13-clip-picker",
+    "fb-09-crosspost-plan",
+    "fb-03-hook-research"
+   ],
+   "priority": 3,
+   "event": "new_transcript",
+   "check": "script_check",
+   "output": "clips/{episode}.md"
+  },
+  {
+   "id": "weekly-plan",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-08-content-strategy",
+    "fb-09-crosspost-plan",
+    "fb-10-content-planning",
+    "fb-11-timing"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "10:15",
+   "event": "first_run",
+   "after": [
+    "research-weekly",
+    "first-audit"
+   ],
+   "redo_on": {
+    "job": "plan-review",
+    "max": 1
+   },
+   "check": "plan_check",
+   "review_skills": [
+    "fb-28-reels-performance",
+    "fb-29-growth-weekly",
+    "fb-30-page-health",
+    "fb-01-trend-scout",
+    "fb-03-hook-research",
+    "fb-04-keyword-search",
+    "fb-05-competitor-research",
+    "fb-06-audience-questions",
+    "fb-11-timing",
+    "fb-12-collab-partners"
+   ],
+   "output": "plans/FB_plan_{date}.md"
+  },
+  {
+   "id": "plan-review",
+   "kind": "ai",
+   "agent": "fb-auditor",
+   "skills": [
+    "fb-07-page-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "12:15",
+   "event": "first_run",
+   "after": [
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "check": "verdict_check",
+   "review_skills": [
+    "fb-08-content-strategy",
+    "fb-09-crosspost-plan",
+    "fb-10-content-planning",
+    "fb-11-timing"
+   ],
+   "output": "checks/FB_plan_review_{date}.md"
+  },
+  {
+   "id": "pillars-monthly",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-08-content-strategy"
+   ],
+   "priority": 5,
+   "days": [
+    "Sun"
+   ],
+   "time": "14:15",
+   "monthly": "last_sunday",
+   "output": "plans/FB_pillars_{date}.md"
+  },
+  {
+   "id": "scripts",
+   "kind": "ai",
+   "agent": "fb-writer",
+   "skills": [
+    "fb-15-text-posts",
+    "fb-18-image-cards",
+    "fb-20-stories",
+    "fb-03-hook-research"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "10:15",
+   "event": "first_run",
+   "after": [
+    "weekly-plan",
+    "plan-review"
+   ],
+   "needs": [
+    "PLAN_APPROVED"
+   ],
+   "redo_on": {
+    "job": "draft-review",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "check": "script_check",
+   "rerun_after": [
+    "clips"
+   ],
+   "output": [
+    "scripts/FB_text_{date}_*.md",
+    "scripts/FB_card_{date}_*.md",
+    "scripts/FB_story_{date}_*.md"
+   ]
+  },
+  {
+   "id": "draft-review",
+   "kind": "ai",
+   "agent": "fb-auditor",
+   "skills": [
+    "fb-07-page-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "12:15",
+   "event": "first_run",
+   "after": [
+    "scripts"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "check": "verdict_check",
+   "review_skills": [
+    "fb-15-text-posts",
+    "fb-18-image-cards",
+    "fb-20-stories"
+   ],
+   "output": "checks/FB_draft_review_{date}_*.md"
+  },
+  {
+   "id": "cover-briefs",
+   "kind": "ai",
+   "agent": "fb-writer",
+   "skills": [
+    "fb-19-cover-brief",
+    "fb-18-image-cards"
+   ],
+   "priority": 4,
+   "time": "13:15",
+   "after": [
+    "weekly-plan"
+   ],
+   "skip_if_unchanged": true,
+   "watch_inbox": "edited_inbox",
+   "needs": [
+    "NEW_FRAMES"
+   ],
+   "check": "compliance_check",
+   "output": "designs/FB_covers_{date}.md"
+  },
+  {
+   "id": "packaging",
+   "kind": "ai",
+   "agent": "fb-writer",
+   "skills": [
+    "fb-14-reel-captions",
+    "fb-15-text-posts",
+    "fb-16-long-video-posts",
+    "fb-17-seo-alt-text",
+    "fb-20-stories",
+    "fb-21-media-format-check"
+   ],
+   "priority": 3,
+   "time": "14:15",
+   "after": [
+    "research-weekly",
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "redo_on": {
+    "job": "pack",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "check": "pack_check",
+   "watch_inbox": "edited_inbox",
+   "batch": "day",
+   "needs": [
+    "PACK_INPUT"
+   ],
+   "output": "pack/{week}/{date}/post_*.md"
+  },
+  {
+   "id": "pack",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-00-team-management"
+   ],
+   "priority": 3,
+   "time": "16:15",
+   "after": [
+    "packaging"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "check": "verdict_check",
+   "review_skills": [
+    "fb-14-reel-captions",
+    "fb-15-text-posts",
+    "fb-16-long-video-posts",
+    "fb-17-seo-alt-text",
+    "fb-18-image-cards",
+    "fb-19-cover-brief",
+    "fb-20-stories",
+    "fb-21-media-format-check",
+    "fb-07-page-audit"
+   ],
+   "output": "checks/FB_pack_{date}.md"
+  },
+  {
+   "id": "crisis-check",
+   "kind": "ai",
+   "agent": "fb-community",
+   "skills": [
+    "fb-24-comment-response"
+   ],
+   "priority": 1,
+   "every_hours": 1,
+   "needs": [
+    "CRISIS"
+   ],
+   "check": "community_check",
+   "output": "community/FB_crisis_{date}_{time}.md"
+  },
+  {
+   "id": "comments",
+   "kind": "ai",
+   "agent": "fb-community",
+   "skills": [
+    "fb-24-comment-response",
+    "fb-26-lead-tagging",
+    "fb-06-audience-questions"
+   ],
+   "priority": 4,
+   "times": [
+    "11:15",
+    "19:15"
+   ],
+   "needs": [
+    "NEW_COMMENTS",
+    "TEMPLATES"
+   ],
+   "check": "community_check",
+   "output": "community/FB_comment-drafts_{date}_{time}.md"
+  },
+  {
+   "id": "messenger",
+   "kind": "ai",
+   "agent": "fb-community",
+   "skills": [
+    "fb-25-messenger-response",
+    "fb-26-lead-tagging"
+   ],
+   "priority": 3,
+   "times": [
+    "11:15",
+    "15:15",
+    "19:15"
+   ],
+   "needs": [
+    "NEW_DMS",
+    "TEMPLATES",
+    "MESSENGER"
+   ],
+   "check": "community_check",
+   "output": "community/FB_dm-drafts_{date}_{time}.md"
+  },
+  {
+   "id": "daily-update",
+   "kind": "ai",
+   "agent": "fb-manager",
+   "skills": [
+    "fb-00-team-management",
+    "fb-23-post-check"
+   ],
+   "priority": 3,
+   "times": [
+    "20:45"
+   ],
+   "review_skills": [
+    "fb-13-clip-picker",
+    "fb-14-reel-captions",
+    "fb-15-text-posts",
+    "fb-16-long-video-posts",
+    "fb-17-seo-alt-text",
+    "fb-18-image-cards",
+    "fb-19-cover-brief",
+    "fb-20-stories",
+    "fb-21-media-format-check",
+    "fb-22-publishing",
+    "fb-23-post-check",
+    "fb-24-comment-response",
+    "fb-25-messenger-response",
+    "fb-26-lead-tagging",
+    "fb-27-metrics-collector"
+   ],
+   "output": "board/updates/{date}.md"
+  },
+  {
+   "id": "reels-performance",
+   "kind": "ai",
+   "agent": "fb-analyst",
+   "skills": [
+    "fb-28-reels-performance"
+   ],
+   "priority": 5,
+   "days": [
+    "Thu"
+   ],
+   "time": "13:15",
+   "needs": [
+    "REELS_7D"
+   ],
+   "numbers": {
+    "id": "FB-28",
+    "title": "Reels and length test",
+    "blocks": [
+     "reels",
+     "posts"
+    ],
+    "receivers": [
+     "FB-13",
+     "FB-14"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "analysis/FB_reels_{date}.md"
+  },
+  {
+   "id": "growth-weekly",
+   "kind": "ai",
+   "agent": "fb-analyst",
+   "skills": [
+    "fb-29-growth-weekly"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "10:15",
+   "needs": [
+    "FB_DATA"
+   ],
+   "numbers": {
+    "id": "FB-29",
+    "title": "Growth weekly",
+    "blocks": [
+     "page",
+     "posts",
+     "competitors"
+    ],
+    "receivers": [
+     "FB-08",
+     "FB-10"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "reports/FB_growth_{date}.md"
+  },
+  {
+   "id": "review-28",
+   "kind": "ai",
+   "agent": "fb-analyst",
+   "skills": [
+    "fb-29-growth-weekly",
+    "fb-28-reels-performance"
+   ],
+   "priority": 5,
+   "every_days": 28,
+   "anchor": "first-audit",
+   "needs": [
+    "FB_DATA"
+   ],
+   "numbers": {
+    "id": "FB-29",
+    "title": "28-day review",
+    "blocks": [
+     "posts",
+     "lengths",
+     "page",
+     "competitors"
+    ],
+    "receivers": [
+     "FB-08"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "reports/FB_review28_{date}.md"
+  }
+ ]
+}

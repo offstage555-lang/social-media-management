@@ -84,7 +84,8 @@ def test_slot_from_the_post_from_postiz_json_and_never_a_passed_one(tmp_path):
     assert not r.ok and "has passed" in r.reason and "new yes" in r.reason
     post.write_text(t.replace("2026-12-20 19:00", "2026-12-23 18:30")); approve(acct, post)
     r = publisher.prepare(acct, post, now=now)
-    assert r.ok and r.payload["scheduled_at"] == "2026-12-23T18:30+05:30" and r.payload["slot_from"] == "post"
+    assert r.ok and r.payload["scheduled_at"] == "2026-12-23T18:31+05:30" and r.payload["slot_from"] == "post"   # 18:30 is
+    # YouTube's lane minute: an explicit time on another team's lane moves forward 1-4 min (V3 R4-L4)
 
 
 def test_checker_runs_before_send(tmp_path):

@@ -123,3 +123,27 @@ def test_cli_refuses_agents_and_needs_login(acc, monkeypatch, capsys):
     assert yt_upload.main(["--account", acc.name, "extras"]) == 3
     assert yt_upload.main(["--account", acc.name, "quota"]) == 0
     assert json.loads(capsys.readouterr().out.strip().splitlines()[-1])["daily_units"] == 10000
+
+
+def test_extras_look_up_before_reinserting_after_a_lost_answer(acc, monkeypatch):
+    """VERIFY_FB parity (H1 on YouTube): a caption or playlist insert that ended with a network error or HTTP 5xx may have
+    been done; the next run looks it up and never inserts it twice."""
+    g = FakeGoogle()
+    monkeypatch.setattr(api, "_urlopen", g)
+    pack_post(acc)
+    approve_all(acc)
+    cl = api.Client(acc.env(), acc.ig, NOW)
+    uploads.send_due(acc.ig, acc.env(), None, NOW, client=cl)
+    v = fileio.read_rows(uploads.videos_file(acc.ig))[0]
+    for step in ("captions", "playlist"):
+        uploads._extra(acc.ig, v["video_id"], v["path"], v["sha256"], step, "failed", NOW, "network: TimeoutError: timed out")
+    calls = []
+    monkeypatch.setattr(api.Client, "has_caption", lambda self, vid: calls.append("cap?") or True)
+    monkeypatch.setattr(api.Client, "in_playlist", lambda self, pid, vid: calls.append("pl?") or True)
+    monkeypatch.setattr(api.Client, "insert_caption", lambda *a, **k: calls.append("CAP INSERT"))
+    monkeypatch.setattr(api.Client, "add_to_playlist", lambda *a, **k: calls.append("PL INSERT"))
+    monkeypatch.setattr(uploads, "playlist_id", lambda *a, **k: "PL1")
+    notes = uploads.extras(acc.ig, acc.env(), NOW, client=api.Client(acc.env(), acc.ig, NOW))
+    assert "CAP INSERT" not in calls and "PL INSERT" not in calls and "cap?" in calls and "pl?" in calls, calls
+    assert any("already there" in n for n in notes)
+    assert uploads.extras_todo(acc.ig) == []

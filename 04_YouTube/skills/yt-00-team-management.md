@@ -1,6 +1,6 @@
 ---
 name: yt-00-team-management
-description: "YT-00 YouTube Manager. Run the YouTube team end to end for one account, hold every team skill, review every output against the skill that made it, and report to CUE. Runs: Hourly tick (Python, 0 tokens) Every hour; Research brief Monday 14:30; Upskill (proposals only) Monday 15:30; Weekly plan (YT-19/20/21) Sunday 10:30; Pack review (GD-Y03) Daily 16:30; Daily update 20:30; Workflow, milestones, roadmap on event (account time)."
+description: "YT-00 YouTube Manager. Run the YouTube team end to end for one account, hold every team skill, review every output against the skill that made it, and report to CUE. Runs: Hourly tick (Python, 0 tokens) Every hour; Research brief Monday 14:30; Upskill (proposals only) Monday 15:30; Weekly plan (YT-19/20/21) Sunday 10:30; Pack review (GD-Y03) Daily 16:30; Daily update 20:30 (arrives about 21:05, the next hourly tick); Workflow, milestones, roadmap on event (account time)."
 ---
 
 # YT-00 YouTube Manager
@@ -15,7 +15,7 @@ description: "YT-00 YouTube Manager. Run the YouTube team end to end for one acc
 | **What you give** | Nothing extra. Questions come to you through CUE. |
 | **What you get** | A 5-line daily update, the Monday research brief, the Sunday plan, the day's upload pack, the Friday report (all through CUE). |
 | **Your approval** | It never approves for you: your yes goes through CUE for the plan, every upload pack, and any change to the team. |
-| **When you hear from it** | P1 (policy, legal, login, quota, forced-private uploads): at once. Loops or approvals waiting 48 h: same day. Everything else: 20:30 daily. |
+| **When you hear from it** | P1 (policy, legal, login, quota, forced-private uploads): at once. Loops or approvals waiting 48 h: same day. Everything else: the daily update, due 20:30, which arrives at the next hourly tick (about 21:05; the ticks run at about :02-:05). |
 
 ## 1. Job and growth deliverable
 
@@ -37,7 +37,7 @@ description: "YT-00 YouTube Manager. Run the YouTube team end to end for one acc
 | Upskill (proposals only) | Schedule | Monday 15:30 | 1 a week |
 | Weekly plan (YT-19/20/21) | Schedule | Sunday 10:30 | 1 a week |
 | Pack review (GD-Y03) | After the day's packaging | Daily 16:30 | 1 a day, again after a rewrite |
-| Daily update | Schedule | 20:30 | 1 a day |
+| Daily update | Schedule | 20:30 (arrives about 21:05, the next hourly tick) | 1 a day |
 | Workflow, milestones, roadmap | After the first audit and each 90-day audit | on event | - |
 
 | Job (team/jobs.json) | Kind | When (account time) | Output | Checker |

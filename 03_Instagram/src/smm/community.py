@@ -235,7 +235,17 @@ def _last_status(ig: Path, key: str) -> dict:
 
 
 def sent_shas(ig: Path) -> set[str]:
-    return {k for k, st in _last_status(ig, "sha256").items() if st in ("sending", "sent")}
+    """Versions that went out or may have (sending: a run stopped mid-call; unsure: the answer was lost): never offered
+    or sent again without a lookup (VERIFY_FB H1)."""
+    return {k for k, st in _last_status(ig, "sha256").items() if st in ("sending", "sent", "unsure", "checking", "held")}
+
+
+def replied_items(ig: Path) -> set[str]:
+    """'<kind>:<item>' of every reply that went out or may have: one public reply per comment, one Messenger reply per
+    message, one private reply per comment (VERIFY_FB M2). A second needs a new collected item."""
+    ls = _last_status(ig, "sha256")
+    return {f"{r.get('kind')}:{r.get('item')}" for r in _rows(Path(ig) / "community" / "sent.csv")
+            if ls.get(r.get("sha256", "")) in ("sending", "sent", "unsure", "checking", "held")}
 
 
 def refused_replies(ig: Path) -> list[str]:
@@ -251,7 +261,7 @@ def refused_replies(ig: Path) -> list[str]:
 
 
 def stuck_sends(ig: Path) -> list[str]:
-    return [k for k, st in _last_status(ig, "item").items() if st == "sending"]
+    return [k for k, st in _last_status(ig, "item").items() if st in ("sending", "unsure", "checking", "held")]
 
 
 def new_items(ig: Path) -> dict:
@@ -426,9 +436,10 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
         raise SystemExit("NEED IG_TOKEN: no Instagram token in .env (set_secret.py)")
     already = sent_shas(ig) | ({r["sha256"] for r in _rows(ig / "community" / "sent_dryrun.csv")} if dry_run else set())
     rows_ = _rows(ig / "community" / "sent.csv")
-    ls = _last_status(ig, "sha256")                                          # once, not once per row
-    done_items = {r["item"] for r in rows_ if r.get("kind") == "private_reply" and r.get("status") in ("sending", "sent")
-                  and ls.get(r["sha256"]) in ("sending", "sent")}
+    ls = _last_status(ig, "sha256")
+    done_items = replied_items(ig)
+    if dry_run:
+        done_items |= {f"{r.get('kind')}:{r.get('item')}" for r in _rows(ig / "community" / "sent_dryrun.csv")}
     sent, skipped, failed = 0, [], []
     srcs = sources(ig)
     tries: dict[str, int] = {}
@@ -437,7 +448,23 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
             tries[r["sha256"]] = tries.get(r["sha256"], 0) + 1
     for row in approval.approved(ig, "reply", t):
         sha = row["sha256"]
+        if ls.get(sha) in ("unsure", "checking") and not dry_run:     # R2-H1: only the lookup is retried, with backoff
+            fpath0, _, iid0 = row["path"].partition("#")
+            note = _resolve_unsure(env, ig, row, fpath0, iid0, t)
+            if note:
+                skipped.append(note)
+            continue
         if sha in already:
+            continue
+        from smm_core import lost_answer as _la
+        led = _la.ledger_state(ig, "reply:" + sha)               # V3 R5-M1: the second record, if sent.csv was lost
+        if led in ("sent", "dropped"):
+            continue
+        if led == "unknown" and not dry_run:
+            fpath0, _, iid0 = row["path"].partition("#")
+            _log_sent(ig, {"time": t.isoformat(timespec="seconds"), "item": iid0, "kind": "", "sha256": sha, "status": "held",
+                           "result": "the attempt ledger has a send with no result in sent.csv: the owner checks"}, False)
+            skipped.append(f"{row['id']}: HELD: a send attempt with no known result (sent.csv missing or cut); never sent by itself")
             continue
         if tries.get(sha, 0) >= 3:
             skipped.append(f"{row['id']}: Instagram refused it 3 times; not retried (fix it, then a new yes)")
@@ -454,8 +481,8 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
             skipped.append(f"{row['id']}: {bad[0]}; not sent")
             continue
         d = dict(d, target=src["target"])                                   # the recipient is always the collected one
-        if d["kind"] == "private_reply" and iid in done_items:
-            skipped.append(f"{row['id']}: a private reply was already sent for this comment (one per comment, F16)")
+        if f"{d['kind']}:{iid}" in done_items:
+            skipped.append(f"{row['id']}: a {d['kind']} already went out for {iid} (one reply per comment or message)")
             continue
         why = window_closed_src(d, src, t)
         if why:
@@ -465,25 +492,74 @@ def send(root: Path, account: str, dry_run: bool = False, now: datetime | None =
         if dry_run:
             _log_sent(ig, dict(base, status="dry-run", result=""), True)
             sent += 1
+            done_items.add(f"{d['kind']}:{iid}")
             continue
         _log_sent(ig, dict(base, status="sending", result=""), False)        # written first: a crash never sends twice
+        _la.record(ig, "reply:" + sha, "ig-reply", "start", d["kind"], t)
         if d["kind"] == "comment_reply":
             r = _call(env, "POST", f"{d['target']}/replies", body={"message": d["draft"]})
         elif d["kind"] == "private_reply":
             r = _call(env, "POST", f"{env['IG_USER_ID']}/messages", body={"recipient": {"comment_id": d["target"]}, "message": {"text": d["draft"]}})
         else:
             r = _call(env, "POST", f"{env['IG_USER_ID']}/messages", body={"recipient": {"id": d["target"]}, "message": {"text": d["draft"]}})
+        if "error" in r and _unsure(r):                                  # maybe done: never resent without a lookup (H1)
+            _la.record(ig, "reply:" + sha, "ig-reply", "lost", r["error"][:100], t)
+            _log_sent(ig, dict(base, status="unsure", result=r["error"][:120]), False)
+            failed.append(f"{row['id']}: no clear answer ({r['error'][:80]}): looked up before any new try")
+            done_items.add(f"{d['kind']}:{iid}")
+            continue
         if "error" in r:
+            _la.record(ig, "reply:" + sha, "ig-reply", "refused", r["error"][:100], t)
             _log_sent(ig, dict(base, status="failed", result=r["error"][:120]), False)
             failed.append(f"{row['id']}: {r['error'][:120]}")
             if token_dead(r["error"]):
                 raise SystemExit(f"BLOCKED token_expired: {r['error'][:150]}")
             continue
+        _la.record(ig, "reply:" + sha, "ig-reply", "sent", "", t)
         _log_sent(ig, dict(base, status="sent", result=str(r.get("id") or r.get("message_id") or "")), False)
         sent += 1
-        if d["kind"] == "private_reply":
-            done_items.add(iid)
+        done_items.add(f"{d['kind']}:{iid}")
     return {"sent": sent, "skipped": skipped, "failed": failed}
+
+
+def _unsure(r: dict) -> bool:
+    """No clear answer: network, HTTP 5xx, or Meta's transient error (is_transient, code 1/2) even as HTTP 400 (V3 M2)."""
+    return bool(r.get("network")) or int(r.get("http") or 0) >= 500 or bool(r.get("transient"))
+
+
+def _resolve_unsure(env: dict, ig: Path, row: dict, fpath: str, iid: str, t) -> str:
+    """A reply whose answer was lost: a public comment reply is looked up under the comment (ours, same text) and recorded
+    as sent when found; otherwise it is never sent again by itself (V3 R4): 'checking' with backoff, then 'held' (the
+    owner checks it in the app and replies by hand if it is missing). A DM or private reply cannot be looked
+    up: it stays 'unsure' (the owner checks; never resent automatically). A failed, refused or partial lookup is never
+    'not found': it is retried with backoff and then held for the owner (smm_core.lost_answer, VERIFY_FB R2-H1)."""
+    f = ig / fpath
+    d = next((x for x in parse_drafts(f.read_text(encoding="utf-8")) if x["item"] == iid and item_sha(x) == row["sha256"]), None) if f.exists() else None
+    if not d or d.get("kind") != "comment_reply":
+        return f"{row['id']}: the last send got no clear answer and cannot be looked up: check it by hand (never resent)"
+    me = env['IG_USER_ID']
+    from smm_core import lost_answer
+    hist = [x for x in _rows(Path(ig) / "community" / "sent.csv") if x.get("sha256") == row["sha256"]]
+    due, done, _first = lost_answer.state(hist, t)
+    if not due:
+        return ""
+    r = _call(env, "GET", f"{d['target']}/replies", {"fields": "id,text,from", "limit": 50})
+    base = {"time": t.isoformat(timespec="seconds"), "item": iid, "kind": d["kind"], "sha256": row["sha256"]}
+    mine = [c for c in r.get("data", []) if ((c.get("from") or {}).get("id") in (me, "") or not c.get("from"))
+            and " ".join((c.get("message") or c.get("text") or "").split()) == " ".join(d["draft"].split())]
+    if mine:
+        lost_answer.record(ig, "reply:" + row["sha256"], "lookup", "sent", "found", t)
+        _log_sent(ig, dict(base, status="sent", result=str(mine[0].get("id", ""))), False)
+        return f"{row['id']}: found on the platform after a lost answer: recorded as sent, not sent again"
+    complete = "error" not in r and not ((r.get("paging") or {}).get("next"))
+    # failed, refused, partial or empty: never 'not there' (V3 R4): checking, then held
+    st = lost_answer.after_unclear(done)
+    why = r["error"][:60] if "error" in r else ("more replies than one page" if not complete else
+                                                "not found under the comment (no proof: never resent by itself)")
+    _log_sent(ig, dict(base, status=st, result=f"lookup unclear: {why}"[:120]), False)
+    if st == "held":
+        return f"{row['id']}: HELD for the owner: no clear answer and no clear lookup ({why}); never resent by itself"
+    return f"{row['id']}: unknown, checking ({why}); lookup {done + 1} of {lost_answer.CAP}, never resent meanwhile"
 
 
 def _main_collect(argv: list[str]) -> int:

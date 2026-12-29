@@ -5,8 +5,8 @@ owner's own PC** (the MacBook first; a Windows or Linux PC works the same). Ther
 Postiz (Docker) and the Tailscale Funnel address run on the PC **only while it is on**; when it is off, nothing runs, and
 when it wakes the system catches up by itself (section 0.0). A Linux server and a Claude Code cloud task stay possible
 (optional). One Python installer does the same steps on each (`python3 install.py <account>`); section 0 gives the steps.
-It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram and YouTube are ready now (YouTube: D-28, 29 Dec 2026). The Facebook and
-LinkedIn sections are filled in when those teams are built.
+It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram, YouTube and Facebook are ready now (YouTube: D-28, Facebook: D-34, 29 Dec 2026). The
+LinkedIn section is filled in when that team is built.
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
 - Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
@@ -304,12 +304,44 @@ Quota (Google quota page, updated 3 Dec 2026): an upload is 1 unit in its own 10
 captions.insert 400, thumbnails.set 50 (ledger `youtube/board/yt_quota.json`; `SMM_YT_UPLOAD_COST=1600` restores the old cost).
 Guests (D-30): a LinkedIn URL is an identifier only; agents never open it (WebFetch to linkedin.com is denied).
 
-### Facebook Pages (filled when that team is built)
+### Facebook Pages (team built, D-34; `05_Facebook/team/tools.json` in this order)
 
-Known now:
-- Same Meta app; Facebook Login for Business redirect `https://postiz.<domain>/integrations/social/facebook`; permissions
-  `pages_show_list`, `business_management`, `pages_manage_posts`, `pages_manage_engagement`, `pages_read_engagement`, `read_insights`;
-  switch the app to **Live** (in Development mode posts are visible only to app roles) [P9]. Env: `FACEBOOK_APP_ID/SECRET` (shared with Instagram).
+`python3 install.py <a>` runs these for an account with Facebook enabled (`SMM_PLATFORM=facebook python3 -m smm_core.setup_tools --account <a>`
+for the Facebook part alone). Each one is a NEED line until it is done; every step is the owner's own.
+
+- [ ] **The same Meta developer app as Instagram** (D-01; developers.facebook.com > My Apps): add **Facebook Login for Business**,
+  redirect URI `https://postiz.<domain>/integrations/social/facebook`; the App ID and Secret are the `FACEBOOK_APP_ID/SECRET` Postiz
+  already has for Instagram (stack.env; `python3 -m smm.postiz_stack set-provider` if not) [P9].
+- [ ] **App Review list (Advanced Access)**: `pages_show_list`, `pages_manage_posts`, `pages_read_engagement`, `pages_manage_engagement`,
+  `pages_read_user_content`, `read_insights`, `business_management`; for Messenger replies (FD-04) also `pages_messaging` and
+  `pages_manage_metadata`. With a screencast of the flow "the owner approves in chat, then the system sends". **Business Verification**
+  (Meta Business Suite > Settings > Security Center). Both take **weeks**: start on day one. Switch the app to **Live** (in Development
+  mode API posts are seen only by app roles). Until then: research, planning and drafts run; numbers, replies and the fallback wait.
+- [ ] **Connect the Page in Postiz** (Add Channel > Facebook > pick the Page), then
+  `python3 05_Facebook/tools/postiz_publish.py --account <a> channels --save facebook=<id>`. Page only: Postiz has no Groups.
+- [ ] **The Page token for our data tools** (collector, comments, Messenger, Collab invites, the Graph API fallback): Graph API Explorer
+  > your app > a user token with the permissions above > the Access Token Tool's long-lived token > `GET me/accounts` > your Page's id and
+  `access_token` (a Page token from a long-lived user token does not expire). In **your own terminal**:
+  `python3 01_Main_Manager/setup/set_secret.py --account <a> --set FB_PAGE_ID` and `--set FB_PAGE_ACCESS_TOKEN` (hidden prompts).
+  Check: `python3 05_Facebook/tools/fb_token.py --account <a> --check` (lists missing scopes; never prints the token).
+- [ ] **Drive folder** `INPUT/02_EDITED/facebook` (your model's Facebook cuts, the full episode with "full" in its name, covers and
+  cards), set in `accounts/<a>/facebook/config.json` (`video_inbox`, `edited_inbox`).
+- [ ] **Instagram's "Share to Facebook" off** (Instagram > Settings > Accounts Center > Sharing across profiles): Facebook gets its
+  own native posts with Facebook captions (FD-02). Setup asks; or answer CUE's question `FQ-autoshare`.
+- [ ] Onboarding (`python3 -m smm.onboard --account <a> --platform facebook`): Page name and id, sender (`postiz` default, `api` =
+  the Graph API fallback, FD-07), regions for the slot test, ramp (on: 3 / 6 / up to `posts_per_day`, FD-01), competitor Pages.
+
+Settings Postiz sends (FacebookDto, commit 98ecd96): `post_type` (post or story), `title` (videos), `url` (a link card, text posts only),
+`text_format_preset_id` (a background, 130 characters), `made_with_ai`; the post text is the caption. Postiz posts text and photos to
+`/feed`, video to `/videos` (any length), stories to `/video_stories` and `/photo_stories`; no Groups and no Collab invites (our
+`tools/fb_collab.py` sends those, only with the guest's recorded permission). Limits we keep: the Reels API 3-90 s and 30 a day,
+scheduling 10 min to **30 days** through the Graph fallback (Meta's docs say 75 or 30; Postiz keeps its own queue), no story scheduling, no Groups API, about 2 external links a month (FD-05), Insights without
+impressions (`05_Facebook/rules/PLATFORM_FACTS.md`).
+
+**The owner's decisions are one exact word** (`python3 -m smm.cue done --account <a> <id> <word>`; any other text records
+nothing and CUE asks again): a guest's Collab `FQ-...` yes | no; `FQ-autoshare` yes | no; a Facebook post or a YouTube API
+upload that got no clear answer and could not be confirmed, `FQ-send-...` / `YQ-send-...` posted | resend | drop; a
+YouTube API upload that gave up, `YQ-retry-...` retry | drop; any team's post whose Postiz create got no clear answer and that Postiz does not show, `PQ-send-...` posted | resend | drop. After a lost answer nothing is ever sent again by itself; every send attempt is also written to `accounts/<a>/<platform>/board/send_attempts.csv`, so a lost or cut log means "held for you", never "not sent".
 
 ### LinkedIn (filled when that team is built)
 
@@ -459,7 +491,7 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 **Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
 
-### 4.3 Adding the next platform (Facebook, LinkedIn, X; YouTube is built, D-28)
+### 4.3 Adding the next platform (LinkedIn, X; YouTube and Facebook are built, D-28, D-34)
 
 1. Build the team folder (`05_Facebook/` …) from `02_Common_Teams/platform_template/`, with the owner's yes.
 2. Enable it in the profile (`python3 -m smm.onboard --account <a> --platform <id>`); setup then covers its tools.json
@@ -474,10 +506,11 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 | Where | Names | Set by |
 | --- | --- | --- |
-| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (YouTube) | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
+| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (YouTube), `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` (Facebook) | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
 | `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` account time, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (account time `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
 | `accounts/<account>/youtube/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/youtube`), `guest_inbox` (`INPUT/04_GUESTS`), `channel_verified` | `smm.setup_tools` (YouTube) |
+| `accounts/<account>/facebook/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/facebook`), `ig_autoshare_off` | `smm.setup_tools` (Facebook), CUE (`FQ-autoshare`) |
 | `~/.smm/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
 | `~/.config/smm/claude.env` (server only; Windows `%APPDATA%\smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
 | Claude Code cloud task environment | the `.env` names above (optionally `SMM_<ACCOUNT>__<NAME>`), `GOOGLE_SERVICE_ACCOUNT_JSON` | the owner, in the task settings (section 0.1) |
