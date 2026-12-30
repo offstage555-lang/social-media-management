@@ -816,11 +816,155 @@
   "hinglish": "{p0} {p1} ({p2}) aaj poora nahi hua: run fail hua ya bacha nahi, aur din ke AI runs khatam. {p3} ke pehle tick (lagbhag 00:05) par chalega aur aaj se late dikhega."
  },
  "cue.prot_waiting": {
-  "en": "{p0} {p1} ({p2}) has not finished yet today (it failed or is waiting for a free run); it gets the next free run today.",
-  "hinglish": "{p0} {p1} ({p2}) aaj abhi poora nahi hua (fail hua ya free run ka intezaar); aaj ka agla free run isi ko milega."
+  "en": "{p0} {p1} ({p2}) has not finished yet today (it failed, waits for one of its inputs, or waits for a free run); it gets the next free run today, else it is shown as late tomorrow.",
+  "hinglish": "{p0} {p1} ({p2}) aaj abhi tak poora nahi hua (fail hua, kisi input ka intezaar, ya free run ka intezaar); aaj agla free run isi ko milega, warna kal late dikhega."
  },
  "cue.prot_late": {
   "en": "{p0} {p1}: late from {p2} (it ran today at {p3}, after yesterday's run failed or had no run left).",
   "hinglish": "{p0} {p1}: {p2} se late (aaj {p3} par chala, kal ka run fail hua ya bacha nahi tha)."
+ },
+ "li_jobs.token": {
+  "en": "LinkedIn token expired or refused (HTTP 401): make a new one for that author (INSTALL_GUIDE, LinkedIn) and run python3 01_Main_Manager/setup/set_secret.py --account <a> --set LI_MEMBER_TOKEN (host) or --set LI_ORG_TOKEN (Page) in your terminal",
+  "hinglish": "LinkedIn token khatam / refuse (HTTP 401): us author ka naya token banao (INSTALL_GUIDE, LinkedIn) aur apne terminal mein python3 01_Main_Manager/setup/set_secret.py --account <a> --set LI_MEMBER_TOKEN (host) ya --set LI_ORG_TOKEN (Page) chalao"
+ },
+ "li_jobs.data": {
+  "en": "No LinkedIn numbers yet: drop your LinkedIn post analytics export (CSV) into the hand-in folder, or connect the API (INSTALL_GUIDE, LinkedIn); then collect-facts",
+  "hinglish": "LinkedIn numbers abhi nahi aaye: apna LinkedIn post analytics export (CSV) hand-in folder mein daalo, ya API jodo (INSTALL_GUIDE, LinkedIn); phir collect-facts"
+ },
+ "li_jobs.hand_post": {
+  "en": "Post by hand on LinkedIn ({p1} {p2}) at {p3}: the exact text is in {p4} (## Post; a newsletter: ## Title + ## Post). Then answer {p0} with one word: posted or drop.",
+  "hinglish": "LinkedIn par khud post karo ({p1} {p2}) {p3} par: exact text {p4} mein hai (## Post; newsletter: ## Title + ## Post). Phir {p0} ka jawab ek shabd mein: posted ya drop."
+ },
+ "li_jobs.hand_reply": {
+  "en": "Paste your approved LinkedIn reply under the comment yourself (item {p0}; the text is in its community draft file).",
+  "hinglish": "Approved LinkedIn reply comment ke neeche khud paste karo (item {p0}; text community draft file mein hai)."
+ },
+ "li_jobs.api_stuck": {
+  "en": "LinkedIn (REST API sender): {p0}",
+  "hinglish": "LinkedIn (REST API sender): {p0}"
+ },
+ "li_jobs.guest_q": {
+  "en": "Guest tag on LinkedIn: did {p1} agree to be tagged (their company Page in our post, a person tag or a Collaborative Post invite by you)? Answer exactly: python3 -m smm.cue done --account {p2} {p0} yes  (or: no). Anything else is no decision.",
+  "hinglish": "LinkedIn guest tag: kya {p1} ne tag ke liye haan kaha (unka company Page hamari post mein, person tag ya aapka Collaborative Post invite)? Sirf yeh likho: python3 -m smm.cue done --account {p2} {p0} yes  (ya: no). Kuch aur likha to faisla nahi mana jayega."
+ },
+ "li_jobs.engage": {
+  "en": "Today's list of LinkedIn posts the host should comment on, with angles: {p0}. The host writes and posts the comments himself (never automated).",
+  "hinglish": "Aaj ki LinkedIn list, jin posts par host comment kare (angles ke saath): {p0}. Comments host khud likhe aur post kare (kabhi automated nahi)."
+ },
+ "li_jobs.cma": {
+  "en": "LinkedIn Page by API: apply for the Community Management API with a NEW developer app (registered company, business email, the Page super admin verifies; INSTALL_GUIDE LinkedIn). Until then Page posts go through Postiz's linkedin-page channel, or you post them by hand, and Page numbers come from your CSV export.",
+  "hinglish": "LinkedIn Page API ke liye: ek NAYE developer app se Community Management API apply karo (registered company, business email, Page super admin verify kare; INSTALL_GUIDE LinkedIn). Tab tak Page posts Postiz ke linkedin-page channel se, ya aap khud post karo, aur Page numbers aapke CSV export se."
+ },
+ "li_jobs.scopes": {
+  "en": "LinkedIn {p0} token is missing permissions: {p1} (the developer app's products, INSTALL_GUIDE LinkedIn)",
+  "hinglish": "LinkedIn {p0} token mein permissions kam hain: {p1} (developer app ke products, INSTALL_GUIDE LinkedIn)"
+ },
+ "li_jobs.host_text": {
+  "en": "The host's own voice: the host (not the owner) reads HOST item {p0} and answers it himself with his PIN: python3 06_LinkedIn/tools/li_host_yes.py --account {p2} answer {p1} yes|no (LD-03).",
+  "hinglish": "Host ki apni awaaz: host (owner nahi) HOST item {p0} padhe aur khud apne PIN se jawab de: python3 06_LinkedIn/tools/li_host_yes.py --account {p2} answer {p1} yes|no (LD-03)."
+ },
+ "li_jobs.guest_text": {
+  "en": "Did {p0} agree to be tagged on LinkedIn (their company Page in our post, a person tag or a Collaborative Post invite)? Answer exactly yes or no (LC-10).",
+  "hinglish": "Kya {p0} ne LinkedIn par tag ke liye haan kaha (unka company Page hamari post mein, person tag ya Collaborative Post invite)? Sirf yes ya no likho (LC-10)."
+ },
+ "li_jobs.send_held_text": {
+  "en": "LinkedIn gave no clear answer when we sent {p0} ({p1}) and we could not confirm it. Look at the {p1} profile or Page, then answer exactly one word: posted (it is there), resend (send it once more) or drop.",
+  "hinglish": "{p0} ({p1}) bhejte waqt LinkedIn ne saaf jawab nahi diya aur hum confirm nahi kar paaye. {p1} profile ya Page dekho, phir sirf ek shabd likho: posted (post hai), resend (ek baar aur bhejo) ya drop."
+ },
+ "li_jobs.hand_text": {
+  "en": "Post this by hand on LinkedIn ({p0} {p1}) at {p2}: {p3}. When it is done answer exactly posted, or drop if you will not post it.",
+  "hinglish": "Yeh LinkedIn par khud post karo ({p0} {p1}) {p2} par: {p3}. Ho jaye to sirf posted likho, ya drop agar post nahi karna."
+ },
+ "li_jobs.host_done": {
+  "en": "{p0}: recorded: the host approved {p1}; it goes out at its slot",
+  "hinglish": "{p0}: record kiya: host ne {p1} approve kiya; apne slot par jayega"
+ },
+ "li_jobs.host_not": {
+  "en": "{p0}: recorded: the host said no to {p1}; it is not sent (a rewrite needs a new yes)",
+  "hinglish": "{p0}: record kiya: host ne {p1} ko no kaha; nahi bheja jayega (rewrite ke liye naya yes)"
+ },
+ "li_jobs.guest_granted": {
+  "en": "{p0}: recorded: {p1} agreed to be tagged; tags and Collaborative Post invites by hand after publish",
+  "hinglish": "{p0}: record kiya: {p1} ne tag ke liye haan kaha; tags aur Collaborative Post invite publish ke baad khud"
+ },
+ "li_jobs.guest_declined": {
+  "en": "{p0}: recorded: {p1} did not agree; no tag, no mention",
+  "hinglish": "{p0}: record kiya: {p1} ne mana kiya; koi tag ya mention nahi"
+ },
+ "li_jobs.send_decided": {
+  "en": "{p0}: recorded: {p1} ({p2})",
+  "hinglish": "{p0}: record kiya: {p1} ({p2})"
+ },
+ "li_jobs.hand_decided": {
+  "en": "{p0}: recorded: {p1} ({p2})",
+  "hinglish": "{p0}: record kiya: {p1} ({p2})"
+ },
+ "li_jobs.host_text_again": {
+  "en": "The host's yes for HOST item {p0} ran out (48 h) before it went out. The host answers again himself with his PIN: python3 06_LinkedIn/tools/li_host_yes.py --account {p2} answer {p1} yes|no (LD-03).",
+  "hinglish": "HOST item {p0} ke liye host ka yes (48 ghante) post jaane se pehle khatam ho gaya. Host khud apne PIN se phir jawab de: python3 06_LinkedIn/tools/li_host_yes.py --account {p2} answer {p1} yes|no (LD-03)."
+ },
+ "li_jobs.gate_wait": {
+  "en": "LinkedIn {p0} is approved but waits for {p1}; it goes out only after that answer.",
+  "hinglish": "LinkedIn {p0} approve hai par {p1} ka intezaar hai; us jawab ke baad hi jayega."
+ },
+ "li_jobs.gate_host_expired": {
+  "en": "LinkedIn {p0}: the host's yes expired before it went out; ask the host again ({p1}).",
+  "hinglish": "LinkedIn {p0}: post jaane se pehle host ka yes khatam ho gaya; host se phir poochho ({p1})."
+ },
+ "li_jobs.gate_host_no": {
+  "en": "LinkedIn {p0}: the host said no; it is not sent (a rewrite needs a new yes). Waiting: {p1}.",
+  "hinglish": "LinkedIn {p0}: host ne no kaha; nahi jayega (rewrite ke liye naya yes). Intezaar: {p1}."
+ },
+ "li_jobs.host_own_path": {
+  "en": "{p0}: the host is not the owner, so only the host answers this himself, with his PIN: python3 06_LinkedIn/tools/li_host_yes.py --account {p1} answer {p0} yes|no. Nothing recorded from this chat (LD-03).",
+  "hinglish": "{p0}: host owner nahi hai, isliye sirf host khud apne PIN se jawab de: python3 06_LinkedIn/tools/li_host_yes.py --account {p1} answer {p0} yes|no. Is chat se kuch record nahi hua (LD-03)."
+ },
+ "li_jobs.org_text": {
+  "en": "A post @mentions the company Page {p0} (id {p1}), which is not ours. Did {p0} agree to be mentioned? Answer exactly yes or no (LC-10).",
+  "hinglish": "Ek post mein company Page {p0} (id {p1}) ka @mention hai, jo hamara nahi hai. Kya {p0} ne mention ke liye haan kaha? Sirf yes ya no likho (LC-10)."
+ },
+ "li_jobs.org_granted": {
+  "en": "{p0}: recorded: {p1} agreed to be mentioned",
+  "hinglish": "{p0}: record kiya: {p1} ne mention ke liye haan kaha"
+ },
+ "li_jobs.org_declined": {
+  "en": "{p0}: recorded: {p1} did not agree; a post that mentions it is not sent (rewrite without the mention, then a new yes)",
+  "hinglish": "{p0}: record kiya: {p1} ne mana kiya; jis post mein mention hai woh nahi jayegi (mention hata ke rewrite, phir naya yes)"
+ },
+ "li_jobs.foreign_comments": {
+  "en": "{p0} handed-in comment(s) sit on posts that are not ours: answer them yourself on LinkedIn if you want (community/LI_comment_yourself.csv); the team never drafts or sends those.",
+  "hinglish": "{p0} hand-in comment(s) aise posts par hain jo hamare nahi: chaho to LinkedIn par khud jawab do (community/LI_comment_yourself.csv); team inhe kabhi draft ya send nahi karti."
+ },
+ "li_jobs.handin_add": {
+  "en": "Copy your LinkedIn export into the team's hand-in folder with: python3 06_LinkedIn/tools/li_handin.py --account {p0} add <file.csv> (files an agent put there are removed).",
+  "hinglish": "Apna LinkedIn export team ke hand-in folder mein is command se daalo: python3 06_LinkedIn/tools/li_handin.py --account {p0} add <file.csv> (agent ke daale files hata diye jaate hain)."
+ },
+ "cue.cap_over": {
+  "en": "{p0}: the daily updates, packs and the jobs they need take {p1} AI runs, more than the {p2} a day allowed ({p3}: needed/timed per team). Some of them will move to the next day: lower the volume (fewer posts or a team off on some days) or raise ai_runs_per_day in accounts/<a>/config.json.",
+  "hinglish": "{p0}: daily updates, packs aur unke zaroori jobs ko {p1} AI runs chahiye, jo allowed {p2} se zyada hai ({p3}: har team ke zaroori/timed). Kuch agle din chale jayenge: volume kam karo (kam posts ya kuch din ek team off) ya accounts/<a>/config.json mein ai_runs_per_day badhao."
+ },
+ "cue.cap_tight": {
+  "en": "{p0}: the teams' timed jobs need about {p1} AI runs, the cap is {p2}. The {p3} for daily updates, packs and their inputs are kept first; the less urgent jobs that do not fit wait for the next free run (shown as missed). To run them all, lower the volume or raise ai_runs_per_day ({p4}: needed/timed per team).",
+  "hinglish": "{p0}: teams ke timed jobs ko lagbhag {p1} AI runs chahiye, cap {p2} hai. Daily updates, packs aur unke inputs ke {p3} pehle rakhe jaate hain; baaki kam zaroori jobs agle free run tak rukte hain (missed dikhte hain). Sab chalane ke liye volume kam karo ya ai_runs_per_day badhao ({p4}: har team ke zaroori/timed)."
+ },
+ "li_jobs.pin_reset": {
+  "en": "The host PIN was reset on {p0} (set again without the old PIN). If the host did not do this himself, his yes may not be his: ask him (LD-03).",
+  "hinglish": "Host PIN {p0} ko reset hua (purane PIN ke bina dobara set). Agar host ne khud nahi kiya, to unka yes shayad unka nahi: unse poochho (LD-03)."
+ },
+ "li_jobs.pin_first": {
+  "en": "The host has no PIN yet, so HOST posts wait for his own yes. The HOST himself runs python3 06_LinkedIn/tools/li_host_yes.py --account {p0} set-pin and types a PIN only he knows. If the owner sets it, the owner holds the host's yes (LD-03).",
+  "hinglish": "Host ka abhi PIN nahi hai, isliye HOST posts unke apne yes ka intezaar karti hain. HOST khud python3 06_LinkedIn/tools/li_host_yes.py --account {p0} set-pin chalaye aur aisa PIN type kare jo sirf unhe pata ho. Agar owner set kare, to host ka yes owner ke haath mein hai (LD-03)."
+ },
+ "li_jobs.pin_locked": {
+  "en": "The host PIN is locked for an hour after {p0} wrong tries; HOST items wait. If the host did not type them, someone else tried his PIN: ask him (LD-03).",
+  "hinglish": "{p0} galat koshishon ke baad host PIN ek ghante ke liye lock hai; HOST items ruke hain. Agar host ne yeh nahi kiya, to kisi aur ne unka PIN try kiya: unse poochho (LD-03)."
+ },
+ "cue.prot_input": {
+  "en": "{p0} {p1} ({p2}) has not run today: it waits for its input ({p4}), which has not finished yet. It runs once that input is done; if not today, it is shown as late tomorrow.",
+  "hinglish": "{p0} {p1} ({p2}) aaj nahi chala: yeh apne input ({p4}) ka intezaar kar raha hai, jo abhi poora nahi hua. Input poora hote hi chalega; aaj nahi to kal late dikhega."
+ },
+ "cue.prot_failed": {
+  "en": "{p0} {p1} ({p2}) failed today ({p4}); it is retried at the next free run, else shown as late tomorrow.",
+  "hinglish": "{p0} {p1} ({p2}) aaj fail hua ({p4}); agle free run par dobara chalega, warna kal late dikhega."
  }
 }

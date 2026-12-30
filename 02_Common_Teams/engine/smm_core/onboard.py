@@ -388,6 +388,7 @@ def main(argv=None) -> int:
     if not todo:
         write_profile_md(d)
         print("DONE: every required question is answered.")
+        _capacity_note(d)
         return 0
     if not sys.stdin.isatty() and not os.environ.get("SMM_ONBOARD_STDIN"):
         print(f"NEED ANSWERS: {', '.join(q['id'] for q in todo)}. In chat: --next, then --answer <id>=<owner's words>.")
@@ -409,7 +410,22 @@ def main(argv=None) -> int:
             todo += [x for x in missing(d, a.platform, required_only=not a.all) if x not in todo]
     write_profile_md(d)
     print("DONE: saved to accounts/<a>/config.json and PROFILE.md")
+    _capacity_note(d)
     return 0
+
+
+def _capacity_note(d: Path) -> None:
+    """V3 L1-H1: right after setup, CUE says when the teams' timed jobs need more AI runs a day than the cap."""
+    try:
+        from smm_core import cue
+        for day in range(7):
+            from datetime import datetime, timedelta
+            lines = cue.capacity_lines(d.name, (datetime.now(profile.TZ) + timedelta(days=day)).date())
+            if lines:
+                print("NOTE " + lines[0])
+                return
+    except Exception:                                    # a note only: never fails the onboarding
+        return
 
 
 if __name__ == "__main__":

@@ -1,0 +1,24 @@
+[project]
+name = "smm-linkedin"
+version = "0.1.0"
+description = "LinkedIn team (platform plug-in of the common engine smm_core, D-27, D-37): agents, skills, rules, LinkedIn post checks, the Postiz linkedin / linkedin-page senders, the REST API fallback, by-hand posts, numbers and the owner's hand-in, Page comment replies; the owner approves every post and reply."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 150
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

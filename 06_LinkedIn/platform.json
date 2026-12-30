@@ -1,0 +1,101 @@
+{
+ "id": "linkedin",
+ "name": "LinkedIn",
+ "prefix": "LI",
+ "built": true,
+ "data_dir": "linkedin",
+ "python_path": "src",
+ "manager_agent": "li-manager",
+ "community_agents": [
+  "li-community"
+ ],
+ "slot_offset_min": 45,
+ "team": {
+  "jobs": "team/jobs.json",
+  "roster": "team/roster.json",
+  "tools": "team/tools.json"
+ },
+ "agents": "agents",
+ "skills": "skills",
+ "tools_dir": "tools",
+ "rules": "rules",
+ "postiz": {
+  "provider": "linkedin",
+  "providers": {
+   "host": "linkedin",
+   "page": "linkedin-page"
+  },
+  "pull_media": false
+ },
+ "hooks": {
+  "jobs": "li.li_jobs",
+  "media_spec": "li.media_spec",
+  "api": "li.api",
+  "community": "li.community",
+  "post_check": "li.post_check",
+  "postiz_settings": "li.postiz_settings"
+ },
+ "profile_keys": [
+  "platforms.linkedin.lead_profile",
+  "platforms.linkedin.company_page",
+  "platforms.linkedin.page_id",
+  "platforms.linkedin.sender",
+  "platforms.linkedin.page_sender",
+  "platforms.linkedin.polls",
+  "platforms.linkedin.posts_per_week",
+  "platforms.linkedin.cadence_start",
+  "platforms.linkedin.host_time",
+  "platforms.linkedin.page_time",
+  "platforms.linkedin.host_approves",
+  "platforms.linkedin.newsletter",
+  "platforms.linkedin.newsletter_name",
+  "platforms.linkedin.member_analytics"
+ ],
+ "coordination": {
+  "report": "one combined CUE report (smm.cue report) with Instagram, YouTube, Facebook and every other enabled team",
+  "approvals": "one CUE approval list with ONE combined CPK id over every team's day pack (D-32); every LinkedIn item says HOST or PAGE; the owner's one yes is recorded per item in this team's ledger; a HOST post also needs the host's own exact yes when the host is not the owner (LD-03)",
+  "shared_inputs": [
+   "INPUT/01_VIDEO (the raw episode, shared)",
+   "INPUT/02_EDITED/linkedin (the owner's model's LinkedIn cuts in 4:5, covers, quote cards; D-21)",
+   "the Instagram, YouTube and Facebook clip lists and transcripts of the same episode (read by tools/transcribe.py)"
+  ],
+  "cross_team": {
+   "youtube": "the guest card and the episode's transcript and clip list; the episode link (profile episode_link) only in the newsletter, the host's Featured section and the weekly Page 'episode out' post (LD-06)",
+   "instagram": "never a reused Instagram caption or a 9:16 file: LinkedIn cuts are 4:5 with their own copy",
+   "facebook": "the same moment may go out on Facebook and LinkedIn on different days, each with its own copy"
+  },
+  "slots": "job times at :05/:35 are the earliest start: the hourly tick fires at about :02, so a :05 or :35 job really runs at the next hour's tick (about (HH+1):02) and the 20:50 daily-update at about 21:02, in the same tick as the other teams' jobs; the one budget rule (D-36, cue.hour_plan) shares that tick. Posting slots sit on the :45 lane (slot_offset_min), one slot per author a day (LD-02)"
+ },
+ "protected": [
+  "board/li_api_log.csv",
+  "board/li_api_dryrun.csv",
+  "board/li_hand_log.csv",
+  "board/li_host_yes.csv",
+  "board/li_guest_permissions.csv",
+  "board/li_token.json",
+  "community/handin_seen.csv",
+  "community/LI_comment_yourself.csv",
+  "inputs/handin",
+  "board/li_host_pin_events.csv"
+ ],
+ "no_fetch_domains": [
+  "linkedin.com",
+  "www.linkedin.com",
+  "*.linkedin.com",
+  "lnkd.in",
+  "*.lnkd.in",
+  "linkedin.cn",
+  "www.linkedin.cn",
+  "licdn.com",
+  "*.licdn.com",
+  "r.jina.ai",
+  "web.archive.org",
+  "archive.org",
+  "*.translate.goog",
+  "archive.ph",
+  "archive.today"
+ ],
+ "protected_jobs": [
+  "newsletter"
+ ]
+}

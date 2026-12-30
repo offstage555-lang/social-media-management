@@ -51,7 +51,7 @@ Tools this agent uses (`team/tools.json`; installs and logins are done by `pytho
 - `postiz-channel-instagram` (login, must): Instagram channel in Postiz — The Instagram account connected inside Postiz; its channel id goes into accounts/<a>/postiz.json.
 - `postiz-youtube-app` (login, nice): Google Cloud OAuth app for Postiz (YouTube) — Postiz uploads YouTube videos and Shorts through your own Google Cloud OAuth client (YouTube team, not built yet).
 - `postiz-facebook-app` (login, nice): Meta app for Postiz (Facebook Pages) — Postiz posts to Facebook Pages with the same Meta app (Facebook team, not built yet).
-- `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (LinkedIn team, not built yet).
+- `postiz-linkedin-app` (login, nice): LinkedIn developer app for Postiz — Postiz posts to LinkedIn profiles and Pages through your own LinkedIn app (the LinkedIn team, 06_LinkedIn, D-37; its tool list has the full steps).
 - `input-sheet` (api, must): Input Master Google Sheet (Apps Script web app) — Owner inputs (brief, competitors, Mode) and the Live Activity log (D-09, D-12).
 - `youtube-api` (api, nice): YouTube Data API key — Optional: searches YouTube for hook research in our niche (search costs 100 units of the free daily quota).
 - `news-feeds` (api, nice): News feeds (RSS/Atom) — Trusted niche feeds for the news scout, read by news_pull.py every 4 hours.

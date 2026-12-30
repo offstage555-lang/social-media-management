@@ -51,6 +51,15 @@ check that proves it worked.
       token (`set_secret.py --set FB_PAGE_ID`, `--set FB_PAGE_ACCESS_TOKEN`). Check: `python3 05_Facebook/tools/fb_token.py --account <a> --check`
       shows no missing scopes.
 - [ ] Facebook: Drive `INPUT/02_EDITED/facebook`; Instagram's "Share to Facebook" off (FD-02, setup asks or `FQ-autoshare`).
+- [ ] LinkedIn (D-37; `INSTALL_GUIDE.md` LinkedIn): the developer app (Share on LinkedIn, OpenID Connect, the Advertising API
+      request for Postiz; it may be refused for a gambling-related brand: then by hand), its redirect URLs `/integrations/social/linkedin`
+      and `/linkedin-page`, `LINKEDIN_CLIENT_ID/SECRET` in the Postiz stack and `.env`; **day one: the Community Management API request
+      on a NEW app** (registered company, business email, the Page super admin verifies). Connect the host and the Page in Postiz
+      (`06_LinkedIn/tools/postiz_publish.py --account <a> channels --save linkedin=<id>` and `--save linkedin-page=<id>`; leave the
+      Auto Repost / Auto plug / other-account comments / Re-posters extras off). Optional: `LI_MEMBER_TOKEN/URN` (REST fallback, polls,
+      HOST replies), `LI_ORG_TOKEN/URN` after the approval. Check: `06_LinkedIn/tools/li_token.py --account <a> --check --scopes`.
+- [ ] LinkedIn: Drive `INPUT/02_EDITED/linkedin` (4:5 cuts); the hand-in folder `accounts/<a>/linkedin/inputs/handin`
+      (`li_handin.py --account <a> template`).
 - [ ] Optional: the public YouTube API key, news RSS feeds.
 
 ## 4. Input Master sheet
@@ -75,6 +84,10 @@ check that proves it worked.
   before a post tags the guest or a Collab invite goes out; the team never assumes it.
 - Facebook-only steps: Page settings (category, about, action button, pinned post), posting in his Groups by hand (no API),
   the guest's Page accepting a Collab, his answers to the Collab permission questions (`FQ-...`), any boost (not planned).
+- LinkedIn-only steps (LD-04..LD-08): publishing the newsletter and every post CUE lists "by hand" (answer `LQ-hand-...` posted |
+  drop), pasting hand replies, person tags and Collaborative Post invites (only with the guest's `LQ-guest` yes), the daily comments
+  on others' posts from `community/LI_engage_<date>.md` (the host, by hand, never automated), profile and Page edits (headline, About,
+  Featured with the episode link), Live and Events, connection requests and DMs, the analytics export and the host's comments as CSV.
 - Studio-only YouTube steps (thumbnail via "Get suggestions" with the faces rechecked, end screen, cards, Test & Compare, paid
   promotion, pinned comment, Collab invite, making an audit-locked upload public); Friday retention screenshots (Instagram).
 - Pause / resume, `postiz_publish.py cancel` during a pause, `runner clear` of a frozen job, applying upskill proposals.

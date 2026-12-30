@@ -87,6 +87,7 @@ class Sim:
         self.prio = {q: {j["id"]: j["priority"] for j in json.loads((self.pf[q].folder / "team" / "jobs.json").read_text())["jobs"]}
                      for q in self.TEAMS}
         self.clock = None
+        self.ran_at = {}
         self.fail_once, self.asleep = set(), False
         monkeypatch.setattr(cue, "budget", self.budget)
         monkeypatch.setattr(cue, "_run", self.run)
@@ -106,10 +107,17 @@ class Sim:
         local = self.clock.astimezone(self.tz)
         m = local.hour * 60 + local.minute
         ran = 0
-        prot = cue.PROTECTED_JOBS
-        for t_, jid in sorted(cue.timed_slots(q, local.date()), key=lambda x: (0 if x[1] in prot else 1, self.prio[q].get(x[1], 9), -x[0])):
+        prot = cue.protected_ids(q, local.date())            # daily-update, pack, the pack's inputs (V3 L1-H1)
+        st["needs_met"] = {j: True for j in prot}             # every needs-job of this fake really runs
+        today = dict((jid, t) for t, jid in cue.timed_slots(q, local.date()))
+        for t_, jid in sorted(cue.timed_slots(q, local.date()), key=lambda x: (0 if x[1] in prot else 1, self.prio[q].get(x[1], 9), x[0])):
             slot = local.replace(hour=t_ // 60, minute=t_ % 60, second=0, microsecond=0)
             js = st["jobs"].get(jid, {})
+            deps = [d for d in (cue._job(q, jid).get("after") or []) if d in today and today[d] <= t_]
+            if any(not (st["jobs"].get(d) or {}).get("last_ok") or datetime.fromisoformat(st["jobs"][d]["last_ok"]) <
+                   local.replace(hour=today[d] // 60, minute=today[d] % 60, second=0, microsecond=0) for d in deps):
+                st["jobs"].setdefault(jid, {}).update(waiting="waiting for an input")
+                continue                                       # like the runner: a pack waits for its inputs
             last = js.get("last_ok") if jid in prot else js.get("last_run")      # a failed daily-update/pack retries
             window = jid in prot or t_ > m - 120                                  # protected: until midnight
             if t_ <= m and window and (not last or datetime.fromisoformat(last) < slot) and n > 0:
@@ -118,6 +126,7 @@ class Sim:
                 fail = (q, jid) in self.fail_once
                 self.fail_once.discard((q, jid))
                 st["jobs"][jid] = {"last_run": local.isoformat(), **({} if fail else {"last_ok": local.isoformat()})}
+                self.ran_at.setdefault((q, local.date(), jid), local)
                 if fail:
                     self.used[q] += 1
                     n -= 1
@@ -159,7 +168,7 @@ class Sim:
             b = self.budget("a")
             h = cue.holds(b, list(self.TEAMS), cue.day_shares(self.per_day, list(self.TEAMS)),
                           {q: cue.timed_due("a", self.pf[q], loc) for q in self.TEAMS},
-                          {q: cue.reserve_ahead("a", self.pf[q], loc) for q in self.TEAMS}, loc)
+                          {q: cue.reserve_ahead("a", self.pf[q], loc) for q in self.TEAMS}, loc, "a")
             held = sum(v["hold"] for v in h.values())
             cue.tick("a", now=self.clock.isoformat())
             ran = sum(self.used.values()) - before
@@ -361,7 +370,7 @@ def test_no_owner_text_tells_him_to_answer_a_decision_in_free_words():
     cat = json.loads((REPO / "02_Common_Teams" / "messages" / "catalogue.json").read_text())
     bad = []
     for key, v in cat.items():
-        if not key.startswith(("fb_jobs.", "yt_jobs.send", "yt_jobs.retry")):
+        if not key.startswith(("fb_jobs.", "li_jobs.", "yt_jobs.send", "yt_jobs.retry")):
             continue
         for lang, txt in (v.items() if isinstance(v, dict) else []):
             for m in re.finditer(r"smm\.cue done --account \S+ \S+ (\"[^\"]*\"|\S+)", str(txt)):

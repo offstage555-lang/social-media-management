@@ -645,6 +645,131 @@
    "required": false
   },
   {
+   "id": "li_page_id",
+   "platform": "linkedin",
+   "question": "LinkedIn company Page id (numbers only: the Page admin view's URL linkedin.com/company/<id>/admin), or Enter if none.",
+   "hint_hinglish": "LinkedIn company Page id (sirf numbers: Page admin URL mein), nahi hai to Enter.",
+   "type": "text",
+   "id_pattern": "^\\d{3,20}$",
+   "store": "config:platforms.linkedin.page_id",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn page id"
+   },
+   "required": false
+  },
+  {
+   "id": "li_sender",
+   "platform": "linkedin",
+   "question": "Who posts the host's LinkedIn posts: 'postiz' (default, D-20) or 'api' (the REST fallback; your yes needed, LD-04)?",
+   "hint_hinglish": "Host ki LinkedIn posts kaun kare: 'postiz' (default) ya 'api'?",
+   "type": "choice",
+   "choices": [
+    "postiz",
+    "api"
+   ],
+   "default": "postiz",
+   "store": "config:platforms.linkedin.sender",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn sender"
+   },
+   "required": false
+  },
+  {
+   "id": "li_page_sender",
+   "platform": "linkedin",
+   "question": "Who posts the company Page's posts: 'postiz' (default), 'api' (after the Community Management API is approved) or 'hand' (you post them yourself)?",
+   "hint_hinglish": "Company Page posts kaun kare: 'postiz' (default), 'api' (Community Management API approve hone ke baad) ya 'hand' (aap khud)?",
+   "type": "choice",
+   "choices": [
+    "postiz",
+    "api",
+    "hand"
+   ],
+   "default": "postiz",
+   "store": "config:platforms.linkedin.page_sender",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn Page sender"
+   },
+   "required": false
+  },
+  {
+   "id": "li_polls",
+   "platform": "linkedin",
+   "question": "Polls (at most one a month; Postiz cannot post them): 'hand' (you post them, default) or 'api' (the REST fallback)?",
+   "hint_hinglish": "Polls (mahine mein ek; Postiz nahi kar sakta): 'hand' (aap khud, default) ya 'api'?",
+   "type": "choice",
+   "choices": [
+    "hand",
+    "api"
+   ],
+   "default": "hand",
+   "store": "config:platforms.linkedin.polls",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn polls"
+   },
+   "required": false
+  },
+  {
+   "id": "li_host_approves",
+   "platform": "linkedin",
+   "question": "Who approves the host's own LinkedIn posts: 'owner' (you are the host, default) or 'host' (the host gives his own yes too, LD-03)?",
+   "hint_hinglish": "Host ki apni LinkedIn posts kaun approve kare: 'owner' (aap hi host ho, default) ya 'host' (host bhi apna yes de)?",
+   "type": "choice",
+   "choices": [
+    "owner",
+    "host"
+   ],
+   "default": "owner",
+   "store": "config:platforms.linkedin.host_approves",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn host approves"
+   },
+   "required": false
+  },
+  {
+   "id": "li_newsletter",
+   "platform": "linkedin",
+   "question": "A LinkedIn newsletter from the host's profile every 2 weeks (the team drafts, you publish by hand)? 'on' or 'off'.",
+   "hint_hinglish": "Host ki profile se har 2 hafte LinkedIn newsletter (team draft kare, aap khud publish karo)? 'on' ya 'off'.",
+   "type": "choice",
+   "choices": [
+    "on",
+    "off"
+   ],
+   "default": "on",
+   "store": "config:platforms.linkedin.newsletter",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn newsletter"
+   },
+   "required": false
+  },
+  {
+   "id": "li_competitors",
+   "platform": "linkedin",
+   "question": "Peer voices or Pages on LinkedIn (names only, never links), comma separated (5-10 for LI-05).",
+   "hint_hinglish": "LinkedIn par peer voices / Pages (sirf naam, link nahi), comma se (5-10).",
+   "type": "list",
+   "store": "config:competitors.linkedin",
+   "sheet": {
+    "tab": "Account Brief",
+    "section": "0. Platform: linkedin",
+    "field": "LinkedIn competitors"
+   },
+   "required": false
+  },
+  {
    "id": "x_handle",
    "platform": "x",
    "question": "X (Twitter) handle (with @)?",

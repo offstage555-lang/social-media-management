@@ -11,6 +11,28 @@ from pathlib import Path
 
 import pytest
 
+
+def _private_home() -> None:
+    """Every test session gets its own HOME (deterministic): the sandbox fails an agent run when a top-level file of
+    $HOME changes during it (V3 R6), so with the real HOME any other process touching it (a parallel suite, the shell,
+    a proxy's cache file) made a random fake-agent run fail. The real ~/.gitconfig is copied for git in tests."""
+    import os
+    import shutil
+    import tempfile
+    if os.environ.get("SMM_TEST_HOME_SET"):
+        return
+    real = Path(os.environ.get("HOME") or Path.home())
+    home = Path(tempfile.mkdtemp(prefix="smm_test_home_"))
+    if (real / ".gitconfig").is_file():
+        shutil.copy2(real / ".gitconfig", home / ".gitconfig")
+    os.environ.update(HOME=str(home), SMM_TEST_HOME_SET="1")
+    import atexit
+    atexit.register(shutil.rmtree, home, True)
+    os.environ.pop("XDG_CONFIG_HOME", None)
+
+
+_private_home()
+
 TEAM = Path(__file__).resolve().parents[1]
 REPO = TEAM.parent
 ENGINE = REPO / "02_Common_Teams" / "engine"

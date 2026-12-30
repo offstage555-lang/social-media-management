@@ -117,11 +117,13 @@ def report(account: str, now: str | None = None) -> str:
         merged[sections()[3]].append("- " + M("cue.broken_team", p0=folder, p1=why[:160]))
     b = budget(account, stamp)
     merged[sections()[2]].append(M("report.budget", p0=b['used'], p1=b['per_day'], p2=b['per_tick']))
+    for ln in capacity_lines(account, stamp.date()) + capacity_lines(account, stamp.date() + timedelta(days=1)):
+        merged[sections()[1]].append("- " + ln)             # V3 L1-H1: today's and tomorrow's timed work vs the cap
     for p in ps:                                         # V3 R7-B/R8-M1: a daily-update/pack that could not run today is
         for t_, jid in protected_not_done(account, p, stamp):    # told that evening, never moved to tomorrow in silence
-            why = "cue.prot_no_budget" if int(b["left"]) <= 0 else "cue.prot_waiting"
+            why, detail = not_done_reason(account, p, stamp, jid)  # with its real cause (round 2 L2-L1)
             merged[sections()[1]].append("- " + M(why, p0=p.name, p1=jid, p2=f"{t_ // 60:02d}:{t_ % 60:02d}",
-                                                  p3=(stamp.date() + timedelta(days=1)).isoformat()))
+                                                  p3=(stamp.date() + timedelta(days=1)).isoformat(), p4=detail))
         for jid, day, at in protected_late(account, p, stamp):
             merged[sections()[1]].append("- " + M("cue.prot_late", p0=p.name, p1=jid, p2=day, p3=at))
     lines = [f"# CUE report — {brand} — {stamp:%Y-%m-%d %H:%M} {profile.tz_label(stamp)}",
@@ -388,6 +390,49 @@ def budget(account: str, now: datetime | None = None) -> dict:
             "left": max(0, per_day - sum(used.values()))}
 
 
+def capacity(account: str, day: date | None = None) -> dict:
+    """The AI runs every team's timed jobs need that day, against the day cap (V3 L1-H1). protected = daily-updates,
+    packs, the packs' inputs and the platforms' own (protected_ids; a feeder with needs only when it will run); timed =
+    every timed job that will run (a job with needs only when it ran in the last 26 h or its needs are met). Planned at
+    00:00 of the day, before anything ran."""
+    from smm_core import runner as R
+    d = acc_dir(account)
+    prof = profile.load(d)                               # read only: never changes the active profile (round 2 L2-4)
+    tz = profile._zone(profile.tz_name(prof))
+    day = day or datetime.now(tz).date()
+    local = datetime(day.year, day.month, day.day, tzinfo=tz)
+    per_day = int(prof.get("ai_runs_per_day") or R.PER_DAY)
+    by = {}
+    for p in team(account):
+        st = _state(d / p.data_dir / "board" / "runner_state.json")
+        prot = {jid for _, jid in _prot_slots(account, p.id, local)}
+        n_prot = n_timed = 0
+        for _, jid in timed_slots(p.id, day):
+            j = _job(p.id, jid)
+            if j.get("monthly"):
+                continue
+            if jid in prot:
+                n_prot += 1
+                n_timed += 1
+            elif will_run(st, p.id, jid, local + timedelta(days=1)) or not j.get("needs"):
+                n_timed += 1
+        by[p.id] = {"protected": n_prot, "timed": n_timed}
+    need_p, need_t = sum(v["protected"] for v in by.values()), sum(v["timed"] for v in by.values())
+    return {"date": day.isoformat(), "per_day": per_day, "protected": need_p, "timed": need_t, "by_platform": by,
+            "over": need_p > per_day, "tight": need_t > per_day}
+
+
+def capacity_lines(account: str, day: date | None = None) -> list[str]:
+    """The owner's line when the day's timed work does not fit the cap: never dropped in silence (V3 L1-H1)."""
+    c = capacity(account, day)
+    parts = ", ".join(f"{PLATFORM_NAMES.get(k, k)} {v['protected']}/{v['timed']}" for k, v in c["by_platform"].items())
+    if c["over"]:
+        return [M("cue.cap_over", p0=c["date"], p1=c["protected"], p2=c["per_day"], p3=parts)]
+    if c["tight"]:
+        return [M("cue.cap_tight", p0=c["date"], p1=c["timed"], p2=c["per_day"], p3=c["protected"], p4=parts)]
+    return []
+
+
 def rotation(ps: list, when: datetime) -> list:
     """The teams in tick order: the first team moves on by one every hour AND every day, so no team always waits behind
     the others for the shared AI budget (E2E 29 Dec 2026; VERIFY_FB M6: with 3 teams and 24 ticks a day, an hourly-only
@@ -502,10 +547,67 @@ STARVE_H = 3            # a team with pending AI work gets a run at least every 
 PROTECTED_JOBS = ("daily-update", "pack")   # end-of-day jobs: their runs are kept from every earlier job (V3 R5-H1)
 
 
-def protected_ahead(pid: str, local: datetime) -> int:
-    """The team's daily-update / pack slots still ahead today (later than now)."""
+FEED_FRESH_H = 26       # a feeder with needs and no needs_met answer counts when it ran OK in the last 26 h
+
+
+def protected_ids(pid: str, day: date) -> set[str]:
+    """The team's protected timed AI jobs that day (V3 L1-H1/L1-M2): its daily-update and pack, the platform's own
+    (platform.json "protected_jobs", e.g. LinkedIn's newsletter), and every timed job the pack needs that day (its
+    `after` chain with a slot at or before the pack's: captions or packaging, Monday's research, Sunday's plan). A hold
+    for a pack that does not cover its inputs starves the pack; so its inputs are held, planned back from its slot."""
+    key = ("prot", pid, day.weekday())
+    if key in _SLOTS:
+        return _SLOTS[key]
+    times: dict = {}
+    for t, jid in timed_slots(pid, day):
+        times.setdefault(jid, []).append(t)
+    try:
+        extra = [x for x in (platforms.get(pid).raw.get("protected_jobs") or []) if isinstance(x, str)]
+    except SystemExit:
+        extra = []
+    out = {j for j in (*PROTECTED_JOBS, *extra) if j in times}
+    for b in [j for j in out if j in PROTECTED_JOBS]:
+        last, seen = max(times[b]), set()
+        stack = list(_job(pid, b).get("after") or [])
+        while stack:
+            d = stack.pop()
+            if d in seen:
+                continue
+            seen.add(d)
+            if d in times and min(times[d]) <= last and not _job(pid, d).get("monthly"):
+                out.add(d)
+            stack += list(_job(pid, d).get("after") or [])
+    _SLOTS[key] = out
+    return out
+
+
+def will_run(st: dict, pid: str, jid: str, local: datetime) -> bool:
+    """A protected job is held only when it will really run: the daily-update and pack always (as before); a feeder or
+    platform job without needs always; one with needs when the runner's last tick found them met (runner_state
+    needs_met), or, before any such answer, when it ran OK in the last FEED_FRESH_H hours."""
+    if jid in PROTECTED_JOBS or not _job(pid, jid).get("needs"):
+        return True
+    met = (st.get("needs_met") or {}).get(jid)
+    if met is not None:
+        return bool(met)
+    last = fileio.parse_time(((st.get("jobs") or {}).get(jid) or {}).get("last_ok") or "")
+    return last is not None and local - last <= timedelta(hours=FEED_FRESH_H)
+
+
+def _prot_slots(account: str, pid: str, local: datetime) -> list[tuple[int, str]]:
+    """[(slot minute, job)] of today's protected jobs that will really run."""
+    st = _state(acc_dir(account) / platforms.get(pid).data_dir / "board" / "runner_state.json") if account else {}
+    prot = protected_ids(pid, local.date())
+    return [(t, jid) for t, jid in timed_slots(pid, local.date()) if jid in prot and (not account or will_run(st, pid, jid, local))]
+
+
+def protected_ahead(pid: str, local: datetime, account: str = "") -> int:
+    """The team's protected slots still ahead today (later than now): daily-update, pack, the pack's inputs, the
+    platform's own (protected_ids); with no account only the daily-update and pack."""
     m = local.hour * 60 + local.minute
-    return sum(1 for t, jid in timed_slots(pid, local.date()) if t > m and jid in PROTECTED_JOBS)
+    if not account:
+        return sum(1 for t, jid in timed_slots(pid, local.date()) if t > m and jid in PROTECTED_JOBS)
+    return sum(1 for t, jid in _prot_slots(account, pid, local) if t > m)
 
 
 def protected_open(account: str, p, local: datetime) -> tuple[int, int]:
@@ -516,9 +618,7 @@ def protected_open(account: str, p, local: datetime) -> tuple[int, int]:
     jobs = st.get("jobs") or {}
     m = local.hour * 60 + local.minute
     ahead = due = 0
-    for t, jid in timed_slots(p.id, local.date()):
-        if jid not in PROTECTED_JOBS:
-            continue
+    for t, jid in _prot_slots(account, p.id, local):
         if t > m:
             ahead += 1
             continue
@@ -539,18 +639,65 @@ def protected_not_done(account: str, p, local: datetime) -> list[tuple[int, str]
     jobs = st.get("jobs") or {}
     m = local.hour * 60 + local.minute
     out = []
-    for t, jid in timed_slots(p.id, local.date()):
-        if jid not in PROTECTED_JOBS or t > m:
+    last_tick = fileio.parse_time(st.get("last_tick") or "")
+    for t, jid in _prot_slots(account, p.id, local):
+        if t > m:
             continue
         slot = local.replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
         js = jobs.get(jid) or {}
         ok = fileio.parse_time(js.get("last_ok") or "")
         tried = fileio.parse_time(js.get("last_run") or "")
         failed_now = js.get("status") == "failed" and tried is not None and tried >= slot
-        if (ok is None or ok < slot) and not _settled(jobs, p.id, jid, slot) \
-                and (failed_now or local - slot > timedelta(minutes=70)):   # its fixed run failed, or has passed (R8-M1)
-            out.append((t, jid))
+        waiting = str(js.get("settled_why") or js.get("waiting") or "").startswith("waiting")
+        if ok is not None and ok >= slot:
+            continue
+        if _settled(jobs, p.id, jid, slot) and not waiting:
+            continue                                  # nothing to do today (no input, unchanged): not a failure
+        if waiting and not _blocking_inputs(st, p.id, jid, local):
+            continue                                  # round 2 L2-M1: it waits for inputs that have nothing to do today
+                                                      # (no YouTube edits, so no packaging): nothing to pack, not late
+        passed = (last_tick is not None and last_tick >= slot) or local - slot > timedelta(minutes=70)
+        if failed_now or waiting or passed:           # its fixed run has passed without OK, or it waits for an input
+            out.append((t, jid))                      # that did not come (V3 L1-H1/M1): told that evening
     return out
+
+
+def _blocking_inputs(st: dict, pid: str, jid: str, local: datetime) -> list[str]:
+    """The inputs (`after` chain, slots today) of this job that have not ended OK today and WILL run (their needs met, or
+    none): what it really waits for. Empty = its inputs have nothing to do today."""
+    jobs = st.get("jobs") or {}
+    today = {j: t for t, j in timed_slots(pid, local.date())}
+    midnight = local.replace(hour=0, minute=0, second=0, microsecond=0)
+    out, seen, stack = [], set(), list(_job(pid, jid).get("after") or [])
+    while stack:
+        d = stack.pop()
+        if d in seen:
+            continue
+        seen.add(d)
+        if d in today:
+            ok = fileio.parse_time((jobs.get(d) or {}).get("last_ok") or "")
+            sw = str((jobs.get(d) or {}).get("settled_why") or "")
+            done = ok is not None and ok >= midnight
+            idle = sw.startswith(("nothing to do", "input unchanged")) or not will_run(st, pid, d, local)
+            if not done and not idle:
+                out.append(d)
+        stack += list(_job(pid, d).get("after") or [])
+    return out
+
+
+def not_done_reason(account: str, p, local: datetime, jid: str) -> tuple[str, str]:
+    """(message key, detail) for a protected job in protected_not_done, from its real cause (round 2 L2-L1): it waits
+    for an input that will run, its run failed, or the day's runs are used up; else it waits for a free run."""
+    st = _state(acc_dir(account) / p.data_dir / "board" / "runner_state.json")
+    js = (st.get("jobs") or {}).get(jid) or {}
+    deps = _blocking_inputs(st, p.id, jid, local)
+    if deps and str(js.get("settled_why") or js.get("waiting") or "").startswith("waiting"):
+        return "cue.prot_input", ", ".join(sorted(deps))
+    if int(budget(account, local)["left"]) <= 0 or js.get("wait_why") == "day_cap":
+        return "cue.prot_no_budget", ""                 # failed or not: no run is left today for it
+    if js.get("status") == "failed":
+        return "cue.prot_failed", str(js.get("note") or "")[:80]
+    return "cue.prot_waiting", ""
 
 
 def protected_late(account: str, p, local: datetime) -> list[tuple[str, str, str]]:
@@ -561,7 +708,7 @@ def protected_late(account: str, p, local: datetime) -> list[tuple[str, str, str
     out = []
     yday = local.date() - timedelta(days=1)
     for t, jid in timed_slots(p.id, local.date()):
-        if jid not in PROTECTED_JOBS:
+        if jid not in protected_ids(p.id, local.date()):
             continue
         js = jobs.get(jid) or {}
         ok, prev = fileio.parse_time(js.get("last_ok") or ""), fileio.parse_time(js.get("prev_ok") or "")
@@ -572,6 +719,10 @@ def protected_late(account: str, p, local: datetime) -> list[tuple[str, str, str
         y_slot = today_slot - timedelta(days=1) + timedelta(minutes=ys[-1] - t)
         if ok.astimezone(profile.TZ).date() == local.date() and ok < today_slot and (prev is None or prev < y_slot):
             out.append((jid, yday.isoformat(), ok.astimezone(profile.TZ).strftime("%H:%M")))
+    for jid, v in (st.get("late_runs") or {}).items():        # V3 L1-M1: recorded by the runner at the catch-up, so
+        at = fileio.parse_time((v or {}).get("at") or "")      # today's own run later does not hide it
+        if at is not None and at.astimezone(profile.TZ).date() == local.date() and jid not in [x[0] for x in out]:
+            out.append((jid, str(v.get("for", "")), at.astimezone(profile.TZ).strftime("%H:%M")))
     return out
 
 
@@ -596,7 +747,7 @@ def protected_due_slots(account: str, all_teams: list, local: datetime) -> list[
         ahead, due = protected_open(account, p, local)
         if due:
             m = local.hour * 60 + local.minute
-            slots = sorted(t for t, jid in timed_slots(p.id, local.date()) if jid in PROTECTED_JOBS and t <= m)
+            slots = sorted(t for t, jid in _prot_slots(account, p.id, local) if t <= m)
             out += [(t, p.id) for t in slots[-due:]]
     return sorted(out)
 
@@ -606,7 +757,7 @@ def last_timed_hour(pid: str, day) -> int:
     return max((t // 60 for t, _ in sl), default=-1)
 
 
-def holds(start_or_b: dict, ids: list, fair: dict, due_now: dict, later: dict, local: datetime) -> dict:
+def holds(start_or_b: dict, ids: list, fair: dict, due_now: dict, later: dict, local: datetime, account: str = "") -> dict:
     """What each team holds back from the others today (V3 R5-B; exact integers, never scaled or rounded):
     its timed AI jobs still to run (due now + ahead that will really run) up to its fair share left (its daily-update
     and pack always), and until 2 h after its last timed job at least its fair share left (so late untimed work, e.g.
@@ -616,7 +767,7 @@ def holds(start_or_b: dict, ids: list, fair: dict, due_now: dict, later: dict, l
     for q in ids:
         timed = int(due_now.get(q, 0)) + int(later.get(q, 0))
         fair_left = max(0, fair[q] - int(by.get(q, 0)))
-        prot = protected_ahead(q, local)
+        prot = protected_ahead(q, local, account)
         hard = max(min(prot, timed), min(timed, fair_left))      # timed jobs past its fair share do not lock others out
         floor = fair_left if local.hour <= last_timed_hour(q, local.date()) + 2 else 0   # (its daily-update/pack always)
         out[q] = {"timed": hard, "hold": max(hard, floor)}
@@ -655,7 +806,9 @@ def hour_plan(start: dict, all_teams: list, due_now: dict, later: dict, order: l
                                          0 if due_now.get(p.id) else 1, ratio[p.id]))
     out = []
     for i, p in enumerate(teams):
-        later_due = sum(int(due_now.get(q.id, 0)) for q in teams[i + 1:])
+        later_due = sum(int(due_now.get(q.id, 0)) + (1 if starving.get(q.id) else 0) for q in teams[i + 1:])
+        # (V3 L1-H1: with 4 teams all waiting at night, the first starving team kept the whole hour and the 4th waited
+        # 4 hours; every later starving team keeps its one fair run of the hour)
 
         later_prot = sum(int(prot_due.get(q.id, 0)) for q in teams[i + 1:])
 
@@ -731,7 +884,7 @@ def tick(account: str, fake: bool = False, now: str | None = None) -> int:
         hour_free = tick_left - later_res - own_res
         extra = max(0, give(max(0, hour_free), max(0, day_free)))
         h = holds(b, ids, plan["fair"], {q.id: timed_due(account, q, local) for q in all_teams},
-                  {q.id: reserve_ahead(account, q, local) for q in all_teams}, local)      # fresh after each team
+                  {q.id: reserve_ahead(account, q, local) for q in all_teams}, local, account)      # fresh after each team
         others = sum(v["hold"] for q, v in h.items() if q != p.id)        # never into another team's hold
         busy_floors = sum(v["hold"] - v["timed"] for q, v in h.items() if q != p.id and _waiting(account, q))
         fair_run = 1 if plan["starving"].get(p.id) and int(b["left"]) - busy_floors - \
@@ -821,7 +974,10 @@ def main(argv=None) -> int:
         print(out)
         return rc
     if a.cmd == "budget":
-        print(json.dumps(budget(a.account, fileio.parse_time(a.now) if a.now else None), indent=1))
+        t0 = fileio.parse_time(a.now) if a.now else None
+        print(json.dumps({**budget(a.account, t0), "capacity": capacity(a.account, t0.astimezone(profile.TZ).date() if t0 else None)}, indent=1))
+        for ln in capacity_lines(a.account, t0.astimezone(profile.TZ).date() if t0 else None):
+            print(ln)
         return 0
     return tick(a.account, a.fake, a.now)
 

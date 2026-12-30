@@ -331,9 +331,18 @@ def _drive_api_ready(acc: Account) -> bool:
 
 
 def _postiz_channel(acc: "Account") -> str:
+    """The team's Postiz channel id; a team with several providers (platform.json postiz.providers, D-37: LinkedIn host
+    'linkedin' and Page 'linkedin-page') has one when any of them is connected (the sender refuses a post whose own
+    author's channel is missing)."""
     from smm_core import publisher
-    c = (publisher.postiz_cfg(acc.ig).get("channels") or {}).get(acc.platform.id)
-    return str(c.get("id", "") if isinstance(c, dict) else c or "")
+    chans = publisher.postiz_cfg(acc.ig).get("channels") or {}
+    keys = [acc.platform.id] + [str(v) for v in ((acc.platform.raw.get("postiz") or {}).get("providers") or {}).values()]
+    for k in keys:
+        c = chans.get(k)
+        cid = str(c.get("id", "") if isinstance(c, dict) else c or "")
+        if cid:
+            return cid
+    return ""
 
 
 def need_ok(name: str, acc: Account, s: dict, now: datetime) -> bool:
@@ -611,7 +620,12 @@ def _given_up(s: dict, jid: str) -> bool:
 def out_patterns(job: dict, acc: Account, now: datetime, episode: str = "") -> list[str]:
     raw = job.get("output", f"board/runs/{job['id']}_{{date}}.md")
     pats = raw if isinstance(raw, list) else [raw]
-    fmt = dict(date=now.date().isoformat(), week=week_of(now), time=now.strftime("%H%M"), episode=episode or "episode")
+    day = now.date()
+    if job.get("id") == "daily-update":                 # V3 L1-L1: a late update run after midnight is for its slot's day
+        sl = current_slot(job, now)
+        if sl is not None and sl.date() < day:
+            day = sl.date()
+    fmt = dict(date=day.isoformat(), week=week_of(now), time=now.strftime("%H%M"), episode=episode or "episode")
     return [p.format(**fmt) for p in pats]
 
 
@@ -710,7 +724,9 @@ def _scan(acc: Account, backup: Path | None = None) -> tuple[dict[Path, tuple], 
 
     def add_tree(base: Path, mode: str) -> None:
         if not base.exists():
-            return
+            if mode == "revert" and "." not in base.name and _under(base.resolve(), acc.ig.resolve()):
+                roots.append((base.resolve(), mode))      # a protected folder not made yet (e.g. an inbox under the GUARD
+            return                                        # inputs/ tree): a file an agent creates there is still removed
         if base.is_file():
             e = _entry(base.resolve(), mode, backup)
             if e:
@@ -1525,6 +1541,10 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         if not r.ok:
             if r.reason.startswith(publisher.WAIT_JIT):
                 jit_wait += 1                                     # D-24: handed to Postiz only shortly before its slot
+            elif r.reason.startswith(publisher.ROUTED):
+                continue                                          # D-37: another sender of this team sends it
+            elif r.reason.startswith(publisher.WAIT_GATE):
+                waiting += 1                                      # D-37: a second yes is not there yet (CUE asks for it)
             elif r.reason != "already sent":
                 refused.append(f"{row['id']}: {r.reason}")
             continue
@@ -1967,12 +1987,28 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
     paused = (acc.board / "PAUSE").exists()
     target = host.deploy_target()
     py, ai, reasons = [], [], {}
+    from smm_core import cue as _cue                    # lazy: cue imports the runner
+    try:
+        prot_ids = _cue.protected_ids(acc.platform.id, now.astimezone(profile.TZ).date())
+    except Exception:                                   # never lose the tick: the old pair at least
+        prot_ids = {"daily-update", "pack"}
+    prot_ids = set(prot_ids) | {"daily-update", "pack"}
+    prot_own = {"daily-update", "pack"} | {x for x in (acc.platform.raw.get("protected_jobs") or []) if isinstance(x, str)}
+    met = {}
+    for jid in sorted(prot_ids):                        # CUE holds a protected job with needs only when they are met
+        jb = by_id.get(jid)                             # (V3 L1-H1/M2): its answer for CUE's next tick
+        if jb and jb.get("needs") and jb.get("kind") == "ai":
+            try:
+                met[jid] = all(need_ok(n, acc, s, now) for n in jb["needs"])
+            except Exception:
+                met[jid] = False
+    s["needs_met"] = met
     for job in by_id.values():
         j = s["jobs"].setdefault(job["id"], {})
         if job.get("deploy") and target not in job["deploy"]:
             continue                                   # e.g. drive-fetch runs only in the Claude Code cloud
         due, why = is_due(job, acc, s, now)
-        if not due and job["id"] in ("daily-update", "pack") and (why == "input unchanged" or why.startswith("waiting")):
+        if not due and job["id"] in prot_ids and (why == "input unchanged" or why.startswith("waiting")):
             j["settled_at"] = now.isoformat()            # V3 R7-1: nothing to do today (input unchanged, waiting for its
             j["settled_why"] = why                       # dependency): CUE no longer reserves a run for it
         if not due and j.get("due_since") and not why.startswith("waiting"):    # V3 B-L3: its window passed unrun:
@@ -1990,7 +2026,7 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
         j.pop("waiting_since", None)
         missing = [n for n in job.get("needs", []) if not need_ok(n, acc, s, now)]
         if missing and not needs_table()[missing[0]][1]:
-            if job["id"] in ("daily-update", "pack"):
+            if job["id"] in prot_ids:
                 j["settled_at"], j["settled_why"] = now.isoformat(), f"nothing to do ({missing[0]})"   # V3 R7-1
             if j.get("status") == "need":                # a quiet skip: no stale "waiting" line in the report
                 j["status"] = "skipped"
@@ -2015,7 +2051,8 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
              "rank": 0 if why.startswith(("first run", "retry", "redo", "daily retry")) else 1,
              "timed": bool(job.get("time") or job.get("times")) and bool(re.match(r"(missed slot|(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d\d:\d\d)", why)),
              "backlog": bool(j.get("due_since")),
-             "protected": job["id"] in ("daily-update", "pack")}          # V3 R6: its lane, its retry included
+             "protected": job["id"] in prot_ids,          # V3 R6 / L1-H1: CUE's fixed runs, its retry included (and the pack's inputs)
+             "feeder": job["id"] in prot_ids - prot_own}   # a pack's input keeps the normal timed lane (one job per agent)
         (py if job["kind"] == "py" else ai).append(c)
     # 4. pick: every Python job (0 tokens, never counted), then AI jobs by priority, one per agent, at most PER_TICK
     picked = sorted(py, key=lambda c: (c["priority"], c["id"]))
@@ -2076,6 +2113,11 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             else:
                 j.pop("last_run", None)
         if ok:
+            if job["id"] in prot_own and (job.get("time") or job.get("times")):
+                sl = current_slot(job, now)                  # V3 L1-M1: a catch-up of yesterday's slot after midnight is
+                if sl is not None and sl.date() < now.date():  # kept for today's report (its own run at today's slot
+                    s.setdefault("late_runs", {})[job["id"]] = {"for": sl.date().isoformat(),   # would hide it)
+                                                                "at": now.isoformat(timespec="minutes")}
             if j.get("last_ok"):
                 j["prev_ok"] = j["last_ok"]                  # CUE's "late from <date>" for a daily-update/pack (V3 R8)
             j["last_ok"] = now.isoformat()

@@ -143,12 +143,25 @@ def cfg_path(root: Path, acct: str) -> Path:
     return root / "accounts" / acct / "postiz.json"
 
 
-def channel(root: Path, acct: str, platform: str) -> tuple[str, str]:
-    """(channel id, settings __type) for a platform from accounts/<a>/postiz.json."""
-    c = (publisher.postiz_cfg(root / "accounts" / acct / platform).get("channels") or {}).get(platform)
+def channel(root: Path, acct: str, platform: str, key: str | None = None) -> tuple[str, str]:
+    """(channel id, settings __type) for a platform from accounts/<a>/postiz.json. key: the channel key of one post when
+    the platform has several Postiz providers (D-37, LinkedIn: 'linkedin' for the host, 'linkedin-page' for the Page;
+    the postiz_settings hook channel_key(prep)); no fallback to another author's channel, ever."""
+    k = key or platform
+    c = (publisher.postiz_cfg(root / "accounts" / acct / platform).get("channels") or {}).get(k)
     if isinstance(c, dict):
-        return str(c.get("id", "")), str(c.get("identifier") or provider(platform))
-    return (str(c) if c else ""), provider(platform)
+        return str(c.get("id", "")), str(c.get("identifier") or (k if key else provider(platform)))
+    return (str(c) if c else ""), (k if key else provider(platform))
+
+
+def channel_key(platform: str, prep: dict) -> str | None:
+    """The post's own channel key from the platform's postiz_settings hook (channel_key(prep)), or None (one channel)."""
+    pf = platforms.discover().get(platform)
+    if pf and pf.hooks.get("postiz_settings"):
+        fn = getattr(platforms._import(pf, pf.hooks["postiz_settings"]), "channel_key", None)
+        if fn is not None:
+            return str(fn(prep) or "") or None
+    return None
 
 
 NOW: datetime | None = None                     # --now (the runner's clock; tests)
@@ -322,8 +335,11 @@ def build_payload(prep: dict, cid: str, ptype: str, media: list[dict], when: dat
         ps = platforms._import(pf, pf.hooks["postiz_settings"])
         settings, images = ps.settings(prep, media)
         settings["__type"] = ptype or settings.get("__type", platform)
+        values = [{"content": ps.caption(prep), "image": images}]
+        if hasattr(ps, "thread"):                            # D-37: e.g. LinkedIn's one first comment by the same author
+            values += [{"content": str(t), "image": []} for t in (ps.thread(prep) or []) if str(t).strip()]
         return {"type": "schedule", "date": utc_z(when), "shortLink": False, "tags": [],
-                "posts": [{"integration": {"id": cid}, "value": [{"content": ps.caption(prep), "image": images}], "settings": settings}]}
+                "posts": [{"integration": {"id": cid}, "value": values, "settings": settings}]}
     alt = prep.get("alt_text", "")[:1000]
     images = [{"id": m["id"], "path": m["path"], **({"alt": alt} if alt and prep["media_kind"] == "images" else {})} for m in media]
     if images and prep["media_kind"] == "video" and prep.get("cover_frame_ms") is not None:
@@ -450,10 +466,11 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
         print(f"REFUSED: {prep.reason}")
         return 3 if prep.reason.startswith("NEED") else 2
     p = prep.payload
-    cid, ptype = channel(root, acct, platform)
+    ckey = channel_key(platform, p)
+    cid, ptype = channel(root, acct, platform, ckey)
     if not cid and not dry:
-        print(f"NEED POSTIZ_CHANNEL: no {platform} channel id in accounts/{acct}/postiz.json "
-              f"(python3 {TEAM.name}/tools/postiz_publish.py --account {acct} channels, then --save {platform}=<id>)")
+        print(f"NEED POSTIZ_CHANNEL: no {ckey or platform} channel id in accounts/{acct}/postiz.json "
+              f"(python3 {TEAM.name}/tools/postiz_publish.py --account {acct} channels, then --save {ckey or platform}=<id>)")
         return 3
     files = [Path(f) for f in p["media_files"]]
     if dry:

@@ -219,6 +219,15 @@ def _extra_media_fields() -> tuple:
     return tuple(getattr(platforms._import(p, p.hooks["post_check"]), "extra_media_fields", ()) or ())
 
 
+def _extra_media_types() -> set:
+    """Extra media suffixes the active platform sends (post_check.extra_media_types; LinkedIn: .pdf documents, D-37)."""
+    from smm_core import platforms
+    p = platforms.active()
+    if not p.hooks.get("post_check"):
+        return set()
+    return {str(x).lower() for x in (getattr(platforms._import(p, p.hooks["post_check"]), "extra_media_types", ()) or ())}
+
+
 def media_file(inbox: Path | str, name: str, ig: Path | None = None) -> tuple[Path | None, str]:
     """(path, "") for a media file that may be sent, else (None, why). It must be a plain name of an allowed type, a
     regular readable file directly inside the edited inbox (or, for rendered slides, 'designs/<folder>/slide_NN.png' of
@@ -238,7 +247,7 @@ def media_file(inbox: Path | str, name: str, ig: Path | None = None) -> tuple[Pa
         return None, "no edited inbox"
     if not safe_name(name):
         return None, "not a plain file name"
-    if Path(name).suffix.lower() not in MEDIA_TYPES and not (Path(name).suffix.lower() in SIDE_TYPES and _extra_media_fields()):
+    if Path(name).suffix.lower() not in MEDIA_TYPES | _extra_media_types() and not (Path(name).suffix.lower() in SIDE_TYPES and _extra_media_fields()):
         return None, f"type {Path(name).suffix or '?'} not allowed (mp4, mov, m4v, jpg, jpeg, png)"
     f = Path(inbox) / name
     if f.is_symlink():

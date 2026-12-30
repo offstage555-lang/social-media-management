@@ -218,6 +218,86 @@
        ]
       }
      }
+    },
+    "linkedin": {
+     "type": "object",
+     "properties": {
+      "enabled": {
+       "type": "boolean"
+      },
+      "lead_profile": {
+       "enum": [
+        "host",
+        "page",
+        ""
+       ]
+      },
+      "company_page": {
+       "type": "string"
+      },
+      "page_id": {
+       "type": "string",
+       "pattern": "^(\\d{3,20})?$"
+      },
+      "sender": {
+       "enum": [
+        "postiz",
+        "api"
+       ]
+      },
+      "page_sender": {
+       "enum": [
+        "postiz",
+        "api",
+        "hand"
+       ]
+      },
+      "polls": {
+       "enum": [
+        "hand",
+        "api"
+       ]
+      },
+      "posts_per_week": {
+       "type": [
+        "object",
+        "integer",
+        "string"
+       ]
+      },
+      "cadence_start": {
+       "type": "string"
+      },
+      "host_time": {
+       "type": "string",
+       "pattern": "^(\\d{1,2}:\\d{2})?$"
+      },
+      "page_time": {
+       "type": "string",
+       "pattern": "^(\\d{1,2}:\\d{2})?$"
+      },
+      "host_approves": {
+       "enum": [
+        "owner",
+        "host"
+       ]
+      },
+      "newsletter": {
+       "enum": [
+        "on",
+        "off"
+       ]
+      },
+      "newsletter_name": {
+       "type": "string"
+      },
+      "member_analytics": {
+       "enum": [
+        "on",
+        "off"
+       ]
+      }
+     }
     }
    }
   },

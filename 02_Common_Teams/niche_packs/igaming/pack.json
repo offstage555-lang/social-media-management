@@ -108,5 +108,20 @@
  "rules_file": "RULES.md",
  "legal_notes": [
   "INDIA_LAW.md"
+ ],
+ "acronyms": [
+  "KYC",
+  "AML",
+  "PSP",
+  "MGA",
+  "UKGC",
+  "RTP",
+  "GGR",
+  "NGR",
+  "FTD",
+  "FTDS",
+  "IGAMING",
+  "B2B",
+  "VIP"
  ]
 }

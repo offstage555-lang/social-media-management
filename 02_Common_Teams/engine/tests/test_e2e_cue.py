@@ -36,12 +36,12 @@ def test_a_broken_or_half_built_team_is_skipped_and_reported_never_a_crash(tmp_p
 def test_cue_names_enabled_platforms_that_have_no_team_yet(tmp_path, monkeypatch):
     monkeypatch.setenv("SMM_ROOT", str(tmp_path))
     write_profile(tmp_path / "accounts" / "a", platforms={"instagram": {"enabled": True}, "youtube": {"enabled": True},
-                                                          "linkedin": {"enabled": True}, "x": {"enabled": False}})
-    assert cue.not_built("a") == ["LinkedIn"]                   # D-28: 04_YouTube is built (owner's go-ahead, 29 Dec 2026)
+                                                          "linkedin": {"enabled": True}, "x": {"enabled": True}})
+    assert cue.not_built("a") == ["X"]                          # D-28 / D-37: 04_YouTube and 06_LinkedIn are built
     r = subprocess.run([sys.executable, "-m", "smm_core.cue", "platforms", "--account", "a"], cwd=str(ENGINE),
                        env=dict(os.environ, SMM_ROOT=str(tmp_path)), capture_output=True, text=True)
-    assert "instagram\tInstagram" in r.stdout and "youtube\tYouTube" in r.stdout and "LinkedIn\tnot built yet" in r.stdout
-    assert "YouTube\tnot built yet" not in r.stdout
+    assert "instagram\tInstagram" in r.stdout and "youtube\tYouTube" in r.stdout and "X\tnot built yet" in r.stdout
+    assert "YouTube\tnot built yet" not in r.stdout and "linkedin\tLinkedIn" in r.stdout
 
 
 def test_cue_approvals_passes_the_clock_and_offers_one_pack_per_day(tmp_path, monkeypatch):

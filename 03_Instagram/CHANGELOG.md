@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — 30 Dec 2026 (LinkedIn team, D-37; /tmp/LI_BUILD.md)
+
+- LinkedIn independent check round 1 (06_LinkedIn/CHANGELOG 0.1.1): replies by API only under our own posts; every
+  company Page mention not ours needs its own yes (LQ-org); the hand-in folder protected; the host's yes only with his PIN
+  (tools/li_host_yes.py). Engine: `sandbox` also watches a protected folder that does not exist yet (so an agent's file in
+  a not-yet-made protected inbox under the GUARD `inputs/` tree is removed).
+- `06_LinkedIn/` built (owner's yes, the plan's defaults LD-01..LD-08): 7 agents, 32 skills LI-00..LI-31, 34 jobs at
+  :05/:35 (daily-update 20:50), rules LC/LP/LF, two authors HOST and PAGE in every item, the cadence (host 3 then 4 a week,
+  Page 3, 1 a day per author, one slot per author on the :45 lane), Postiz `linkedin` / `linkedin-page`, the REST API fallback
+  (Posts API, Linkedin-Version 202611, fail closed after a lost answer), posts by hand (newsletter, polls, Page without a sender),
+  the host's own yes (LQ-host), guest tags only with the guest's yes (LQ-guest), Page comments by API and host comments by hand-in,
+  the host's daily comment list (never automated), numbers by API or the owner's export; CUE's combined list, report, calendar and
+  budget cover Instagram + YouTube + Facebook + LinkedIn with ONE `CPK-` id.
+- Engine (generic, platform.json-driven): post_check hooks `route`, `send_gate`, `group_times`, `extra_media_types`; Postiz
+  `channel_key` and `thread`; several Postiz providers per team; `designs/<f>/carousel.pdf`; a slot planned in a tick for another
+  group no longer counts against this group's day; LinkedIn onboarding questions, profile schema and Input Master rows; setup probes.
+
 ## Unreleased — 29 Dec 2026 (Facebook team, D-34; /tmp/FB_BUILD.md)
 
 - `05_Facebook/` built (owner's yes, recommended defaults FD-01..FD-07): 7 agents, 32 skills FB-00..FB-31, 34 jobs at

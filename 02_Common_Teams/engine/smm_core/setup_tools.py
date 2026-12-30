@@ -325,6 +325,10 @@ PROBES = {
     "fb-page-token": lambda c: _has(c, "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN"),
     "fb-app-review": _tool_ok("tools/fb_token.py", "--check", "--scopes"),   # V3 C-12: done only when no scope is missing
     "postiz-linkedin-app": _stack_has("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET"),
+    "li-developer-app": lambda c: _has(c, "LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET") or _stack_has("LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET")(c),
+    "li-member-token": lambda c: _has(c, "LI_MEMBER_TOKEN", "LI_MEMBER_URN"),
+    "li-org-token": lambda c: _has(c, "LI_ORG_TOKEN", "LI_ORG_URN"),
+    "li-token-scopes": _tool_ok("tools/li_token.py", "--check", "--scopes"),   # D-37: done only when the products are granted
     "input-sheet": lambda c: _has(c, "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN"),
     "youtube-api": lambda c: _has(c, "YOUTUBE_API_KEY"),
     "news-feeds": lambda c: bool(c.cfg().get("news_feeds")),

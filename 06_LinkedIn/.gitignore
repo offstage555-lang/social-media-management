@@ -1,0 +1,19 @@
+# LinkedIn team: never commit account data, tokens or media (the repo is public)
+accounts/*
+!accounts/_template/
+!accounts/_template/**
+*.env
+.env*
+!accounts/_template/.env.example
+client_secret*.json
+*token*.json
+*.mp4
+*.mov
+*.m4v
+*.srt
+*.vtt
+*.pdf
+!examples/**/*.pdf
+__pycache__/
+.pytest_cache/
+.ruff_cache/

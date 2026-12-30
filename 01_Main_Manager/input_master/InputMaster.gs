@@ -95,6 +95,13 @@ const PROFILE_FIELDS = [
   ['0. Platform: facebook', 'Facebook competitors'],
   ['0. Platform: linkedin', 'LinkedIn leading profile'],
   ['0. Platform: linkedin', 'LinkedIn company page'],
+  ['0. Platform: linkedin', 'LinkedIn page id'],
+  ['0. Platform: linkedin', 'LinkedIn sender'],
+  ['0. Platform: linkedin', 'LinkedIn Page sender'],
+  ['0. Platform: linkedin', 'LinkedIn polls'],
+  ['0. Platform: linkedin', 'LinkedIn host approves'],
+  ['0. Platform: linkedin', 'LinkedIn newsletter'],
+  ['0. Platform: linkedin', 'LinkedIn competitors'],
   ['0. Platform: x', 'X handle'],
   ['0. Platform: others', 'Other platforms']
 ];

@@ -42,6 +42,7 @@ IGNORE = """# written by state_sync.py: never commit secrets, followers' data or
 *.tmp.*
 .*.tmp
 .owner_key
+**/board/li_host_pin.json
 owner_journal.csv
 owner_requests.csv*
 cache/

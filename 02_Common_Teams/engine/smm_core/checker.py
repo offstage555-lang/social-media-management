@@ -62,7 +62,7 @@ def field(text: str, name: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-DESIGN_REF = re.compile(r"^designs/[A-Za-z0-9][A-Za-z0-9_.-]{0,80}/(slide|story|cover)_\d{1,2}\.(png|jpg|jpeg)$")
+DESIGN_REF = re.compile(r"^designs/[A-Za-z0-9][A-Za-z0-9_.-]{0,80}/((slide|story|cover)_\d{1,2}\.(png|jpg|jpeg)|carousel\.pdf)$")   # carousel.pdf: LinkedIn document (D-37)
 
 
 def safe_design_ref(n: str) -> bool:

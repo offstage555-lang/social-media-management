@@ -126,6 +126,10 @@ def parse_at(value: str) -> datetime | None:
 DEFAULT_HORIZON_MIN = 90               # just-in-time (D-24): a post goes to Postiz only this close to its slot
 MIN_HORIZON_MIN = 75                    # with an hourly tick and 52-min slot spacing every slot still gets its hand-off
 WAIT_JIT = "waiting: just-in-time"      # prepare() reason prefix: not a refusal, the post simply waits for its hand-off
+ROUTED = "routed:"                       # prepare() reason prefix: another sender of this platform sends this post (D-37:
+                                         # post_check hook route(text) -> "postiz" | "api" | "hand"); never a refusal
+WAIT_GATE = "waiting: second yes"        # prepare() reason prefix: the platform's send_gate (e.g. LinkedIn: the host's own
+                                         # yes for a HOST post, a guest's tag permission) is not met yet; never a refusal
 DEFAULT_WINDOW = "10:00-23:00"          # D-24: posting window (account time), per account and platform in postiz.json "window"
 DEFAULT_PER_DAY = 16                     # D-24: slots a day, spread evenly over the window (max MAX_PER_DAY)
 MAX_PER_DAY = 16
@@ -328,12 +332,21 @@ def next_slot(account: Path, now: datetime, platform: str | None = None, taken: 
         day_times = times
         cap = day_cap(account, day, platform, group)
         if cap is not None:                          # the platform's ramp: at most cap posts that day, spread over the window
+            gt = _pc_fn(platform, "group_times")     # D-37: the platform's own times for this group (LinkedIn: one fixed
+            #                                          slot per author, so one author is never twice within 24 h)
             used = day_used(account, day, platform, group, except_sha=except_sha, dry=dry)
             used = sum(1 for k in taken if k.startswith(day.isoformat())) if used is None else \
-                used + sum(1 for k in (extra or ()) if k.startswith(day.isoformat()))
+                used + (0 if gt is not None else sum(1 for k in (extra or ()) if k.startswith(day.isoformat())))
+            # D-37: with group_times each group has its own slot times, so a slot planned this tick for ANOTHER group
+            # (another author) never counts against this one; a planned slot of the same group is in 'taken' anyway
             if used >= cap:
                 continue
-            if group != "story":
+            if gt is not None:
+                try:
+                    day_times = list(gt(Path(account), day, group, times))
+                except Exception:
+                    day_times = []                   # fail closed: no slot that day, never a guess
+            elif group != "story":
                 day_times = thin(times, cap)
         for t in day_times:
             try:
@@ -347,7 +360,7 @@ def next_slot(account: Path, now: datetime, platform: str | None = None, taken: 
 
 def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: datetime | None = None, check_sent: bool = True,
             strict_media: bool = True, spec: bool = True, dry: bool = False, jit: bool = True,
-            extra_taken: set[str] | None = None) -> Result:
+            extra_taken: set[str] | None = None, sender: str = "postiz") -> Result:
     """account = accounts/<a>/<platform data_dir>. Checks run cheapest first: PAUSE, checker, the owner's yes, already sent, then
     the media hashes (cached), then the media spec (cached per file version). check_sent=False: tools/postiz_publish.py,
     which checks its own board/postiz_log.csv. spec=False: the report (no decoding)."""
@@ -362,6 +375,19 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
     yes = approval.valid_yes(account, digest, now)
     if not yes:
         return Result(False, "not approved: this exact version has no valid owner yes (C1; a yes lasts 48 h)")
+    p0 = platforms.active()
+    pc0 = platforms._import(p0, p0.hooks["post_check"]) if p0.hooks.get("post_check") else None
+    if pc0 is not None and hasattr(pc0, "route"):        # D-37: one sender per post (LinkedIn: postiz | api | hand)
+        want = pc0.route(text)
+        if want != sender:
+            return Result(False, f"{ROUTED} the {want} sender sends this post, not {sender}")
+    if pc0 is not None and hasattr(pc0, "send_gate"):    # D-37: a second yes the platform needs (fail closed)
+        try:
+            gate = pc0.send_gate(Path(account), text, digest, now)
+        except Exception as e:
+            gate = f"the platform's send gate failed ({type(e).__name__}): held"
+        if gate:
+            return Result(False, f"{WAIT_GATE}: {gate}")
     if any(w["sha256"] != digest and w["path"] == approval._rel(account, post) for w in approval.pending_withdraws(account)):
         return Result(False, "waiting: the old version of this post is still in Postiz; it is removed first (never two)")
     if check_sent and already_sent(account, digest, yes.get("at", "")):
@@ -432,7 +458,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         cap = day_cap(account, day, None, group)          # VERIFY_FB M3: 'Publish at' goes through the platform's ramp too
         if cap is not None:
             used = day_used(account, day, None, group, post=post, except_sha=digest, dry=dry)
-            if used is not None:
+            if used is not None and _pc_fn(None, "group_times") is None:     # D-37: per-group slots (see next_slot)
                 used += sum(1 for k in (extra_taken or ()) if k.startswith(day.isoformat()))
                 if used >= cap:
                     return Result(False, f"ramp: {day.isoformat()} already has {used} of {cap} {group or ''} post(s) a day (FD-01): "

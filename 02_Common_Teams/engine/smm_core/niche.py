@@ -79,3 +79,8 @@ def phrase_problems(text: str, pid: str | None, label: str = "C7") -> list[str]:
     """Blocked phrases as whole words, case-insensitive (the pack's rule 1)."""
     low = (text or "").lower()
     return [f"blocked phrase ({label}): '{w}'" for w in blocked_phrases(pid) if re.search(r"\b" + re.escape(w) + r"\b", low)]
+
+
+def acronyms(pid: str | None) -> set:
+    """The niche's own acronyms (pack.json "acronyms", e.g. KYC, GGR): not flagged as ALL CAPS shouting (D-27, D-37)."""
+    return {str(x).upper() for x in (pack(pid).get("acronyms") or [])}

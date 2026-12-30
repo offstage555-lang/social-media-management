@@ -1,0 +1,694 @@
+{
+ "note": "Machine schedule for smm.runner (SMM_PLATFORM=linkedin) and the single source of times: team/SCHEDULE.md and the skills' section 3 are generated from it (tools/build_team_docs.py). Times are in the account's timezone (profile timezone, D-27) and are the EARLIEST start: the hourly tick fires at about :02, so a :05 or :35 job runs at the next hour's tick (about (HH+1):02), in the same tick as the other teams' jobs; the shared AI budget (D-07: 3 a clock hour, 40 a day for ALL platforms) is split by the one budget rule (D-36, cue.hour_plan), not by the minutes. Fields as in 03_Instagram/team/jobs.json. Senders (all Python, sending: true, stopped by PAUSE), ONE per post (post_check.route, D-37): publish-due (Postiz linkedin / linkedin-page, D-20, the default), api-publish (the REST fallback, only for posts routed 'api') and hand-due (lists posts the owner publishes by hand: the newsletter, polls without an API sender, Page posts with no Page sender); community-send (approved replies only, as the post's own author). Quiet NEEDS (no hand-in, no Page token, no new comments) skip at 0 tokens. Timed jobs run at the first hourly tick after their time (the tick fires at about :02-:05), so the 20:50 daily-update runs at about 21:02 in its fixed slot (D-36). Few timed AI jobs a day (engagement-plan, pack, daily-update; the rest need input): LinkedIn is a low-volume team (LD-02).",
+ "timezone": "account",
+ "jobs": [
+  {
+   "id": "collect-facts",
+   "kind": "py",
+   "priority": 5,
+   "times": [
+    "07:05",
+    "19:05"
+   ],
+   "skills": [
+    "li-29-metrics-collector"
+   ],
+   "cmd": [
+    "tools/li_collect.py",
+    "--due"
+   ]
+  },
+  {
+   "id": "handin-import",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "skills": [
+    "li-29-metrics-collector",
+    "li-26-comment-response",
+    "li-28-lead-tagging"
+   ],
+   "cmd": [
+    "tools/li_handin.py",
+    "import"
+   ],
+   "needs": [
+    "HANDIN"
+   ]
+  },
+  {
+   "id": "publish-due",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "li-24-publishing"
+   ],
+   "cmd": [
+    "publish"
+   ],
+   "needs": [
+    "POSTIZ",
+    "POSTIZ_SENDER"
+   ]
+  },
+  {
+   "id": "api-publish",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "timeout_min": 120,
+   "skills": [
+    "li-24-publishing"
+   ],
+   "cmd": [
+    "tools/li_publish_api.py",
+    "send-due"
+   ],
+   "needs": [
+    "API_SENDER",
+    "LI_ANY_TOKEN"
+   ]
+  },
+  {
+   "id": "hand-due",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "li-24-publishing",
+    "li-18-newsletter"
+   ],
+   "cmd": [
+    "tools/li_hand.py",
+    "due"
+   ],
+   "needs": [
+    "HAND_ROUTE"
+   ]
+  },
+  {
+   "id": "community-collect",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "skills": [
+    "li-26-comment-response"
+   ],
+   "cmd": [
+    "tools/community_collect.py"
+   ],
+   "needs": [
+    "LI_ORG"
+   ]
+  },
+  {
+   "id": "community-send",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 1,
+   "sending": true,
+   "skills": [
+    "li-26-comment-response"
+   ],
+   "cmd": [
+    "tools/community_send.py"
+   ],
+   "needs": [
+    "APPROVED_REPLIES"
+   ]
+  },
+  {
+   "id": "transcribe",
+   "kind": "py",
+   "priority": 3,
+   "every_hours": 1,
+   "timeout_min": 55,
+   "skills": [
+    "li-13-clip-picker"
+   ],
+   "cmd": [
+    "tools/transcribe.py",
+    "--max",
+    "1"
+   ],
+   "needs": [
+    "VIDEO_INBOX"
+   ]
+  },
+  {
+   "id": "cover-frames",
+   "kind": "py",
+   "priority": 4,
+   "every_hours": 3,
+   "skills": [
+    "li-22-cover-brief",
+    "li-21-image-doc-briefs"
+   ],
+   "cmd": [
+    "tools/cover_frames.py"
+   ],
+   "needs": [
+    "EDITED_INBOX"
+   ]
+  },
+  {
+   "id": "token-check",
+   "kind": "py",
+   "priority": 2,
+   "every_hours": 24,
+   "cmd": [
+    "tools/li_token.py",
+    "--check"
+   ],
+   "needs": [
+    "LI_ANY_TOKEN"
+   ]
+  },
+  {
+   "id": "first-audit",
+   "kind": "ai",
+   "agent": "li-auditor",
+   "skills": [
+    "li-07-profile-page-audit"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "check": "compliance_check",
+   "output": "audits/LI_audit_{date}.md"
+  },
+  {
+   "id": "workflow-build",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-00-team-management"
+   ],
+   "priority": 3,
+   "event": "first_run",
+   "after": [
+    "first-audit"
+   ],
+   "rerun_after": [
+    "audit-90"
+   ],
+   "also_outputs": [
+    "MILESTONES.md",
+    "ROADMAP.md"
+   ],
+   "output": "WORKFLOW.md"
+  },
+  {
+   "id": "audit-90",
+   "kind": "ai",
+   "agent": "li-auditor",
+   "skills": [
+    "li-07-profile-page-audit"
+   ],
+   "priority": 5,
+   "every_days": 90,
+   "anchor": "first-audit",
+   "check": "compliance_check",
+   "output": "audits/LI_audit90_{date}.md"
+  },
+  {
+   "id": "research-weekly",
+   "kind": "ai",
+   "agent": "li-researcher",
+   "skills": [
+    "li-01-trend-scout",
+    "li-03-hook-research",
+    "li-05-competitor-research",
+    "li-06-audience-questions",
+    "li-11-timing"
+   ],
+   "priority": 5,
+   "days": [
+    "Mon"
+   ],
+   "time": "09:05",
+   "event": "first_run",
+   "check": "research_check",
+   "output": "research/LI_research_{date}.md"
+  },
+  {
+   "id": "keyword-monthly",
+   "kind": "ai",
+   "agent": "li-researcher",
+   "skills": [
+    "li-04-keyword-search"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "10:35",
+   "monthly": "first_monday",
+   "check": "research_check",
+   "output": "research/LI_keywords_{date}.md"
+  },
+  {
+   "id": "platform-check",
+   "kind": "ai",
+   "agent": "li-researcher",
+   "skills": [
+    "li-02-news-scout"
+   ],
+   "priority": 6,
+   "days": [
+    "Wed"
+   ],
+   "time": "11:05",
+   "output": "board/platform_watch.md"
+  },
+  {
+   "id": "research-brief",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-00-team-management"
+   ],
+   "priority": 3,
+   "days": [
+    "Mon"
+   ],
+   "time": "14:05",
+   "after": [
+    "research-weekly"
+   ],
+   "skip_if_unchanged": true,
+   "output": "research/LI_brief_{date}.md"
+  },
+  {
+   "id": "upskill",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-00-team-management",
+    "li-31-upskill-feedback"
+   ],
+   "priority": 6,
+   "days": [
+    "Mon"
+   ],
+   "time": "15:05",
+   "output": "board/upskill/{date}.md"
+  },
+  {
+   "id": "clips",
+   "kind": "ai",
+   "agent": "li-clip-finder",
+   "skills": [
+    "li-13-clip-picker",
+    "li-09-crosspost-plan",
+    "li-03-hook-research"
+   ],
+   "priority": 3,
+   "event": "new_transcript",
+   "check": "script_check",
+   "output": "clips/{episode}.md"
+  },
+  {
+   "id": "weekly-plan",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-08-content-strategy",
+    "li-09-crosspost-plan",
+    "li-10-content-planning",
+    "li-11-timing",
+    "li-12-guest-tagging"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "10:05",
+   "event": "first_run",
+   "after": [
+    "research-weekly",
+    "first-audit"
+   ],
+   "redo_on": {
+    "job": "plan-review",
+    "max": 1
+   },
+   "check": "plan_check",
+   "output": "plans/LI_plan_{date}.md"
+  },
+  {
+   "id": "plan-review",
+   "kind": "ai",
+   "agent": "li-auditor",
+   "skills": [
+    "li-07-profile-page-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Sun"
+   ],
+   "time": "12:05",
+   "event": "first_run",
+   "after": [
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "check": "verdict_check",
+   "output": "checks/LI_plan_review_{date}.md"
+  },
+  {
+   "id": "pillars-monthly",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-08-content-strategy"
+   ],
+   "priority": 5,
+   "days": [
+    "Sun"
+   ],
+   "time": "14:05",
+   "monthly": "last_sunday",
+   "output": "plans/LI_pillars_{date}.md"
+  },
+  {
+   "id": "newsletter",
+   "kind": "ai",
+   "agent": "li-writer",
+   "skills": [
+    "li-18-newsletter",
+    "li-20-seo-hashtags"
+   ],
+   "priority": 4,
+   "days": [
+    "Sun",
+    "Mon"
+   ],
+   "time": "11:35",
+   "needs": [
+    "NEWSLETTER_WEEK"
+   ],
+   "check": "script_check",
+   "output": "scripts/LI_newsletter_{date}_*.md"
+  },
+  {
+   "id": "scripts",
+   "kind": "ai",
+   "agent": "li-writer",
+   "skills": [
+    "li-14-host-text-posts",
+    "li-15-document-carousels",
+    "li-17-page-posts",
+    "li-19-polls",
+    "li-21-image-doc-briefs",
+    "li-03-hook-research"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "10:05",
+   "event": "first_run",
+   "after": [
+    "weekly-plan",
+    "plan-review"
+   ],
+   "needs": [
+    "PLAN_APPROVED"
+   ],
+   "redo_on": {
+    "job": "draft-review",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "check": "script_check",
+   "rerun_after": [
+    "clips"
+   ],
+   "output": [
+    "scripts/LI_text_{date}_*.md",
+    "scripts/LI_doc_{date}_*.md",
+    "scripts/LI_page_{date}_*.md",
+    "scripts/LI_poll_{date}_*.md"
+   ]
+  },
+  {
+   "id": "draft-review",
+   "kind": "ai",
+   "agent": "li-auditor",
+   "skills": [
+    "li-07-profile-page-audit"
+   ],
+   "priority": 3,
+   "days": [
+    "Tue"
+   ],
+   "time": "12:05",
+   "event": "first_run",
+   "after": [
+    "scripts"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "check": "verdict_check",
+   "output": "checks/LI_draft_review_{date}_*.md"
+  },
+  {
+   "id": "cover-briefs",
+   "kind": "ai",
+   "agent": "li-writer",
+   "skills": [
+    "li-22-cover-brief",
+    "li-21-image-doc-briefs"
+   ],
+   "priority": 4,
+   "time": "13:05",
+   "after": [
+    "weekly-plan"
+   ],
+   "skip_if_unchanged": true,
+   "watch_inbox": "edited_inbox",
+   "needs": [
+    "NEW_FRAMES"
+   ],
+   "check": "compliance_check",
+   "output": "designs/LI_covers_{date}.md"
+  },
+  {
+   "id": "packaging",
+   "kind": "ai",
+   "agent": "li-writer",
+   "skills": [
+    "li-14-host-text-posts",
+    "li-15-document-carousels",
+    "li-16-video-posts",
+    "li-17-page-posts",
+    "li-18-newsletter",
+    "li-19-polls",
+    "li-20-seo-hashtags",
+    "li-23-media-format-check"
+   ],
+   "priority": 3,
+   "time": "14:35",
+   "after": [
+    "research-weekly",
+    "weekly-plan"
+   ],
+   "rerun_on_input": true,
+   "redo_on": {
+    "job": "pack",
+    "max": 1
+   },
+   "skip_if_unchanged": true,
+   "check": "pack_check",
+   "watch_inbox": "edited_inbox",
+   "batch": "day",
+   "needs": [
+    "PACK_INPUT"
+   ],
+   "output": "pack/{week}/{date}/post_*.md"
+  },
+  {
+   "id": "pack",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-00-team-management"
+   ],
+   "priority": 3,
+   "time": "16:35",
+   "after": [
+    "packaging"
+   ],
+   "rerun_on_input": true,
+   "skip_if_unchanged": true,
+   "check": "verdict_check",
+   "review_skills": [
+    "li-14-host-text-posts",
+    "li-15-document-carousels",
+    "li-16-video-posts",
+    "li-17-page-posts",
+    "li-18-newsletter",
+    "li-19-polls",
+    "li-20-seo-hashtags",
+    "li-21-image-doc-briefs",
+    "li-22-cover-brief",
+    "li-23-media-format-check",
+    "li-07-profile-page-audit"
+   ],
+   "output": "checks/LI_pack_{date}.md"
+  },
+  {
+   "id": "engagement-plan",
+   "kind": "ai",
+   "agent": "li-community",
+   "skills": [
+    "li-27-engagement-plan"
+   ],
+   "priority": 4,
+   "times": [
+    "09:35"
+   ],
+   "check": "community_check",
+   "output": "community/LI_engage_{date}.md"
+  },
+  {
+   "id": "crisis-check",
+   "kind": "ai",
+   "agent": "li-community",
+   "skills": [
+    "li-26-comment-response"
+   ],
+   "priority": 1,
+   "every_hours": 1,
+   "needs": [
+    "CRISIS"
+   ],
+   "check": "community_check",
+   "output": "community/LI_crisis_{date}_{time}.md"
+  },
+  {
+   "id": "comments",
+   "kind": "ai",
+   "agent": "li-community",
+   "skills": [
+    "li-26-comment-response",
+    "li-28-lead-tagging",
+    "li-06-audience-questions"
+   ],
+   "priority": 4,
+   "times": [
+    "11:35",
+    "19:35"
+   ],
+   "needs": [
+    "NEW_COMMENTS",
+    "TEMPLATES"
+   ],
+   "check": "community_check",
+   "output": "community/LI_comment-drafts_{date}_{time}.md"
+  },
+  {
+   "id": "daily-update",
+   "kind": "ai",
+   "agent": "li-manager",
+   "skills": [
+    "li-00-team-management",
+    "li-25-post-check"
+   ],
+   "priority": 3,
+   "times": [
+    "20:50"
+   ],
+   "review_skills": [
+    "li-13-clip-picker",
+    "li-14-host-text-posts",
+    "li-15-document-carousels",
+    "li-16-video-posts",
+    "li-17-page-posts",
+    "li-18-newsletter",
+    "li-19-polls",
+    "li-20-seo-hashtags",
+    "li-21-image-doc-briefs",
+    "li-22-cover-brief",
+    "li-23-media-format-check",
+    "li-24-publishing",
+    "li-25-post-check",
+    "li-26-comment-response",
+    "li-27-engagement-plan",
+    "li-28-lead-tagging",
+    "li-29-metrics-collector"
+   ],
+   "output": "board/updates/{date}.md"
+  },
+  {
+   "id": "growth-weekly",
+   "kind": "ai",
+   "agent": "li-analyst",
+   "skills": [
+    "li-30-growth-weekly",
+    "li-11-timing"
+   ],
+   "priority": 5,
+   "days": [
+    "Fri"
+   ],
+   "time": "10:05",
+   "needs": [
+    "LI_DATA"
+   ],
+   "numbers": {
+    "id": "LI-30",
+    "title": "Growth weekly",
+    "blocks": [
+     "posts",
+     "authors",
+     "timing",
+     "links",
+     "page",
+     "competitors"
+    ],
+    "receivers": [
+     "LI-08",
+     "LI-10",
+     "LI-11"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "reports/LI_growth_{date}.md"
+  },
+  {
+   "id": "review-28",
+   "kind": "ai",
+   "agent": "li-analyst",
+   "skills": [
+    "li-30-growth-weekly"
+   ],
+   "priority": 5,
+   "every_days": 28,
+   "anchor": "first-audit",
+   "needs": [
+    "LI_DATA"
+   ],
+   "numbers": {
+    "id": "LI-30",
+    "title": "28-day review",
+    "blocks": [
+     "posts",
+     "authors",
+     "links",
+     "page",
+     "competitors"
+    ],
+    "receivers": [
+     "LI-08"
+    ]
+   },
+   "check": "analytics_check",
+   "output": "reports/LI_review28_{date}.md"
+  }
+ ]
+}

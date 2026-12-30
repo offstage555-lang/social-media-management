@@ -32,7 +32,7 @@ def next_jobs(jobs: list[dict], max_parallel: int = 4, paused: bool = False) -> 
     def lane(j: dict) -> int:                        # V3 B-M2/R6-M1: safety first, then the daily-update/pack (also its
         if j["priority"] == 1:                       # retry), then this hour's jobs; backlog (waited a tick) last unless
             return 0                                 # it is timed
-        if j.get("protected"):
+        if j.get("protected") and not j.get("feeder"):
             return 1
         return 3 if j.get("backlog") and not j.get("timed") else 2
     for j in sorted((j for j in jobs if j.get("status") == "queued"), key=lambda j: (lane(j), j["priority"], j.get("rank", 1), j["id"])):

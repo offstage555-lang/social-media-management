@@ -5,8 +5,7 @@ owner's own PC** (the MacBook first; a Windows or Linux PC works the same). Ther
 Postiz (Docker) and the Tailscale Funnel address run on the PC **only while it is on**; when it is off, nothing runs, and
 when it wakes the system catches up by itself (section 0.0). A Linux server and a Claude Code cloud task stay possible
 (optional). One Python installer does the same steps on each (`python3 install.py <account>`); section 0 gives the steps.
-It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram, YouTube and Facebook are ready now (YouTube: D-28, Facebook: D-34, 29 Dec 2026). The
-LinkedIn section is filled in when that team is built.
+It covers every platform team in one pass (the common engine `02_Common_Teams/engine` plus every team whose `platform.json` says `built`). Instagram, YouTube, Facebook and LinkedIn are ready now (YouTube: D-28, Facebook: D-34, 29 Dec 2026; LinkedIn: D-37, 30 Dec 2026).
 
 - Instagram-only day-to-day checklist: `01_Main_Manager/setup/DEPLOY.md`.
 - Decisions behind this guide: `03_Instagram/docs/DECISIONS.md` (D-14 the owner only approves, D-15 MacBook (now one option),
@@ -343,14 +342,60 @@ nothing and CUE asks again): a guest's Collab `FQ-...` yes | no; `FQ-autoshare` 
 upload that got no clear answer and could not be confirmed, `FQ-send-...` / `YQ-send-...` posted | resend | drop; a
 YouTube API upload that gave up, `YQ-retry-...` retry | drop; any team's post whose Postiz create got no clear answer and that Postiz does not show, `PQ-send-...` posted | resend | drop. After a lost answer nothing is ever sent again by itself; every send attempt is also written to `accounts/<a>/<platform>/board/send_attempts.csv`, so a lost or cut log means "held for you", never "not sent".
 
-### LinkedIn (filled when that team is built)
+### LinkedIn (team built, D-37; `06_LinkedIn/team/tools.json` in this order)
 
-Known now:
-- LinkedIn developer app; products Share on LinkedIn, Sign In with LinkedIn using OpenID Connect, and Advertising API (its form is
-  required, otherwise tokens cannot refresh) [P10]. Posting to a **Company Page** by API needs the **Community Management API**
-  (registered organisation, verified business email, Page super admin; see `02_Common_Teams/knowledge/platforms/LINKEDIN.md`).
-- Scopes: `openid`, `profile`, `w_member_social`, `r_basicprofile`, `rw_organization_admin`, `w_organization_social`, `r_organization_social` [P10].
-- Redirects: `https://postiz.<domain>/integrations/social/linkedin` and `/integrations/social/linkedin-page` [P10]. Env `LINKEDIN_CLIENT_ID/SECRET`.
+`python3 install.py <a>` runs these for an account with LinkedIn enabled (`SMM_PLATFORM=linkedin python3 -m smm_core.setup_tools --account <a>`
+for the LinkedIn part alone). Each one is a NEED line until it is done; every step is the owner's own (the host signs in for his own
+profile). Two authors, never mixed (LD-01): **HOST** = the host's personal profile, **PAGE** = the company Page. **Start the product
+requests on day one: LinkedIn's approvals take days to weeks and have no published timeline.**
+
+- [ ] **The LinkedIn developer app** (linkedin.com/developers/apps > Create app; the company Page as the app's Page, the Page super admin
+  verifies it): products **Share on LinkedIn** (self-serve, `w_member_social`), **Sign In with LinkedIn using OpenID Connect**, and the
+  **Advertising API** request Postiz needs (without it Postiz's tokens do not refresh) [P10]. Auth > redirect URLs:
+  `https://postiz.<domain>/integrations/social/linkedin` and `/integrations/social/linkedin-page` (`python3 -m smm.postiz_stack callbacks`).
+  The client id and secret go into the Postiz stack (`python3 -m smm.postiz_stack set-provider`) and, for our token check, into
+  `accounts/<a>/.env` (`set_secret.py --set LINKEDIN_CLIENT_ID`, `--set LINKEDIN_CLIENT_SECRET`). **Risk:** LinkedIn bans gambling ads "of
+  any kind"; the Advertising API request of a gambling-related brand may be refused. Then the host's Postiz connection is renewed by
+  hand every 60 days, and Page posts go by hand until the Community Management API is approved (LF-14).
+- [ ] **The Community Management API (company Page by API)**: only for a **registered legal organisation**, commercial use; a **NEW app
+  with no other product**; the legal name, registered address, website, privacy policy and a **business email** (no personal mail);
+  the Page super admin verifies the app. Development tier first (500 calls an app a day), Standard tier with a screencast per use case;
+  a rejection means a new app and a new request [LinkedIn: community-management-app-review]. When approved: a token for a Page
+  ADMINISTRATOR with `w_organization_social`, `r_organization_social`, `rw_organization_admin`, then in **your own terminal**
+  `set_secret.py --account <a> --set LI_ORG_TOKEN` and `--set LI_ORG_URN` (`urn:li:organization:<Page id>`). Until then: Page posts via
+  Postiz's `linkedin-page` channel (if the Advertising API was approved) or by hand (profile `platforms.linkedin.page_sender: hand`), and
+  Page numbers from your own CSV export.
+- [ ] **Connect the host and the Page in Postiz** (Add Channel > LinkedIn as the host; Add Channel > LinkedIn Page as a Page admin), then
+  `python3 06_LinkedIn/tools/postiz_publish.py --account <a> channels --save linkedin=<id>` and `--save linkedin-page=<id>`. In each
+  channel's settings leave **off**: Auto Repost Posts, Auto plug post, Add comments by a different account, Add Re-posters (pod-like).
+- [ ] *(only for the REST fallback, polls by API or HOST replies by API)* **The host's member token**: developer portal > OAuth 2.0
+  tools > `openid profile w_member_social` (the host signs in) > `set_secret.py --set LI_MEMBER_TOKEN` and `--set LI_MEMBER_URN`
+  (`urn:li:person:<the OpenID sub>`). Member tokens last 60 days; the weekly `token-check` warns.
+  Check every token: `python3 06_LinkedIn/tools/li_token.py --account <a> --check --scopes` (never prints a token).
+- [ ] **Drive folder** `INPUT/02_EDITED/linkedin` (your model's 4:5 cuts with burned-in captions, covers, quote cards), set in
+  `accounts/<a>/linkedin/config.json` (`video_inbox`, `edited_inbox`).
+- [ ] **The hand-in folder** (`accounts/<a>/linkedin/inputs/handin`, or `handin_inbox` in that config): what the API cannot give —
+  your analytics export, the comments on the host's posts, DMs to tag as leads, peer posts — as CSV
+  (`python3 06_LinkedIn/tools/li_handin.py --account <a> template` prints the headers). Put files in with
+  `python3 06_LinkedIn/tools/li_handin.py --account <a> add <file.csv>`: the folder is protected, so a file an agent writes there
+  is removed (and a file you copy in by hand while an agent runs may be removed too: use `add`). Comments are taken only
+  under posts the team knows are ours (its send logs, the Page, your analytics export); a comment under anyone else's post is
+  listed for the host to answer himself (`community/LI_comment_yourself.csv`), never drafted or sent.
+- [ ] Onboarding (`python3 -m smm.onboard --account <a> --platform linkedin`): the lead profile, the Page name and id, the senders (host
+  `postiz` | `api`; Page `postiz` | `api` | `hand`; polls `hand` | `api`), who approves HOST posts (`owner` | `host`, LD-03), the
+  newsletter (on: every 2 weeks, published by you by hand), peer voices.
+- [ ] *(only when the host is not you, `host_approves: host`)* **The host's PIN**: the host sets their own PIN; if you set it, you hold the host's yes. The host himself runs
+  `python3 06_LinkedIn/tools/li_host_yes.py --account <a> set-pin` and types a PIN (8+ characters; a passphrase is best) only he knows. Only a salted verifier is kept, in `accounts/<a>/.env` (never synced). If the PIN is ever set again without the old one, CUE's report says "host PIN was reset" and the host sees it at his next answer. 5 wrong PINs lock it for an hour (CUE's To do says so); the first set, every change and every reset are logged in `board/li_host_pin_events.csv`. He then reads
+  each waiting HOST item (`list`, `show <id>`) and answers `answer LQ-host-<id> yes|no` with his PIN. You cannot answer these
+  for him in CUE's chat (LD-03).
+
+What goes where: one sender per post (LD-04). Postiz posts text, images, one video, a PDF document (`carousel_name`) and one first comment
+by the same account; it has **no polls, captions files, thumbnails or newsletters**. The REST fallback (`tools/li_publish_api.py`) uses the
+Posts / Images / Videos / Documents APIs with `Linkedin-Version: 202611` and creates a post in the hour before its slot (**the Posts API
+has no scheduling**). The newsletter and Collaborative Post invites have **no API**: CUE lists them for you with the exact file
+(`LQ-hand-...`: posted | drop). Comments on the host's posts are **not readable by API**: hand them in. Bots, extensions and AI agents on
+linkedin.com are banned by LinkedIn: nothing here ever opens the website; the host comments on others' posts himself from the daily
+list (`community/LI_engage_<date>.md`). Facts and sources: `06_LinkedIn/rules/PLATFORM_FACTS.md`.
 
 ### TikTok, X and others (not planned yet)
 
@@ -491,7 +536,7 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 **Claude Code on a server:** `claude setup-token` on a logged-in machine, then on the server, from the repo root with the venv active: `python3 01_Main_Manager/setup/set_secret.py --claude-token`.
 
-### 4.3 Adding the next platform (LinkedIn, X; YouTube and Facebook are built, D-28, D-34)
+### 4.3 Adding the next platform (X, others; YouTube, Facebook and LinkedIn are built, D-28, D-34, D-37)
 
 1. Build the team folder (`05_Facebook/` …) from `02_Common_Teams/platform_template/`, with the owner's yes.
 2. Enable it in the profile (`python3 -m smm.onboard --account <a> --platform <id>`); setup then covers its tools.json
@@ -506,11 +551,12 @@ and `config.json` `drive_folders` paths, or with the Drive API (section 0.1 step
 
 | Where | Names | Set by |
 | --- | --- | --- |
-| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (YouTube), `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` (Facebook) | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
-| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier`, `window.<platform>` (`"10:00-23:00"` account time, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (account time `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
+| `accounts/<account>/.env` (git-ignored, 0600) | `IG_USER_ID`, `IG_ACCESS_TOKEN`, `IG_GRAPH_HOST`, `IG_API_VERSION`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `POSTIZ_API_URL`, `POSTIZ_API_KEY`, `INPUT_SHEET_URL`, `INPUT_SHEET_TOKEN`, `OUTPUT_WEBHOOK_URL`, `OUTPUT_WEBHOOK_TOKEN`, `YOUTUBE_API_KEY`, `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` (YouTube), `FB_PAGE_ID`, `FB_PAGE_ACCESS_TOKEN` (Facebook), `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `LI_MEMBER_TOKEN`, `LI_MEMBER_URN`, `LI_ORG_TOKEN`, `LI_ORG_URN`, optional `LI_API_VERSION` (LinkedIn) | `01_Main_Manager/setup/set_secret.py` (hidden prompt), opened by `smm.setup_tools` |
+| `accounts/<account>/postiz.json` (git-ignored; not secret) | `channels.<platform>.id/identifier` (LinkedIn: `channels.linkedin` for the host, `channels.linkedin-page` for the Page), `window.<platform>` (`"10:00-23:00"` account time, D-24), `per_day.<platform>` (max 16), optional `slots.<platform>` (account time `HH:MM` list, kept inside the window), `max_per_tick` | `postiz_publish.py channels --save`, the owner/CUE |
 | `accounts/<account>/instagram/config.json` | `video_inbox`, `edited_inbox`, `photo_inbox`, `news_feeds`, `hashtags`, `youtube_queries` | `smm.setup_tools` |
 | `accounts/<account>/youtube/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/youtube`), `guest_inbox` (`INPUT/04_GUESTS`), `channel_verified` | `smm.setup_tools` (YouTube) |
 | `accounts/<account>/facebook/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/facebook`), `ig_autoshare_off` | `smm.setup_tools` (Facebook), CUE (`FQ-autoshare`) |
+| `accounts/<account>/linkedin/config.json` | `video_inbox`, `edited_inbox` (`INPUT/02_EDITED/linkedin`), `handin_inbox`, `li_cadence_start` (written once) | `smm.setup_tools` (LinkedIn), the owner |
 | `~/.smm/postiz/stack.env` (0600, outside git) | `JWT_SECRET`, `POSTGRES_PASSWORD`, `POSTIZ_PUBLIC_URL`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`, `INSTAGRAM_APP_ID`, `INSTAGRAM_APP_SECRET`, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `LINKEDIN_CLIENT_ID`, `LINKEDIN_CLIENT_SECRET`, `TIKTOK_CLIENT_ID`, `TIKTOK_CLIENT_SECRET`, optional `API_LIMIT`, `POSTIZ_BIND`, `STORAGE_PROVIDER`, `CLOUDFLARE_*` | `smm.postiz_stack` (random ones), `set-url`, `set-provider` |
 | `~/.config/smm/claude.env` (server only; Windows `%APPDATA%\smm\`; the old `~/.config/aiteam-hive/` is still read) | `CLAUDE_CODE_OAUTH_TOKEN` | `set_secret.py --claude-token` |
 | Claude Code cloud task environment | the `.env` names above (optionally `SMM_<ACCOUNT>__<NAME>`), `GOOGLE_SERVICE_ACCOUNT_JSON` | the owner, in the task settings (section 0.1) |
