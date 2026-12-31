@@ -23,7 +23,8 @@ import statistics
 from datetime import datetime
 from pathlib import Path
 
-from smm_core import fileio
+import _common  # noqa: E402,F401  (puts the engine on the path when run on its own)
+from smm_core import fileio  # noqa: E402
 
 START, END = "<!-- numbers:start", "<!-- numbers:end -->"
 

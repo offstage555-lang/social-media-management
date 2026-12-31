@@ -16,7 +16,8 @@ def main(argv=None) -> int:
     from yt import post_check
     text = open(a.file, encoding="utf-8").read()
     regulated = checker.ACTIVE if a.niche is None else (a.niche or None)
-    return _common.report("PACK CHECK", post_check.check(text, regulated), post_check.warnings(text))
+    return _common.report("PACK CHECK", post_check.check(text, regulated) + checker.brand_problems(text),
+                          post_check.warnings(text))
 
 
 if __name__ == "__main__":

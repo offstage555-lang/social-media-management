@@ -966,5 +966,113 @@
  "cue.prot_failed": {
   "en": "{p0} {p1} ({p2}) failed today ({p4}); it is retried at the next free run, else shown as late tomorrow.",
   "hinglish": "{p0} {p1} ({p2}) aaj fail hua ({p4}); agle free run par dobara chalega, warna kal late dikhega."
+ },
+ "runner.state_restored": {
+  "en": "- {p0}: board/runner_state.json was damaged on {p1}; restored from {p2} (the damaged copy is kept as board/runner_state.corrupt-*.json). Check that this team's jobs and today's AI count look right.",
+  "hinglish": "- {p0}: board/runner_state.json {p1} ko kharab mila; {p2} se wapas laya (kharab copy board/runner_state.corrupt-*.json mein rakhi hai). Is team ke jobs aur aaj ke AI runs ek baar dekh lo."
+ },
+ "li_jobs.host_key_problem": {
+  "en": "LinkedIn: no host yes counts now: {p0}. The host runs `python3 06_LinkedIn/tools/li_host_yes.py --account {p1} set-pin` in his own terminal (logged as a reset).",
+  "hinglish": "LinkedIn: abhi host ka koi yes nahi ginta: {p0}. Host apne terminal mein `python3 06_LinkedIn/tools/li_host_yes.py --account {p1} set-pin` chalaye (reset ki tarah log hoga)."
+ },
+ "li_jobs.host_row_forged": {
+  "en": "LinkedIn: {p0} host 'yes' row(s) without the host's PIN signature were found and NOT counted ({p1}). Nobody but the host's own li_host_yes.py can record his yes: check who wrote board/li_host_yes.csv.",
+  "hinglish": "LinkedIn: {p0} host 'yes' row bina host ke PIN signature ke mile, gine NAHI gaye ({p1}). Host ka yes sirf uska apna li_host_yes.py likh sakta hai: dekho board/li_host_yes.csv kisne likha."
+ },
+ "runner.quarantined": {
+  "en": "- {p0} file(s) written into media/ or inputs/ during an agent run without an owner command were moved to {p1}/quarantine/ (newest: {p2}). If one is yours, add it again with its owner command (li_handin.py add, guest_intake.py, the Drive inbox) while no tick runs.",
+  "hinglish": "- Agent run ke dauran media/ ya inputs/ mein bina owner command ke likhi {p0} file(s) {p1}/quarantine/ mein rakhi gayi (nayi: {p2}). Agar aapki hai, to tick na chal raha ho tab uske owner command se dobara daalo (li_handin.py add, guest_intake.py, Drive inbox)."
+ },
+ "runner.unsigned_approvals": {
+  "en": "- {p0} row(s) in board/approvals.csv were not written by an owner command (no valid signature) and count as NO decision: {p1}. Only `smm.approve` / `smm.cue decide` record his words; check who edited the file.",
+  "hinglish": "- board/approvals.csv mein {p0} row owner command se nahi likhi gayi (signature sahi nahi), isliye koi decision NAHI maani gayi: {p1}. Sirf `smm.approve` / `smm.cue decide` unke shabd record karte hain; dekho file kisne badli."
+ },
+ "cue.prot_still_open": {
+  "en": "{p0} {p1} of {p2} (slot {p3}) has not run yet: it runs first at the next tick, late (never dropped).",
+  "hinglish": "{p0} {p1} ({p2}, slot {p3}) abhi tak nahi chala: agle tick mein sabse pehle chalega, late (kabhi chhoda nahi jata)."
+ },
+ "cue.prot_dropped": {
+  "en": "{p0} {p1} of {p2} never ran (no run in 30 h): nothing was made for that day.",
+  "hinglish": "{p0} {p1} ({p2}) kabhi nahi chala (30 ghante mein run nahi mila): us din ke liye kuch nahi bana."
+ },
+ "runner.ledger_blocked": {
+  "en": "- **STOP: owner decisions are BLOCKED** — {p0}. Nothing is posted or sent on an old yes until you do this.",
+  "hinglish": "- **RUKO: owner ke decisions BLOCK hain** — {p0}. Jab tak aap yeh nahi karte, purane yes par kuch post ya send nahi hoga."
+ },
+ "li_jobs.pin_changed": {
+  "en": "The host PIN was {p1} on {p0}. If the host did not do this himself, tell the owner (LD-03).",
+  "hinglish": "Host PIN {p0} ko {p1} hua. Agar host ne khud nahi kiya, to owner ko batao (LD-03)."
+ },
+ "runner.foreign_ledger_rows": {
+  "en": "- {p0} row(s) in {p1} were not written by an owner command, or were written again or out of order: they count for NOTHING. Check who edited the file.",
+  "hinglish": "- {p1} mein {p0} row owner command se nahi likhi gayi (ya dobara / galat kram mein likhi gayi): unki koi ginti NAHI. Dekho file kisne badli."
+ },
+ "runner.send_refused": {
+  "en": "the sender guard refused this tick's send ({p0}); {p1} approved post(s) wait, retried next tick",
+  "hinglish": "sender guard ne is tick ka send mana kiya ({p0}); {p1} approved post intezaar mein, agle tick phir try"
+ },
+ "runner.send_refused_todo": {
+  "en": "- **Sends REFUSED** since {p0} ({p1}): {p2}. Approved posts are not going out and their yes can run out: run the tick from the scheduler or your own terminal (`python3 -m smm.cue tick --account <a>`), not from an agent or a chat shell; tell CUE if this stays.",
+  "hinglish": "- **Send MANA** {p0} se ({p1}): {p2}. Approved post nahi ja rahe aur unka yes khatam ho sakta hai: tick scheduler ya apne terminal se chalao (`python3 -m smm.cue tick --account <a>`), agent ya chat shell se nahi; agar yeh rahe to CUE ko batao."
+ },
+ "runner.owner_pin_unset": {
+  "en": "- **Owner PIN not set**: a yes CUE records is not signed by you, so a process in CUE's session could fake one. In your own terminal: `python3 -m smm.approve --account {p0} owner-pin` (then `... sign` confirms what you said yes to in chat).",
+  "hinglish": "- **Owner PIN set nahi hai**: CUE jo yes likhta hai woh aapka sign kiya hua nahi, isliye CUE ke session ka koi process nakli yes bana sakta hai. Apne terminal mein: `python3 -m smm.approve --account {p0} owner-pin` (phir `... sign` chat ke yes ko pakka karta hai)."
+ },
+ "runner.owner_sign_wait": {
+  "en": "- **{p0} decision(s) wait for your PIN** (your yes in chat is a request until you sign it; nothing is sent before): in your own terminal `python3 -m smm.approve --account {p1} sign`.",
+  "hinglish": "- **{p0} decision aapke PIN ka intezaar kar rahe hain** (chat ka yes sign karne tak sirf request hai; tab tak kuch send nahi hota): apne terminal mein `python3 -m smm.approve --account {p1} sign`."
+ },
+ "runner.owner_pin_reset": {
+  "en": "- **The owner PIN was RESET** on {p0} (new key {p1}, set without the old PIN). If you did not do this, stop CUE and check: decisions signed with that key may not be yours.",
+  "hinglish": "- **Owner PIN RESET hua** {p0} ko (nayi key {p1}, purane PIN ke bina). Agar aapne nahi kiya, CUE rok do aur check karo: us key ke decisions shayad aapke nahi."
+ },
+ "cue.prot_late_asleep": {
+  "en": "{p0} {p1}: late from {p2} (it ran today at {p3}: the PC was off or asleep at its slot).",
+  "hinglish": "{p0} {p1}: {p2} se late (aaj {p3} par chala: slot ke time PC band ya so raha tha)."
+ },
+ "runner.yes_ran_out": {
+  "en": "- **Not sent: the yes for {p0} ran out** ({p1}, at {p2}) before it went out. It is offered again in the next pack: `python3 -m smm.approve --account {p3} relist {p0}`, then your yes.",
+  "hinglish": "- **Nahi gaya: {p0} ka yes khatam** ({p1}, {p2} par) post jaane se pehle. Agle pack mein phir aayega: `python3 -m smm.approve --account {p3} relist {p0}`, phir aapka yes."
+ },
+ "runner.expired_head": {
+  "en": "Approved posts that did not go out (the yes ran out)",
+  "hinglish": "Approved post jo nahi gaye (yes khatam ho gaya)"
+ },
+ "runner.owner_key_changed": {
+  "en": "- **OWNER KEY CHANGED** {p2}: keys {p0} -> {p1}. If you did not change your owner PIN yourself, stop CUE and restore the key file from your backup; nothing is sent on a new key until you confirm it (`smm.approve owner-confirm`, your terminal).",
+  "hinglish": "- **OWNER KEY BADLI** {p2}: keys {p0} -> {p1}. Agar aapne owner PIN khud nahi badla, CUE rok do aur backup se key file wapas lao; nayi key par tab tak kuch send nahi hota jab tak aap confirm na karo (`smm.approve owner-confirm`, apna terminal)."
+ },
+ "runner.reanchored_no_pin": {
+  "en": "- **A LEDGER WAS RE-ANCHORED** {p0} by {p1} without an owner PIN (any process of your user could do this). If you did not run ledger-confirm yourself, check board/approvals.csv. Set your owner PIN: `python3 -m smm.approve --account {p2} owner-pin`.",
+  "hinglish": "- **LEDGER RE-ANCHOR HUA** {p0} ({p1}) owner PIN ke bina (aapke user ka koi bhi process yeh kar sakta tha). Agar aapne ledger-confirm khud nahi chalaya, board/approvals.csv check karo. Owner PIN set karo: `python3 -m smm.approve --account {p2} owner-pin`."
+ },
+ "runner.ledger_rollback": {
+  "en": "- **STOP: TAMPERING** in {p0}: item {p1} lost a decision it had (a signed decision or a 'no' went back). It is HELD. Check board/approvals.csv, then `python3 -m smm.approve --account {p2} ledger-confirm` in your terminal.",
+  "hinglish": "- **RUKO: CHHEDCHHAD** {p0} mein: item {p1} ka ek decision gayab (sign kiya decision ya 'no' wapas gaya). Yeh ROKA gaya hai. board/approvals.csv check karo, phir apne terminal mein `python3 -m smm.approve --account {p2} ledger-confirm`."
+ },
+ "runner.owner_keys": {
+  "en": "- {p0}: if this is not the fingerprint you wrote down at set-up, stop and check.",
+  "hinglish": "- {p0}: agar yeh woh fingerprint nahi jo setup par likha tha, ruko aur check karo."
+ },
+ "runner.ledger_notice": {
+  "en": "- **LEDGER NOTICE** ({p1}): {p0}. If you did not do this yourself, stop CUE and check.",
+  "hinglish": "- **LEDGER NOTICE** ({p1}): {p0}. Agar aapne khud nahi kiya, CUE rok do aur check karo."
+ },
+ "runner.ledger_fresh": {
+  "en": "Ledger freshness: {p0}. Note these: if a later update shows a SMALLER row number or a different earlier mark, the files were put back.",
+  "hinglish": "Ledger freshness: {p0}. Inhe note karo: agar baad ke update mein row number CHHOTA ho ya pichhla mark badal jaaye, to files wapas rakhi gayi."
+ },
+ "li_jobs.newsletter_missed": {
+  "en": "LinkedIn newsletter: no edition went out on its Monday/Tuesday ({p0}). The next approved edition goes on the next free weekday of this 2-week cycle (until {p1}); never two editions in one cycle or within 7 days.",
+  "hinglish": "LinkedIn newsletter: apne Monday/Tuesday ({p0}) ko koi edition nahi gaya. Agla approved edition is 2-hafte ke cycle ke agle khaali weekday par jayega ({p1} tak); ek cycle mein ya 7 din ke andar kabhi do edition nahi."
+ },
+ "cue.prot_dropped_made": {
+  "en": "{p0} {p1} of {p2} never ran (no run in 30 h): its {p3} posts reached your approval list without the team's pack review (each still needed your own yes).",
+  "hinglish": "{p0} {p1} ({p2}) kabhi nahi chala (30 ghante mein run nahi mila): us din ke {p3} posts team ke pack review ke bina aapki approval list mein aaye (har ek ko phir bhi aapka apna yes chahiye tha)."
+ },
+ "owner.key_fp": {
+  "en": "Owner key fingerprint {p0} (key set {p1})",
+  "hinglish": "Owner key fingerprint {p0} (key set {p1})"
  }
 }

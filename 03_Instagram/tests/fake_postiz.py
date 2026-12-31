@@ -18,6 +18,8 @@ class FakePostiz:
         self.posts: dict[str, dict] = {}
         self.fail_next: list[int] = []          # HTTP codes to answer the next create-post calls with
         self.store_then_fail = False            # create the post, then answer 502 (a lost answer)
+        self.hang_after_store = 0.0             # create the post, then wait this long before answering (kill the sender meanwhile)
+        self.stored = threading.Event()
         self.integrations = [{"id": "ig-ch-1", "name": "OFFSTAGE", "identifier": "instagram", "picture": "", "disabled": False,
                               "profile": "offstage", "customer": None}]
         self.slot = "2026-12-22T13:30:00.000Z"
@@ -88,6 +90,10 @@ class FakePostiz:
                                           "releaseURL": None, "error": None, "settings": p["settings"], "request": req,
                                           "integration": {"id": p["integration"]["id"], "providerIdentifier": "instagram"}}
                         out.append({"postId": pid, "integration": p["integration"]["id"]})
+                    srv.stored.set()
+                    if srv.hang_after_store:
+                        import time as _t
+                        _t.sleep(srv.hang_after_store)
                     if srv.store_then_fail:
                         srv.store_then_fail = False
                         return self._send(502, {"message": "bad gateway"})

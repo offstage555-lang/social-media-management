@@ -257,4 +257,10 @@ def intake(ig: Path, name: str, linkedin: str, company: str = "", role: str = ""
              "Owner files: " + (", ".join(f"inputs/guests/{slug}/{n}" for n in copied) if copied else "none"), ""]
     card = d / f"{slug}.md"
     card.write_text("\n".join(lines), encoding="utf-8")
+    try:                         # the owner's input: signed in the owner journal, so an agent run at the same time never
+        from smm_core import journal          # quarantines it (runner sandbox: unsigned new files in inputs/ are moved out)
+        for f in [card] + [d / slug / n for n in copied]:
+            journal.note(Path(ig).parent, f)
+    except Exception:
+        pass
     return card

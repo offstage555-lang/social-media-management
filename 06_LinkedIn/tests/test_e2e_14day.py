@@ -184,5 +184,5 @@ def test_outputs_pass_their_checkers(run14):
 
 
 def test_report_has_the_linkedin_lines(run14):
-    text = runner.report(run14, runner.now_ist("2027-01-10T20:30:00+00:00"))
+    text = runner.report(run14, runner.now_ist("2027-01-10T14:30:00+00:00"))   # round 9: evening of the run's last day (the report reads its own time)
     assert "## Done" in text and "LI_" in text and "comment on" in text

@@ -388,7 +388,7 @@ def day_cap(fb_dir, day, group: str | None = None) -> int | None:
 LIVE = (*modes.TAKEN, "dry-run")       # may be live: the engine's one shared list (smm_core.modes, V3 C-7/R7-2)
 
 
-def day_used(fb_dir, day, group: str, post=None, except_sha: str = "", dry: bool = False) -> int:
+def day_used(fb_dir, day, group: str, post=None, except_sha: str = "", dry: bool = False, now=None) -> int:
     """Posts of this group already given that day: queued or sent (the senders' logs, latest row per version), plus the
     approved, unsent posts with their own 'Publish at' on that day that come before this one (by time, then path).
     The one count both slot sources use, so 'Publish at' cannot pass the ramp (VERIFY_FB M3)."""
@@ -422,7 +422,7 @@ def day_used(fb_dir, day, group: str, post=None, except_sha: str = "", dry: bool
     if post is not None:
         me_rel = Path(post).relative_to(fb).as_posix() if str(post).startswith(str(fb)) else str(post)
         me_at = publisher.parse_at(checker.field(Path(post).read_text(encoding="utf-8", errors="ignore"), "Publish at") or "")
-    for row in approval.approved(fb, "post", fileio.utcnow()):
+    for row in approval.approved(fb, "post", now or fileio.utcnow()):
         sha = row["sha256"]
         if sha in counted or sha == except_sha or (sha in last and last[sha].get("mode") not in LIVE):
             continue

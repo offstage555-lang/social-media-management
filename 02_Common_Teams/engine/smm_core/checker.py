@@ -81,10 +81,84 @@ def _hook():
     return platforms._import(p, p.hooks["post_check"]) if p.hooks.get("post_check") else None
 
 
+# look-alike letters (Cyrillic, Greek, fullwidth handled by NFKC) folded to Latin before brand names are compared
+_CONFUSABLE = str.maketrans({"а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "у": "y", "х": "x", "і": "i", "ј": "j", "ѕ": "s",
+                             "ԁ": "d", "һ": "h", "ӏ": "l", "ɡ": "g", "α": "a", "ο": "o", "ρ": "p", "τ": "t", "ν": "v", "ι": "i",
+                             "κ": "k", "ε": "e", "ѵ": "v", "ʀ": "r", "ꜱ": "s", "ғ": "f", "т": "t", "к": "k", "м": "m", "н": "h",
+                             "в": "b", "0": "o", "1": "l", "3": "e", "4": "a", "5": "s", "7": "t", "$": "s"})
+
+
+def _fold(text: str) -> str:
+    import unicodedata
+    t = unicodedata.normalize("NFKC", text or "").casefold()
+    t = "".join(c for c in unicodedata.normalize("NFKD", t) if not unicodedata.combining(c))
+    return t.translate(_CONFUSABLE)
+
+
+def _tokens(text: str) -> list[str]:
+    return re.findall(r"[a-z]+", _fold(text))
+
+
+def _example_names() -> list[str]:
+    out = []
+    for c in sorted((platforms.REPO / "examples" / "accounts").glob("*/config.json")):
+        try:
+            import json
+            d = json.loads(c.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        names = [d.get("brand_name")]
+        for pc in (d.get("platforms") or {}).values():
+            if isinstance(pc, dict):
+                names += [pc.get(k) for k in ("handle", "channel_name", "page_name", "company_page")]
+        out.append([str(n).strip() for n in names if n and str(n).strip()])
+    return out
+
+
+def foreign_brands(text: str) -> list[str]:
+    """D-27: a post never names another account's brand. The example accounts' brand names and handles (examples/
+    accounts/*/config.json, data, never in code) that are not the active account's own. Matched on a folded form (case,
+    accents, look-alike letters and digits, spacing, punctuation, '#'/'@' forms: for a brand "Green Leaf" also 'GREEN-LEAF',
+    '#GreenLeafKitchen', '@green_leaf_hq', 'Grееn Lеаf' with Cyrillic letters; 'evergreen leaf' does not): a run of words that spells the name, or a word
+    that starts with it (V3 final F-L2)."""
+    mine = {"".join(_tokens(str(profile.current().get("brand_name") or "")))}
+    toks = _tokens(text)
+    out = []
+    for names in _example_names():
+        keys = {"".join(_tokens(n)) for n in names} - mine - {""}
+        if not keys or (mine - {""} and any(k in mine for k in keys)):
+            continue
+        hit = False
+        for k in keys:
+            if len(k) < 4:
+                continue
+            for i in range(len(toks)):
+                acc = ""
+                for t in toks[i:i + len(k)]:
+                    acc += t
+                    if acc == k or (acc.startswith(k) and len(acc) - len(t) < len(k)):
+                        hit = True
+                        break
+                    if not k.startswith(acc):
+                        break
+                if hit:
+                    break
+            if hit:
+                break
+        if hit:
+            out.append(names[0])
+    return out
+
+
+def brand_problems(text: str) -> list[str]:
+    return [f"names another account's brand '{b}' (an example account, D-27): use this account's own brand" for b in foreign_brands(text)]
+
+
 def check(text: str, regulated: str | None = ACTIVE) -> list[str]:
+    other = brand_problems(text)
     h = _hook()
     if h is not None:                                   # e.g. YouTube: Title/Description/Chapters/Tags, not Hooks/Caption
-        return h.check(text, regulated)
+        return h.check(text, regulated) + other
     if regulated == ACTIVE:
         regulated = niche.active_id()
     s = sections(text)
@@ -148,7 +222,7 @@ def check(text: str, regulated: str | None = ACTIVE) -> list[str]:
             if m.group(0).lower() not in allow:
                 problems.append(f"blocked hashtag family (C7): '{m.group(0)}'")
 
-    return problems
+    return problems + other
 
 
 def host_appears(text: str) -> bool:
@@ -226,6 +300,9 @@ def activate_for(file: str | Path, root: str = "", account: str = "") -> None:
 
 
 def main(argv: list[str]) -> int:
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
     pack = ACTIVE
     if "--niche" in argv:
         i = argv.index("--niche")

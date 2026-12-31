@@ -519,14 +519,46 @@ def day_cap(li_dir, day, group: str | None = None) -> int | None:
 
 
 LIVE = (*modes.TAKEN, "dry-run")
+
+
+def newsletter_given(li_dir, dry: bool = False) -> list:
+    """Days (account time) of the newsletter editions given so far (queued, sent or posted by hand), oldest first."""
+    li = Path(li_dir)
+    last: dict[str, dict] = {}
+    for n in list(LOGS) + (["published_dryrun.csv"] if dry else []):
+        for r in fileio.read_rows(li / "board" / n):
+            if r.get("sha256"):
+                last[r["sha256"]] = dict(r, mode=modes.mode_of(r))
+    out = set()
+    for r in last.values():
+        t = fileio.parse_time(r.get("scheduled_at", ""))
+        rel = r.get("path") or r.get("file") or ""
+        rel = "pack/" + rel.split("/pack/", 1)[1] if "/pack/" in rel else rel
+        if not t or r.get("mode") not in LIVE:
+            continue
+        try:
+            text = (li / rel.partition("#")[0]).read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        if slot_group(text) == "newsletter":
+            out.add(t.astimezone(profile.TZ).date())
+    return sorted(out)
 LOGS = ("published.csv", "postiz_log.csv", "li_api_log.csv", "li_hand_log.csv")
 
 
-def day_used(li_dir, day, group: str, post=None, except_sha: str = "", dry: bool = False) -> int:
+def day_used(li_dir, day, group: str, post=None, except_sha: str = "", dry: bool = False, now=None) -> int:
     """Posts of this author (group) already given that day: queued, sent, held or posted by hand (the senders' logs,
-    latest row per version), plus approved posts with their own 'Publish at' that day before this one (LD-02)."""
+    latest row per version), plus approved posts with their own 'Publish at' that day before this one (LD-02).
+    The newsletter (round 6, B R5-M1): editions given in the same 2-week cycle or fewer than NL_GAP days away."""
     from smm_core import approval, publisher
+    from li import cadence
     li = Path(li_dir)
+    if group == "newsletter":
+        def same(d) -> bool:
+            return cadence.nl_cycle(li, d) == cadence.nl_cycle(li, day) or abs((d - day).days) < cadence.NL_GAP
+    else:
+        def same(d) -> bool:
+            return d == day
     names = list(LOGS) + (["published_dryrun.csv"] if dry else [])
     last: dict[str, dict] = {}
     for n in names:
@@ -549,13 +581,13 @@ def day_used(li_dir, day, group: str, post=None, except_sha: str = "", dry: bool
         rel = r.get("path") or r.get("file") or ""
         if "/pack/" in rel:
             rel = "pack/" + rel.split("/pack/", 1)[1]
-        if t and t.astimezone(profile.TZ).date() == day and grp(rel) == group:
+        if t and same(t.astimezone(profile.TZ).date()) and grp(rel) == group:
             counted.add(sha)
     me_at, me_rel = None, ""
     if post is not None:
         me_rel = Path(post).relative_to(li).as_posix() if str(post).startswith(str(li)) else str(post)
         me_at = publisher.parse_at(checker.field(Path(post).read_text(encoding="utf-8", errors="ignore"), "Publish at") or "")
-    for row in approval.approved(li, "post", fileio.utcnow()):
+    for row in approval.approved(li, "post", now or fileio.utcnow()):
         sha = row["sha256"]
         if sha in counted or sha == except_sha or (sha in last and last[sha].get("mode") not in LIVE):
             continue
@@ -564,7 +596,7 @@ def day_used(li_dir, day, group: str, post=None, except_sha: str = "", dry: bool
         except OSError:
             continue
         at = publisher.parse_at(checker.field(text, "Publish at") or "")
-        if not at or at.astimezone(profile.TZ).date() != day or slot_group(text) != group:
+        if not at or not same(at.astimezone(profile.TZ).date()) or slot_group(text) != group:
             continue
         if me_at is None or (at, row["path"]) < (me_at, me_rel):
             counted.add(sha)

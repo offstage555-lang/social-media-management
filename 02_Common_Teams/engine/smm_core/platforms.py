@@ -111,6 +111,21 @@ def built(repo: Path | None = None) -> list[Platform]:
     return [p for p in discover(repo).values() if p.built]
 
 
+def no_fetch_host(url: str, repo: Path | None = None) -> bool:
+    """True when a URL's host is one of the built teams' logged-in sites (platform.json "no_fetch_domains", D-30): no
+    Python fetch of an owner-configured URL (a news feed) may go there either, only the official APIs."""
+    import urllib.parse
+    host = (urllib.parse.urlparse(str(url)).hostname or "").lower().rstrip(".")
+    if not host:
+        return False
+    for p in built(repo):
+        for d in p.raw.get("no_fetch_domains") or []:
+            d = str(d).lower()
+            if host == d.lstrip("*.") or (d.startswith("*.") and host.endswith(d[1:])):
+                return True
+    return False
+
+
 def no_fetch(repo: Path | None = None) -> list[str]:
     """WebFetch denies for every built team's logged-in sites (platform.json "no_fetch_domains"): no agent of any team
     fetches them (D-30; VERIFY_FB M5). Data from those sites comes only from the Python API tools."""

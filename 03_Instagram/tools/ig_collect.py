@@ -456,6 +456,8 @@ class Collector:
         me = self.call(self.env["IG_USER_ID"], {"fields": "followers_count,media_count"})
         if "error" in me:
             self.gap("facts", "profile", f"not read: {me['error']}")
+            if me.get("network") or me.get("offline"):         # no network now (the Mac just woke): a wait, never a loop
+                raise SystemExit(f"RETRY: D03/D02 profile read: {me['error']} (no network now; the next tick tries again)")
             raise SystemExit(f"BLOCKED: D03/D02 profile read failed: {me['error']}")
         if me.get("followers_count") is not None: f["followers"] = me["followers_count"]
         try:

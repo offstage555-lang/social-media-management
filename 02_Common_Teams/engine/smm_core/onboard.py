@@ -419,8 +419,8 @@ def _capacity_note(d: Path) -> None:
     try:
         from smm_core import cue
         for day in range(7):
-            from datetime import datetime, timedelta
-            lines = cue.capacity_lines(d.name, (datetime.now(profile.TZ) + timedelta(days=day)).date())
+            from datetime import timedelta
+            lines = cue.capacity_lines(d.name, (fileio.utcnow().astimezone(profile.TZ) + timedelta(days=day)).date())
             if lines:
                 print("NOTE " + lines[0])
                 return

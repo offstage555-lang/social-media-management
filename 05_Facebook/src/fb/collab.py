@@ -21,7 +21,7 @@ from pathlib import Path
 from smm_core import approval, checker, fileio
 
 PERM = "board/fb_collab_permissions.csv"        # platform.json "protected": an agent's write is reverted (V3 M3)
-PERM_FIELDS = ["page_id", "guest", "status", "by", "at", "words"]
+PERM_FIELDS = ["page_id", "guest", "status", "by", "at", "words", "okey", "osig", "seq", "prev", "mac"]
 LOG = "board/fb_collab_log.csv"
 SENT_COPY = "board/fb_collab_sent.csv"            # a second record, protected too (VERIFY_FB M4, V3 M3)
 OLD_SENT = "inputs/collab_sent.csv"               # older builds: still read, so an old invite is never sent again
@@ -36,9 +36,15 @@ def qid(page_id: str, guest: str) -> str:
 
 def permissions(fb: Path) -> dict[str, dict]:
     """{page id: latest row}."""
+    from smm_core import approval
     out = {}
-    for r in fileio.read_rows(Path(fb) / PERM):
-        out[r.get("page_id", "")] = r
+    from smm_core import owner
+    seq = owner.Seq()                                                    # round 4: each page's own signed sequence
+    for r in approval.chain_rows(Path(fb), Path(fb) / PERM, PERM_FIELDS):   # links of the signed chain only, in
+        if not approval.grant_ok(Path(fb), "fb_collab_permissions", PERM_FIELDS, r, r.get("status") == "granted", seq,
+                                 r.get("page_id", "")):
+            continue                                                     # round 3: waits for the owner's PIN
+        out[r.get("page_id", "")] = r                                    # chain order: the latest word wins (round 2)
     return out
 
 
@@ -47,8 +53,10 @@ def record(fb: Path, page_id: str, guest: str, status: str, by: str, words: str,
         raise PermissionError("an agent run cannot record a guest's permission (only the owner's own words, D-10)")
     row = {"page_id": page_id, "guest": guest, "status": status, "by": by, "at": (now or fileio.utcnow()).isoformat(timespec="seconds"),
            "words": " ".join((words or "").split())[:300]}
-    fileio.append_row(Path(fb) / PERM, PERM_FIELDS, row)
-    return row
+    from smm_core import approval
+    return approval.signed_append(Path(fb), Path(fb) / PERM, PERM_FIELDS,
+                                  approval.grant_sign(Path(fb), "fb_collab_permissions", PERM_FIELDS, row, status == "granted",
+                                                      "page_id"))
 
 
 def _video_id(fb: Path, rel: str, sha: str) -> str:

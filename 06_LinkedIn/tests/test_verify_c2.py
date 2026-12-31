@@ -41,7 +41,7 @@ def test_l2_1_the_verifier_is_only_in_the_local_secrets_store(tmp_path):
     a, q = _host_mode(tmp_path)
     permissions.set_pin(a.ig, HOST_PIN)
     v = fileio.read_env(a.dir / ".env")[permissions.PIN_KEY]
-    assert v.startswith("scrypt$15$8$1$") and HOST_PIN not in v
+    assert v.startswith("scrypt$17$8$1$") and HOST_PIN not in v
     for f in a.dir.rglob("*"):                                   # nowhere else under the account (what the state repo syncs)
         if f.is_file() and f.name != ".env":
             assert v.split("$")[-1] not in f.read_text(errors="ignore"), f
@@ -71,7 +71,7 @@ def test_l2_1_an_agent_cannot_set_the_pin(tmp_path, monkeypatch):
 def test_l2_2_a_reset_is_logged_reported_and_shown_to_the_host(tmp_path):
     a, q = _host_mode(tmp_path)
     assert permissions.set_pin(a.ig, HOST_PIN) == "set"
-    assert permissions.set_pin(a.ig, "another-pin-1", old_ok=True) == "changed"
+    assert permissions.set_pin(a.ig, "another-pin-1", old_pin=HOST_PIN) == "changed"
     assert not any("PIN was reset" in x for x in li_jobs.owner_todo(a))
     fileio.set_env_key(a.dir / ".env", permissions.PIN_KEY, "")             # the owner deletes the verifier ...
     assert permissions.set_pin(a.ig, "owner-made-pin") == "reset"          # ... and sets his own: a reset
@@ -86,6 +86,12 @@ def test_l2_2_a_reset_is_found_even_when_the_event_file_is_gone(tmp_path):
     host_answers(a, q["id"], "yes", runner.now_ist(T))
     (a.ig / permissions.PIN_EVENTS).unlink()
     fileio.set_env_key(a.dir / ".env", permissions.PIN_KEY, "")
+    import pytest
+    from smm_core import approval                                          # round 2: the deleted signed event file blocks
+    with pytest.raises(PermissionError, match="blocked"):                  # until the owner checks it (never in silence)
+        permissions.set_pin(a.ig, "owner-made-pin")
+    assert any("li_host_pin_events.csv" in x and "gone" in x for x in approval.ledger_problems(a.dir))
+    approval.confirm_ledger(a.ig, "owner")
     assert permissions.set_pin(a.ig, "owner-made-pin") == "reset"          # earlier host-pin answers prove a PIN existed
 
 

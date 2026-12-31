@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import os
 import re
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from smm_core import fake_review, fileio, profile
@@ -90,11 +90,25 @@ def unpacked_media(a) -> list[str]:
                   and not v.name.startswith(".") and v.name not in named and not v.stem.endswith(("_cover", "_thumb")))
 
 
+def _draft_made(f: Path) -> float:
+    """When a draft was made: the date in its name (LI_newsletter_<YYYY-MM-DD>_...) when it has one, else its mtime
+    (round 6: a copied or restored folder resets mtimes, which hid a fortnight's newsletter edition as 'too old')."""
+    m = re.search(r"_(\d{4}-\d{2}-\d{2})(?:_|\.)", f.name)
+    if m:
+        try:
+            t = datetime.combine(date.fromisoformat(m.group(1)), datetime.min.time(), profile.TZ).timestamp()
+            if t <= fileio.utcnow().timestamp():          # a date in the future is never trusted
+                return t
+        except ValueError:
+            pass
+    return f.stat().st_mtime
+
+
 def unpacked_drafts(a) -> list[str]:
     named = _named(a)
     cut = fileio.utcnow().timestamp() - 7 * 86400
     return sorted(f"scripts/{f.name}" for f in (a.ig / "scripts").glob("LI_*.md")
-                  if f.stat().st_mtime >= cut and f"scripts/{f.name}" not in named and f.name.startswith(DRAFT_PREFIXES))
+                  if _draft_made(f) >= cut and f"scripts/{f.name}" not in named and f.name.startswith(DRAFT_PREFIXES))
 
 
 def _new_frames(a) -> bool:
@@ -170,13 +184,33 @@ def owner_todo(acc) -> list[str]:
             out.append(M("li_jobs.pin_first", p0=acc.name))
         if permissions.locked(li):
             out.append(M("li_jobs.pin_locked", p0=permissions.LOCK_TRIES))
+    kp = permissions.key_problem(li)
+    if kp:
+        out.append(M("li_jobs.host_key_problem", p0=kp, p1=acc.name))
+    bad = permissions.bad_host_rows(li)
+    if bad:                                           # a host 'yes' written without his PIN: never counted; said, and logged once
+        out.append(M("li_jobs.host_row_forged", p0=len(bad), p1=", ".join(sorted({r.get("path", "")[-40:] for r in bad}))[:200]))
+        seen = {r.get("note", "") for r in permissions.pin_events(li) if r.get("event") == "unsigned_row"}
+        for r in bad:
+            note = f"{r.get('time', '')} {r.get('sha256', '')[:12]}"
+            if note not in seen:
+                permissions._event(li, "unsigned_row", "check", note)
+                from smm_core import registry
+                registry.log(li / "board" / "errors.csv", "li-host-yes", "unsigned_host_yes",
+                             f"a host yes row for {r.get('path', '')} has no valid PIN signature: not counted", 1)
     rs = permissions.last_reset(li)
     if rs and (fileio.parse_time(rs.get("time", "")) or fileio.utcnow()) > fileio.utcnow() - timedelta(days=14):
         out.append(M("li_jobs.pin_reset", p0=rs["time"][:10]))
+    for r in permissions.recent_changes(li):            # round 2 A-LOW: every set / change in the last 14 days is told
+        if r.get("event") != "reset":
+            out.append(M("li_jobs.pin_changed", p0=r.get("time", "")[:16].replace("T", " "), p1=r.get("event", "")))
     cut = fileio.utcnow() - timedelta(days=1)
     nf = sum(1 for r in fileio.read_rows(li / community.FOREIGN) if (fileio.parse_time(r.get("time", "")) or cut) > cut)
     if nf:
         out.append(M("li_jobs.foreign_comments", p0=nf))
+    nm = newsletter_missed(li)
+    if nm:
+        out.append(nm)
     eng = li / "community" / f"LI_engage_{_today(acc)}.md"
     if eng.exists():
         out.append(M("li_jobs.engage", p0=f"community/{eng.name}"))
@@ -188,6 +222,22 @@ def owner_todo(acc) -> list[str]:
         if miss:
             out.append(M("li_jobs.scopes", p0=who.upper(), p1=", ".join(miss)))
     return out
+
+
+def newsletter_missed(li: Path, now: datetime | None = None) -> str:
+    """Round 6 (B R5-M1): the cycle's Monday/Tuesday passed with no edition given: said (the edition moves to the next
+    free weekday of the same cycle, never doubled)."""
+    from li import post_check
+    d = (now or fileio.utcnow()).astimezone(profile.TZ).date()
+    if not cadence.newsletter_on() or not cadence.host_on() or d < cadence.start(li, d):
+        return ""
+    m, end = cadence.nl_cycle_days(li, d)
+    if d <= m + timedelta(days=1) or m < cadence.start(li, d) - timedelta(days=6):
+        return ""
+    dry = (li / "board" / "published_dryrun.csv").exists()
+    if any(m <= x <= end for x in post_check.newsletter_given(li, dry)):
+        return ""
+    return M("li_jobs.newsletter_missed", p0=f"{m.isoformat()}/{(m + timedelta(days=1)).isoformat()}", p1=end.isoformat())
 
 
 def gate_lines(acc, now: datetime | None = None) -> list[str]:
@@ -399,25 +449,49 @@ def _review(jid: str, date: str) -> str:
             "the end (LP-06).\n")
 
 
+def _pack_day(f: Path):
+    """The day of a pack file from its folder (pack/<week>/<YYYY-MM-DD>/post_n.md), or None."""
+    try:
+        return date.fromisoformat(f.parent.name)
+    except ValueError:
+        return None
+
+
 def _author_free(li: Path, author: str, now: datetime) -> bool:
-    """This author has a cadence day in the next 3 days and no post of the last 2 days still waiting (LD-02): packaging
-    writes at most what the cadence can send."""
+    """This author has more FREE cadence days in the next 3 days than posts still waiting to go (LD-02): packaging writes
+    at most what the cadence can send while the owner's yes (48 h) is valid. A cadence day already holding one of the
+    author's posts (handed over or sent) is not free (21-day L4 run: one HOST and one PAGE post were packed every day
+    against 3 a week each, so half of the approved posts and the host's PIN yeses expired unsent and were asked again)."""
     from smm_core import approval, modes
     d = now.astimezone(profile.TZ).date()
-    if not any(cadence.day_cap(li, d + timedelta(days=i), author) for i in range(0, 3)):
+    cadence_days = [d + timedelta(days=i) for i in range(0, 3) if cadence.day_cap(li, d + timedelta(days=i), author)]
+    if not cadence_days:
         return False
-    gone = set()
+    rx = re.compile(rf"^Author:\s*{author}\s*$", re.M | re.I)
+    gone, used_days = set(), set()
     for n in ("published.csv", "published_dryrun.csv"):
         for r in fileio.read_rows(li / "board" / n):
-            if modes.taken(r, dry=True):
-                gone.add(r.get("sha256", ""))
+            if not modes.taken(r, dry=True):
+                continue
+            gone.add(r.get("sha256", ""))
+            f = li / str(r.get("path", "")).partition("#")[0]
+            when = fileio.parse_time(r.get("scheduled_at", "") or "")
+            try:
+                mine = f.is_file() and rx.search(f.read_text(encoding="utf-8", errors="ignore"))
+            except OSError:
+                mine = False
+            if mine and when:
+                used_days.add(when.astimezone(profile.TZ).date())
+    free = [x for x in cadence_days if x not in used_days]
+    waiting = 0
     for f in approval.post_files(li):
-        if f.stat().st_mtime <= now.timestamp() - 2 * 86400 or approval.file_hash(f) in gone:
+        made = _pack_day(f) or datetime.fromtimestamp(f.stat().st_mtime, profile.TZ).date()   # the pack's own day first
+        if made < d - timedelta(days=2) or approval.file_hash(f) in gone:
             continue
         t = f.read_text(encoding="utf-8", errors="ignore")
-        if re.search(rf"^Author:\s*{author}\s*$", t, re.M | re.I) and not re.search(r"^Kind:\s*newsletter", t, re.M | re.I):
-            return False
-    return True
+        if rx.search(t) and not re.search(r"^Kind:\s*newsletter", t, re.M | re.I):
+            waiting += 1
+    return len(free) > waiting
 
 
 def authors_free(a, now: datetime) -> list[str]:
@@ -433,6 +507,9 @@ def authors_free(a, now: datetime) -> list[str]:
 
 def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
     jid, date, week = job["id"], now.date().isoformat(), week_of(now)
+    _d = re.search(r"\d{4}-\d{2}-\d{2}", Path(out).name)          # a late per-day run is for its slot's day (runner.out_patterns)
+    if _d and _d.group(0) < date:
+        date = _d.group(0)
     out.parent.mkdir(parents=True, exist_ok=True)
     li = acc.ig
     ex = {"research-weekly": "LI-01-weekly-research/good.md", "keyword-monthly": "LI-04-keywords/good.md",

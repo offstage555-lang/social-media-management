@@ -28,7 +28,12 @@ SECRET_ENV = ["IG_USER_ID", "IG_ACCESS_TOKEN", "IG_GRAPH_HOST", "IG_API_VERSION"
               "POSTIZ_API_URL", "POSTIZ_API_KEY", "INPUT_SHEET_URL", "INPUT_SHEET_TOKEN", "OUTPUT_WEBHOOK_URL",
               "OUTPUT_WEBHOOK_TOKEN", "YOUTUBE_API_KEY", "GOOGLE_SERVICE_ACCOUNT_JSON", "SMM_RCLONE_REMOTE",
               "YT_CLIENT_ID", "YT_CLIENT_SECRET", "YT_REFRESH_TOKEN",          # YouTube team (D-28): owner OAuth for collector/API sender
-              "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN", "FB_GRAPH_HOST", "FB_API_VERSION"]    # Facebook team (D-34): the Page token
+              "FB_PAGE_ID", "FB_PAGE_ACCESS_TOKEN", "FB_GRAPH_HOST", "FB_API_VERSION",    # Facebook team (D-34): the Page token
+              # LinkedIn team (D-37): REST fallback, collector, Page comments; the host's PUBLIC signing key so the cloud
+              # gate can check the host's signed yes (answering needs his own terminal: never in the cloud task, LD-03)
+              "LI_MEMBER_TOKEN", "LI_MEMBER_URN", "LI_ORG_TOKEN", "LI_ORG_URN", "LI_API_VERSION", "LINKEDIN_CLIENT_ID",
+              "LINKEDIN_CLIENT_SECRET", "LI_HOST_PIN_PUBKEY",
+              "SMM_LEDGER_KEY"]                     # the ledger key (moved at once into ~/.config/smm/ledger/, never kept in .env)
 
 
 def _su(acc_dir, pid: str | None = None) -> Path:
@@ -78,7 +83,6 @@ def _sha(v: str) -> str:
 
 def note_secret_update(acc_dir: Path, keys: list[str], why: str, environ: dict | None = None) -> None:
     """Record that a secret changed and must be copied into the cloud task's environment (names only, never values)."""
-    from datetime import datetime, timezone
     p = _su(acc_dir)
     p.parent.mkdir(parents=True, exist_ok=True)
     d = fileio.load_json(p, {})
@@ -86,7 +90,7 @@ def note_secret_update(acc_dir: Path, keys: list[str], why: str, environ: dict |
         d = {}
     d["keys"] = sorted(set(d.get("keys", [])) | set(keys))
     d["why"] = why[:200]
-    d["at"] = datetime.now(timezone.utc).isoformat(timespec="minutes")
+    d["at"] = fileio.utcnow().isoformat(timespec="minutes")
     vals = env_values(Path(acc_dir).name, environ)
     d["env_sha"] = {k: _sha(vals.get(k, "")) for k in d["keys"]}          # hashes of the OLD values, to see the update
     fileio.atomic_write_json(p, d)

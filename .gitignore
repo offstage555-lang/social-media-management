@@ -36,3 +36,7 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 .ruff_cache/
+
+# Ledger lock files and test leftovers (a test must write only under its own tmp_path)
+*.lock
+*\\tmp\\pytest-of-*

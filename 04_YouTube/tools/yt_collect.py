@@ -193,6 +193,9 @@ def main(argv=None) -> int:
     ap.add_argument("--due", action="store_true")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "yt_collect --now", a.account):   # round 8/9: first, real clock outside fake/test mode
+        return 2
     from smm_core import fileio, profile
     from yt import api
     acc = _common.root() / "accounts" / fileio.check_account(a.account)

@@ -197,6 +197,12 @@ def launchd_plist(account: str, py: str | None = None, root: Path | None = None)
 """
 
 
+def _sd_quote(assignment: str) -> str:
+    """One systemd Environment= assignment, double-quoted (systemd splits unquoted values on spaces: a venv under
+    /home/First Last/... would set a broken PATH)."""
+    return '"' + assignment.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
 def systemd_units(account: str, py: str | None = None, root: Path | None = None) -> tuple[str, str]:
     py = py or python()
     logs = logs_dir(account, root)
@@ -207,7 +213,7 @@ Description=Social media tick ({account})
 [Service]
 Type=oneshot
 WorkingDirectory={TEAM}
-Environment=PATH={_path_env(py)}
+Environment={_sd_quote("PATH=" + _path_env(py))}
 Environment=PYTHONIOENCODING=utf-8
 EnvironmentFile=-{envf}
 ExecStart={' '.join(shlex.quote(a) for a in tick_args(account, py))}

@@ -100,6 +100,7 @@ def test_v3_lost_upload_is_held_then_the_owner_decides_with_one_exact_word(tmp_p
     for m in range(0, 10 * 60, 15):
         _run(a, monkeypatch, t + timedelta(minutes=m), lost)
     assert len(made) == 1
+    monkeypatch.setenv("SMM_NOW", (t + timedelta(hours=10)).isoformat())    # the run's clock, not the wall clock
     qs = [q for q in yt_jobs.owner_questions(a) if q["id"].startswith("YQ-send-")]
     assert len(qs) == 1 and qs[0]["choices"] == ["posted", "resend", "drop"]
     assert any("YQ-send-" in x for x in yt_jobs.owner_todo(a))

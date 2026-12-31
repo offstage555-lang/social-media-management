@@ -267,9 +267,10 @@ def test_a_second_version_of_a_sent_video_is_never_sent(tmp_path):
     led = a.ig / "board" / "approvals.csv"
     sha = ap.file_hash(second)
     _, media = ap.media_state(a.ig, second.read_text())
-    fileio.append_row(led, ap.FIELDS, {"at": NOW.isoformat(), "id": ap.make_id("post", sha), "kind": "post", "path": ap._rel(a.ig, second),
-                                       "sha256": sha, "media_sha256": media, "decision": "yes", "by": "owner",
-                                       "expires_at": "2027-01-05T00:00:00+00:00", "why": "test"})
+    assert led.parent.is_dir()
+    ap._write(a.ig, {"at": NOW.isoformat(), "id": ap.make_id("post", sha), "kind": "post", "path": ap._rel(a.ig, second),
+                     "sha256": sha, "media_sha256": media, "decision": "yes", "by": "owner",
+                     "expires_at": "2027-01-05T00:00:00+00:00", "why": "test"})
     r = publisher.prepare(a.ig, second, None, NOW, strict_media=False, jit=False)
     assert not r.ok and "already sent: its video ep1.mp4" in r.reason
 

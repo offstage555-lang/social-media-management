@@ -5,6 +5,7 @@ Copies agents/*.md to .claude/agents/, each skills/<name>.md to .claude/skills/<
 Run after every `git pull`:
 
     python -m smm.install [<team folder>] [--remove]      (default: the current folder, e.g. 03_Instagram)
+    python -m smm.install [<team folder>] --check         read-only: exit 1 when an agent or skill is missing or out of date
 
 Inside the master repo, .claude/ is written at the repo root (next to 01_Main_Manager/), because Claude Code is opened there.
 
@@ -141,8 +142,23 @@ def remove(root: Path, target: Path | None = None) -> dict:
     return {"team": me, "removed_agents": len(rec.get("agents", [])), "removed_skills": len(rec.get("skills", []))}
 
 
-def team_agents(claude: Path, tid: str) -> list[str]:
-    return list(load_manifest(claude)["teams"].get(tid, {}).get("agents", []))
+def check(root: Path, target: Path | None = None) -> list[str]:
+    """Read-only: what is missing or out of date in .claude/ for this team (its agents and skills, recorded for it and
+    identical to the repo's). [] = installed. Writes nothing (the tools.json check; an install is never a check)."""
+    root = Path(root)
+    claude = (Path(target) if target else target_for(root)) / ".claude"
+    man = load_manifest(claude)
+    rec = man["teams"].get(team_id(root), {"agents": [], "skills": []})
+    bad = []
+    for f in sorted((root / "agents").glob("*.md")):
+        d = claude / "agents" / f.name
+        if f.name not in rec.get("agents", []) or not d.is_file() or d.read_bytes() != f.read_bytes():
+            bad.append(f"agents/{f.name}")
+    for f in sorted((root / "skills").glob(f"{_prefix(root)}-*.md")) if (root / "skills").exists() else []:
+        d = claude / "skills" / f.stem / "SKILL.md"
+        if f.stem not in rec.get("skills", []) or not d.is_file() or d.read_bytes() != f.read_bytes():
+            bad.append(f"skills/{f.stem}")
+    return bad
 
 
 def main(argv: list[str]) -> int:
@@ -154,6 +170,18 @@ def main(argv: list[str]) -> int:
     if not (root / "agents").exists():
         print("Run from a team folder such as 03_Instagram (agents/ not found).")
         return 2
+    if "--check" in argv:
+        from smm_core import setup_tools
+        why = setup_tools.runner_user_problems()    # round 7: cleared only when the check PROVES the separate user
+        if why:
+            print("WARNING SHARED_OS_USER: the runner and CUE/agents share one OS user (not proven otherwise: "
+                  f"{'; '.join(why[:3])}): a session running as you can roll back the ledger, its tip and its seal "
+                  f"together and undo a 'no' without detection. Set up the separate runner user ({setup_tools.SEP_USER_REF}) "
+                  "before unattended production use.")
+        bad = check(root)
+        print(f"team {team_id(root)}: " + ("installed" if not bad else f"NOT installed or out of date: {', '.join(bad[:8])}"
+                                          + (f" (+{len(bad) - 8})" if len(bad) > 8 else "") + " (run python -m smm_core.install <team>)"))
+        return 1 if bad else 0
     if "--remove" in argv:
         r = remove(root)
         print(f"Removed team {r['team']}: {r['removed_agents']} agents, {r['removed_skills']} skills (others untouched)")

@@ -24,7 +24,7 @@ PRUNE_BYTES = 512 * 1024
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return fileio.utcnow()
 
 
 def _at(v: str) -> datetime | None:

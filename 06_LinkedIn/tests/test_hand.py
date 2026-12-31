@@ -34,7 +34,10 @@ def test_newsletter_is_listed_once_with_its_slot_and_a_question(tmp_path):
     assert q["choices"] == ["posted", "drop"]
     with pytest.raises(ValueError):
         li_jobs.answer_question(a, q["id"], "yes I posted it")
-    li_jobs.answer_question(a, q["id"], "posted")
+    slot = fileio.parse_time(hand.waiting(a.ig)[0]["scheduled_at"])
+    with pytest.raises(ValueError, match="slot"):                          # round 3 B R3-L4: days before its slot
+        li_jobs.answer_question(a, q["id"], "posted", now=slot - __import__("datetime").timedelta(days=2))
+    li_jobs.answer_question(a, q["id"], "posted", now=slot)
     assert hand.waiting(a.ig) == [] and lost_answer.ledger_state(a.ig, lost_answer.post_key(sha)) == "sent"
     assert fileio.read_rows(a.ig / "board" / "published.csv")[-1]["mode"] == "published"
 

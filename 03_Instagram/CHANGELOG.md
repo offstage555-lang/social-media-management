@@ -1,5 +1,55 @@
 # Changelog
 
+## Unreleased — 30 Dec 2026 (full 5-layer test of v0.18: static, unit, contracts, integration, security)
+
+- Engine: a damaged `runner_state.json` is restored from its `.bak` (kept with every save, protected), the damaged copy kept
+  and CUE's report says so; the day's AI count never drops below `logs/runs.csv` (a reset passed the cap, 22 of 20); late
+  pack reviews (like the daily update) keep their slot's date after midnight; a person's `git pull` during an agent run is
+  never reverted (moved HEAD/index), a hand edit still is; new files an agent drops into `media/` or `inputs/` are quarantined;
+  agent runs get no stdin; `install --check` is read-only (the YT/FB/LI tools.json check used to install and always pass);
+  systemd units and the macOS/Linux pre-sleep hooks quote paths with spaces; the Windows pre-sleep XML is written as UTF-16;
+  checker `brand_problems`: a post naming an example account's brand fails (all four teams' gates); news feeds on logged-in
+  sites are refused; CUE's own session is denied the senders and the ledgers (`.claude/settings.json`).
+- Shims `smm/`, `smm_core/` (repo root) and `03_Instagram/smm_core/`: every documented `python3 -m smm.*` / `smm_core.*`
+  command works in a fresh clone from the repo root or 03_Instagram.
+- YouTube: SMM_OFFLINE means no network; Google's `invalid_grant` is `token_expired` (was a retry loop). Instagram: no network
+  for collect-facts is a wait (was BLOCKED -> loop). LinkedIn: packaging counts free cadence days (packed every day against 3 a
+  week: half the yeses expired); the host's PIN `answer` needs his own terminal (like `set-pin`); dead `cadence.week_plan`,
+  `now_local` removed.
+- Docs: CUE's Start steps 2 (install) and 3 (logins) restored (lost in v0.16); cue.md names all four managers; dead
+  references in core_rules fixed; DEPLOY_TODO 5a (checks only the owner's machine can do).
+- V3 final checks: every host yes is signed (Schnorr over RFC 3526 group 14, private key derived from the PIN with scrypt,
+  never stored; unsigned/bad rows never count, logged, in CUE's To do); approval ledger rows, guest/Collab permissions and
+  the owner's resend carry an HMAC under `SMM_LEDGER_KEY` (.env): a row no owner command wrote is no decision; senders
+  refuse in-process from CUE's Claude session or an agent run (`smm_core.sendguard`); small text files in inputs/ and
+  media/ are restored after an agent edit; quarantine is reported; brand check folds case, spacing, punctuation,
+  look-alikes; feed redirects are checked at every hop; git-pull exemption only for the files the commit changed; cloud
+  mode gets the LinkedIn keys and the ledger key.
+- V3 final check B: a post's yes lasts until its planned slot + 1 h (shown as `slot:` in the list; a slot moved later
+  still needs a new yes), so LinkedIn's 3-a-week slots no longer expire unsent; a daily update / pack stays due for 30 h
+  after its slot, is reserved first at a wake and reported while open or when it never ran; the ledger key moved to
+  `~/.config/smm/ledger/<account>.key` (never in the account tree, denied to agents and CUE); damage times in account time.
+- Tests: `test_job_contracts.py` in every team (each job through the real runner with a fake `claude`: tools/denies, outputs,
+  checkers, no secret in an agent's env, protected-file and quarantine checks) and `test_full_layers.py` regressions.
+- Full system round 2: every signed ledger (approvals, guest and Collab permissions, the owner's resend and the sender's
+  take-back in the attempt ledger, the host's yes, the host's PIN events) is a hash chain (`smm_core.chain`: seq, prev,
+  HMAC over a length-safe JSON encoding; the host's Schnorr signature covers seq/prev too): an old signed row appended
+  again after a "no", a duplicate or out-of-order row is no decision and reported; the last seq/mac is anchored in
+  `~/.config/smm/ledger/`, so a ledger cut back, put back or deleted (and a lost key) BLOCKS decisions with a "STOP"
+  line until the owner's `smm.approve ledger-confirm` / `ledger-new-key` in his own terminal (refused in CUE's session);
+  first-key race closed (O_EXCL); senders also refuse when a Claude Code process is among their parents unless a runner
+  holding a genuine token sits below it; media up to 25 MB that an agent overwrites or deletes are restored from a
+  content store; host PIN 10+ characters with a letter and a non-letter, scrypt N=2^17, public key checked to be in the
+  prime-order subgroup; every PIN set/change of the last 14 days in To do; CUE's shell is denied writes to the ledgers;
+  posts missed while the PC was off get their new slots in the order of their old ones (test_fix17's exact assert back).
+- Full system round 2, check B: every runner path that starts a sender passes `sendguard.runner_env()` (SMM_RUNNER_PY and
+  the runner's token), so a tick run under Claude Code (CUE's chat, headless, cloud: CLAUDECODE set) sends again; a
+  sender reached through the runner is allowed whatever CLAUDECODE says, one an agent or a chat shell starts is still
+  refused; a refused send is never silent (`board/send_refused.json`, Problems, a "Sends REFUSED" To do line). A slot the
+  SYSTEM moves later keeps the same version's yes (a signed `system-move` row carries it to the new slot + 1 h, up to 14
+  days after the owner's yes; this supersedes check B's "a slot moved later needs a new yes"); past that the post is
+  asked again in the next pack before the yes runs out. New test: a wake after 38 h / 55 h.
+
 ## Unreleased — 30 Dec 2026 (LinkedIn team, D-37; /tmp/LI_BUILD.md)
 
 - LinkedIn independent check round 1 (06_LinkedIn/CHANGELOG 0.1.1): replies by API only under our own posts; every

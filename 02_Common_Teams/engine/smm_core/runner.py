@@ -41,7 +41,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from smm_core.messages import L, M  # noqa: F401  (owner-facing lines: 02_Common_Teams/messages/catalogue.json)
-from smm_core import approval, fileio, host, journal
+from smm_core import approval, fileio, host, journal, sendguard
 from smm_core import platforms, profile
 from smm_core.platforms import hook
 community = hook("community")
@@ -75,7 +75,7 @@ SUBDIRS = ["board", "board/lessons", "board/updates", "board/upskill", "board/ed
 FIRST_RUN = ["first-audit", "workflow-build", "research-weekly", "weekly-plan", "plan-review", "scripts", "draft-review"]
 # H3: the clip lane (captions for the edited_inbox clips, D-21) depends only on research and the plan, never on draft-review
 # files inside accounts/<a>/<platform> that only Python writes: an AI job that changes one fails and is reverted
-PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/errors.csv",
+PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_state.json", "board/runner_state.json.bak", "board/errors.csv",
              "board/published.csv", "board/published_dryrun.csv", "board/postiz_log.csv", "board/postiz_media.csv", "board/postiz_to_cancel.csv",
              "board/postiz_withdraw.csv", "board/postiz_outage.json",
              "board/PAUSE", "board/tick.lock", "board/agent.pid", "board/token.json", "config.json", "community/sent.csv",
@@ -83,13 +83,15 @@ PROTECTED = ["board/approvals.csv", "board/approval_queue.json", "board/runner_s
              "community/dms_new.csv", "community/items_seen.csv", "data", "hive", "board/edits", "board/tools_status.json",
              "board/tools_status.md", "board/meta_permissions.json", "board/media_cache.json", "board/approvals_archive",
              "board/auto_pause.json", "board/secret_update_needed.json", "media", "inputs",
-             "board/send_attempts.csv", "board/send_attempts_copy.csv"]   # V3 R5/R6: the attempt ledger and its copy
+             "board/send_attempts.csv", "board/send_attempts_copy.csv", "board/send_refused.json",
+             "board/ledger_hwm.json", "board/owner_watch.json"]   # V3 R5/R6: the attempt ledger and its copy
 def protected(acc: "Account") -> list[str]:
     """PROTECTED plus the platform's own Python-only files (platform.json "protected", e.g. its API sender's log):
     an agent run that writes one fails and is reverted (VERIFY_FB M4)."""
     return PROTECTED + [x for x in (acc.platform.raw.get("protected") or []) if isinstance(x, str) and ".." not in x and x not in PROTECTED]
 
 
+GUARD_TEXT = {".md", ".csv", ".json", ".txt", ".srt", ".vtt", ".yaml", ".yml", ".tsv"}
 GUARD = {"media", "inputs"}            # big Python-made trees: a change fails the run but is not reverted (never read into RAM)
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "node_modules", ".venv", "venv"}   # .git/hooks, config, info are added back
 KIND_HI = {"check_failed": L("runner.45f3e642"), "no_output": L("runner.7397732c"), "timeout": L("runner.7900773c"),
@@ -135,9 +137,7 @@ class Account:
         return val
 
     def state(self) -> dict:
-        s = fileio.load_json(self.state_file, {})
-        if not isinstance(s, dict):
-            s = {}
+        s = load_state(self.state_file, self.board / "errors.csv")
         for k, v in (("jobs", {}), ("first_run_pending", []), ("runs_today", {}), ("last_tick", None), ("redo", {}),
                      ("first_run_blocked", []), ("skip_episodes", [])):
             s.setdefault(k, v)
@@ -145,11 +145,109 @@ class Account:
 
     def save(self, s: dict) -> None:
         fileio.atomic_write_json(self.state_file, s)
+        fileio.atomic_write_json(backup_of(self.state_file), s)     # the last good state, for a damaged file (L4 run)
+
+
+def backup_of(state_file: Path) -> Path:
+    return Path(state_file).with_name(Path(state_file).name + ".bak")
+
+
+def load_state(state_file: Path, errors: Path | None = None) -> dict:
+    """runner_state.json, fail-safe (21-day L4 run: a damaged file silently became {}: every job's history, the first-run
+    chain and the day's AI-run count were lost, the AI cap was passed and the team waited for a weekly plan for 6 days).
+    A damaged file is kept as runner_state.corrupt-<time>.json and the last good copy (.bak, written with every save) is
+    used; without one the team starts again from its first run. Either way it is logged for CUE's report (Problems)."""
+    p = Path(state_file)
+    if not p.exists():
+        return {}
+    try:
+        s = json.loads(p.read_text(encoding="utf-8"))
+        if isinstance(s, dict):
+            return s
+    except (OSError, ValueError):
+        pass
+    stamp = fileio.utcnow().strftime("%Y%m%dT%H%M%S")
+    try:
+        shutil.copy2(p, p.with_name(f"runner_state.corrupt-{stamp}.json"))
+    except OSError:
+        pass
+    b = backup_of(p)
+    try:
+        s = json.loads(b.read_text(encoding="utf-8"))
+        ok = isinstance(s, dict)
+    except (OSError, ValueError):
+        s, ok = {}, False
+    if not ok:
+        s = {"first_run_pending": list(FIRST_RUN),          # nothing to go back to: the first-run chain again (plan, scripts)
+             "started": (fileio.utcnow() - timedelta(days=30)).isoformat(timespec="seconds")}
+        # ^ round 3 B R3-M4: a team that ran before keeps late and dropped daily updates (no 'started' switched them off)
+    _rebuild_days(p, s)                                  # backup or not: a day whose output exists is done (R5-L1)
+    s["state_restored"] = {"at": fileio.utcnow().isoformat(timespec="seconds"), "from": "backup" if ok else "first run"}
+    fileio.atomic_write_json(p, s)
+    if errors is not None:
+        registry.log(Path(errors), "runner", "state_damaged", f"board/runner_state.json was damaged: restored from "
+                     f"{'its backup' if ok else 'nothing (first run again)'}; the damaged copy is runner_state.corrupt-{stamp}.json", 2)
+    return s
+
+
+PER_DAY_OUTPUT = {"daily-update": "board/updates/{date}.md"}     # the pack's is checks/<P>_pack_{date}.md (jobs.json)
+
+
+def output_days(ig: Path, job: dict, keep: int = 21) -> list[str]:
+    """Days (YYYY-MM-DD) whose output file of this per-day job exists (round 6, B R5-L1): the record that survives a
+    state lost without a backup, so a done day is never reported 'never ran' nor run a second time."""
+    raw = job.get("output") or PER_DAY_OUTPUT.get(job.get("id", ""), "")
+    out = set()
+    for pat in (raw if isinstance(raw, list) else [raw]):
+        if "{date}" not in str(pat):
+            continue
+        g = re.sub(r"\{[a-z]+\}", "*", str(pat).replace("{date}", "@@"))
+        rx = re.compile(re.escape(str(pat)).replace(re.escape("{date}"), r"(\d{4}-\d{2}-\d{2})")
+                        .replace(re.escape("{week}"), r"[^/]+") + "$")
+        for f in Path(ig).glob(g.replace("@@", "????-??-??")):
+            m = rx.search(f.relative_to(ig).as_posix())
+            if m and f.is_file() and f.stat().st_size > 0:
+                out.add(m.group(1))
+    return sorted(out)[-keep:]
+
+
+def _rebuild_days(state_file: Path, s: dict) -> None:
+    """A state restored without a backup: each per-day job's done days again from its output files (round 6 B R5-L1)."""
+    ig = Path(state_file).parent.parent
+    try:
+        js_all = jobs()
+    except (OSError, ValueError, KeyError):
+        return
+    for job in js_all:
+        if job["id"] not in PER_DAY_JOBS:
+            continue
+        days = output_days(ig, job)
+        if days:
+            j = s.setdefault("jobs", {}).setdefault(job["id"], {})
+            j["done_days"] = sorted(set(j.get("done_days") or []) | set(days))[-21:]
+
+
+_RUNS_SEEN: dict = {}
+
+
+def ai_runs_logged(ig: Path, day: str) -> int:
+    """AI runs started on this day (account time) by the append-only logs/runs.csv: a floor for the day's count."""
+    f = Path(ig) / "logs" / "runs.csv"
+    try:
+        st = f.stat()
+    except OSError:
+        return 0
+    key = (str(f), st.st_mtime_ns, st.st_size, day)
+    if key not in _RUNS_SEEN:
+        _RUNS_SEEN.clear() if len(_RUNS_SEEN) > 64 else None
+        _RUNS_SEEN[key] = sum(1 for r in fileio.read_rows(f) if r.get("kind") == "ai" and r.get("fail_kind") != "need"
+                              and str(r.get("time", ""))[:10] == day)
+    return _RUNS_SEEN[key]
 
 
 def now_ist(override: str | None = None) -> datetime:
     if not override:
-        return datetime.now(TZ)
+        return fileio.utcnow().astimezone(TZ)
     t = fileio.parse_time(override)
     if t is None:
         raise SystemExit(f"--now: not an ISO time: {override!r}")
@@ -352,7 +450,7 @@ def need_ok(name: str, acc: Account, s: dict, now: datetime) -> bool:
 def owner_needs(acc: Account) -> list[str]:
     out = [M("runner.f354da1b", p0=m) for m in profile_missing(acc)]
     for key in (*[k for k, v in jobs_hook.NEEDS.items() if v[1]][:1], "POSTIZ", "VIDEO_INBOX", "EDITED_INBOX", "SHEET"):
-        if not need_ok(key, acc, {}, datetime.now(TZ)):
+        if not need_ok(key, acc, {}, fileio.utcnow().astimezone(TZ)):
             out.append(needs_table()[key][1].replace("<a>", acc.name))
     return out
 
@@ -466,6 +564,21 @@ def current_slot(job: dict, now: datetime) -> datetime | None:
     return max(hits) if hits else None
 
 
+LATE_WINDOW = timedelta(hours=30)        # a daily update / pack slot stays due this long (then the next day's slot is near)
+
+
+def late_slot(job: dict, now: datetime) -> datetime | None:
+    """The newest slot of this job in the last LATE_WINDOW (today's or yesterday's), or None."""
+    days = job.get("days") or DAYS
+    hits = []
+    for back in (0, 1, 2):
+        day = now - timedelta(days=back)
+        if DAYS[day.weekday()] not in days or not month_ok(job, day):
+            continue
+        hits += [_slot(day, t) for t in times_of(job) if _slot(day, t) <= now < _slot(day, t) + LATE_WINDOW]
+    return max(hits) if hits else None
+
+
 OFFLINE_GAP = timedelta(minutes=75)      # D-24: no tick for longer than this = the PC was off or asleep
 OFFLINE_KEEP = timedelta(days=14)
 CATCH_UP_DAYS = 8
@@ -548,6 +661,11 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
         first_today = js.get("reason") == "first run" and mine and mine.date() == now.date()   # the first run covers today's slot
         if slot and (not last or last < slot) and not first_today:
             reason, scheduled = f"{DAYS[now.weekday()]} {slot.strftime('%H:%M')} {_tzl()}", True
+        elif not slot and jid in PER_DAY_JOBS and late_slot(job, now) and (not last or last < late_slot(job, now)) \
+                and (_ts(s.get("started") or "") or datetime(2000, 1, 1, tzinfo=timezone.utc)) <= late_slot(job, now) \
+                and late_slot(job, now).date().isoformat() not in (js.get("done_days") or []):
+            ls = late_slot(job, now)            # V3 final B F-M1: a daily update / pack is never dropped: once, late
+            reason, scheduled = f"late: its slot {DAYS[ls.weekday()]} {ls.strftime('%d %b %H:%M')} {_tzl()} passed (PC off or no run): once now", True
         elif not slot:
             ms = missed_slot(job, s, now)
             begun = _ts(s.get("started") or "")
@@ -578,6 +696,12 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
                 break
     if not reason:
         return False, ""
+    day_open = False                     # round 6 (B R5-M2): a per-day job's slot day not done yet. A LATE run of an
+    if scheduled and jid in PER_DAY_JOBS and not reason.startswith("late"):    # earlier day never uses up this day's run:
+        sd = slot_day(job, now, js.get("done_days") or [])                       # its input and its record are per day
+        deps = [_last(s, d, "last_ok") for d in job.get("after", [])]
+        day_open = sd.isoformat() not in (js.get("done_days") or []) and bool(deps) and \
+            all(x is not None and x.astimezone(TZ).date() == sd for x in deps)    # new input made FOR this day
     by_id = {j["id"]: j for j in jobs()}
     for dep in job.get("after", []):
         dep_ok = _last(s, dep, "last_ok")
@@ -589,9 +713,11 @@ def is_due(job: dict, acc: Account, s: dict, now: datetime) -> tuple[bool, str]:
         # (inside its own cycle: a weekly job's output stays valid for 7 days). One-time jobs count once done.
         period = timedelta(hours=d["every_hours"]) if d.get("every_hours") else timedelta(days=7 / len(d["days"])) if d.get("days") else timedelta(days=1)
         fresh = bool(dep_ok) and now - dep_ok < period
+        if day_open:
+            continue                       # this day's input was made today: the day's own run is due
         if not dep_ok or (mine and dep_ok <= mine and not one_time and not fresh and reason != "retry"):
             return False, f"waiting for {dep}"
-    if scheduled and job.get("skip_if_unchanged") and mine and js.get("input_sig") == input_sig(job, acc, s):
+    if scheduled and job.get("skip_if_unchanged") and mine and not day_open and js.get("input_sig") == input_sig(job, acc, s):
         return False, "input unchanged"
     return True, reason
 
@@ -617,16 +743,34 @@ def _given_up(s: dict, jid: str) -> bool:
 
 # ---------- outputs ----------
 
+# a late run after midnight reports on / reviews its slot's day. (Not packaging or captions: their late run makes the new
+# day's posts; dating them back put them where the runner did not look: no_output, loop - final 21-day run.)
+PER_DAY_JOBS = {"daily-update", "pack"}
+
+
 def out_patterns(job: dict, acc: Account, now: datetime, episode: str = "") -> list[str]:
     raw = job.get("output", f"board/runs/{job['id']}_{{date}}.md")
     pats = raw if isinstance(raw, list) else [raw]
     day = now.date()
-    if job.get("id") == "daily-update":                 # V3 L1-L1: a late update run after midnight is for its slot's day
-        sl = current_slot(job, now)
-        if sl is not None and sl.date() < day:
-            day = sl.date()
+    if job.get("id") in PER_DAY_JOBS:                   # V3 L1-L1: a late run after midnight is for its slot's day (the
+        done = None                                     # 21-day run: a pack review at 00:02 was named for the new day)
+        if acc is not None and acc.state_file.exists():
+            done = (acc.state().get("jobs", {}).get(job["id"]) or {}).get("done_days") or []
+        day = slot_day(job, now, done)
     fmt = dict(date=day.isoformat(), week=week_of(now), time=now.strftime("%H%M"), episode=episode or "episode")
     return [p.format(**fmt) for p in pats]
+
+
+def slot_day(job: dict, now: datetime, done: list | None = None):
+    """The day a per-day job's run is FOR: its current slot's day, or, outside every slot window, the late slot it
+    catches up when that day is not done yet (round 3 B R3-M3: a 09:05 catch-up of yesterday's 20:00 update was dated
+    today and overwritten; a redo of today's run is still today's)."""
+    sl = current_slot(job, now)
+    if sl is None and job.get("id") in PER_DAY_JOBS:
+        sl = late_slot(job, now)
+        if sl is not None and (sl.date() >= now.date() or (done is not None and sl.date().isoformat() in done)):
+            sl = None
+    return sl.date() if sl is not None and sl.date() < now.date() else now.date()
 
 
 OWNER_NO_DAYS = 7
@@ -672,6 +816,10 @@ HOME_NOISE = {".zsh_history", ".bash_history", ".python_history", ".lesshst", ".
               ".claude.json.backup", ".CFUserTextEncoding", ".node_repl_history", ".wget-hsts", ".sudo_as_admin_successful"}
 HOME_NOISE_PREFIX = (".zcompdump", ".claude.json.", ".viminf", ".python_history-")      # shells and the CLI write these
 SMALL = 256 * 1024                     # files up to this size are kept in RAM for a revert; bigger ones are copied once
+MEDIA_KEEP = 25 * 1024 * 1024          # round 2 A-LOW: media/inputs files up to this size are kept in a content store
+                                       # (~/.smm/media_keep/<sha256>, copied once per version) and restored when an agent
+                                       # overwrites or deletes one; bigger videos fail the run and cannot be sent swapped
+                                       # (every sender checks the media sha256 of the owner's yes)
 # Modes: revert = restored and the run fails; guard = the run fails, nothing restored (big Python trees);
 # detect = only reported (owner, CUE, Drive or another account may write there); home = new/changed top-level $HOME
 # file fails the run, nothing deleted.
@@ -685,6 +833,16 @@ def _entry(p: Path, mode: str, backup: Path | None = None) -> tuple | None:
         st = p.stat()
     except OSError:
         return None
+    if mode == "guard" and st.st_size <= SMALL and p.suffix.lower() in GUARD_TEXT:
+        try:                                    # V3 final F-L1: small text inputs (guest cards, hand-in CSVs, frame
+            data = p.read_bytes()               # indexes) are restored like protected files when an agent edits them
+        except OSError:
+            return None
+        return (st.st_size, hashlib.sha256(data).hexdigest(), data, mode)
+    if mode == "guard" and backup is not None and st.st_size <= MEDIA_KEEP:     # the snapshot before a run only
+        kept = media_keep(p, st)
+        if kept is not None:
+            return (st.st_size, f"m{st.st_mtime_ns}", kept, mode)
     if mode != "revert":
         return (st.st_size, f"m{st.st_mtime_ns}", None, mode)
     if st.st_size <= SMALL:
@@ -703,6 +861,90 @@ def _entry(p: Path, mode: str, backup: Path | None = None) -> tuple | None:
     return (st.st_size, f"m{st.st_mtime_ns}", None, mode)
 
 
+_MK: dict = {}
+
+
+def media_keep(p: Path, st) -> Path | None:
+    """The kept copy of this media version (content store, copied once; an index by path, size and mtime means an
+    unchanged file is only stat'ed on the next run). None when it cannot be kept."""
+    store = host.app_home() / "media_keep"
+    idx_p = store / "index.json"
+    idx = _MK.get(str(idx_p))
+    if idx is None:
+        idx = fileio.load_json(idx_p, {}) or {}
+        _MK[str(idx_p)] = idx
+    k = f"{p}|{st.st_size}|{st.st_mtime_ns}"
+    sha = idx.get(k)
+    if sha and (store / sha).is_file():
+        return store / sha
+    try:
+        sha = approval.file_hash(p)
+        dst = store / sha
+        if not dst.is_file():
+            store.mkdir(parents=True, exist_ok=True)
+            tmp = store / f".{sha}.{os.getpid()}.tmp"
+            shutil.copyfile(p, tmp)
+            os.replace(tmp, dst)
+        from smm_core import chain
+        with chain._Lock(idx_p):                                  # two ticks (two accounts): merge, never overwrite (C3-11)
+            disk = fileio.load_json(idx_p, {}) or {}
+            disk.update(idx)
+            idx = {kk: v for kk, v in disk.items() if not kk.startswith(f"{p}|")}
+            idx[k] = sha
+            fileio.atomic_write_json(idx_p, idx)
+        _MK[str(idx_p)] = idx
+        return dst
+    except OSError:
+        return None
+
+
+def rotate_runs(acc: Account, now: datetime, keep_days: int = 35) -> int:
+    """logs/runs.csv rows older than keep_days go to logs/runs_archive/runs_YYYYMM.csv (round 3 B R3-L5: it only grew).
+    Today's rows (the budget floor) always stay."""
+    f = acc.ig / "logs" / "runs.csv"
+    rows = fileio.read_rows(f)
+    cut = (now - timedelta(days=keep_days)).isoformat()[:16]
+    old = [r for r in rows if r.get("time", "") and r["time"][:16] < cut]
+    if not old:
+        return 0
+    for r in old:
+        fileio.append_row(acc.ig / "logs" / "runs_archive" / f"runs_{r['time'][:7].replace('-', '')}.csv", RUN_FIELDS, r)
+    gone = {id(r) for r in old}
+    fileio.write_rows(f, RUN_FIELDS, [r for r in rows if id(r) not in gone])
+    return len(old)
+
+
+def media_keep_prune(days: int = 30) -> int:
+    """Content-store files no index entry points to and older than `days` are deleted (daily housekeeping)."""
+    store = host.app_home() / "media_keep"
+    if not store.is_dir():
+        return 0
+    from smm_core import chain
+    idx_p = store / "index.json"
+    with chain._Lock(idx_p):                                     # entries of media that moved, changed or were deleted
+        idx = fileio.load_json(idx_p, {}) or {}                  # go first (round 3 C3-11), then their copies
+        live = {}
+        for k, v in idx.items():
+            path, _, rest = k.rpartition("|")
+            path, _, size = path.rpartition("|")
+            try:
+                st = Path(path).stat()
+                if str(st.st_size) == size and str(st.st_mtime_ns) == rest:
+                    live[k] = v
+            except OSError:
+                pass
+        if live != idx:
+            fileio.atomic_write_json(idx_p, live)
+        _MK.pop(str(idx_p), None)
+    used = set(live.values())
+    n, cut = 0, time.time() - days * 86400
+    for f in store.iterdir():
+        if f.is_file() and f.suffix not in (".json", ".lock") and f.name not in used and f.stat().st_mtime < cut:
+            f.unlink(missing_ok=True)
+            n += 1
+    return n
+
+
 def _other_accounts(acc: Account) -> list[Path]:
     base = acc.root / "accounts"
     return [d.resolve() for d in base.iterdir() if d.is_dir() and d.name != acc.name] if base.is_dir() else []
@@ -717,6 +959,10 @@ def _scan(acc: Account, backup: Path | None = None) -> tuple[dict[Path, tuple], 
     roots: list[tuple[Path, str]] = []
     allowed = acc.ig.resolve()
     skip = {(acc.dir / journal.JOURNAL).resolve()}
+    from smm_core import chain
+    owner_side = {chain.keydir().resolve(), sendguard._token_dir().resolve(), (host.app_home() / "media_keep").resolve()}
+    # ^ written only by owner-side code (the ledger anchors and key, the runner tokens, the media content store; agents
+    #   are denied ~/.config/smm): never reverted, never blamed (round 2)
     others = set(_other_accounts(acc))
     owner = {(acc.dir / n).resolve() for n in OWNER_FILES} | {(acc.dir / "cache").resolve()}
     cfg = _cfg(acc)
@@ -738,7 +984,8 @@ def _scan(acc: Account, backup: Path | None = None) -> tuple[dict[Path, tuple], 
             keep = []
             for n in dns:
                 rp = (d / n).resolve()
-                if n in SKIP_DIRS or rp == allowed or rp in others or rp in owner or (mode != "detect" and rp in inboxes):
+                if n in SKIP_DIRS or rp == allowed or rp in others or rp in owner or rp in owner_side or \
+                        (mode != "detect" and rp in inboxes):
                     continue
                 if mode == "revert" and n == ".claude" and d.resolve() in repo_roots:
                     continue                                      # smm.install writes it; settings files are watched below
@@ -781,13 +1028,44 @@ def _scan(acc: Account, backup: Path | None = None) -> tuple[dict[Path, tuple], 
     return snap, roots
 
 
+def _git_sig(base: Path) -> tuple:
+    """(HEAD commit, index mtime) of a checkout. An agent cannot change .git (Write only in its account folder, Bash only
+    the check tools), so a change during a run is a person's git command (git pull, checkout, stash)."""
+    g = Path(base) / ".git"
+    try:
+        head = (g / "HEAD").read_text(encoding="utf-8").strip()
+        if head.startswith("ref: "):
+            ref = head[5:].strip()
+            rf = g / ref
+            if rf.is_file():
+                head = rf.read_text(encoding="utf-8").strip()
+            else:
+                pk = g / "packed-refs"
+                head = next((ln.split()[0] for ln in pk.read_text(encoding="utf-8").splitlines() if ln.endswith(" " + ref)), head) \
+                    if pk.is_file() else head
+        idx = (g / "index").stat().st_mtime_ns if (g / "index").exists() else 0
+        return (head, idx)
+    except OSError:
+        return ("", 0)
+
+
+def _git_changed(base: Path, old: str, new: str) -> list[str]:
+    """The paths a person's git command changed between two commits (git diff --name-only); [] if git cannot say."""
+    try:
+        p = subprocess.run(["git", "-C", str(base), "diff", "--name-only", old, new], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [x for x in p.stdout.splitlines() if x.strip()] if p.returncode == 0 else []
+
+
 def _walk(acc: Account) -> dict:
     import tempfile
     k = journal.key(acc.dir)                           # read the key BEFORE the run: a forged key cannot sign lines
     t0 = time.time()
     backup = Path(tempfile.mkdtemp(prefix="smm_sandbox_", dir=str(host.temp_dir())))
     snap, roots = _scan(acc, backup)
-    return {"files": snap, "roots": roots, "t": t0, "key": k, "backup": backup, "noted": []}
+    git = {str(b): _git_sig(b) for b in {acc.root.resolve(), TEAM.parent.resolve()}}
+    return {"files": snap, "roots": roots, "t": t0, "key": k, "backup": backup, "noted": [], "git": git}
 
 
 def _under(p: Path, root: Path) -> bool:
@@ -816,7 +1094,19 @@ def sandbox_verify(acc: Account, before: dict) -> list[str]:
     ok = journal.allowed(acc.dir, before["t"], before["key"])
     changed, noted = [], before.setdefault("noted", [])
 
+    # L4: a person's `git pull` during an agent run changed code files; reverting them would break his checkout. When a
+    # checkout's HEAD or index moved, its code files (outside accounts/) are only noted, never reverted or failed.
+    # Only the files the person's git command itself changed (git diff old..new HEAD) are exempt (V3 final R-4): any other
+    # code change in that window is still reverted.
+    pulled: set = set()
+    for b, sig in (before.get("git") or {}).items():
+        now_sig = _git_sig(Path(b))
+        if now_sig != tuple(sig) and sig[0] and now_sig[0] and sig[0] != now_sig[0]:
+            pulled |= {(Path(b) / f).resolve() for f in _git_changed(Path(b), sig[0], now_sig[0])}
+
     def owner(p: Path) -> bool:
+        if p in pulled and not any(part in (".claude", "accounts", ".git") for part in p.parts):
+            return True
         try:
             return (str(p), journal._sha(p) if p.exists() else "") in ok
         except OSError:
@@ -826,7 +1116,7 @@ def sandbox_verify(acc: Account, before: dict) -> list[str]:
         cur = after.get(p)
         if cur is not None and cur[0] == size and cur[1] == h:
             continue
-        if cur is not None and mode == "revert" and h.startswith("m") and data is not None and isinstance(data, Path):
+        if cur is not None and mode in ("revert", "guard") and h.startswith("m") and data is not None and isinstance(data, Path):
             try:                                                   # big file: same bytes as the backup = unchanged
                 if p.stat().st_size == data.stat().st_size and approval.file_hash(p) == approval.file_hash(data):
                     continue
@@ -839,8 +1129,8 @@ def sandbox_verify(acc: Account, before: dict) -> list[str]:
         if owner(p):
             continue
         changed.append(p)
-        if mode == "revert" and data is not None:
-            _restore(p, data)
+        if mode in ("revert", "guard") and data is not None:
+            _restore(p, data)                                      # media too, from the content store (round 2)
     for p in set(after) - set(files):
         hits = [(len(str(r)), m) for r, m in before["roots"] if _under(p, r)]
         root_mode = max(hits)[1] if hits else "revert"                     # the most specific root decides
@@ -850,6 +1140,18 @@ def sandbox_verify(acc: Account, before: dict) -> list[str]:
         if owner(p):
             continue
         changed.append(p)
+        if root_mode == "guard" and _under(p, acc.ig.resolve()):
+            # a NEW file in media/ or inputs/ (guest cards, photos, frames) that no owner tool signed: moved out of the
+            # Python jobs' way into quarantine/ (kept, never read), so an injected agent's fake input is never imported
+            q = acc.ig / "quarantine" / time.strftime("%Y%m%dT%H%M%S") / p.relative_to(acc.ig.resolve())
+            try:
+                q.parent.mkdir(parents=True, exist_ok=True)
+                os.replace(p, q)
+                registry.log(acc.board / "errors.csv", "sandbox", "quarantined",
+                             f"{p.relative_to(acc.ig.resolve()).as_posix()} -> {q.relative_to(acc.ig).as_posix()}", 2)
+            except OSError:
+                pass
+            continue
         if root_mode in ("home", "guard"):
             continue                                                       # reported and failed, never deleted
         try:
@@ -1056,7 +1358,9 @@ def run_agent(acc: Account, jid: str, cmd: list[str], timeout: int, env: dict):
     leaves nothing running: the next tick stops the orphan before it starts (E2E_FULL: an orphaned agent ran on for up
     to its timeout). Returns the CompletedProcess, or None on timeout (the whole group is stopped)."""
     kw = {"start_new_session": True} if os.name != "nt" else {"creationflags": 0x00000200}   # CREATE_NEW_PROCESS_GROUP
-    proc = subprocess.Popen(cmd, cwd=acc.root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, **kw)
+    # stdin: nothing (Claude Code 2.1.x waits 3 s for piped stdin and, from a terminal, would read the person's keys)
+    proc = subprocess.Popen(cmd, cwd=acc.root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                            env=env, **kw)
     pidf = acc.board / AGENT_PID
     fileio.atomic_write_json(pidf, {"pid": proc.pid, "job": jid, "started": fileio.utcnow().isoformat(timespec="seconds"),
                                     "start": host.proc_start(proc.pid) or ""})
@@ -1344,9 +1648,83 @@ PUB_FIELDS = ["time", "path", "sha256", "mode", "scheduled_at", "postiz_post_id"
 RUN_FIELDS = ["time", "job", "kind", "ok", "fail_kind", "note"]          # logs/runs.csv: one row per job run (mm.py usage)
 
 
+GUARD_REFUSED = re.compile(r"^REFUSED: .*\(D-20\)", re.M)
+SEND_REFUSED = "board/send_refused.json"
+
+
+def expired_unsent(acc: Account, now: datetime, days: int = 7, taken=None) -> list[dict]:
+    """Round 3 B R3-H1: the owner's yes rows whose yes ran out in the last `days` while the post never went out (not
+    queued, live, held as an error or dropped by him) and that no newer version replaced: always told (report To do,
+    the daily update), whether or not the post is offered again in a pack."""
+    from smm_core import modes
+    taken = taken or modes.taken
+    sent = {k for k, x in _pub_latest(acc).items() if taken(x) or x.get("mode") in ("error", "owner_dropped")}
+    out, seen = [], set()
+    led = approval.ledger(acc.ig)
+    for r in reversed(led.rows):
+        if r.get("kind") != "post" or r["sha256"] in seen:
+            continue
+        seen.add(r["sha256"])
+        exp = _ts(r.get("expires_at", ""))
+        if r["decision"] == "yes" and exp and now - timedelta(days=days) < exp <= now and r["sha256"] not in sent \
+                and not approval.superseded(acc.ig, r):
+            out.append(r)
+    return list(reversed(out))
+
+
+def _tzl_time(v: str) -> str:
+    t = _ts(v)
+    return f"{t.astimezone(TZ):%d %b %H:%M} {_tzl()}" if t else v
+
+
+def note_expired_in_update(acc: Account, outs: list, now: datetime) -> None:
+    """The daily update (an AI file) gets a Python-written section listing every approved post whose yes ran out unsent,
+    so it is in the owner's update whatever the agent wrote (R3-H1)."""
+    exp = expired_unsent(acc, now)
+    if not exp:
+        return
+    for o in outs or []:
+        f = acc.ig / str(o)
+        if f.suffix == ".md" and f.is_file():
+            body = "\n".join(M("runner.yes_ran_out", p0=r["id"], p1=r["path"], p2=_tzl_time(r.get("expires_at", "")), p3=acc.name)
+                             for r in exp)
+            with open(f, "a", encoding="utf-8") as h:
+                h.write(f"\n\n## {M('runner.expired_head')}\n{body}\n")
+
+
+def note_freshness(acc: Account, outs: list) -> None:
+    """Round 6: every daily update ends with the ledgers' tip and seal fingerprints and the loud owner lines (key
+    changes, notices), written by Python whatever the agent wrote."""
+    from smm_core import owner as _ow
+    keyl = [M("runner.owner_keys", p0=_ow.key_line(acc.dir.name))] if _ow.is_on(acc.dir.name) else []   # round 9
+    lines = [M("runner.ledger_fresh", p0=approval.freshness(acc.dir))] + keyl + approval.owner_watch(acc.dir)
+    for o in outs or []:
+        f = acc.ig / str(o)
+        if f.suffix == ".md" and f.is_file():
+            with open(f, "a", encoding="utf-8") as h:
+                h.write("\n\n" + "\n".join(lines) + "\n")
+
+
+def guard_refused(acc: Account, job: str, out: str) -> str:
+    """Round 2 B: a send the sender guard refused is never silent: recorded (board/send_refused.json), Problems, and a
+    To do line until a later send of this team goes through. '' when out is no guard refusal."""
+    m = GUARD_REFUSED.search(out or "")
+    if not m:
+        return ""
+    why = m.group(0)[:240]
+    fileio.atomic_write_json(acc.board / SEND_REFUSED, {"at": fileio.utcnow().isoformat(timespec="seconds"),
+                                                       "job": job, "why": why}, indent=None)
+    registry.log(acc.board / "errors.csv", job, "send_refused", why, 1)
+    return why
+
+
+def _send_ok(acc: Account) -> None:
+    (acc.board / SEND_REFUSED).unlink(missing_ok=True)
+
+
 def _postiz(acc: Account, *args: str, timeout: int = 900, now: datetime | None = None) -> tuple[int, str]:
     """Run tools/postiz_publish.py (the only sender, D-20). Never inside an agent run's environment."""
-    e = {k: v for k, v in os.environ.items() if k not in ("SMM_AGENT_RUN", "HIVE_AGENT_RUN")}
+    e = sendguard.runner_env()                  # round 2 B: the tick's sender, also when the tick runs under Claude Code
     try:
         clock = ["--now", now.isoformat()] if now else []
         if args and args[0] in ("send", "reconcile", "cancel", "withdraw") and "--platform" not in args:
@@ -1496,7 +1874,7 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     At most postiz.json "max_per_tick" (default 10) posts per tick (Postiz's hourly API_LIMIT). The clock is read again
     before each send (ten 300 MB uploads can take half an hour)."""
     from smm_core import publisher
-    base_now = now or datetime.now(TZ)
+    base_now = now or fileio.utcnow().astimezone(TZ)
     started = time.time()
 
     def clock() -> datetime:                                     # the tick's clock, moved on by the time sending took
@@ -1519,7 +1897,16 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
     dry_done = {r["sha256"] for r in fileio.read_rows(log)} if fake else set()
     niche = niche_of(acc)
     todo, planned = [], set()
-    for row in approval.approved(acc.ig, "post", base_now):
+    missed_at: dict[str, str] = {}                                # D-24: posts taken back after a gap get their new slots
+    for r in fileio.read_rows(acc.board / "published.csv"):       # in the order of their OLD slots (round 2 C, test_fix17)
+        if r.get("mode") == "missed":
+            missed_at[r.get("sha256", "")] = r.get("scheduled_at", "") or "~"
+        elif r.get("sha256") in missed_at and r.get("mode") in ("queue", "published", "late"):
+            missed_at.pop(r["sha256"], None)
+    order = list(enumerate(approval.approved(acc.ig, "post", base_now)))
+    order.sort(key=lambda ir: (0, _ts(missed_at[ir[1]["sha256"]]) or base_now, ir[0]) if ir[1]["sha256"] in missed_at
+               else (1, base_now, ir[0]))
+    for _, row in order:
         post = acc.ig / row["path"]
         if not post.exists():
             refused.append(f"{row['id']}: file missing")
@@ -1568,6 +1955,9 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         t_send = clock()
         if fake:
             rc, out = _postiz(acc, "send", "--file", rel, "--niche", niche or "", "--dry-run", now=t_send)
+            gw = guard_refused(acc, "publish", out) if rc == 2 else ""
+            if gw:
+                return False, "need", M("runner.send_refused", p0=gw[:160], p1=len(todo))
             if rc != 0:
                 refused.append(f"{row['id']}: {(out.splitlines() or [''])[-1][:150]}")
                 continue
@@ -1581,11 +1971,17 @@ def publish_due(acc: Account, fake: bool, now: datetime | None = None) -> tuple[
         rc, out = _postiz(acc, "send", "--file", rel, "--niche", niche or "", now=t_send)
         res = (_json_lines(out) or [{}])[-1]
         last = (out.splitlines() or [""])[-1][:150]
+        gw = guard_refused(acc, "publish", out) if rc == 2 else ""
+        if gw:                                                    # the tick itself was refused: say it, stop, retry next tick
+            _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "failed", "note": gw[:150]})
+            return False, "need", M("runner.send_refused", p0=gw[:160], p1=len(todo))
         if rc == 2 and publisher.WAIT_JIT in out:                 # its slot moved on while sending: waits, never a failure
             _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "jit", "note": last})
             jit_wait += 1
             continue
         if rc == 0 and res.get("status") in ("queued", "already"):
+            if (fileio.load_json(acc.board / SEND_REFUSED, {}) or {}).get("job") == "publish":
+                _send_ok(acc)                                     # only the same sender clears it (round 3 C3-12)
             _append(log, PUB_FIELDS, {"time": stamp, "path": row["path"], "sha256": sha, "mode": "queue",
                                       "scheduled_at": res.get("scheduled_at", ""), "postiz_post_id": res.get("post_id", ""),
                                       "note": res.get("note", "")[:150]})
@@ -1635,7 +2031,7 @@ def classify(out: str) -> str:
 
 
 def run_py(job: dict, acc: Account, fake: bool, now: datetime | None = None) -> tuple[bool, str, str]:
-    now = now or datetime.now(TZ)
+    now = now or fileio.utcnow().astimezone(TZ)
     if job["cmd"][0] == "publish":
         return publish_due(acc, fake, now)
     if fake:
@@ -1643,13 +2039,19 @@ def run_py(job: dict, acc: Account, fake: bool, now: datetime | None = None) -> 
     cmd = [sys.executable, str((TEAM / job["cmd"][0]).resolve()), "--account", acc.name, *job["cmd"][1:]]
     limit = int(job.get("timeout_min", 30)) * 60
     try:
-        p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=limit,
-                           env=dict(os.environ, SMM_ROOT=str(acc.root), PYTHONIOENCODING="utf-8"))
+        p = subprocess.run(cmd, cwd=acc.root, capture_output=True, text=True, timeout=limit,     # SMM_RUNNER_PY: the tick's own
+                           env=dict(sendguard.runner_env(), SMM_ROOT=str(acc.root), PYTHONIOENCODING="utf-8"))  # job (sendguard)
     except subprocess.TimeoutExpired:
         return False, "py_timeout", f"{job['id']} did not finish in {limit // 60} min (it goes on from where it stopped next time)"
     out = (p.stdout + p.stderr).strip()
     last = (out.splitlines() or [""])[-1][:300]
+    gw = guard_refused(acc, job["id"], out) if p.returncode == 2 else ""
+    if gw:
+        return False, "need", M("runner.send_refused", p0=gw[:160], p1="?")
     if p.returncode == 0:
+        sr = fileio.load_json(acc.board / SEND_REFUSED, {})
+        if isinstance(sr, dict) and sr.get("job") == job["id"]:
+            _send_ok(acc)                                         # the same sender went through again
         if job["id"] == "sheet-pull":
             apply_sheet_mode(acc, now)
         return True, "ok", last
@@ -1797,6 +2199,7 @@ def _after_failure(job: dict, acc: Account, s: dict, j: dict, kind: str, note: s
     j["verdict"] = verdict
 
 
+@fileio.with_clock
 def tick(acc: Account, now: datetime, fake: bool = False) -> list[dict]:
     if fake and real_secrets(acc):
         raise SystemExit(f"REFUSED: --fake on an account with real secrets ({', '.join(real_secrets(acc))}). "
@@ -1904,6 +2307,9 @@ def _housekeeping(acc: Account, s: dict, now: datetime) -> None:
     s["housekeeping"] = today
     try:
         approval.compact(acc.ig, now)
+        approval.full_verify(acc.ig)          # round 4 B perf: once a day every signature again, ignoring the checkpoint
+        media_keep_prune()
+        rotate_runs(acc, now)
     except OSError:
         pass
     journal.rotate(acc.dir)
@@ -1983,7 +2389,8 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
             _after_failure(by_id[jid], acc, s, j, "stale_run", "left running by a stopped tick", j.get("reason", ""), now)
     # 2-3. due jobs, needs
     today = now.date().isoformat()
-    s["runs_today"] = {today: s.get("runs_today", {}).get(today, 0)}
+    # D-07: the day's count never drops below the append-only run log (a damaged or restored state cannot reopen the cap)
+    s["runs_today"] = {today: max(int(s.get("runs_today", {}).get(today, 0) or 0), ai_runs_logged(acc.ig, today))}
     paused = (acc.board / "PAUSE").exists()
     target = host.deploy_target()
     py, ai, reasons = [], [], {}
@@ -2054,6 +2461,18 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
              "protected": job["id"] in prot_ids,          # V3 R6 / L1-H1: CUE's fixed runs, its retry included (and the pack's inputs)
              "feeder": job["id"] in prot_ids - prot_own}   # a pack's input keeps the normal timed lane (one job per agent)
         (py if job["kind"] == "py" else ai).append(c)
+    blockers = []                                        # round 8 (B R7-M2): what today's protected job waits for and
+    for jid in sorted(prot_ids):                         # is due itself runs in the protected lane (and CUE holds it)
+        w = str((s["jobs"].get(jid) or {}).get("waiting") or "")
+        dep = w[len("waiting for "):].strip() if w.startswith("waiting for ") else ""
+        for c in ai:
+            if c["id"] == dep:
+                c["protected"], c["feeder"], c["blocker"] = True, True, True
+                blockers.append({"id": dep, "for": jid, "at": now.isoformat(timespec="minutes")})
+    for c in ai:                                         # a protected input that is due now: protected (pack inputs)
+        if c["id"] in prot_ids - prot_own and not any(b["id"] == c["id"] for b in blockers):
+            blockers.append({"id": c["id"], "for": "pack", "at": now.isoformat(timespec="minutes")})
+    s["prot_blockers"] = blockers
     # 4. pick: every Python job (0 tokens, never counted), then AI jobs by priority, one per agent, at most PER_TICK
     picked = sorted(py, key=lambda c: (c["priority"], c["id"]))
     left = max(0, min(PER_TICK, PER_DAY - s["runs_today"][today], shared_budget_left()))
@@ -2118,10 +2537,22 @@ def _tick(acc: Account, now: datetime, fake: bool) -> list[dict]:
                 if sl is not None and sl.date() < now.date():  # kept for today's report (its own run at today's slot
                     s.setdefault("late_runs", {})[job["id"]] = {"for": sl.date().isoformat(),   # would hide it)
                                                                 "at": now.isoformat(timespec="minutes")}
+            if job["id"] in PER_DAY_JOBS:                    # round 3 B R3-M2: the DAY each run was for (a later day's
+                d_ = slot_day(job, now, j.get("done_days") or []).isoformat()   # catch-up never makes an older
+                # dropped day look done)
+                j["done_days"] = sorted(set(j.get("done_days") or []) | {d_})[-21:]
+                if d_ < now.date().isoformat():
+                    s.setdefault("late_runs", {})[job["id"]] = {"for": d_, "at": now.isoformat(timespec="minutes")}
             if j.get("last_ok"):
                 j["prev_ok"] = j["last_ok"]                  # CUE's "late from <date>" for a daily-update/pack (V3 R8)
             j["last_ok"] = now.isoformat()
             j["outputs"] = outs
+            if job["id"] == "daily-update":
+                try:
+                    note_expired_in_update(acc, outs, now)
+                    note_freshness(acc, outs)
+                except OSError:
+                    pass
             j["input_sig"] = input_sig(job, acc, s)
             for k in ("retry_at", "verdict", "blocked_at", "need", "need_since", "daily_tries", "owner_nos"):
                 j.pop(k, None)
@@ -2211,7 +2642,7 @@ def _apply_requests(acc: Account, s: dict) -> list[str]:
     for line in work.read_text(encoding="utf-8").splitlines():
         parts = line.split(",")
         if len(parts) == 4 and journal.hmac.compare_digest(parts[3], journal._sign(k, parts[0], parts[1], parts[2])):
-            done.append(_apply_clear(acc, s, parts[1], parts[2], _ts(parts[0]) or datetime.now(TZ)))
+            done.append(_apply_clear(acc, s, parts[1], parts[2], _ts(parts[0]) or fileio.utcnow().astimezone(TZ)))
     work.unlink(missing_ok=True)
     journal.note(acc.dir, p)
     return done
@@ -2248,7 +2679,8 @@ def status(acc: Account, now: datetime) -> dict:
     age = (now - lt).total_seconds() / 3600 if lt else None
     return {"last_tick_hours_ago": round(age, 1) if age is not None else None, "runner_stopped": age is None or age > 2,
             "paused": (acc.board / "PAUSE").exists(), "jobs": s["jobs"], "first_run_pending": s.get("first_run_pending", []),
-            "first_run_blocked": s.get("first_run_blocked", []), "owner_needs": owner_needs(acc)}
+            "first_run_blocked": s.get("first_run_blocked", []), "owner_needs": owner_needs(acc),
+            "state_restored": s.get("state_restored") or {}}
 
 
 def next_slots(now: datetime, horizon_h: int = 48, acc: Account | None = None, s: dict | None = None) -> list[tuple[datetime, dict]]:
@@ -2277,7 +2709,7 @@ def _token_days(acc: Account, now: datetime | None = None) -> int | None:
     exp = fileio.parse_time((d or {}).get("expires_at", ""), timezone.utc) if isinstance(d, dict) else None
     if exp is None:
         return None
-    return (exp - (now or datetime.now(timezone.utc))).days
+    return (exp - (now or fileio.utcnow())).days
 
 
 BRIEF_KEEP_DAYS = 14
@@ -2288,7 +2720,7 @@ def briefs_to_record(acc: Account, now: datetime | None = None) -> list[tuple[Pa
     the brief), with its own record-by date from the title. Briefs dated more than BRIEF_KEEP_DAYS ago are dropped
     (that week's slot is gone), oldest first."""
     out = []
-    cut = ((now or datetime.now(TZ)) - timedelta(days=BRIEF_KEEP_DAYS)).date().isoformat()
+    cut = ((now or fileio.utcnow().astimezone(TZ)) - timedelta(days=BRIEF_KEEP_DAYS)).date().isoformat()
     vids = []
     inbox = Path(_cfg(acc).get("video_inbox", "") or "")
     if inbox.is_dir():
@@ -2309,6 +2741,7 @@ def briefs_to_record(acc: Account, now: datetime | None = None) -> list[tuple[Pa
     return out
 
 
+@fileio.with_clock
 def report(acc: Account, now: datetime) -> str:
     st = status(acc, now)
     s = acc.state()
@@ -2346,11 +2779,26 @@ def report(acc: Account, now: datetime) -> str:
         lines.append(M("runner.2e38cc9a", p0=n_sent, p1=acc.platform.name))
 
     lines += ["", "## " + M("report.todo")]
+    lines += approval.todo_top(acc.dir, now)         # round 2/3: blocked ledgers and the owner PIN, FIRST and loud (C3-7)
+    sr = fileio.load_json(acc.board / SEND_REFUSED, {})
+    if isinstance(sr, dict) and sr.get("why"):        # round 2 B: a refused send is never silent (a yes could expire)
+        lines.append(M("runner.send_refused_todo", p0=str(sr.get("at", ""))[:16].replace("T", " "), p1=sr.get("job", ""),
+                       p2=sr["why"][:160]))
     lines += [M("runner.c010467a", p0=n) for n in st["owner_needs"]]
     try:
         lines += [f"- {t}" for t in getattr(jobs_hook, "owner_todo", lambda a: [])(acc)]   # e.g. YouTube's Studio-only owner steps
     except Exception as e:                                                       # a broken hook never stops the report
         lines.append(f"- owner steps could not be read: {type(e).__name__}")
+    qdir = acc.ig / "quarantine"                       # V3 final R-2: a quarantined file is told, never lost in silence
+    qf = [f for f in qdir.rglob("*") if f.is_file() and now.timestamp() - f.stat().st_mtime < 14 * 86400] if qdir.is_dir() else []
+    qrecent = sorted(d.name for d in qdir.iterdir() if d.is_dir()) if qdir.is_dir() else []
+    if qf:
+        lines.append(M("runner.quarantined", p0=len(qf), p1=acc.platform.data_dir, p2=(qrecent[-1] if qrecent else "")))
+    for led_, n_ in approval.foreign_rows(acc.dir).items():      # round 2: the other signed ledgers too
+        lines.append(M("runner.foreign_ledger_rows", p0=n_, p1=led_))
+    uns = approval.unsigned_rows(acc.ig)
+    if uns:
+        lines.append(M("runner.unsigned_approvals", p0=len(uns), p1=", ".join(sorted({r.get("id", "") or r.get("path", "") for r in uns}))[:160]))
     ap = fileio.load_json(acc.board / "auto_pause.json", {})
     if st["paused"] and isinstance(ap, dict) and ap.get("why"):
         lines.append(M("runner.66151b68", p0=ap.get('job'), p1=ap.get('at', '')[:16], p2=ap['why'][:120], p3=acc.name))
@@ -2368,11 +2816,15 @@ def report(acc: Account, now: datetime) -> str:
             lines.append(M("runner.933e6288", p0=k, p1=len(its), p2=acc.name, p3=pid))
             shown |= set(packs[k])
     expired_packs: dict[str, int] = {}
+    from smm_core import modes
+    exp_unsent = expired_unsent(acc, now, taken=modes.taken)     # one shared taken list (R7-4)
+    exp_shas = {r["sha256"] for r in exp_unsent}
     for i in pend:
         cmd = f"`python3 -m smm.approve --account {acc.name} yes {i['id']}`"
         if i["expired"]:
             age = now - (_ts(i.get("first_seen", "")) or now)
-            if age > EXPIRED_SHOW:
+            if age > EXPIRED_SHOW and i["sha256"] not in exp_shas:   # R3-H1: a post that HAD a yes stays while its
+                                                                     # own line below does (7 days after the yes ran out)
                 continue                                     # M5: expired items leave the report after 72 h
             if i.get("expired_why") == "window":
                 lines.append(M("runner.a1f2f909", p0=i['id'], p1=acc.platform.name))
@@ -2423,19 +2875,8 @@ def report(acc: Account, now: datetime) -> str:
         lines.insert(lines.index("## " + M("report.todo")) - 1, M("runner.ea1fc994", p0=jit_n, p1=int(publisher.horizon(acc.ig).total_seconds() // 60)))
     if held:
         lines.append(M("runner.869c6954", p0=held))
-    pend_shas = {i["sha256"] for i in pend}
-    from smm_core import modes
-    sent_shas = {k for k, x in _pub_latest(acc).items() if modes.taken(x) or x.get("mode") in ("error", "owner_dropped")}   # latest
-    # row (D-24: 'missed'); taken = the shared list (R7-4)
-    seen_exp = set()
-    for r in reversed(approval.rows(acc.ig)):
-        if r["kind"] != "post" or r["sha256"] in seen_exp:
-            continue
-        seen_exp.add(r["sha256"])
-        exp = _ts(r.get("expires_at", ""))
-        if r["decision"] == "yes" and exp and exp <= now and r["sha256"] not in sent_shas and exp > now - timedelta(days=7) \
-                and not approval.superseded(acc.ig, r) and r["sha256"] not in pend_shas:   # re-offered: shown in its pack line
-            lines.append(M("runner.405a3fee", p0=r['id']))
+    for r in exp_unsent:                         # round 3 B R3-H1: EVERY approved post whose yes ran out unsent (7 days)
+        lines.append(M("runner.yes_ran_out", p0=r["id"], p1=r["path"], p2=_tzl_time(r.get("expires_at", "")), p3=acc.name))
     briefs = sorted((acc.ig / "scripts").glob(f"{acc.platform.prefix}_record_*.md"))
     dr = s["jobs"].get("draft-review", {})
     review_ok = dr.get("last_ok", "") >= s["jobs"].get("scripts", {}).get("last_ok", "~")
@@ -2492,6 +2933,12 @@ def report(acc: Account, now: datetime) -> str:
     wp = publisher.window_problem(acc.ig)
     if wp:
         lines.append(M("runner.19d29c64", p0=acc.name, p1=wp, p2=acc.profile.get('posting_window') or DEFAULT_WINDOW, p3=_tzl()))
+    sr = st.get("state_restored") or {}
+    if sr.get("at") and now - (fileio.parse_time(sr["at"]) or now) <= timedelta(days=7):
+        _sat = fileio.parse_time(sr["at"])              # V3 final B F-L1: account time with its label, never bare UTC
+        lines.append(M("runner.state_restored", p0=acc.platform.name,
+                       p1=f"{_sat.astimezone(TZ):%Y-%m-%d %H:%M} {_tzl(_sat)}" if _sat else sr["at"][:16],
+                       p2="its last good copy" if sr.get("from") == "backup" else "the first run (no good copy)"))
     sc = fileio.load_json(acc.board / "sync_conflict.json", {})
     if isinstance(sc, dict) and sc.get("why"):
         lines.append(M("runner.c728b156", p0=sc.get('at', '')[:16], p1=sc['why'][:140], p2=acc.name))
@@ -2511,7 +2958,11 @@ def report(acc: Account, now: datetime) -> str:
             lines.append(f"- {k}: fail ({kind_txt or v.get('fail_kind', '')}{'; ' + nxt if nxt else ''}): {v.get('note', '')[:120]}")
         elif v.get("status") == "need" and v.get("need") and v["need"].replace("<a>", acc.name) not in "\n".join(lines):
             lines.append(M("runner.176f2b3e", p0=k, p1=v['need']))
-        if v.get("waiting_since") and now - datetime.fromisoformat(v["waiting_since"]) > timedelta(hours=24):
+        idle_in = [x for x in jobs_s if x != k and re.search(rf"\b{re.escape(x)}\b", str(v.get("waiting", "")))
+                   and str(jobs_s[x].get("settled_why", "")).startswith(("nothing to do", "input unchanged"))]
+        if idle_in:
+            pass                                       # round 3 B R3-L3: its input job has nothing to do: not a stuck chain
+        elif v.get("waiting_since") and now - datetime.fromisoformat(v["waiting_since"]) > timedelta(hours=24):
             h = int((now - datetime.fromisoformat(v["waiting_since"])).total_seconds() // 3600)
             lines.append(M("runner.0c6e80f4", p0=k, p1=h, p2=v.get('waiting', '')))
         if v.get("due_since") and now - datetime.fromisoformat(v["due_since"]) > timedelta(hours=24):
@@ -2594,6 +3045,11 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--fake", action="store_true", help="dry run: no model call, no network")
     ap.add_argument("--now", help="ISO time (tests)")
     a = ap.parse_args(argv)
+    if a.fake:
+        os.environ["SMM_FAKE"] = "1"                 # round 8: fake mode (a time override is allowed, no network)
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "runner --now", a.account):
+        return 2
     old_now = os.environ.get("SMM_NOW")
     if a.now:
         os.environ["SMM_NOW"] = a.now                # the Python jobs this tick starts use the same clock (fileio.utcnow)

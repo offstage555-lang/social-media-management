@@ -34,6 +34,8 @@ def next_jobs(jobs: list[dict], max_parallel: int = 4, paused: bool = False) -> 
             return 0                                 # it is timed
         if j.get("protected") and not j.get("feeder"):
             return 1
+        if j.get("blocker"):                         # round 8 (B R7-M2): what today's pack/update is waiting for comes
+            return 1.5                               # before every unprotected job of the hour
         return 3 if j.get("backlog") and not j.get("timed") else 2
     for j in sorted((j for j in jobs if j.get("status") == "queued"), key=lambda j: (lane(j), j["priority"], j.get("rank", 1), j["id"])):
         if paused and j.get("sending"):
@@ -52,6 +54,9 @@ def next_jobs(jobs: list[dict], max_parallel: int = 4, paused: bool = False) -> 
 
 
 def main(argv: list[str]) -> int:
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
     if len(argv) != 3 or argv[1] != "next":
         print(__doc__)
         return 2

@@ -344,7 +344,11 @@ def test_d24_posts_missed_while_the_pc_was_off_move_to_the_next_free_slots_once(
     runner.publish_due(acc, fake=False, now=t("2026-12-21T22:05:00+05:30"))
     assert pz.creates() == 4                                                    # moved once, not again
     rep = runner.report(acc, t("2026-12-21T22:10:00+05:30"))
+    # round 2 C: the exact assert again (V3 B loosened it). post_2's yes reserved 11:00 (post_1's own 10:00 had passed, so
+    # it took 11:07); the missed posts get their new slots in the order of their OLD slots: 11:00 -> 22:00, 11:07 -> 23:00
     assert "PC band hone se 2 post" in rep and "12-21 11:00 -> 12-21 22:00" in rep and "PC band/so raha tha" in rep
+    assert "  - pack/2026-W52/post_2.md: 12-21 11:00 -> 12-21 22:00" in rep.splitlines(), rep
+    assert "  - pack/2026-W52/post_1.md: 12-21 11:07 -> 12-21 23:00" in rep.splitlines(), rep
 
 
 def datetime_ist(z):

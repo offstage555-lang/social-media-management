@@ -57,22 +57,24 @@ def test_ledger_with_10000_rows_is_fast_and_indexed(acc):
     for i in range(10000):
         sha = f"{i:064x}"
         rows.append({"at": "2026-12-01T00:00:00+00:00", "id": f"R-{sha[:12]}", "kind": "reply", "path": f"x#{i}", "sha256": sha,
-                     "media_sha256": "", "decision": "yes" if i % 2 else "no", "by": "o", "expires_at": "2027-01-30T00:00:00+00:00", "why": ""})
-    fileio.write_rows(p, approval.FIELDS, rows)
-    t = time.time()
+                     "media_sha256": "", "decision": "yes" if i % 2 else "no", "by": "o", "expires_at": "2026-12-31T00:00:00+00:00", "why": ""})   # 30 days (round 9: <= MAX_YES_LIFE)
+    fileio.write_rows(p, approval.FIELDS, approval.resign_rows(acc.ig, rows))   # chained and signed as the owner's commands would
+    t = time.process_time()                              # CPU time (round 9: wall time swings on a shared machine)
     for _ in range(4):                                   # the runner calls it several times a tick
         ok = approval.approved(acc.ig, "reply", T0)
-    assert len(ok) == 5000 and time.time() - t < 3
+    assert len(ok) == 5000 and time.process_time() - t < 3
     assert approval.latest(acc.ig, f"{3:064x}")["decision"] == "yes"
 
 
 def test_compact_moves_old_decisions_to_the_archive_but_keeps_a_valid_yes(acc):
     old = (T0 - timedelta(days=90)).astimezone(timezone.utc).isoformat(timespec="seconds")
     p = approval.ledger_path(acc.ig)
-    fileio.write_rows(p, approval.FIELDS, [
-        {"at": old, "id": "P-a", "kind": "post", "path": "a", "sha256": "a" * 64, "decision": "no", "by": "o"},
-        {"at": old, "id": "P-b", "kind": "pillars", "path": "b", "sha256": "b" * 64, "decision": "yes", "by": "o",
-         "expires_at": (T0 + timedelta(days=5)).isoformat()}])
+    for r in ({"at": old, "id": "P-a", "kind": "post", "path": "a", "sha256": "a" * 64, "decision": "no", "by": "o"},
+              {"at": (T0 - timedelta(days=30)).astimezone(timezone.utc).isoformat(timespec="seconds"), "id": "P-b",
+               "kind": "pillars", "path": "b", "sha256": "b" * 64, "decision": "yes", "by": "o",
+               "expires_at": (T0 + timedelta(days=5)).isoformat()}):          # round 9: a real pillars life (35 days)
+        approval._write(acc.ig, r)
+    assert p.exists()
     assert approval.compact(acc.ig, T0) == 1
     assert [r["sha256"][0] for r in approval.rows(acc.ig)] == ["b"]
     assert list((acc.ig / "board" / "approvals_archive").glob("approvals_*.csv"))
@@ -545,3 +547,24 @@ def test_report_lists_only_recent_unrecorded_briefs_and_shows_the_newest(tmp_pat
         (sc / f"IG_record_{d}_1.md").write_text(f"# Recording brief: record by {d}\nSay first (exactly): \"x\"\n")
     got = [b.name for b, _ in runner.briefs_to_record(a, now)]
     assert got == ["IG_record_2027-01-05_1.md", "IG_record_2027-01-12_1.md"]
+
+
+def test_r2_media_an_agent_overwrites_or_deletes_is_restored(acc):
+    """Full system round 2 (A-LOW): a file in media/ or inputs/ an agent overwrote failed the run but stayed changed
+    (only small text inputs were restored). Media up to runner.MEDIA_KEEP are now kept in a content store before each run
+    (copied once per version) and put back; the run still fails."""
+    m = acc.ig / "media" / "w1"
+    m.mkdir(parents=True, exist_ok=True)
+    pic, vid = m / "a.jpg", m / "b.mp4"
+    pic.write_bytes(os.urandom(300 * 1024))
+    vid.write_bytes(os.urandom(2 * 1024 * 1024))
+    want = {pic: pic.read_bytes(), vid: vid.read_bytes()}
+    snap = runner._walk(acc)
+    pic.write_bytes(b"swapped by an agent")
+    vid.unlink()
+    bad = runner.sandbox_verify(acc, snap)
+    assert pic.read_bytes() == want[pic] and vid.read_bytes() == want[vid]
+    assert any("a.jpg" in b for b in bad) and any("b.mp4" in b for b in bad)
+    snap = runner._walk(acc)                                     # the next run: unchanged files are only stat'ed
+    os.utime(pic, None)                                          # touched, same bytes: no failure
+    assert runner.sandbox_verify(acc, snap) == []

@@ -14,6 +14,8 @@ Quota (Google "Quota calculator", updated 3 Dec 2026; rules/PLATFORM_FACTS.md YF
 Unverified API projects (created after 28 Jul 2020, not audited): Google may lock uploads to private. After every insert
 the client compares the returned privacy and publishAt with the request and reports `audit_locked` (owner step: the
 API compliance audit, INSTALL_GUIDE YouTube part).
+
+SMM_OFFLINE=1 (dry runs, tests): no network at all; every call fails as a network error ("offline ...").
 """
 from __future__ import annotations
 
@@ -57,7 +59,16 @@ class QuotaRefused(Exception):
     pass
 
 
+def offline() -> bool:
+    return os.environ.get("SMM_OFFLINE") == "1"
+
+
 def _urlopen(req, timeout=60):            # tests replace this (no network in tests)
+    if offline():                          # SMM_OFFLINE=1 (dry runs, tests): no network at all, like the other teams' clients
+        raise urllib.error.URLError("offline: SMM_OFFLINE=1 (dry run, no network)")
+    stop = fileio.net_refused(req.full_url if hasattr(req, "full_url") else str(req))
+    if stop:                               # round 8: a time override never reaches the real platform
+        raise urllib.error.URLError(stop)
     return urllib.request.urlopen(req, timeout=timeout)
 
 
@@ -160,9 +171,11 @@ class Client:
                 err = json.loads(e.read() or b"{}").get("error", {})
             except ValueError:
                 err = {}
-            reason = ((err.get("errors") or [{}])[0].get("reason") or err.get("status") or "") if isinstance(err, dict) else ""
+            # the OAuth token endpoint answers {"error": "invalid_grant", "error_description": ...} (a string, not an object):
+            # a revoked or expired refresh token must be token_expired (owner re-runs yt_oauth.py), never a retry loop
+            reason = ((err.get("errors") or [{}])[0].get("reason") or err.get("status") or "") if isinstance(err, dict) else str(err)
             msg = err.get("message", "") if isinstance(err, dict) else str(err)
-            if e.code == 401 or reason in ("authError", "invalid_grant"):
+            if e.code == 401 or reason in ("authError", "invalid_grant", "unauthorized_client", "invalid_client"):
                 raise ApiError(f"token_expired: HTTP {e.code} {msg[:120]}", e.code, "token_expired") from None
             raise ApiError(f"HTTP {e.code} {reason} {msg[:150]}", e.code, reason) from None
         except (urllib.error.URLError, TimeoutError, OSError) as e:

@@ -6,6 +6,7 @@ metrics) the runner writes in `--fake` mode. Another platform gives its own modu
 (02_Common_Teams/platform_template; missing = smm_core.null_hooks.jobs)."""
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -90,6 +91,9 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
     ex = TEAM / "examples"
     out.parent.mkdir(parents=True, exist_ok=True)
     jid, date, week = job["id"], now.date().isoformat(), week_of(now)
+    _d = re.search(r"\d{4}-\d{2}-\d{2}", Path(out).name)          # a late per-day run is for its slot's day (runner.out_patterns)
+    if _d and _d.group(0) < date:
+        date = _d.group(0)
     if jid == "scripts":
         shutil.copy(ex / "IG-22-script-writer" / "good_reel.md", out)
         if fake_review.bad_wanted(jid) and fake_review.first_time(acc.ig / "checks", jid):     # passes script_check, the review rejects it
@@ -103,6 +107,8 @@ def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
         scripts = [f for f in fake_review.outputs_of(acc, "scripts", "IG_*.md") if not f.name.startswith("IG_record_")]
         out.write_text(fake_review.draft_review(jid, date, scripts, lambda f, t: script_check.check(t, acc.name, str(acc.root))[1]),
                        encoding="utf-8")
+    elif jid == "research-weekly":                                # the real format (passes research_check), like the other teams
+        out.write_text((ex / "IG-01-trend-scout" / "good.md").read_text(encoding="utf-8").replace("2026-12-21", date), encoding="utf-8")
     elif jid == "plan-review":
         out.write_text(f"# {jid} — {date}\nVerdict: PASS\nPREDICTED GOOD: hook names the topic by 0:02 (HK-06); payoff at 55% (RR-68).\n", encoding="utf-8")
     elif jid == "weekly-plan":

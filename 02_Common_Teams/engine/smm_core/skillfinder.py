@@ -98,8 +98,9 @@ def repo_url(repo: str) -> str:
 
 
 def now() -> datetime:
-    v = os.environ.get("SMM_NOW")
-    return datetime.fromisoformat(v) if v else datetime.now(TZ)
+    """The run's clock: SMM_NOW only in fake/test mode (round 9: through fileio.utcnow, never read directly)."""
+    from smm_core import fileio
+    return fileio.utcnow().astimezone(TZ)
 
 
 # ---------- licence and hash ----------
@@ -588,10 +589,36 @@ NO_SCRAPE = ("WebFetch(domain:linkedin.com)", "WebFetch(domain:www.linkedin.com)
              "WebFetch(domain:lnkd.in)", "WebFetch(domain:linkedin.cn)", "WebFetch(domain:www.linkedin.cn)")   # D-30, = runner.NO_SCRAPE
 
 
+# CUE's own Claude Code session (the owner's chat): it never sends, publishes or answers for the owner or the host itself
+# (01_Main_Manager/CLAUDE.md: "Never post, send, reply or publish yourself"; Postiz cancel and the host's PIN are typed by
+# them in their own terminal), and it never writes a ledger only Python writes: only smm.approve / smm.cue record his words.
+SENDERS = ("postiz_publish.py", "fb_publish_api.py", "li_publish_api.py", "community_send.py", "fb_collab.py", "li_host_yes.py")
+LEDGERS = ("board/approvals.csv", "board/approval_queue.json", "board/published.csv", "board/postiz_log.csv", "board/send_attempts.csv",
+           "board/send_attempts_copy.csv", "board/runner_state.json", "board/PAUSE", "community/sent.csv", "board/li_host_yes.csv",
+           "board/li_api_log.csv", "board/fb_api_log.csv", "board/yt_api_log.csv", "board/fb_collab_permissions.csv",
+           "board/li_guest_permissions.csv", "board/li_host_pin_events.csv", "owner_journal.csv", ".owner_key")
+CUE_DENY = ([f"Bash(*{t} *)" for t in SENDERS] + ["Bash(*yt_upload.py* send-due*)", "Bash(*yt_upload.py* extras*)", "Bash(postiz:*)",
+            "Bash(npx postiz:*)", "Bash(npx -y postiz:*)", "mcp__postiz",
+            # the module forms and wrappers too (the senders also refuse in-process: smm_core.sendguard)
+            "Bash(*-m smm_core.postiz_publish*)", "Bash(*-m smm.postiz_publish*)", "Bash(*-m smm.community*)",
+            "Bash(*-m fb.community*)", "Bash(*-m li.community*)", "Bash(*-m fb.sender*)", "Bash(*-m li.sender*)", "Bash(*-m li.hand*)",
+            "Bash(python3 -c*)", "Bash(python -c*)", "Bash(*python3 -c *)", "Bash(env *)", "Bash(sh -c*)", "Bash(bash -c*)",
+            # the approval ledger's key and the host's PIN verifier: never read by CUE's session
+            "Read(~/.config/smm/**)", "Read(**/ledger/*.key)", "Bash(*ledger/*.key*)", "Bash(*.config/smm*)", "Read(**/.env)",
+            "Bash(*/.env*)", "Bash(*cat *.env*)"]
+            + [f"{tool}(accounts/**/{f})" for f in LEDGERS for tool in ("Write", "Edit")]
+            # round 2: no shell write either (>>, tee, cp, mv, sed -i, truncate ...) on a ledger; its anchors (.tip) and
+            # the runner tokens are under ~/.config/smm (denied above). The hash chain is the real guard: a row CUE's
+            # shell appends anyway, or a cut-back file, is no decision and is reported
+            + [f"Bash(*{f.rsplit('/', 1)[-1]}*)" for f in LEDGERS if f.endswith(".csv") and f != "owner_journal.csv"]
+            + ["Bash(*smm.approve* ledger-confirm*)", "Bash(*smm.approve* ledger-new-key*)",
+               "Bash(*smm.approve* sign*)", "Bash(*smm.approve* owner-pin*)", "Read(~/.config/smm/owner/**)", "Bash(*li_host_yes.py*)"])
+
+
 def session_deny() -> list[str]:
     out = list(load_lock().get("claude_session", {}).get("deny", []))
     from smm_core import platforms
-    return out + [x for x in [*NO_SCRAPE, *platforms.no_fetch()] if x not in out]
+    return out + [x for x in [*NO_SCRAPE, *platforms.no_fetch(), *CUE_DENY] if x not in out]
 
 
 def settings_path() -> Path:

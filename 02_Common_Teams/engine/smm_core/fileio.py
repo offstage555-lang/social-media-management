@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import sys
 import re
 import tempfile
 from datetime import datetime, timezone
@@ -208,6 +209,19 @@ def parse_time(value, default_tz=TZ) -> datetime | None:
     v = str(value or "").strip()
     if not v:
         return None
+    k = (v, default_tz)
+    if k in _PT:                                          # ledgers parse the same few thousand times on every load
+        return _PT[k]
+    if len(_PT) > 50000:
+        _PT.clear()
+    _PT[k] = d = _parse_time(v, default_tz)
+    return d
+
+
+_PT: dict = {}
+
+
+def _parse_time(v: str, default_tz) -> datetime | None:
     v, default_tz = strip_zone_label(v, default_tz)
     if v.endswith("Z"):
         v = v[:-1] + "+00:00"
@@ -235,17 +249,108 @@ def strip_zone_label(v: str, default_tz):
     return v, default_tz
 
 
+CLOCK_SLACK_H = 3          # round 8: a runner hands its own tick-start time to its children; more than this is an override
+
+
+def clock_test_mode() -> bool:
+    """Fake / test mode, where a time override is allowed: SMM_OFFLINE=1 (dry runs, the long simulations), SMM_FAKE=1
+    (a --fake tick) or SMM_TEST_CLOCK=1 (the test suites). Even then a time override never reaches a real network
+    send (net_refused)."""
+    return any(os.environ.get(k) == "1" for k in ("SMM_OFFLINE", "SMM_FAKE", "SMM_TEST_CLOCK"))
+
+
+def clock_override_problem(t: datetime | None, what: str = "--now") -> str:
+    """'' when t may be used as now; else why not (round 8 FR8-M1: outside fake/test mode sends and decisions use the
+    real clock only, so `--now` / SMM_NOW far from it is an error)."""
+    if t is None or clock_test_mode():
+        return ""
+    real = datetime.now(timezone.utc)
+    if t.tzinfo is None:
+        t = t.replace(tzinfo=TZ)
+    if abs((t - real).total_seconds()) <= CLOCK_SLACK_H * 3600:
+        return ""
+    return (f"CLOCK_OVERRIDE refused: {what} {t.isoformat(timespec='minutes')} is not the real clock "
+            f"({real.isoformat(timespec='minutes')}); outside fake/test mode sends and decisions use the real clock only")
+
+
+def real_utc() -> datetime:
+    """The machine's real clock, never an override (round 9: what 'in the future' is judged against)."""
+    return datetime.now(timezone.utc)
+
+
+_CLOCK_SAID: set = set()
+
+
 def utcnow() -> datetime:
     """Now in UTC: the runner's clock. `smm.runner tick --now T` sets SMM_NOW, so the Python jobs it starts (collectors,
-    analytics, community) see the same time as the runner (catch-up after sleep, tests, the E2E of 28 Dec 2026)."""
+    analytics, community) see the same time as the runner (catch-up after sleep, tests, the E2E of 28 Dec 2026).
+    Round 8: outside fake/test mode an SMM_NOW far from the real clock is ignored (the real clock is used) and said."""
     v = os.environ.get("SMM_NOW")
     if v:
         try:
             t = datetime.fromisoformat(v)
-            return (t if t.tzinfo else t.replace(tzinfo=TZ)).astimezone(timezone.utc)
+            t = (t if t.tzinfo else t.replace(tzinfo=TZ)).astimezone(timezone.utc)
+            why = clock_override_problem(t, "SMM_NOW")
+            if not why:
+                return t
+            if v not in _CLOCK_SAID:
+                _CLOCK_SAID.add(v)
+                print(f"ERROR {why} (ignored: the real clock is used)", file=sys.stderr)
         except ValueError:
             pass
     return datetime.now(timezone.utc)
+
+
+def with_clock(fn):
+    """Round 9 (C9-2): a runner entry point (tick, report) whose `now` is the run's clock: SMM_NOW is set for its
+    duration in fake/test mode, so every hook and helper that reads fileio.utcnow() sees the same time. In real mode
+    nothing is set: every reader uses the real clock (never a time frozen at the tick's start). Restored afterwards."""
+    import functools
+
+    @functools.wraps(fn)
+    def run(*args, **kw):
+        now = args[1] if len(args) > 1 else kw.get("now")
+        old = os.environ.get("SMM_NOW")
+        if isinstance(now, datetime) and clock_test_mode():   # real mode: the real clock everywhere, never frozen
+            os.environ["SMM_NOW"] = now.isoformat()
+        try:
+            return fn(*args, **kw)
+        finally:
+            if old is None:
+                os.environ.pop("SMM_NOW", None)
+            else:
+                os.environ["SMM_NOW"] = old
+    return run
+
+
+def clock_overridden(extra: datetime | None = None) -> bool:
+    """A time other than the real clock is in force in this process (SMM_NOW, or a module's --now)."""
+    real = datetime.now(timezone.utc)
+    for t in (extra, _env_now()):
+        if t is not None and abs((t - real).total_seconds()) > CLOCK_SLACK_H * 3600:
+            return True
+    return False
+
+
+def _env_now() -> datetime | None:
+    v = os.environ.get("SMM_NOW")
+    try:
+        t = datetime.fromisoformat(v) if v else None
+    except ValueError:
+        return None
+    return (t if t.tzinfo else t.replace(tzinfo=TZ)).astimezone(timezone.utc) if t else None
+
+
+def net_refused(url: str, extra: datetime | None = None) -> str:
+    """Round 8: under a time override (allowed only in fake/test mode) no request leaves this machine: only a loopback
+    host (a test's fake server) is reached. '' = allowed."""
+    if not clock_overridden(extra):
+        return ""
+    import urllib.parse
+    host = (urllib.parse.urlparse(url).hostname or "").lower()
+    if host in ("localhost", "127.0.0.1", "::1") or host.endswith(".localhost"):
+        return ""
+    return f"CLOCK_OVERRIDE: no network request to {host} while a time override is in force (fake/test mode only)"
 
 
 def ist_stamp(t: datetime | None = None) -> str:

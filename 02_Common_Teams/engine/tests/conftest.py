@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pytest
 
+import os as _os_r8
+_os_r8.environ.setdefault("SMM_TEST_CLOCK", "1")   # round 8: test mode for module fixtures too (time overrides)
+
 
 def _private_home() -> None:
     """Every test session gets its own HOME (deterministic): the sandbox fails an agent run when a top-level file of
@@ -34,12 +37,26 @@ for p in (str(ENGINE), str(REPO / "03_Instagram" / "src")):
         sys.path.insert(0, p)
 
 
+def _runner_token() -> None:
+    """The test session is the owner's own process: it holds a runner token like the hourly tick (sendguard round 2:
+    a sender under a Claude Code ancestor, e.g. a suite started from a Claude Code shell, needs a token-holding runner
+    below that ancestor). Tests of the refusal drop it."""
+    import os as _os
+    from smm_core import sendguard
+    _os.environ[sendguard.TOKEN_ENV] = sendguard.runner_token()
+
+
+_runner_token()
+
+
 @pytest.fixture(autouse=True)
 def _general(monkeypatch):
+    monkeypatch.delenv("CLAUDECODE", raising=False)          # the tests are the owner's terminal, not CUE's session (sendguard)
     monkeypatch.delenv("SMM_PROFILE_DEFAULTS", raising=False)
     monkeypatch.delenv("SMM_PLATFORM", raising=False)
     monkeypatch.delenv("SMM_TZ", raising=False)
     monkeypatch.setenv("SMM_DEPLOY", "local")
+    monkeypatch.setenv("SMM_TEST_CLOCK", "1")             # round 8: test mode (a time override is allowed, no real network)
     monkeypatch.setenv("SMM_HORIZON_MIN", "1000000")
     monkeypatch.setenv("SMM_SLEEP_GUARD", "off")             # D-31: no keep-awake process from a test (tests turn it on)
     from smm_core import profile

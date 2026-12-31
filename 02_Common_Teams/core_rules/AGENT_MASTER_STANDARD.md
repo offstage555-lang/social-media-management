@@ -2,7 +2,7 @@
 
 > **Partly historical (2026-12-25).** Written for the old kit: `hive.py`, `hive/config.json`, the 15-minute tick and its run budgets are now `smm.runner` (hourly tick at :02, max 3 AI runs a tick and 40 a day, `03_Instagram/team/jobs.json`), `smm.registry` (retry once, then blocked, loop freeze after 3 fails) and `smm.queue`. Where this file and the code differ, the code and `03_Instagram/docs/DECISIONS.md` win. IDs here (D01-D36 = deadlocks) are not the decisions D-01..D-23.
 
-The owner asked for every agent to become a master, one at a time. An agent is a **master** only when every point below is true. "Prompt written" is not mastery. Progress is tracked in each team's `docs/MASTER_PROGRESS.md`.
+The owner asked for every agent to become a master, one at a time. An agent is a **master** only when every point below is true. "Prompt written" is not mastery. Progress is tracked per team when its pilot starts (a team's `docs/MASTER_PROGRESS.md`, made then).
 
 ## The 10 points
 

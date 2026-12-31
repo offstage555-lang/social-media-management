@@ -17,6 +17,7 @@ file from the edited inbox to Postiz and schedules the post at the slot. No publ
 """
 from __future__ import annotations
 
+import re
 import sys
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -296,14 +297,17 @@ def day_cap(account: Path, day, platform: str | None = None, group: str | None =
 
 
 def day_used(account: Path, day, platform: str | None = None, group: str | None = None, post: Path | None = None,
-             except_sha: str = "", dry: bool = False) -> int | None:
+             except_sha: str = "", dry: bool = False, now: datetime | None = None) -> int | None:
     """Posts of this group already given that day (sent, queued, or approved with their own 'Publish at' ahead of this
     one): the platform's hook day_used, None when it has none (the caller counts the taken slots)."""
     fn = _pc_fn(platform, "day_used")
     if fn is None or group is None:
         return None
     try:
-        return int(fn(Path(account), day, group, post=post, except_sha=except_sha, dry=dry))
+        try:                                         # round 7: the yeses valid at the time being judged (the tick's or a
+            return int(fn(Path(account), day, group, post=post, except_sha=except_sha, dry=dry, now=now))   # test's)
+        except TypeError:
+            return int(fn(Path(account), day, group, post=post, except_sha=except_sha, dry=dry))
     except Exception:
         return None
 
@@ -334,7 +338,7 @@ def next_slot(account: Path, now: datetime, platform: str | None = None, taken: 
         if cap is not None:                          # the platform's ramp: at most cap posts that day, spread over the window
             gt = _pc_fn(platform, "group_times")     # D-37: the platform's own times for this group (LinkedIn: one fixed
             #                                          slot per author, so one author is never twice within 24 h)
-            used = day_used(account, day, platform, group, except_sha=except_sha, dry=dry)
+            used = day_used(account, day, platform, group, except_sha=except_sha, dry=dry, now=now)
             used = sum(1 for k in taken if k.startswith(day.isoformat())) if used is None else \
                 used + (0 if gt is not None else sum(1 for k in (extra or ()) if k.startswith(day.isoformat())))
             # D-37: with group_times each group has its own slot times, so a slot planned this tick for ANOTHER group
@@ -356,6 +360,57 @@ def next_slot(account: Path, now: datetime, platform: str | None = None, taken: 
             if slot >= start + MIN_LEAD and slot.isoformat()[:16] not in taken:
                 return slot
     return None
+
+
+HANDOFF = timedelta(hours=1)      # a pack yes lasts at least until its planned slot + this (V3 final B F-H1)
+
+
+_SLOT_IN_WHY = re.compile(r"; slot (\d{4}-\d{2}-\d{2}T\d{2}:\d{2}[^;\s]*)")
+
+
+def reserved_slots(account: Path, now: datetime, except_sha: str = "") -> dict[str, str]:
+    """{sha: slot key} the owner's still-valid yeses reserved for posts not handed over yet (the slot shown with his yes,
+    V3 final B): another post never takes it, so the yes that covers exactly that slot never expires unsent."""
+    out = {}
+    led = approval.ledger(account)
+    sent = taken_slots(account, "", True)
+    for sha, r in led.last.items():
+        if sha == except_sha or r.get("kind") != "post" or r.get("decision") != "yes" or not led.valid_yes(sha, now):
+            continue
+        m = _SLOT_IN_WHY.search(r.get("why", "") or "")
+        if m:
+            k = _slot_key(m.group(1))
+            if k and k not in sent and not already_sent(account, sha, r.get("at", "")):
+                out[sha] = k
+    return out
+
+
+def planned_slot(account: Path, post: Path, now: datetime, extra_taken: set[str] | None = None) -> datetime | None:
+    """The slot this post would get now (the same choice prepare() makes, without its checks): the approval list shows it
+    and the owner's yes for it lasts until that slot + HANDOFF (a 3-a-week cadence can put the slot past 48 h)."""
+    try:
+        text = Path(post).read_text(encoding="utf-8")
+    except OSError:
+        return None
+    account = Path(account)
+    digest = approval.file_hash(post)
+    p = platforms.active()
+    pc = platforms._import(p, p.hooks["post_check"]) if p.hooks.get("post_check") else None
+    group = pc.slot_group(text) if pc is not None and hasattr(pc, "slot_group") else None
+    dry = (account / "board" / "published_dryrun.csv").exists()
+    at = checker.field(text, "Publish at")
+    if at:
+        slot = parse_at(at)
+        return snap_to_lane(slot) if slot is not None else None
+    taken = taken_slots(account, digest, dry) | set(extra_taken or ()) | set(reserved_slots(account, now, digest).values())
+    pref = pc.preferred_slot(text, now, MIN_LEAD) if pc is not None and hasattr(pc, "preferred_slot") else None
+    pref = snap_to_lane(pref) if pref is not None else None
+    if pref is not None and _slot_key(pref.isoformat()) not in taken:
+        return pref
+    try:
+        return next_slot(account, now, taken=taken, except_sha=digest, dry=dry, group=group, extra=set(extra_taken or ()))
+    except Exception:
+        return None
 
 
 def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: datetime | None = None, check_sent: bool = True,
@@ -439,7 +494,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
     if cover and p.id == "instagram":
         warns.append("cover image is not sent to Instagram (Postiz has no cover-image setting; verify on install): "
                      "'Cover frame: <seconds>' sets the reel's cover frame; the Cover file is for the owner's review only")
-    now = now or datetime.now(TZ)
+    now = now or fileio.utcnow().astimezone(TZ)
     at = checker.field(text, "Publish at")
     if at:
         slot = parse_at(at)
@@ -457,7 +512,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         day = slot.astimezone(TZ).date()
         cap = day_cap(account, day, None, group)          # VERIFY_FB M3: 'Publish at' goes through the platform's ramp too
         if cap is not None:
-            used = day_used(account, day, None, group, post=post, except_sha=digest, dry=dry)
+            used = day_used(account, day, None, group, post=post, except_sha=digest, dry=dry, now=now)
             if used is not None and _pc_fn(None, "group_times") is None:     # D-37: per-group slots (see next_slot)
                 used += sum(1 for k in (extra_taken or ()) if k.startswith(day.isoformat()))
                 if used >= cap:
@@ -466,6 +521,7 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         slot_from = "post"
     else:
         taken = taken_slots(account, digest, dry) | set(extra_taken or ())     # extra: slots given to other posts this tick
+        taken |= set(reserved_slots(account, now, digest).values())          # V3 final B: slots other yeses reserved
         pref = pc.preferred_slot(text, now, MIN_LEAD) if pc is not None and hasattr(pc, "preferred_slot") else None
         pref = snap_to_lane(pref) if pref is not None else None
         if pref is not None and _slot_key(pref.isoformat()) not in taken:
@@ -476,6 +532,10 @@ def prepare(account: Path, post: Path, niche: str | None = checker.ACTIVE, now: 
         slot_from = slot_from or (("postiz.json slots" if own else "posting window") if slot else "postiz find-slot")
     if slot is not None:
         exp = _t(yes.get("expires_at", ""))
+        if exp and slot >= exp and slot_from != "post":     # round 2 B: the SYSTEM chose this later slot: the same
+            carried = approval.carry_yes(account, yes, slot, now)    # version keeps its yes (up to 14 days after it)
+            if carried is not None:
+                yes, exp = carried, _t(carried.get("expires_at", ""))
         if exp and slot >= exp:               # VERIFY_PC bug 2: the yes must still be valid AT the slot, not only now
             return Result(False, f"yes ends {exp.astimezone(TZ):%d %b %H:%M} {_tzl()}, before the slot {slot.astimezone(TZ):%d %b %H:%M}: "
                                  "held; the post is offered again for a new yes")
@@ -513,6 +573,9 @@ def field_yes(text: str, name: str) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if "-h" in argv or "--help" in argv:
+        print(__doc__)
+        return 0
     if len(argv) < 3:
         print(__doc__)
         return 2

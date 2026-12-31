@@ -97,7 +97,7 @@ def report(account: str, now: str | None = None) -> str:
     d = acc_dir(account)
     prof = profile.activate(d)
     ps = team(account)
-    stamp = datetime.now(profile.TZ) if not now else fileio.parse_time(now).astimezone(profile.TZ)
+    stamp = fileio.utcnow().astimezone(profile.TZ) if not now else fileio.parse_time(now).astimezone(profile.TZ)
     brand = prof.get("brand_name") or account
     merged = {k: [] for k in sections()}
     seen: set = set()
@@ -125,7 +125,22 @@ def report(account: str, now: str | None = None) -> str:
             merged[sections()[1]].append("- " + M(why, p0=p.name, p1=jid, p2=f"{t_ // 60:02d}:{t_ % 60:02d}",
                                                   p3=(stamp.date() + timedelta(days=1)).isoformat(), p4=detail))
         for jid, day, at in protected_late(account, p, stamp):
-            merged[sections()[1]].append("- " + M("cue.prot_late", p0=p.name, p1=jid, p2=day, p3=at))
+            asleep = _slept_through(account, p, day)       # round 3 B R3-L2: the real reason when the PC was off
+            merged[sections()[1]].append("- " + M("cue.prot_late_asleep" if asleep else "cue.prot_late", p0=p.name, p1=jid, p2=day, p3=at))
+        for jid, day in protected_dropped(account, p, stamp):
+            n_ = pack_made(account, p, day) if jid == "pack" else 0
+            merged[sections()[1]].append("- " + (M("cue.prot_dropped_made", p0=p.name, p1=jid, p2=day, p3=n_) if n_ else
+                                                  M("cue.prot_dropped", p0=p.name, p1=jid, p2=day)))
+        for t_, jid in yesterday_open(account, p, stamp):   # V3 final B F-M2: yesterday's, not run yet (no evening report
+            merged[sections()[1]].append("- " + M("cue.prot_still_open", p0=p.name, p1=jid,    # while the PC was off)
+                                                  p2=(stamp.date() - timedelta(days=1)).isoformat(),
+                                                  p3=f"{(t_ + 1440) // 60:02d}:{(t_ + 1440) % 60:02d}"))
+    from smm_core import approval as _ap                   # round 3 C3-7: the account's STOP / owner-PIN lines open To do,
+    top = _ap.todo_top(d, stamp)                           # above every team heading (removed where a team repeated them)
+    if top:
+        todo = [ln for ln in merged[sections()[1]] if ln not in top]
+        merged[sections()[1]] = top + [ln for i, ln in enumerate(todo)
+                                       if not (ln.startswith("### ") and (i + 1 >= len(todo) or todo[i + 1].startswith("### ")))]
     lines = [f"# CUE report — {brand} — {stamp:%Y-%m-%d %H:%M} {profile.tz_label(stamp)}",
              f"Platforms: {', '.join(p.name for p in ps) or M('report.no_platform', p0=account)}"
              + (f" ({M('cue.not_built', p0=', '.join(not_built(account)))})" if not_built(account) else ""), ""]
@@ -353,7 +368,7 @@ def calendar(account: str, days: int = 7, now: datetime | None = None) -> str:
     """Scheduled posts (each platform's board/published.csv scheduled_at; dry runs from published_dryrun.csv, marked) per day, in the account's timezone."""
     d = acc_dir(account)
     profile.activate(d)
-    now = now or datetime.now(profile.TZ)
+    now = now or fileio.utcnow().astimezone(profile.TZ)
     end = now + timedelta(days=days)
     rows = []
     for p in team(account):
@@ -379,11 +394,13 @@ def budget(account: str, now: datetime | None = None) -> dict:
     from smm_core import runner as R
     d = acc_dir(account)
     prof = profile.activate(d)
-    today = (now or datetime.now(profile.TZ)).astimezone(profile.TZ).date().isoformat()
+    today = (now or fileio.utcnow().astimezone(profile.TZ)).astimezone(profile.TZ).date().isoformat()
     used = {}
     for p in team(account):
         s = fileio.load_json(d / p.data_dir / "board" / "runner_state.json", {}) or {}
-        used[p.id] = int((s.get("runs_today") or {}).get(today, 0))
+        if not s:                                           # damaged: the last good copy (runner.load_state restores it)
+            s = fileio.load_json(R.backup_of(d / p.data_dir / "board" / "runner_state.json"), {}) or {}
+        used[p.id] = max(int((s.get("runs_today") or {}).get(today, 0) or 0), R.ai_runs_logged(d / p.data_dir, today))
     per_day = int(prof.get("ai_runs_per_day") or R.PER_DAY)
     per_tick = int(prof.get("ai_runs_per_tick") or R.PER_TICK)
     return {"date": today, "per_day": per_day, "per_tick": per_tick, "used": sum(used.values()), "by_platform": used,
@@ -399,7 +416,7 @@ def capacity(account: str, day: date | None = None) -> dict:
     d = acc_dir(account)
     prof = profile.load(d)                               # read only: never changes the active profile (round 2 L2-4)
     tz = profile._zone(profile.tz_name(prof))
-    day = day or datetime.now(tz).date()
+    day = day or fileio.utcnow().astimezone(tz).date()
     local = datetime(day.year, day.month, day.day, tzinfo=tz)
     per_day = int(prof.get("ai_runs_per_day") or R.PER_DAY)
     by = {}
@@ -461,6 +478,9 @@ def _state(path: Path) -> dict:
     if hit and hit[0] == k:
         return hit[1]
     v = fileio.load_json(path, {}) or {}
+    if not v:                                               # damaged: the last good copy (runner.load_state restores it)
+        from smm_core import runner as R
+        v = fileio.load_json(R.backup_of(path), {}) or {}
     _STATE[path] = (k, v)
     return v
 DUE_WINDOW_MIN = 120
@@ -618,7 +638,9 @@ def protected_open(account: str, p, local: datetime) -> tuple[int, int]:
     jobs = st.get("jobs") or {}
     m = local.hour * 60 + local.minute
     ahead = due = 0
+    counted = set()
     for t, jid in _prot_slots(account, p.id, local):
+        counted.add(jid)
         if t > m:
             ahead += 1
             continue
@@ -630,7 +652,109 @@ def protected_open(account: str, p, local: datetime) -> tuple[int, int]:
         if _settled(jobs, p.id, jid, slot):
             continue                                     # V3 R7-1: skipped (input unchanged), waiting, declined: not due
         due += 1
-    return ahead, due
+    extra = [b for b in blockers_due(st, local) if b not in counted]
+    return ahead, due + len(yesterday_open(account, p, local)) + len(extra)
+
+
+def blockers_due(st: dict, local: datetime) -> list[str]:
+    """Round 8 (B R7-M2): jobs that today's protected pack/update is WAITING for and that are due now (a missed weekly
+    plan after a long sleep, a packaging run that lost its hour). The runner records them each tick; CUE gives them a
+    fixed run like the protected job itself, so a lower-priority job of another team never takes their hour."""
+    out = []
+    for b in st.get("prot_blockers") or []:
+        at = fileio.parse_time(str((b or {}).get("at") or ""))
+        if at is None or not (timedelta(0) <= local - at <= timedelta(hours=2)):
+            continue
+        ok = fileio.parse_time((((st.get("jobs") or {}).get(b.get("id")) or {}).get("last_ok")) or "")
+        if ok is None or ok < at:
+            out.append(str(b.get("id")))
+    return out
+
+
+def protected_dropped(account: str, p, local: datetime) -> list[tuple[str, str]]:
+    """[(job, day)] of a daily-update / pack of the day before yesterday that never ended OK and whose LATE_WINDOW has
+    closed: said once in the report (V3 final B F-L2: a pack line must not vanish without 'not done')."""
+    from smm_core import runner as R
+    if not account:
+        return []
+    st = _state(acc_dir(account) / p.data_dir / "board" / "runner_state.json")
+    jobs = st.get("jobs") or {}
+    begun = _begun(st, local)
+    if begun is None:
+        return []
+    out = []
+    for back in (1, 2):
+        d = local - timedelta(days=back)
+        for t, jid in _prot_slots(account, p.id, d.replace(hour=23, minute=59)):
+            if jid not in R.PER_DAY_JOBS:
+                continue
+            slot = d.replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
+            if not (R.LATE_WINDOW <= local - slot < R.LATE_WINDOW + timedelta(hours=24)) or slot < begun:
+                continue
+            js = jobs.get(jid) or {}
+            if _done_for(js, slot) or _settled(jobs, p.id, jid, slot) or d.date().isoformat() in _output_days(account, p, jid):
+                continue                                  # round 6 B R5-L1: its output file is the proof that survives
+            out.append((jid, d.date().isoformat()))       # a state lost without a backup
+    return out
+
+
+def _output_days(account: str, p, jid: str) -> list[str]:
+    from smm_core import runner as R
+    try:
+        job = next((j for j in (fileio.load_json(p.folder / "team" / "jobs.json", {}) or {}).get("jobs", []) if j.get("id") == jid), {})
+    except SystemExit:
+        job = {}
+    return R.output_days(acc_dir(account) / p.data_dir, dict(job, id=jid)) if job or jid in R.PER_DAY_OUTPUT else []
+
+
+def pack_made(account: str, p, day: str) -> int:
+    """Posts in the pack folder of that day (round 6 B R5-M2: a pack review that never ran is not 'nothing was made')."""
+    return len(list((acc_dir(account) / p.data_dir / "pack").glob(f"*/{day}/post_*.md")))
+
+
+def _begun(st: dict, local: datetime) -> datetime | None:
+    """When the team started. A state restored after damage without 'started' (round 3 B R3-M4) started long ago."""
+    b = fileio.parse_time(st.get("started") or "")
+    if b is None and st.get("state_restored"):           # a state restored after damage (runner.load_state now also
+        return local - timedelta(days=30)                # writes 'started'; this covers a state restored before that)
+    return b
+
+
+def _done_for(js: dict, slot: datetime, runs_too: bool = False) -> bool:
+    """Did this per-day job run FOR the slot's day? By the day record the runner keeps (round 3 B R3-M2); an older state
+    without it falls back to 'an OK run after the slot'."""
+    if "done_days" in js:
+        return slot.date().isoformat() in (js.get("done_days") or [])
+    last = fileio.parse_time(js.get("last_ok") or "") or (fileio.parse_time(js.get("last_run") or "") if runs_too else None)
+    return last is not None and last >= slot
+
+
+def yesterday_open(account: str, p, local: datetime) -> list[tuple[int, str]]:
+    """[(slot minute - 1440, job)] of YESTERDAY's daily-update / pack that never ended OK and are still within the runner's
+    LATE_WINDOW (V3 final B F-M1: after a night asleep they run first at wake, late; never dropped)."""
+    from smm_core import runner as R
+    if p.id not in [q.id for q in platforms.built()] or not account:
+        return []
+    st = _state(acc_dir(account) / p.data_dir / "board" / "runner_state.json")
+    jobs = st.get("jobs") or {}
+    begun = _begun(st, local)
+    if begun is None:
+        return []                                         # a team that never started has no yesterday to catch up
+    y = local - timedelta(days=1)
+    out = []
+    for t, jid in _prot_slots(account, p.id, y.replace(hour=23, minute=59)):
+        if jid not in R.PER_DAY_JOBS:
+            continue
+        slot = y.replace(hour=t // 60, minute=t % 60, second=0, microsecond=0)
+        if local - slot >= R.LATE_WINDOW or slot < begun:
+            continue
+        js = jobs.get(jid) or {}
+        if _done_for(js, slot, runs_too=True):
+            continue
+        if _settled(jobs, p.id, jid, slot):
+            continue
+        out.append((t - 1440, jid))
+    return out
 
 
 def protected_not_done(account: str, p, local: datetime) -> list[tuple[int, str]]:
@@ -650,6 +774,11 @@ def protected_not_done(account: str, p, local: datetime) -> list[tuple[int, str]
         failed_now = js.get("status") == "failed" and tried is not None and tried >= slot
         waiting = str(js.get("settled_why") or js.get("waiting") or "").startswith("waiting")
         if ok is not None and ok >= slot:
+            continue
+        ms = js.get("missed") or {}
+        ms_at = fileio.parse_time(ms.get("at") or "")
+        if ms_at is not None and ms_at >= slot and ms.get("why") in ("day_cap", "hour_cap", "held_for_timed"):
+            out.append((t, jid))                      # V3 final B F-M2: it had work but no run left: always told
             continue
         if _settled(jobs, p.id, jid, slot) and not waiting:
             continue                                  # nothing to do today (no input, unchanged): not a failure
@@ -700,6 +829,22 @@ def not_done_reason(account: str, p, local: datetime, jid: str) -> tuple[str, st
     return "cue.prot_waiting", ""
 
 
+def _slept_through(account: str, p, day: str) -> bool:
+    """True when an offline gap (PC off or asleep) covers the evening of that day (its update slots)."""
+    from smm_core import runner as R
+    st = _state(acc_dir(account) / p.data_dir / "board" / "runner_state.json")
+    try:
+        d = datetime.fromisoformat(day).replace(tzinfo=profile.TZ)
+    except ValueError:
+        return False
+    for a, b in R.offline_gaps(st):
+        for t, _ in timed_slots(p.id, d.date()):
+            sl = d.replace(hour=t // 60, minute=t % 60)
+            if a <= sl <= b:
+                return True
+    return False
+
+
 def protected_late(account: str, p, local: datetime) -> list[tuple[str, str, str]]:
     """[(job, the day it was for, when it ran)]: a daily-update/pack that ran today before today's slot because
     yesterday's run failed or had no run left: shown "late from <date>" (V3 R8-M1)."""
@@ -747,8 +892,10 @@ def protected_due_slots(account: str, all_teams: list, local: datetime) -> list[
         ahead, due = protected_open(account, p, local)
         if due:
             m = local.hour * 60 + local.minute
+            late = [t for t, _ in yesterday_open(account, p, local)]
             slots = sorted(t for t, jid in _prot_slots(account, p.id, local) if t <= m)
-            out += [(t, p.id) for t in slots[-due:]]
+            out += [(t, p.id) for t in (late + slots)[-due:]]
+            out += [(m, p.id)] * max(0, due - len(late + slots))    # round 8: a due blocker of today's pack
     return sorted(out)
 
 
@@ -846,7 +993,7 @@ def tick(account: str, fake: bool = False, now: str | None = None) -> int:
     rc = 0
     t = fileio.parse_time(now) if now else None
     start = budget(account, t)
-    when0 = (t or datetime.now(profile.TZ)).astimezone(profile.TZ)
+    when0 = (t or fileio.utcnow().astimezone(profile.TZ)).astimezone(profile.TZ)
     hour_key = when0.strftime("%Y-%m-%dT%H")
     hs_path = acc_dir(account) / "cue_hour.json"                 # D-07's per-tick cap is per clock hour (V3 B-M1): the
     hs = fileio.load_json(hs_path, {}) or {}                      # teams' own run counters at the hour's first tick are
@@ -857,7 +1004,7 @@ def tick(account: str, fake: bool = False, now: str | None = None) -> int:
     del when0
     all_teams = team(account)
     _STATE.clear()
-    when = t or datetime.now(profile.TZ)
+    when = t or fileio.utcnow().astimezone(profile.TZ)
     local = when.astimezone(profile.TZ)
     ids = [p.id for p in all_teams]
     plan = hour_plan(start, all_teams, {p.id: timed_due(account, p, local) for p in all_teams},
@@ -935,6 +1082,24 @@ def main(argv=None) -> int:
     ap.add_argument("--fake", action="store_true")
     a = ap.parse_args(argv)
     fileio.check_account(a.account)
+    if getattr(a, "fake", False):
+        os.environ["SMM_FAKE"] = "1"
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "cue --now", a.account):  # round 8: real clock only outside fake/test mode
+        return 2
+    old_now = os.environ.get("SMM_NOW")
+    if a.now:                                             # round 8 (B R7-L1): every default 'now' below is the tick's
+        os.environ["SMM_NOW"] = a.now
+    try:
+        return _main(a, ap)
+    finally:                                              # never left behind for a caller in the same process (tests)
+        if old_now is None:
+            os.environ.pop("SMM_NOW", None)
+        else:
+            os.environ["SMM_NOW"] = old_now
+
+
+def _main(a, ap) -> int:
     if a.cmd == "platforms":
         for p in team(a.account):
             print(f"{p.id}\t{p.name}\t{p.folder.name}")
@@ -961,7 +1126,7 @@ def main(argv=None) -> int:
         print(out)
         return rc
     if a.cmd == "questions":
-        qs = questions(a.account)
+        qs = questions(a.account, a.now)           # round 8: the tick clock, not the wall clock
         for q in qs:
             print(f"{q['id']}  [{q['platform']}] {q.get('about', '')}: {q['text']}")
         if not qs:

@@ -219,7 +219,10 @@ def test_b1_agent_side_python_cannot_sign_the_journal(acc, monkeypatch):
     def agent(a, now):
         for p in a.ig.glob("pack/*/post_*.md"):
             helpers.record(approval.ledger_path(a.ig), p, "owner-chat", now=now)
-    _during_first_audit(monkeypatch, agent)
+    approval._key(acc.ig, create=True)          # round 2: the owner's key exists (an earlier decision); with none, an
+    _during_first_audit(monkeypatch, agent)     # agent run cannot even make one (test_full_layers r2 tests)
     runner.tick(acc, runner.now_ist("2026-12-21T09:30:00+05:30"), fake=True)
-    assert acc.state()["jobs"]["first-audit"]["fail_kind"] == "sandbox" and not approval.rows(acc.ig)
+    j = acc.state()["jobs"]["first-audit"]                  # round 3 C3-4: an agent run cannot even sign (refused, a
+    assert j["status"] == "failed" and not approval.rows(acc.ig)                                                 # failure)
+    assert j["fail_kind"] == "sandbox" or (j["fail_kind"] == "py_error" and "agent run never writes" in j.get("note", "")), j
     assert "Read(**/.owner_key)" in runner.allowed_tools(acc)[1]

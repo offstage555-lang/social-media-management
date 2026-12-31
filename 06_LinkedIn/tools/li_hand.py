@@ -20,6 +20,9 @@ def main(argv=None) -> int:
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--now")
     a = ap.parse_args(argv)
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "li_hand --now", a.account):         # round 9: real clock only outside fake/test mode
+        return 2
     from smm_core import fileio, niche, profile
     from li import hand
     root = _common.root()

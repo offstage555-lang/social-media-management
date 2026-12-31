@@ -61,20 +61,23 @@ def test_r1_horizon_is_configurable_but_never_below_75_min(tmp_path, monkeypatch
 
 
 def test_r1_a_yes_must_still_be_valid_at_the_slot_and_the_post_is_offered_again(acc, pz, jit):  # noqa: F811
+    """VERIFY_PC bug 2, as changed by full system round 2 B: the next slot the SYSTEM picks (10:52) is after the yes ends
+    (10:30). The same version keeps the owner's yes (a signed system-move row to the slot + 1 h, within 14 days of his
+    yes): never 'held' for a slot he did not choose. A yes that cannot be carried is asked again (test_full_layers)."""
     _day_pack(acc, day="2026-12-21", n=3)
     now = t("2026-12-19T10:30:00+05:30")
     pid, its = approval.pack_items(acc.ig, "2026-12-21", "igaming", now)
     approval.decide_pack(acc.ig, pid, by="owner", now=now)      # valid until 21 Dec 10:30
     ok, kind, note = runner.publish_due(acc, fake=False, now=t("2026-12-21T10:02:00+05:30"))
-    assert pz.creates() == 0 and "yes ends" in note              # the next slot (10:52) is after the yes ends: held
-    pend = approval.pending(acc.ig, "igaming", t("2026-12-21T11:00:00+05:30"))
-    assert len([i for i in pend if i["kind"] == "post"]) == 3     # waiting for the owner again (bug 1 path)
-    ids = approval.relist_pack(acc.ig, "2026-12-21", "igaming", t("2026-12-21T11:00:00+05:30"))
-    pid2, its2 = approval.pack_items(acc.ig, "2026-12-21", "igaming", t("2026-12-21T11:01:00+05:30"))
-    assert len(ids) == 3 and len(its2) == 3
-    approval.decide_pack(acc.ig, pid2, by="owner", now=t("2026-12-21T11:01:00+05:30"))
-    runner.publish_due(acc, fake=False, now=t("2026-12-21T11:02:00+05:30"))
-    assert pz.creates() == 1                                     # the fresh yes sends, just in time
+    assert "yes ends" not in note, note
+    carried = [r for r in approval.rows(acc.ig) if r["by"] == approval.SYSTEM_BY]
+    assert carried and all(approval.owner_yes_at(r) == approval._t(approval.rows(acc.ig)[0]["at"]) for r in carried)
+    pend = approval.pending(acc.ig, "igaming", t("2026-12-21T10:40:00+05:30"))
+    assert not [i for i in pend if i["kind"] == "post"]           # nothing asked again: the yes stands
+    runner.publish_due(acc, fake=False, now=t("2026-12-21T10:45:00+05:30"))
+    n = pz.creates()                                             # sent just in time on the carried yeses: each post
+    queued = [r for r in __import__("smm_core.fileio", fromlist=["x"]).read_rows(acc.board / "postiz_log.csv") if r.get("mode") == "queue"]
+    assert n >= 1 and n == len(pz.posts) == len(queued) == len({r["sha256"] for r in queued})   # each exactly once (C3-8)
 
 
 def test_r1_a_publish_at_outside_the_window_is_refused(acc, pz):  # noqa: F811

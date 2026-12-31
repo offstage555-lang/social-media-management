@@ -114,6 +114,9 @@ def main(argv=None) -> int:
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--now", help="ISO time (the runner's clock; tests)")
     a = ap.parse_args(argv)
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "questions --now", a.account):
+        return 2
     if a.now:
         os.environ["SMM_NOW"] = a.now                 # the team's hooks read fileio.utcnow()
     try:

@@ -16,6 +16,10 @@ def main(argv=None) -> int:
     ap.add_argument("cmd", choices=["send-due", "status"])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd in ('send-due',) and not getattr(a, "dry_run", False):
+        from smm_core import sendguard
+        if sendguard.refused(f"fb_collab.py {a.cmd}"):
+            return 2
     from smm_core import fileio, profile
     from fb import collab
     root = _common.root()

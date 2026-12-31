@@ -49,8 +49,8 @@ def test_sent_media_reads_every_api_log(tmp_path):
     from smm_core import approval
     ig = tmp_path / "facebook"
     (ig / "board").mkdir(parents=True)
-    (ig / "board" / "approvals.csv").write_text("at,id,kind,path,sha256,media_sha256,decision,by,expires_at,why\n"
-                                                "2026-12-29T10:00:00+00:00,P-x,post,pack/w/d/post_1.md,s1,clip.mp4:abc,yes,o,2026-12-31T10:00:00+00:00,\n")
+    approval._write(ig, {"at": "2026-12-29T10:00:00+00:00", "id": "P-x", "kind": "post", "path": "pack/w/d/post_1.md", "sha256": "s1",
+                         "media_sha256": "clip.mp4:abc", "decision": "yes", "by": "o", "expires_at": "2026-12-31T10:00:00+00:00"})
     (ig / "board" / "fb_api_log.csv").write_text("time,path,sha256,kind,object_id,scheduled_at,status,note\n"
                                                  "2026-12-29T10:00:00+00:00,pack/w/d/post_1.md,s1,reel,9,2026-12-29T11:00,sent,\n")
     assert approval.sent_media(Path(ig)) == {"clip.mp4:abc": "pack/w/d/post_1.md"}
@@ -545,8 +545,8 @@ def test_one_shared_taken_list_for_every_mode_and_every_caller(tmp_path):
         assert not re.search(r'\("queue", "published"', src), name           # no private list left
     ig = tmp_path / "instagram"
     (ig / "board").mkdir(parents=True)
-    (ig / "board" / "approvals.csv").write_text("at,id,kind,path,sha256,media_sha256,decision,by,expires_at,why\n"
-                                                "2026-12-29T10:00:00+00:00,P-x,post,pack/w/d/post_1.md,s1,clip.mp4:abc,yes,o,2026-12-31T10:00:00+00:00,\n")
+    approval._write(ig, {"at": "2026-12-29T10:00:00+00:00", "id": "P-x", "kind": "post", "path": "pack/w/d/post_1.md", "sha256": "s1",
+                         "media_sha256": "clip.mp4:abc", "decision": "yes", "by": "o", "expires_at": "2026-12-31T10:00:00+00:00"})
     for m in ("lost", "owner_posted", "held", "unsure"):
         (ig / "board" / "published.csv").write_text("time,path,sha256,mode,scheduled_at,postiz_post_id,note\n"
                                                     f"2026-12-29T10:00:00+00:00,pack/w/d/post_1.md,s1,{m},2026-12-29T19:00+05:30,,\n")

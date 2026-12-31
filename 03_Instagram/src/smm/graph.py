@@ -101,6 +101,9 @@ def call(env: dict, method: str, path: str, params: dict | None = None, body: di
     while True:
         req = urllib.request.Request(url, data=data, method=method, headers=headers)
         try:
+            from smm_core import fileio as _fio
+            if _fio.net_refused(url):          # round 8: a time override never reaches the real platform
+                raise urllib.error.URLError(_fio.net_refused(url))
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 _usage(r.headers)
                 return json.load(r)

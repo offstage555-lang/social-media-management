@@ -168,11 +168,11 @@ NOW: datetime | None = None                     # --now (the runner's clock; tes
 
 
 def now_utc() -> datetime:
-    return (NOW or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    return (NOW or fileio.utcnow()).astimezone(timezone.utc)
 
 
 def stamp() -> str:
-    return (NOW or datetime.now(timezone.utc)).astimezone(publisher.TZ).isoformat(timespec="minutes")     # --now (runner clock)
+    return (NOW or fileio.utcnow()).astimezone(publisher.TZ).isoformat(timespec="minutes")     # --now (runner clock)
 
 
 def utc_z(d: datetime) -> str:
@@ -226,6 +226,11 @@ def same_minute(a: str, b: str) -> bool:
     return bool(x and y) and abs((x - y).total_seconds()) < 60
 
 
+def content_key(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(norm_text(text or "").encode("utf-8")).hexdigest()[:24]
+
+
 def our_post(p: dict, cid: str, slot: str, caption: str | None) -> bool:
     """Idempotency key: same channel and our slot (we never give one slot to two posts); the caption must not differ."""
     if (p.get("integration") or {}).get("id") != cid or not same_minute(p.get("publishDate", ""), slot):
@@ -239,6 +244,9 @@ class Client:
 
     def _req(self, method: str, path: str, body=None, ctype: str = "application/json", query: dict | None = None, length: int | None = None):
         url = self.base + path + ("?" + urllib.parse.urlencode(query) if query else "")
+        stop = fileio.net_refused(url, NOW)          # round 8: a time override never reaches a real Postiz
+        if stop:
+            raise PostizError(stop)
         req = urllib.request.Request(url, data=body, method=method, headers={"Authorization": self.key, "Accept": "application/json"})
         if body is not None:
             req.add_header("Content-Type", ctype)
@@ -406,12 +414,14 @@ def _known_media(mlog: Path, files: list[Path]) -> set[str]:
 
 
 def find_by_caption(cl: Client, cid: str, caption: str | None, media: set[str] | None = None,
-                    others: set[str] | None = None) -> dict | None:
+                    others: set[str] | None = None, has_media: bool = False) -> dict | None:
     """H2: our post already in Postiz at ANY slot (a lost log row, a session that stopped before its push, a restored
     backup): same channel and the same caption (HTML removed), not deleted, from 2 days back to the look-ahead. One GET."""
     if not caption or not norm_text(caption):
         return None
-    t = now_utc()
+    if has_media and not media:
+        return None                                      # round 3 B R3-M1: this version never uploaded its media, so no
+    t = now_utc()                                        # post in Postiz can be ours, whatever its caption
     want = norm_text(caption)
     for p in cl.posts(t - timedelta(days=2), t + timedelta(days=publisher.LOOKAHEAD_DAYS + 2)):
         if p.get("id") in (others or set()):
@@ -500,7 +510,11 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
             print(json.dumps({"status": "lost", "note": "no clear answer and not found in Postiz: held for the owner; never sent again by itself"}))
             return 1
         others = {r.get("postiz_post_id") for r in read_csv(log) if r.get("sha256") != sha and r.get("postiz_post_id")}
-        found = find_by_caption(cl, cid, p["caption"], _known_media(board(root, acct, platform) / "postiz_media.csv", files), others)   # H2: before EVERY create, never only after a 'sending' row
+        tried = any(r.get("event") == "start" for r in lost_answer.ledger(ig, lost_answer.post_key(sha)))
+        found = find_by_caption(cl, cid, p["caption"], _known_media(board(root, acct, platform) / "postiz_media.csv", files), others,
+                                has_media=bool(files) and not tried)
+        # ^ round 3 B R3-M1: a version with media that never even STARTED a create cannot be a Postiz post (a caption
+        #   match there is another post); one that started may have lost its media log (H2): the caption still counts   # H2: before EVERY create, never only after a 'sending' row
         if found:
             at = fileio.parse_time(found.get("publishDate", "")) or now_utc()
             st = (found.get("state") or "").upper()
@@ -534,7 +548,8 @@ def _send(root: Path, acct: str, rel: str, platform: str, niche: str | None, dry
                 return 3
         body = build_payload(p, cid, ptype, media, when, platform)
         row = {"time": stamp(), "file": rel, "sha256": sha, "platform": platform, "channel": cid, "postiz_post_id": "",
-               "scheduled_at": when.astimezone(publisher.TZ).isoformat(timespec="minutes"), "mode": "sending", "note": ""}
+               "scheduled_at": when.astimezone(publisher.TZ).isoformat(timespec="minutes"), "mode": "sending",
+               "note": "content:" + content_key(p["caption"])}      # round 3 B R3-H2: what was SENT, for the lookup
         append_csv(log, LOG_FIELDS, row)
         lost_answer.record(ig, lost_answer.post_key(sha), "postiz", "start", platform)
         try:
@@ -618,7 +633,11 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
     for r in todo:
         p = by_id.get(r.get("postiz_post_id")) if r.get("postiz_post_id") else None
         if p is None and r.get("mode") == "sending":
-            p = next((x for x in posts if our_post(x, r.get("channel", ""), r.get("scheduled_at", ""), _caption_of(root / r["file"]))), None)
+            ck = str(r.get("note", ""))[8:] if str(r.get("note", "")).startswith("content:") else ""
+            p = next((x for x in posts if our_post(x, r.get("channel", ""), r.get("scheduled_at", ""), None)
+                      and (not ck or not x.get("content") or content_key(x.get("content", "")) == ck)), None)
+            # ^ R3-H2: matched on the text that was SENT (caption + hashtags / link), stored with the 'sending' row; an
+            #   older row without it matches on channel + slot (one slot is never given to two posts)
         if p is None:
             state = "not_sent" if r.get("mode") == "sending" else "missing"
             if state == "not_sent":                      # V3 R5: a clean, empty lookup is no proof: held for the owner
@@ -656,14 +675,6 @@ def reconcile(root: Path, acct: str, platform: str, gaps: list[tuple[datetime, d
                           "scheduled_at": r.get("scheduled_at", "")}))
         n += 1
     return 0
-
-
-def _caption_of(post: Path) -> str | None:
-    try:
-        from smm_core import checker
-        return checker.sections(post.read_text(encoding="utf-8")).get("Caption", "")
-    except OSError:
-        return None
 
 
 def cancel(root: Path, acct: str, platform: str, mode: str = "cancelled", why: str = "on PAUSE") -> int:
@@ -819,6 +830,13 @@ def main(argv: list[str] | None = None) -> int:
         ap.error("bad account name")
     if (os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN")) and not (a.cmd == "send" and a.dry_run):
         print("REFUSED: agents never use Postiz; only the publisher step (the team's publisher skill, IG-29 / YT-29, after the owner's yes) schedules a post (C-43, D-14, D-20).")
+        return 2
+    if a.cmd in ("send", "cancel") and not (a.cmd == "send" and a.dry_run):
+        from smm_core import sendguard
+        if sendguard.refused(f"postiz_publish {a.cmd}"):
+            return 2
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "postiz_publish --now", a.account):   # round 8: a send uses the real clock only
         return 2
     global NOW
     if a.now:

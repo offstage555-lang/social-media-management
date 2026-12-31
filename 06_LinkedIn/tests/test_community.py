@@ -90,7 +90,7 @@ def test_the_wrong_author_is_refused(tmp_path, li):
     assert any("never the other profile" in x for x in community.check_source(community.parse_drafts(draft(a, d).read_text())[0], src))
 
 
-def test_host_comments_come_by_hand_in_and_get_a_hand_reply(tmp_path):
+def test_host_comments_come_by_hand_in_and_get_a_hand_reply(tmp_path, monkeypatch):
     a = make_account(tmp_path)
     inbox = a.ig / "inputs" / "handin"
     inbox.mkdir(parents=True)
@@ -111,6 +111,7 @@ def test_host_comments_come_by_hand_in_and_get_a_hand_reply(tmp_path):
     community.send(a.root, a.name, now=runner.now_ist(T))
     assert [x["status"] for x in fileio.read_rows(a.ig / "community" / "sent.csv")] == ["by_hand"]
     from li import li_jobs
+    monkeypatch.setenv("SMM_NOW", T)                     # round 8: the run's clock (the fixture day), not the wall clock
     assert any("Paste your approved LinkedIn reply" in x for x in li_jobs.owner_todo(a))
     r2 = subprocess.run([sys.executable, str(TEAM / "tools" / "li_handin.py"), "--account", a.name, "import"], capture_output=True, text=True, env=env)
     assert "0 file(s)" in r2.stdout                                             # each file once

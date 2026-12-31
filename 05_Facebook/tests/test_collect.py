@@ -33,7 +33,8 @@ def test_collector_writes_page_posts_and_facts(tmp_path, g):
     a = make_account(tmp_path)
     (a.dir / ".env").write_text(g.env_lines())
     g.posts = [{"id": f"{PAGE}_1", "created_time": fileio.utcnow().replace(microsecond=0).isoformat().replace("+00:00", "+0000"), "permalink_url": "x"},
-               {"id": f"{PAGE}_2", "created_time": "2026-12-20T10:00:00+0000", "permalink_url": "https://www.facebook.com/reel/2",
+               {"id": f"{PAGE}_2", "created_time": (fileio.utcnow() - __import__("datetime").timedelta(days=11)).replace(
+                   microsecond=0).isoformat().replace("+00:00", "+0000"), "permalink_url": "https://www.facebook.com/reel/2",   # T9-1d: 11 days old NOW
                 "attachments": {"data": [{"media_type": "video"}]}}]
     g.bad_metrics = {"post_total_media_view_unique"}
     r = tool(a, "fb_collect.py")

@@ -288,15 +288,9 @@ def _app_review(ctx: Ctx) -> bool:
 
 
 def _agents(ctx: Ctx) -> bool:
-    from smm_core.install import target_for
-    from smm_core.install import team_agents
-    claude = target_for(TEAM) / ".claude"
-    if not (claude / ".smm_install.json").exists():
-        return False
-    from smm_core.platforms import active as _active
-    have = set(team_agents(claude, _active().id))
-    return have == {f.name for f in (TEAM / "agents").glob("*.md")} and all(
-        (target_for(TEAM) / ".claude" / "agents" / f.name).read_bytes() == f.read_bytes() for f in (TEAM / "agents").glob("*.md"))
+    """This team's agents and skills are in .claude/, recorded for it and identical to the repo (read-only)."""
+    from smm_core.install import check as _install_check
+    return not _install_check(TEAM)
 
 
 PROBES = {
@@ -873,7 +867,82 @@ def main(argv: list[str] | None = None) -> int:
                 print(("OK   " if ok else "FAIL ") + f"{t['id']}: {note}")
         return 1 if bad else 0
     doc = run(ctx, a.only)
+    if a.account:
+        w = owner_pin_warning(a.account)
+        if w:
+            print(w)
     return 1 if doc["must_missing"] else 0
+
+
+def owner_pin_warning(account: str) -> str:
+    """Round 4: the install check warns, strongly, while the owner PIN is not set (without it a process of the owner's
+    user, CUE's session included, can fake a yes or re-anchor a ledger)."""
+    from smm_core import owner
+    out = []
+    if not owner.is_on(account):
+        out.append(f"WARN OWNER_PIN: no owner PIN yet. Strongly recommended before the first real approval, in your own "
+                   f"terminal: python3 -m smm.approve --account {account} owner-pin")
+    why = runner_user_problems()
+    if why:
+        out.append("WARNING SHARED_OS_USER: the runner (ledgers, keys, senders) and CUE/agents run as the SAME OS user "
+                   f"(not proven otherwise: {'; '.join(why[:3])}). Until the separate runner user is set up "
+                   f"({SEP_USER_REF}), a CUE or agent session running as you can roll back the full state (ledger, tip "
+                   "and seal together) and undo a 'no' without detection. Set it up before unattended production use.")
+    return "\n".join(out)
+
+
+SEP_USER_REF = 'DEPLOY_TODO.md section 5a, item "Separate OS user for the runner"'
+
+
+def runner_user_problems(root: Path | None = None) -> list[str]:
+    """Round 7 FR7-L2: what is NOT proven about the separate runner user. Empty only when SMM_RUNNER_USER names an
+    existing user other than the current one, that user owns the runner's key folder and every account's ledgers and
+    boards, and the current user can write none of them (an environment variable alone proves nothing)."""
+    import getpass
+    want = os.environ.get("SMM_RUNNER_USER", "").strip()
+    try:
+        me = getpass.getuser()
+    except Exception:
+        me = ""
+    if not want:
+        return ["SMM_RUNNER_USER is not set"]
+    if want == me:
+        return [f"SMM_RUNNER_USER is the current user ({me})"]
+    try:
+        import pwd
+    except ImportError:
+        return ["this check cannot read file owners on this OS (Windows): check the task's account by hand"]
+    try:
+        pw = pwd.getpwnam(want)
+    except KeyError:
+        return [f"no OS user named {want}"]
+    out = []
+    home = Path(pw.pw_dir)
+    paths = [home / ".config" / "smm" / "ledger"]
+    acc = Path(root or root_dir()) / "accounts"
+    if acc.is_dir():
+        for a in sorted(x for x in acc.iterdir() if x.is_dir()):
+            for b in sorted(x for x in a.iterdir() if x.is_dir() and (x / "board").is_dir()):
+                paths.append(b / "board")
+                paths += sorted((b / "board").glob("*.csv"))
+    for q in paths:
+        try:
+            st = q.stat()
+        except OSError:
+            out.append(f"{q} is missing")
+            continue
+        if st.st_uid != pw.pw_uid:
+            out.append(f"{q} is not owned by {want}")
+        elif os.access(q, os.W_OK) or (q.is_file() and os.access(q.parent, os.W_OK)):
+            out.append(f"{q} is writable by the current user ({me})")
+        if len(out) >= 5:
+            break
+    return out
+
+
+def same_os_user(root: Path | None = None) -> bool:
+    """True until the separate runner user is PROVEN (runner_user_problems is empty), not merely named."""
+    return bool(runner_user_problems(root))
 
 
 if __name__ == "__main__":

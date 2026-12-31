@@ -611,6 +611,10 @@ def main_collect(argv: list[str]) -> int:
 
 
 def main_send(argv: list[str]) -> int:
+    if "--dry-run" not in list(argv or []):
+        from smm_core import sendguard
+        if sendguard.refused("community_send"):
+            return 2
     import argparse
     ap = argparse.ArgumentParser(prog="community_send")
     ap.add_argument("--account", required=True)

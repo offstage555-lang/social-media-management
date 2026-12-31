@@ -265,6 +265,9 @@ def _review(jid: str, date: str) -> str:
 
 def fake_output(job: dict, acc: Account, out: Path, now: datetime) -> str:
     jid, date, week = job["id"], now.date().isoformat(), week_of(now)
+    _d = re.search(r"\d{4}-\d{2}-\d{2}", Path(out).name)          # a late per-day run is for its slot's day (runner.out_patterns)
+    if _d and _d.group(0) < date:
+        date = _d.group(0)
     out.parent.mkdir(parents=True, exist_ok=True)
     fb = acc.ig
     if jid == "research-weekly":

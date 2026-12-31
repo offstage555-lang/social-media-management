@@ -11,7 +11,7 @@ LQ-hand-<sha8> with one exact word: posted or drop.
 from __future__ import annotations
 
 import os
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from smm_core import approval, fileio, lost_answer, publisher
@@ -21,6 +21,7 @@ from li import post_check
 LOG = "li_hand_log.csv"
 FIELDS = ["time", "path", "sha256", "author", "kind", "scheduled_at", "mode", "note"]
 DECISIONS = ("posted", "drop")
+EARLY_POSTED = timedelta(hours=6)
 
 
 def log(li: Path) -> Path:
@@ -92,6 +93,10 @@ def owner_decides(li: Path, sha: str, text: str, by: str, now: datetime | None =
     word = (text or "").strip().lower()
     if word not in DECISIONS:
         raise ValueError(f"answer exactly one of: {' | '.join(DECISIONS)}")
+    slot = fileio.parse_time(last.get("scheduled_at", ""))
+    if word == "posted" and slot is not None and now < slot - EARLY_POSTED:
+        raise ValueError(f"its slot is {slot.isoformat(timespec='minutes')}: 'posted' is taken from {EARLY_POSTED.seconds // 3600} h "
+                         "before it (round 3 B R3-L4: an early 'posted' closes the edition by mistake); answer again then")
     lost_answer.record(li, lost_answer.post_key(sha), "owner", "owner_posted" if word == "posted" else "owner_drop", by, now)
     rec = {**{k: last.get(k, "") for k in FIELDS}, "time": now.isoformat(timespec="seconds"),
            "mode": "published" if word == "posted" else "owner_dropped", "note": f"owner ({by}): {word}"}

@@ -256,6 +256,23 @@ Tick each line. Secrets are always typed in **your own terminal** (hidden prompt
 - [ ] Postiz admin account: the **first sign-up** on your Postiz becomes the admin; after it, sign-up is closed (we set `DISABLE_REGISTRATION=true`) [P4]
 - [ ] Postiz public HTTPS address (section 7)
 - [ ] Postiz API key (Postiz > Settings > Public API; verify on install: the menu name can change between versions) [P5]
+- [ ] **Owner PIN** (round 3/4, in your own terminal, once): `python3 -m smm.approve --account <a> owner-pin` (14+ characters
+      with a letter and a digit or symbol: use a passphrase of 4 or more words; write down the key fingerprint it prints: every report shows
+      it). From then on every yes you give in chat is a request until you type `python3 -m smm.approve --account <a> sign`
+      (it lists what you said yes to and asks your PIN once); nothing is sent on an unsigned yes, a "no" needs no PIN.
+      Until you set it the report says "Owner PIN not set" (a process in CUE's session could fake a yes). Only the public
+      key is kept (`~/.config/smm/owner/<a>.json`); whoever can read that file can guess a short PIN offline.
+      A reset (a new PIN without the old one) or any change to that key file shows "OWNER KEY CHANGED" with both
+      fingerprints in every report for 7 days, and nothing is sent until you run `... owner-confirm` with your current
+      PIN (this stops mistakes, not an attacker who can write that file: see DEPLOY_TODO 5a). Note: a terminal is not proof that YOU are there (a script can open one); your PIN is the real gate.
+      **Required before unattended production use:** until the runner has its own OS user, a CUE or agent session running
+      as you can put back an older copy of the ledger, its tip and its seal together and undo your "no" without
+      detection. Each daily update and pack list shows every ledger's row number and tip/seal fingerprints: if they ever
+      go backwards, stop and check. `install --check` warns (WARNING SHARED_OS_USER) until this is set up.
+      Recommended (deploy time, not done by the installer yet): run the hourly tick, the senders, the ledgers and the
+      keys under a separate OS user (for example `smm-runner`), so CUE and the agents (your own user) cannot write
+      there at all. Until then, tampering by a process of your own user is limited by the signatures, sequence numbers
+      and tamper checks, but not removed (DEPLOY_TODO 5a).
 
 ### Instagram (ready now)
 
@@ -385,7 +402,7 @@ requests on day one: LinkedIn's approvals take days to weeks and have no publish
   `postiz` | `api`; Page `postiz` | `api` | `hand`; polls `hand` | `api`), who approves HOST posts (`owner` | `host`, LD-03), the
   newsletter (on: every 2 weeks, published by you by hand), peer voices.
 - [ ] *(only when the host is not you, `host_approves: host`)* **The host's PIN**: the host sets their own PIN; if you set it, you hold the host's yes. The host himself runs
-  `python3 06_LinkedIn/tools/li_host_yes.py --account <a> set-pin` and types a PIN (8+ characters; a passphrase is best) only he knows. Only a salted verifier is kept, in `accounts/<a>/.env` (never synced). If the PIN is ever set again without the old one, CUE's report says "host PIN was reset" and the host sees it at his next answer. 5 wrong PINs lock it for an hour (CUE's To do says so); the first set, every change and every reset are logged in `board/li_host_pin_events.csv`. He then reads
+  `python3 06_LinkedIn/tools/li_host_yes.py --account <a> set-pin` and types a PIN (10+ characters with a letter and a digit or symbol; a passphrase is best) only he knows. Only a salted verifier and his public signing key are kept, in `accounts/<a>/.env` (never synced); both can be guessed offline by whoever can read that file, so use a long passphrase. If the PIN is ever set again without the old one, CUE's report says "host PIN was reset" and the host sees it at his next answer. 5 wrong PINs lock it for an hour (CUE's To do says so); the first set, every change and every reset are logged in `board/li_host_pin_events.csv`. He then reads
   each waiting HOST item (`list`, `show <id>`) and answers `answer LQ-host-<id> yes|no` with his PIN. You cannot answer these
   for him in CUE's chat (LD-03).
 
@@ -682,6 +699,7 @@ with nginx set `client_max_body_size 1g;` and websocket headers (see Postiz's ng
 | Postiz secrets | copy `~/.smm/postiz/stack.env` to your password manager | after each change |
 | Account data | `accounts/<account>/` (ledger, logs, outputs, `.env`, `postiz.json`): Time Machine on the Mac, or the private state repo / an encrypted tar on a server | daily |
 | Media | already on Google Drive | — |
+| Ledger key, anchors, owner key | `~/.config/smm/ledger/` and `~/.config/smm/owner/` (folders 0700, files 0600): into your password manager or an encrypted backup; without them every decision counts as none (STOP in To do) | after setup and each PIN change |
 
 Restore: `up` on a fresh machine with the same `stack.env`, then `docker exec -i postiz-postgres psql -U postiz-user postiz-db-local < postiz-db-<date>.sql`
 and untar uploads into the `postiz-docker-compose_postiz-uploads` volume (volume name: verify on install with `docker volume ls`).

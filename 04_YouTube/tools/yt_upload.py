@@ -25,6 +25,13 @@ def main(argv=None) -> int:
     ap.add_argument("cmd", choices=["send-due", "extras", "quota", "playlists"])
     ap.add_argument("--dry-run", action="store_true")
     a = ap.parse_args(argv)
+    from smm_core import clockgate
+    if clockgate.refused(a.now, "yt_upload --now", a.account):   # round 8/9: first, real clock outside fake/test mode
+        return 2
+    if a.cmd in ('send-due', 'extras') and not getattr(a, "dry_run", False):
+        from smm_core import sendguard
+        if sendguard.refused(f"yt_upload.py {a.cmd}"):
+            return 2
     if os.environ.get("SMM_AGENT_RUN") or os.environ.get("HIVE_AGENT_RUN"):
         print("REFUSED: agents never upload; only this Python sender does, after the owner's yes (YC-01, YC-03)")
         return 2

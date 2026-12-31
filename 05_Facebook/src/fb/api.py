@@ -70,6 +70,9 @@ def _request(env: dict, method: str, url: str, data: bytes | None, headers: dict
     while True:
         req = urllib.request.Request(url, data=data, method=method, headers=headers)
         try:
+            from smm_core import fileio as _fio
+            if _fio.net_refused(url):          # round 8: a time override never reaches the real platform
+                raise urllib.error.URLError(_fio.net_refused(url))
             with urllib.request.urlopen(req, timeout=timeout) as r:
                 raw = r.read()
                 return json.loads(raw or b"{}") if raw.strip()[:1] in (b"{", b"[") else {"raw": raw.decode("utf-8", "replace")[:200]}

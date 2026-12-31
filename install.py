@@ -132,6 +132,9 @@ def main(argv=None):
         print(f"NEED PYTHON: Python 3.10+ is needed (this is {sys.version.split()[0]}). macOS: ./install.sh <account> "
               "(installs it with Homebrew); Linux: sudo apt-get install -y python3 python3-venv; Windows: .\\install.ps1 <account>")
         return 1
+    if argv and argv[0] in ("-h", "--help"):
+        print(__doc__)
+        return 0
     if not argv or argv[0].startswith("-"):
         print(__doc__)
         return 2

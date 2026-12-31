@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -275,14 +276,16 @@ def hook_files(account: str, os_name: str, py: str | None = None, root: Path | N
     cmd = [py, "-m", "smm_core.sleep_guard", "pre-sleep", "--account", account]
     eng = root / "02_Common_Teams" / "engine"
     if os_name == "macos":            # sleepwatcher (brew install sleepwatcher) runs ~/.sleep before the Mac sleeps
+        q = shlex.quote
         return {"sleep.sh": "#!/bin/sh\n# D-31: called by sleepwatcher before sleep (brew services start sleepwatcher)\n"
-                            f"cd '{eng}' && SMM_ROOT='{root}' '{py}' -m smm_core.sleep_guard pre-sleep --account {account} "
-                            f">> '{root}/accounts/{account}/logs/pre_sleep.log' 2>&1\n"}
+                            f"cd {q(str(eng))} && SMM_ROOT={q(str(root))} {q(str(py))} -m smm_core.sleep_guard pre-sleep --account {account} "
+                            f">> {q(str(root / 'accounts' / account / 'logs' / 'pre_sleep.log'))} 2>&1\n"}
     if os_name == "linux":            # a system unit ordered before sleep.target (needs sudo to install)
         return {f"smm-presleep-{account}.service": "[Unit]\nDescription=Take queued posts out of Postiz before sleep (D-31)\n"
                                                     "Before=sleep.target\n\n[Service]\nType=oneshot\n"
                                                     f"User={os.environ.get('USER', 'owner')}\nWorkingDirectory={eng}\n"
-                                                    f"Environment=SMM_ROOT={root}\nExecStart={' '.join(cmd)}\n"
+                                                    f"Environment={host._sd_quote('SMM_ROOT=' + str(root))}\n"
+                                                    f"ExecStart={' '.join(shlex.quote(str(c)) for c in cmd)}\n"
                                                     "TimeoutSec=120\n\n[Install]\nWantedBy=sleep.target\n"}
     if os_name == "windows":          # Task Scheduler: an event trigger on Kernel-Power 42 (the system is entering sleep)
         from xml.sax.saxutils import escape as x
@@ -320,7 +323,8 @@ def main(argv=None) -> int:
     d = acc / "host"
     d.mkdir(parents=True, exist_ok=True)
     for name, body in files.items():
-        (d / name).write_text(body, encoding="utf-8")
+        # Task Scheduler (schtasks /XML) refuses a file whose bytes do not match its encoding="UTF-16" declaration
+        (d / name).write_text(body, encoding="utf-16" if name.endswith(".xml") else "utf-8")
         print(f"wrote accounts/{a.account}/host/{name} (turned on at deploy: 02_Common_Teams/DEPLOY_TODO.md)")
     return 0
 
